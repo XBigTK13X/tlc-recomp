@@ -1,0 +1,14 @@
+[project]
+name = "rrabbit"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "XBigTK13X", email = "xbigtk13x@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pefile>=2024.8.26",
+    "pillow>=13.0.0",
+    "pycdlib>=1.22.0",
+]
