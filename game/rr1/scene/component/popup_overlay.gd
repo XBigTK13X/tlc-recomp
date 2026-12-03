@@ -44,7 +44,8 @@ func _ready():
 	_dimmer = ColorRect.new()
 	_dimmer.size = Vector2(512, 384)
 	_dimmer.color = Color(0.0, 0.0, 0.0, 0.55)
-	_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
+	_dimmer.visible = false
+	_dimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dimmer)
 
 	_root_node = Node2D.new()
@@ -76,7 +77,9 @@ func _ready():
 	_info_label.add_theme_font_size_override("font_size", 11)
 	_info_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.78, 1.0))
 	_info_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
+	_info_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_info_label)
+	_set_modal_active(false)
 
 func setup(activity_key: String):
 	_activity_key = activity_key
@@ -84,7 +87,7 @@ func setup(activity_key: String):
 func open_menu():
 	_active_mode = "menu"
 	_reset_views()
-	visible = true
+	_set_modal_active(true)
 	_show_activity_header()
 	_info_label.text = "Reader Rabbit Options"
 	_clear_children(_button_container)
@@ -106,7 +109,7 @@ func open_menu():
 func open_help():
 	_active_mode = "help"
 	_reset_views()
-	visible = true
+	_set_modal_active(true)
 	_show_activity_header()
 	var panels: Array = EDUCATION_PANELS.get(_activity_key, [22103])
 	_content_sprite.load_sheet("POPUP256", int(panels[0]))
@@ -122,7 +125,7 @@ func open_help():
 func open_education():
 	_active_mode = "education"
 	_reset_views()
-	visible = true
+	_set_modal_active(true)
 	_show_activity_header()
 	var panels: Array = EDUCATION_PANELS.get(_activity_key, EDUCATION_PANELS["hub"])
 	_edu_page = _edu_page % panels.size()
@@ -139,7 +142,7 @@ func open_education():
 func open_levels():
 	_active_mode = "levels"
 	_reset_views()
-	visible = true
+	_set_modal_active(true)
 	_show_activity_header()
 	_info_label.text = "Choose Skill Level (1-4)"
 	_clear_children(_button_container)
@@ -161,7 +164,7 @@ func open_levels():
 func open_quit():
 	_active_mode = "quit"
 	_reset_views()
-	visible = true
+	_set_modal_active(true)
 	_info_label.text = "Leave Reader Rabbit 1?"
 	_clear_children(_button_container)
 	_spawn_aseq(22147, Vector2(102, 118), _button_container)
@@ -173,7 +176,7 @@ func open_quit():
 func open_sign_in_notice(is_roster_full: bool):
 	_active_mode = "notice"
 	_reset_views()
-	visible = true
+	_set_modal_active(true)
 	_info_label.text = "Sign-In Notice"
 	_clear_children(_button_container)
 	_spawn_aseq(22148 if is_roster_full else 22149, Vector2(102, 118), _button_container)
@@ -184,7 +187,7 @@ func open_sign_in_notice(is_roster_full: bool):
 func show_celebration(is_big: bool = true):
 	_active_mode = "celebration"
 	_reset_views()
-	visible = true
+	_set_modal_active(true)
 	_show_activity_header()
 	var celeb_id = 22146 if is_big else 22145
 	_celebration_sprite.load_sheet("POPUP256", celeb_id)
@@ -206,11 +209,17 @@ func play_wrong_answer_cue():
 		SpeechQueue.play_sequence(["POPUP:22001"])
 
 func close_popup():
-	visible = false
+	_set_modal_active(false)
 	_active_mode = ""
 	if _celebration_sprite != null:
 		_celebration_sprite.stop()
 	overlay_closed.emit()
+
+func _set_modal_active(is_active: bool):
+	visible = is_active
+	if _dimmer != null:
+		_dimmer.visible = is_active
+		_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP if is_active else Control.MOUSE_FILTER_IGNORE
 
 func is_open() -> bool:
 	return visible

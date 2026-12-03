@@ -2,6 +2,20 @@ import struct
 import zlib
 
 
+WINDOWS_STATIC_HIGH = [
+    (255, 251, 240),
+    (160, 160, 164),
+    (128, 128, 128),
+    (255, 0, 0),
+    (0, 255, 0),
+    (255, 255, 0),
+    (0, 0, 255),
+    (255, 0, 255),
+    (0, 255, 255),
+    (255, 255, 255),
+]
+
+
 def parse_rrgb_palette(blob):
     if len(blob) < 1536:
         return None
@@ -12,6 +26,8 @@ def parse_rrgb_palette(blob):
         green_hi = blob[entry_off + 3]
         blue_hi = blob[entry_off + 5]
         palette.append((red_hi, green_hi, blue_hi))
+    for offset_idx, static_rgb in enumerate(WINDOWS_STATIC_HIGH):
+        palette[246 + offset_idx] = static_rgb
     return palette
 
 

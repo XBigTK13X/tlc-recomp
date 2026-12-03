@@ -13,65 +13,53 @@ func _ready():
 	_popup_overlay = POPUP_OVERLAY_SCENE.instantiate()
 	add_child(_popup_overlay)
 	_popup_overlay.setup("hub")
-	SpeechQueue.play_sequence(["RR1_SND:300"])
+	SpeechQueue.play_sequence(["RR1_SND:607"])
 
 func _build_background():
 	var background = TextureRect.new()
-	background.texture = GameData.get_background_texture("RR1_256", 500)
+	background.texture = GameData.get_background_texture("RR1_256", 601)
 	background.size = Vector2(512, 384)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 
 func _build_title_actors():
-	var star_twinkle = _spawn_aseq(500, Vector2(0, 0), true)
-	star_twinkle.z_index = 1
-	var main_intro = _spawn_aseq(600, Vector2(0, 0), true)
-	main_intro.z_index = 2
-	var actor_configs = [
-		{"res_id": 610, "pos": Vector2(0, 0), "loop": true},
-		{"res_id": 612, "pos": Vector2(180, 120), "loop": false},
-		{"res_id": 611, "pos": Vector2(0, 0), "loop": false},
-		{"res_id": 613, "pos": Vector2(61, 358), "loop": false}
-	]
-	for config in actor_configs:
-		_spawn_aseq(int(config["res_id"]), config["pos"], bool(config["loop"]))
+	var rabbit_sprite = _spawn_aseq(610, Vector2(160, 160), false)
+	rabbit_sprite.z_index = 2
+
+	var mat_sprite = _spawn_aseq(611, Vector2(0, 0), true, false)
+	mat_sprite.z_index = 3
+
+	var copyright_sprite = _spawn_aseq(613, Vector2(61, 358), false)
+	copyright_sprite.z_index = 4
 
 func _build_play_button():
 	_play_btn_sprite = _spawn_aseq(950, Vector2(400, 350), false)
 	_play_btn_sprite.z_index = 5
 
-	var play_area = Area2D.new()
-	play_area.position = Vector2(440, 362)
-	play_area.input_pickable = true
-	add_child(play_area)
+	var play_button = TextureButton.new()
+	play_button.position = Vector2(400, 350)
+	play_button.size = Vector2(81, 25)
+	play_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	play_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	add_child(play_button)
 
-	var shape = RectangleShape2D.new()
-	shape.size = Vector2(84, 28)
-	var collision = CollisionShape2D.new()
-	collision.shape = shape
-	play_area.add_child(collision)
-
-	play_area.mouse_entered.connect(func():
+	play_button.mouse_entered.connect(func():
 		if _play_btn_sprite.get_cel_count() > 1:
 			_play_btn_sprite.show_cel(1)
 		SpeechQueue.play_if_idle(["RR1_SND:606"])
 	)
-	play_area.mouse_exited.connect(func():
+	play_button.mouse_exited.connect(func():
 		_play_btn_sprite.show_cel(0)
 	)
-	play_area.input_event.connect(func(_viewport: Node, event: InputEvent, _shape_idx: int):
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			_go_sign_in()
-		elif event is InputEventScreenTouch and event.pressed:
-			_go_sign_in()
-	)
+	play_button.pressed.connect(_go_sign_in)
 
-func _spawn_aseq(res_id: int, pos: Vector2, loop_anim: bool) -> Node2D:
+func _spawn_aseq(res_id: int, pos: Vector2, play_anim: bool, loop_anim: bool = true) -> Node2D:
 	var sprite_node = ASEQ_SPRITE_SCENE.instantiate()
 	sprite_node.position = pos
 	if sprite_node.load_sheet("RR1_256", res_id):
-		if loop_anim and sprite_node.get_track_count() > 0:
-			sprite_node.play_track(0, true)
+		sprite_node.set_palette(601)
+		if play_anim and sprite_node.get_track_count() > 0:
+			sprite_node.play_track(0, loop_anim)
 		else:
 			sprite_node.show_cel(0)
 	add_child(sprite_node)

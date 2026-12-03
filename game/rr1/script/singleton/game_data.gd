@@ -29,6 +29,7 @@ var _texture_cache: Dictionary = {}
 var _sheet_cache: Dictionary = {}
 var _audio_cache: Dictionary = {}
 var _font_meta_cache: Dictionary = {}
+var _palette_cache: Dictionary = {}
 
 func _ready():
 	load_all_metadata()
@@ -154,6 +155,39 @@ func load_texture(relative_path: String) -> Texture2D:
 			_texture_cache[relative_path] = image_texture
 			return image_texture
 	return null
+
+const WINDOWS_STATIC_HIGH = [
+	Color(1.0, 251.0 / 255.0, 240.0 / 255.0, 1.0),
+	Color(160.0 / 255.0, 160.0 / 255.0, 164.0 / 255.0, 1.0),
+	Color(128.0 / 255.0, 128.0 / 255.0, 128.0 / 255.0, 1.0),
+	Color(1.0, 0.0, 0.0, 1.0),
+	Color(0.0, 1.0, 0.0, 1.0),
+	Color(1.0, 1.0, 0.0, 1.0),
+	Color(0.0, 0.0, 1.0, 1.0),
+	Color(1.0, 0.0, 1.0, 1.0),
+	Color(0.0, 1.0, 1.0, 1.0),
+	Color(1.0, 1.0, 1.0, 1.0)
+]
+
+func get_palette_colors(palette_id: int) -> PackedColorArray:
+	if _palette_cache.has(palette_id):
+		return _palette_cache[palette_id]
+	var pal_path = ASSETS_ROOT + "palettes/palette_" + str(palette_id) + ".json"
+	var pal_data = _read_json_file(pal_path)
+	var colors := PackedColorArray()
+	var raw_colors = pal_data.get("colors", [])
+	for color_idx in range(raw_colors.size()):
+		var rgb_entry = raw_colors[color_idx]
+		if rgb_entry is Array and rgb_entry.size() >= 3:
+			var alpha_val = 0.0 if color_idx == 0 else 1.0
+			colors.append(Color(float(rgb_entry[0]) / 255.0, float(rgb_entry[1]) / 255.0, float(rgb_entry[2]) / 255.0, alpha_val))
+	while colors.size() < 256:
+		var fill_alpha = 0.0 if colors.is_empty() else 1.0
+		colors.append(Color(0.0, 0.0, 0.0, fill_alpha))
+	for offset_idx in range(WINDOWS_STATIC_HIGH.size()):
+		colors[246 + offset_idx] = WINDOWS_STATIC_HIGH[offset_idx]
+	_palette_cache[palette_id] = colors
+	return colors
 
 func get_background_texture(source_name: String, res_id: int) -> Texture2D:
 	var entry = _backgrounds_by_key.get(_make_key(source_name, res_id), {})

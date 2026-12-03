@@ -5,9 +5,37 @@ signal event_stepped(event_index: int, event_data: Dictionary)
 signal audio_triggered(audio_id: int)
 signal paused_at_hold(event_index: int)
 
+const PALETTE_SHADER_CODE = "shader_type canvas_item;
+uniform vec4 source_palette[256];
+uniform vec4 target_palette[256];
+
+void fragment() {
+	vec4 tex_color = texture(TEXTURE, UV);
+	if (tex_color.a < 0.5) {
+		COLOR = vec4(0.0, 0.0, 0.0, 0.0);
+	} else {
+		float best_dist = 999.0;
+		vec4 mapped_color = tex_color;
+		for (int ii = 1; ii < 256; ii++) {
+			vec3 diff = tex_color.rgb - source_palette[ii].rgb;
+			float dist = dot(diff, diff);
+			if (dist < best_dist) {
+				best_dist = dist;
+				mapped_color = target_palette[ii];
+				if (dist < 0.00001) {
+					break;
+				}
+			}
+		}
+		COLOR = vec4(mapped_color.rgb, tex_color.a);
+	}
+}
+"
+
 @export var default_fps: float = 10.0
 @export var auto_play_audio: bool = true
 @export var pause_on_hold: bool = false
+@export var target_palette_id: int = 0
 
 var cel_textures: Array[Texture2D] = []
 var sheet_manifest: Dictionary = {}
@@ -29,6 +57,7 @@ var _saved_label: int = 0
 var _loop_start_index: int = 0
 var _repeat_count: int = 0
 var _loop_iterations: int = 0
+var _palette_material: ShaderMaterial = null
 
 func _ready():
 	_cel_sprite = get_node_or_null("CelSprite")
@@ -66,6 +95,7 @@ func load_sheet(source_name: String, res_id: int) -> bool:
 		_cel_sprite.position = Vector2.ZERO
 	elif _cel_sprite != null:
 		_cel_sprite.texture = null
+	_apply_palette_material()
 	return not sheet_manifest.is_empty()
 
 func _parse_tracks_from_manifest(manifest: Dictionary) -> Array:
@@ -193,11 +223,38 @@ func _get_track_events(track_index: int) -> Array:
 		return track_entry
 	return []
 
+func set_palette(palette_id: int):
+	target_palette_id = palette_id
+	_apply_palette_material()
+
+func _apply_palette_material():
+	var source_palette_id = int(sheet_manifest.get("palette_id", 0))
+	if target_palette_id <= 0 or source_palette_id <= 0 or target_palette_id == source_palette_id:
+		_palette_material = null
+		for sprite_node in _cel_sprites:
+			sprite_node.material = null
+		return
+	var source_colors = GameData.get_palette_colors(source_palette_id)
+	var target_colors = GameData.get_palette_colors(target_palette_id)
+	if source_colors.is_empty() or target_colors.is_empty():
+		return
+	if _palette_material == null:
+		var shader = Shader.new()
+		shader.code = PALETTE_SHADER_CODE
+		_palette_material = ShaderMaterial.new()
+		_palette_material.shader = shader
+	_palette_material.set_shader_parameter("source_palette", source_colors)
+	_palette_material.set_shader_parameter("target_palette", target_colors)
+	for sprite_node in _cel_sprites:
+		sprite_node.material = _palette_material
+
 func _ensure_sprite_slot(slot_index: int) -> Sprite2D:
 	while _cel_sprites.size() <= slot_index:
 		var extra_sprite = Sprite2D.new()
 		extra_sprite.name = "CelSprite_" + str(_cel_sprites.size())
 		extra_sprite.centered = false
+		if _palette_material != null:
+			extra_sprite.material = _palette_material
 		add_child(extra_sprite)
 		_cel_sprites.append(extra_sprite)
 	return _cel_sprites[slot_index]
