@@ -322,6 +322,55 @@ func get_word_audio_clip(word_value: String) -> String:
 			return clip_key
 	return ""
 
+func has_audio_clip(clip_key: String) -> bool:
+	return _audio_by_key.has(clip_key)
+
+func get_letter_phonics_clip(letter: String, variant_index: int = -1) -> String:
+	if letter.length() != 1:
+		return ""
+	var upper_code = letter.to_upper().unicode_at(0)
+	if upper_code < 65 or upper_code > 90:
+		return ""
+	var chosen_variant = variant_index if (variant_index >= 0 and variant_index < 4) else (randi() % 4)
+	var res_id = 1500 + (upper_code - 65) * 4 + chosen_variant
+	var clip_key = "RR1_SND:" + str(res_id)
+	if _audio_by_key.has(clip_key):
+		return clip_key
+	return ""
+
+func get_word_phonics_sequence(word_value: String) -> Array:
+	var sequence: Array = []
+	var clean_word = word_value.strip_edges().to_lower()
+	for char_idx in range(clean_word.length()):
+		var phonics_clip = get_letter_phonics_clip(clean_word[char_idx])
+		if not phonics_clip.is_empty():
+			sequence.append(phonics_clip)
+	var word_clip = get_word_audio_clip(clean_word)
+	if not word_clip.is_empty():
+		sequence.append(word_clip)
+	return sequence
+
+func get_picture_audio_clip(pic_id: int) -> String:
+	var clip_key = "RR1_SND:" + str(pic_id)
+	if _audio_by_key.has(clip_key):
+		return clip_key
+	var alt_key = "RR1_SND:" + str(pic_id + 100)
+	if _audio_by_key.has(alt_key):
+		return alt_key
+	return ""
+
+func get_slot_letter_clip(letter: String) -> String:
+	var lower_letter = letter.to_lower()
+	if lower_letter.length() != 1:
+		return ""
+	var letter_offset = lower_letter.unicode_at(0) - "a".unicode_at(0)
+	if letter_offset < 0 or letter_offset > 14:
+		return get_letter_phonics_clip(lower_letter)
+	var clip_key = "RR1_SND:" + str(903 + letter_offset)
+	if _audio_by_key.has(clip_key):
+		return clip_key
+	return get_letter_phonics_clip(lower_letter)
+
 func get_picture_sprite_ids() -> Array:
 	var picture_ids: Array = []
 	for sprite_id in get_sprite_ids_for_source("RR1_256"):
@@ -407,6 +456,16 @@ func set_active_profile(profile_name: String):
 		profiles_dict[trimmed] = _default_profile_data()
 	save_data["active_profile"] = trimmed
 	write_save_data()
+
+func delete_profile(profile_name: String) -> bool:
+	var profiles_dict: Dictionary = save_data.get("profiles", {})
+	if not profiles_dict.has(profile_name) or profiles_dict.size() <= 1:
+		return false
+	profiles_dict.erase(profile_name)
+	if get_active_profile_name() == profile_name:
+		save_data["active_profile"] = str(profiles_dict.keys()[0])
+	write_save_data()
+	return true
 
 func get_skill_level(activity_key: String) -> int:
 	var profile = get_active_profile()
