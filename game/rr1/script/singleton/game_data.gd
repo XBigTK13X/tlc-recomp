@@ -1,6 +1,9 @@
 extends Node
 
 const ASSETS_ROOT = "res://assets/"
+const SAVE_PATH = "user://save_data.json"
+
+var save_data: Dictionary = {}
 
 var manifest_data: Dictionary = {}
 var gamedata: Dictionary = {}
@@ -29,6 +32,7 @@ var _font_meta_cache: Dictionary = {}
 
 func _ready():
 	load_all_metadata()
+	load_save_data()
 
 func load_all_metadata():
 	manifest_data = _read_json_file(ASSETS_ROOT + "manifest.json")
@@ -295,3 +299,150 @@ func words_differ_by_one_letter(word_a: String, word_b: String) -> bool:
 		if word_a[char_index].to_lower() != word_b[char_index].to_lower():
 			difference_count += 1
 	return difference_count == 1
+
+func get_word_match_mask(word_a: String, word_b: String) -> int:
+	if word_a.length() != 3 or word_b.length() != 3:
+		return 0
+	var lower_a = word_a.to_lower()
+	var lower_b = word_b.to_lower()
+	var mask_val = 0
+	if lower_a[0] == lower_b[0]:
+		mask_val += 4
+	if lower_a[1] == lower_b[1]:
+		mask_val += 2
+	if lower_a[2] == lower_b[2]:
+		mask_val += 1
+	return mask_val
+
+func get_word_audio_clip(word_value: String) -> String:
+	var word_index = cvc_words.find(word_value.to_lower())
+	if word_index >= 0:
+		var clip_key = "RR1_SND:" + str(8001 + word_index)
+		if _audio_by_key.has(clip_key):
+			return clip_key
+	return ""
+
+func get_picture_sprite_ids() -> Array:
+	var picture_ids: Array = []
+	for sprite_id in get_sprite_ids_for_source("RR1_256"):
+		var numeric_id = int(sprite_id)
+		if numeric_id >= 7000 and numeric_id <= 7089:
+			picture_ids.append(numeric_id)
+	return picture_ids
+
+func _default_profile_data() -> Dictionary:
+	return {
+		"skill_levels": {
+			"sorter": 1,
+			"train": 1,
+			"match": 1,
+			"label": 1
+		},
+		"completed_rounds": {
+			"sorter": 0,
+			"train": 0,
+			"match": 0,
+			"label": 0
+		},
+		"scores": {
+			"sorter": 0,
+			"train": 0,
+			"match": 0,
+			"label": 0
+		}
+	}
+
+func load_save_data():
+	save_data = {
+		"active_profile": "Player 1",
+		"profiles": {
+			"Player 1": _default_profile_data()
+		}
+	}
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var file_handle = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if file_handle == null:
+		return
+	var parsed = JSON.parse_string(file_handle.get_as_text())
+	file_handle.close()
+	if parsed is Dictionary and parsed.has("profiles") and parsed["profiles"] is Dictionary:
+		if not parsed["profiles"].is_empty():
+			save_data = parsed
+			var active_name = str(save_data.get("active_profile", ""))
+			if not save_data["profiles"].has(active_name):
+				save_data["active_profile"] = str(save_data["profiles"].keys()[0])
+
+func write_save_data():
+	var file_handle = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if file_handle == null:
+		return
+	file_handle.store_string(JSON.stringify(save_data, "\t"))
+	file_handle.close()
+
+func get_profile_names() -> Array[String]:
+	var names: Array[String] = []
+	var profiles_dict: Dictionary = save_data.get("profiles", {})
+	for key_name in profiles_dict.keys():
+		names.append(str(key_name))
+	names.sort()
+	return names
+
+func get_active_profile_name() -> String:
+	return str(save_data.get("active_profile", "Player 1"))
+
+func get_active_profile() -> Dictionary:
+	var profiles_dict: Dictionary = save_data.get("profiles", {})
+	var active_name = get_active_profile_name()
+	if not profiles_dict.has(active_name):
+		profiles_dict[active_name] = _default_profile_data()
+	return profiles_dict[active_name]
+
+func set_active_profile(profile_name: String):
+	var trimmed = profile_name.strip_edges()
+	if trimmed.is_empty():
+		return
+	var profiles_dict: Dictionary = save_data.get("profiles", {})
+	if not profiles_dict.has(trimmed):
+		profiles_dict[trimmed] = _default_profile_data()
+	save_data["active_profile"] = trimmed
+	write_save_data()
+
+func get_skill_level(activity_key: String) -> int:
+	var profile = get_active_profile()
+	var levels: Dictionary = profile.get("skill_levels", {})
+	return clampi(int(levels.get(activity_key, 1)), 1, 4)
+
+func set_skill_level(activity_key: String, level: int):
+	var profile = get_active_profile()
+	if not profile.has("skill_levels"):
+		profile["skill_levels"] = {}
+	profile["skill_levels"][activity_key] = clampi(level, 1, 4)
+	write_save_data()
+
+func get_completed_rounds(activity_key: String) -> int:
+	var profile = get_active_profile()
+	var rounds: Dictionary = profile.get("completed_rounds", {})
+	return int(rounds.get(activity_key, 0))
+
+func get_activity_score(activity_key: String) -> int:
+	var profile = get_active_profile()
+	var scores: Dictionary = profile.get("scores", {})
+	return int(scores.get(activity_key, 0))
+
+func record_round_completed(activity_key: String, points_earned: int):
+	var profile = get_active_profile()
+	if not profile.has("completed_rounds"):
+		profile["completed_rounds"] = {}
+	if not profile.has("scores"):
+		profile["scores"] = {}
+	profile["completed_rounds"][activity_key] = int(profile["completed_rounds"].get(activity_key, 0)) + 1
+	profile["scores"][activity_key] = int(profile["scores"].get(activity_key, 0)) + points_earned
+	write_save_data()
+
+func toggle_fullscreen():
+	var current_mode = DisplayServer.window_get_mode()
+	if current_mode == DisplayServer.WINDOW_MODE_FULLSCREEN:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)

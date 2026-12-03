@@ -1,6 +1,7 @@
 extends Node
 
 signal queue_finished
+signal clip_started(clip_identifier)
 
 var _player: AudioStreamPlayer = null
 var _queue: Array = []
@@ -24,6 +25,11 @@ func play_sequence(clip_identifiers: Array):
 	if not _queue.is_empty():
 		_play_next()
 
+func play_if_idle(clip_identifiers: Array):
+	if _is_playing:
+		return
+	play_sequence(clip_identifiers)
+
 func clear():
 	_queue.clear()
 	_is_playing = false
@@ -41,6 +47,7 @@ func _play_next():
 			_is_playing = true
 			_player.stream = stream
 			_player.play()
+			clip_started.emit(next_clip)
 			return
 	_is_playing = false
 	queue_finished.emit()
