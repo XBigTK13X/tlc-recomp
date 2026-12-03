@@ -24,7 +24,8 @@ const LEVEL_ROW_IDS = [22115, 22116, 22117, 22118, 22119, 22120]
 const LEVEL_BADGE_IDS = [22122, 22123, 22124, 22125, 22126, 22127, 22128, 22129, 22130, 22131, 22132, 22133]
 
 var _activity_key: String = "hub"
-var _dimmer: ColorRect = null
+var _screen_palette_id: int = 900
+var _blocker: ColorRect = null
 var _root_node: Node2D = null
 var _frame_sprite: Node2D = null
 var _ears_sprite: Node2D = null
@@ -33,20 +34,20 @@ var _content_sprite: Node2D = null
 var _celebration_sprite: Node2D = null
 var _button_container: Node2D = null
 var _level_container: Node2D = null
-var _dialog_text_sprite: Node2D = null
-var _info_label: Label = null
+var _speech_btn_sprite: Node2D = null
+var _sound_btn_sprite: Node2D = null
+var _speed_btn_sprite: Node2D = null
 var _active_mode: String = ""
 var _edu_page: int = 0
 var _speed_off: bool = false
 
 func _ready():
 	visible = false
-	_dimmer = ColorRect.new()
-	_dimmer.size = Vector2(512, 384)
-	_dimmer.color = Color(0.0, 0.0, 0.0, 0.55)
-	_dimmer.visible = false
-	_dimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_dimmer)
+	_blocker = ColorRect.new()
+	_blocker.size = Vector2(512, 384)
+	_blocker.color = Color(0.0, 0.0, 0.0, 0.0)
+	_blocker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_blocker)
 
 	_root_node = Node2D.new()
 	add_child(_root_node)
@@ -59,8 +60,6 @@ func _ready():
 	_header_sprite.visible = false
 	_content_sprite = _spawn_aseq(22103, Vector2(105, 52), _root_node)
 	_content_sprite.visible = false
-	_dialog_text_sprite = _spawn_aseq(22153, Vector2(102, 84), _root_node)
-	_dialog_text_sprite.visible = false
 	_celebration_sprite = _spawn_aseq(22145, Vector2(224, 140), _root_node)
 	_celebration_sprite.visible = false
 
@@ -70,134 +69,179 @@ func _ready():
 	_level_container = Node2D.new()
 	_root_node.add_child(_level_container)
 
-	_info_label = Label.new()
-	_info_label.position = Vector2(88, 28)
-	_info_label.size = Vector2(336, 22)
-	_info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_info_label.add_theme_font_size_override("font_size", 11)
-	_info_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.78, 1.0))
-	_info_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
-	_info_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_info_label)
+	_speed_off = GameData.get_speed_off()
 	_set_modal_active(false)
 
 func setup(activity_key: String):
 	_activity_key = activity_key
 
+func set_screen_palette(palette_id: int):
+	_screen_palette_id = palette_id
+	_apply_palette_recursive(_root_node)
+
+func _apply_palette_recursive(node: Node):
+	if node == null:
+		return
+	if node.has_method("set_palette"):
+		node.set_palette(_screen_palette_id)
+	for child in node.get_children():
+		_apply_palette_recursive(child)
+
 func open_menu():
 	_active_mode = "menu"
 	_reset_views()
 	_set_modal_active(true)
+	_frame_sprite.visible = true
+	_ears_sprite.visible = true
 	_show_activity_header()
-	_info_label.text = "Reader Rabbit Options"
 	_clear_children(_button_container)
-	var menu_items = [
-		{"res_id": 22001, "pos": Vector2(88, 56), "audio": 22000, "action": open_help},
-		{"res_id": 22002, "pos": Vector2(180, 56), "audio": 22002, "action": open_education},
-		{"res_id": 22003, "pos": Vector2(272, 56), "audio": 22003, "action": open_levels},
-		{"res_id": 22004, "pos": Vector2(364, 56), "audio": 22004, "action": _goto_sign_in},
-		{"res_id": 22005, "pos": Vector2(88, 162), "audio": 22005, "action": _toggle_speech},
-		{"res_id": 22006, "pos": Vector2(180, 162), "audio": 22006, "action": _toggle_sound},
-		{"res_id": 22011, "pos": Vector2(272, 162), "audio": 22011, "action": _goto_hub},
-		{"res_id": 22007, "pos": Vector2(364, 162), "audio": 22007, "action": open_quit}
-	]
-	for item in menu_items:
-		_add_sprite_button(int(item["res_id"]), item["pos"], Vector2(78, 92), item["action"], int(item["audio"]))
-	_add_sprite_button(22101, Vector2(183, 272), Vector2(74, 88), close_popup, 22008)
-	SpeechQueue.play_sequence(["POPUP:22000"])
+
+	_add_sprite_button(22001, Vector2(124, 34), Vector2(80, 95), open_help, 22000)
+	_add_sprite_button(22002, Vector2(210, 34), Vector2(80, 95), open_education, 22002)
+	_add_sprite_button(22003, Vector2(296, 34), Vector2(80, 95), open_levels, 22003)
+	_add_sprite_button(22004, Vector2(382, 34), Vector2(80, 95), _goto_sign_in, 22004)
+
+	_speech_btn_sprite = _add_sprite_button(22005, Vector2(124, 140), Vector2(80, 95), _toggle_speech, 22005)
+	_sync_toggle_sprite(_speech_btn_sprite, SpeechQueue.speech_enabled)
+	_sound_btn_sprite = _add_sprite_button(22006, Vector2(210, 140), Vector2(80, 95), _toggle_sound, 22006)
+	_sync_toggle_sprite(_sound_btn_sprite, SpeechQueue.sound_enabled)
+	_add_sprite_button(22011, Vector2(296, 140), Vector2(131, 95), _goto_hub, 22011)
+	_add_sprite_button(22007, Vector2(382, 140), Vector2(80, 95), open_quit, 22007)
+
+	_add_sprite_button(22010, Vector2(216, 260), Vector2(80, 95), close_popup, 22008)
+
+	if GameData.is_control_panel_first_open():
+		GameData.mark_control_panel_opened()
+		SpeechQueue.play_sequence(["POPUP:22046"])
+	else:
+		SpeechQueue.play_sequence(["POPUP:22000"])
 
 func open_help():
 	_active_mode = "help"
 	_reset_views()
 	_set_modal_active(true)
+	_frame_sprite.visible = true
+	_ears_sprite.visible = true
 	_show_activity_header()
 	var panels: Array = EDUCATION_PANELS.get(_activity_key, [22103])
 	_content_sprite.load_sheet("POPUP256", int(panels[0]))
+	_content_sprite.set_palette(_screen_palette_id)
 	_content_sprite.position = Vector2(105, 52)
 	_content_sprite.visible = true
-	_info_label.text = "F1 Help - Click to Continue"
 	_clear_children(_button_container)
 	_add_sprite_button(22002, Vector2(105, 272), Vector2(80, 95), open_education, 22002)
 	_add_sprite_button(22003, Vector2(215, 272), Vector2(80, 95), open_levels, 22003)
-	_add_sprite_button(22101, Vector2(325, 272), Vector2(74, 88), close_popup, 22008)
+	_add_sprite_button(22010, Vector2(325, 272), Vector2(80, 95), close_popup, 22008)
 	SpeechQueue.play_sequence(["POPUP:22000"])
 
 func open_education():
 	_active_mode = "education"
 	_reset_views()
 	_set_modal_active(true)
+	_frame_sprite.visible = true
+	_ears_sprite.visible = true
 	_show_activity_header()
 	var panels: Array = EDUCATION_PANELS.get(_activity_key, EDUCATION_PANELS["hub"])
-	_edu_page = _edu_page % panels.size()
+	_edu_page = posmod(_edu_page, panels.size())
 	_content_sprite.load_sheet("POPUP256", int(panels[_edu_page]))
+	_content_sprite.set_palette(_screen_palette_id)
 	_content_sprite.position = Vector2(105, 52)
 	_content_sprite.visible = true
-	_info_label.text = "Education Guide (%d/%d)" % [_edu_page + 1, panels.size()]
 	_clear_children(_button_container)
-	_add_sprite_button(22100, Vector2(105, 272), Vector2(74, 88), _next_edu_page, 22009)
-	_add_sprite_button(22102, Vector2(215, 272), Vector2(74, 88), open_menu, 22010)
-	_add_sprite_button(22101, Vector2(325, 272), Vector2(74, 88), close_popup, 22008)
+	_add_sprite_button(22100, Vector2(72, 224), Vector2(80, 42), func(): _set_edu_page(0), 22009)
+	_add_sprite_button(22101, Vector2(216, 224), Vector2(80, 42), func(): _set_edu_page(1), 22010)
+	_add_sprite_button(22102, Vector2(360, 224), Vector2(80, 42), func(): _set_edu_page(2), 22011)
+	_add_sprite_button(22008, Vector2(105, 272), Vector2(80, 95), _prev_edu_page, 22009)
+	_add_sprite_button(22009, Vector2(215, 272), Vector2(80, 95), _next_edu_page, 22010)
+	_add_sprite_button(22010, Vector2(325, 272), Vector2(80, 95), close_popup, 22008)
 	SpeechQueue.play_sequence(["POPUP:22002"])
 
 func open_levels():
 	_active_mode = "levels"
 	_reset_views()
 	_set_modal_active(true)
+	_frame_sprite.visible = true
+	_ears_sprite.visible = true
 	_show_activity_header()
-	_info_label.text = "Choose Skill Level (1-4)"
 	_clear_children(_button_container)
 	_clear_children(_level_container)
-	_spawn_aseq(22121, Vector2(170, 52), _level_container)
-	for ii in range(4):
+	_speed_off = GameData.get_speed_off()
+	_spawn_aseq(22121, Vector2(170, 44), _level_container)
+	var row_count = 6 if _activity_key == "match" else 4
+	var row_step = 24 if row_count == 6 else 34
+	var start_y = 48 if row_count == 6 else 54
+	for ii in range(row_count):
 		var level_num = ii + 1
 		var row_id = LEVEL_ROW_IDS[ii]
 		var badge_id = LEVEL_BADGE_IDS[ii]
-		var row_pos = Vector2(96, 54 + ii * 34)
-		_add_sprite_button(row_id, row_pos, Vector2(188, 28), func(): _choose_level(level_num), 22012 + ii, _level_container)
-		_spawn_aseq(badge_id, Vector2(304, 54 + ii * 34), _level_container)
+		var row_pos = Vector2(96, start_y + ii * row_step)
+		_add_sprite_button(row_id, row_pos, Vector2(188, row_step - 2), func(): _choose_level(level_num), 22012 + ii, _level_container)
+		_spawn_aseq(badge_id, Vector2(304, start_y + ii * row_step), _level_container)
 	_add_sprite_button(22134, Vector2(96, 200), Vector2(80, 95), func(): _choose_level(1), 22016, _level_container)
-	_add_sprite_button(22143, Vector2(204, 200), Vector2(80, 95), _toggle_speed, 22017, _level_container)
-	_add_sprite_button(22155, Vector2(312, 200), Vector2(80, 95), func(): _choose_level(4), 22018, _level_container)
-	_add_sprite_button(22101, Vector2(215, 294), Vector2(74, 88), close_popup, 22008)
+	_speed_btn_sprite = _add_sprite_button(22143, Vector2(204, 200), Vector2(80, 95), _toggle_speed, 22017, _level_container)
+	_sync_toggle_sprite(_speed_btn_sprite, not _speed_off)
+	_add_sprite_button(22155, Vector2(312, 200), Vector2(80, 95), func(): _choose_level(row_count), 22018, _level_container)
+	_add_sprite_button(22010, Vector2(215, 294), Vector2(80, 95), close_popup, 22008)
 	SpeechQueue.play_sequence(["POPUP:22003"])
 
 func open_quit():
 	_active_mode = "quit"
 	_reset_views()
 	_set_modal_active(true)
-	_info_label.text = "Leave Reader Rabbit 1?"
+	_frame_sprite.visible = false
+	_ears_sprite.visible = false
 	_clear_children(_button_container)
-	_spawn_aseq(22147, Vector2(102, 118), _button_container)
-	_spawn_aseq(22153, Vector2(128, 128), _button_container)
-	_add_sprite_button(22007, Vector2(138, 238), Vector2(80, 95), _confirm_quit, 22046)
-	_add_sprite_button(22101, Vector2(288, 238), Vector2(74, 88), close_popup, 22008)
+	_spawn_aseq(22149, Vector2(100, 110), _button_container)
+	_spawn_aseq(22153, Vector2(120, 130), _button_container)
+	_add_hit_zone(Vector2(124, 212), Vector2(96, 36), close_popup)
+	_add_hit_zone(Vector2(292, 212), Vector2(96, 36), _confirm_quit)
 	SpeechQueue.play_sequence(["POPUP:22001", "POPUP:22046"])
 
 func open_sign_in_notice(is_roster_full: bool):
 	_active_mode = "notice"
 	_reset_views()
 	_set_modal_active(true)
-	_info_label.text = "Sign-In Notice"
+	_frame_sprite.visible = false
+	_ears_sprite.visible = false
 	_clear_children(_button_container)
-	_spawn_aseq(22148 if is_roster_full else 22149, Vector2(102, 118), _button_container)
-	_spawn_aseq(22151 if is_roster_full else 22152, Vector2(120, 128), _button_container)
-	_add_sprite_button(22101, Vector2(215, 238), Vector2(74, 88), close_popup, 22008)
+	_spawn_aseq(22148, Vector2(100, 110), _button_container)
+	_spawn_aseq(22151 if is_roster_full else 22152, Vector2(120, 130), _button_container)
+	_add_hit_zone(Vector2(208, 212), Vector2(96, 36), close_popup)
+	SpeechQueue.play_sequence(["POPUP:22001"])
+
+func open_delete_confirm(on_confirm: Callable = Callable()):
+	_active_mode = "delete_confirm"
+	_reset_views()
+	_set_modal_active(true)
+	_frame_sprite.visible = false
+	_ears_sprite.visible = false
+	_clear_children(_button_container)
+	_spawn_aseq(22149, Vector2(100, 110), _button_container)
+	_spawn_aseq(22152, Vector2(120, 130), _button_container)
+	_add_hit_zone(Vector2(124, 212), Vector2(96, 36), close_popup)
+	_add_hit_zone(Vector2(292, 212), Vector2(96, 36), func():
+		if on_confirm.is_valid():
+			on_confirm.call()
+		close_popup()
+	)
 	SpeechQueue.play_sequence(["POPUP:22001"])
 
 func show_celebration(is_big: bool = true):
 	_active_mode = "celebration"
 	_reset_views()
 	_set_modal_active(true)
+	_frame_sprite.visible = true
+	_ears_sprite.visible = true
 	_show_activity_header()
 	var celeb_id = 22146 if is_big else 22145
 	_celebration_sprite.load_sheet("POPUP256", celeb_id)
+	_celebration_sprite.set_palette(_screen_palette_id)
 	_celebration_sprite.position = Vector2(224, 150)
 	_celebration_sprite.visible = true
 	if _celebration_sprite.get_track_count() > 0:
 		_celebration_sprite.play_track(0, true)
-	_info_label.text = "Great Job!"
 	_clear_children(_button_container)
-	_add_sprite_button(22101, Vector2(215, 272), Vector2(74, 88), close_popup, 22020)
+	_add_sprite_button(22010, Vector2(215, 272), Vector2(80, 95), close_popup, 22020)
 	var cue_id = 22020 + (randi() % 8)
 	SpeechQueue.play_sequence(["POPUP:" + str(cue_id)])
 
@@ -217,16 +261,14 @@ func close_popup():
 
 func _set_modal_active(is_active: bool):
 	visible = is_active
-	if _dimmer != null:
-		_dimmer.visible = is_active
-		_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP if is_active else Control.MOUSE_FILTER_IGNORE
+	if _blocker != null:
+		_blocker.mouse_filter = Control.MOUSE_FILTER_STOP if is_active else Control.MOUSE_FILTER_IGNORE
 
 func is_open() -> bool:
 	return visible
 
 func _reset_views():
 	_content_sprite.visible = false
-	_dialog_text_sprite.visible = false
 	_celebration_sprite.visible = false
 	_celebration_sprite.stop()
 	_header_sprite.visible = false
@@ -236,8 +278,17 @@ func _reset_views():
 func _show_activity_header():
 	if HEADER_SPRITES.has(_activity_key):
 		_header_sprite.load_sheet("POPUP256", int(HEADER_SPRITES[_activity_key]))
+		_header_sprite.set_palette(_screen_palette_id)
 		_header_sprite.position = Vector2(58, 3)
 		_header_sprite.visible = true
+
+func _set_edu_page(page_idx: int):
+	_edu_page = page_idx
+	open_education()
+
+func _prev_edu_page():
+	_edu_page -= 1
+	open_education()
 
 func _next_edu_page():
 	_edu_page += 1
@@ -252,21 +303,32 @@ func _choose_level(level_num: int):
 	level_selected.emit(level_num)
 	close_popup()
 
+func _sync_toggle_sprite(sprite_node: Node2D, is_on: bool):
+	if sprite_node == null:
+		return
+	var target_track = 0 if is_on else 1
+	if sprite_node.get_track_count() > target_track:
+		sprite_node.play_track(target_track, false)
+	elif sprite_node.get_cel_count() > target_track:
+		sprite_node.show_cel(target_track)
+
 func _toggle_speed():
 	_speed_off = not _speed_off
-	_info_label.text = "Speed Mode: " + ("Off" if _speed_off else "On")
+	GameData.set_speed_off(_speed_off)
+	_sync_toggle_sprite(_speed_btn_sprite, not _speed_off)
 	SpeechQueue.play_sequence(["POPUP:22017"])
 
 func _toggle_speech():
 	SpeechQueue.speech_enabled = not SpeechQueue.speech_enabled
-	_info_label.text = "Speech: " + ("On" if SpeechQueue.speech_enabled else "Off")
-	_content_sprite.load_sheet("POPUP256", 22150 if SpeechQueue.speech_enabled else 22154)
-	_content_sprite.position = Vector2(120, 214)
-	_content_sprite.visible = true
+	_sync_toggle_sprite(_speech_btn_sprite, SpeechQueue.speech_enabled)
+	if SpeechQueue.speech_enabled:
+		SpeechQueue.play_sequence(["POPUP:22005"])
 
 func _toggle_sound():
 	SpeechQueue.sound_enabled = not SpeechQueue.sound_enabled
-	_info_label.text = "Sound FX: " + ("On" if SpeechQueue.sound_enabled else "Off")
+	_sync_toggle_sprite(_sound_btn_sprite, SpeechQueue.sound_enabled)
+	if SpeechQueue.sound_enabled:
+		SpeechQueue.play_sfx("POPUP:22006", 2)
 
 func _goto_sign_in():
 	close_popup()
@@ -284,11 +346,30 @@ func _spawn_aseq(res_id: int, pos: Vector2, parent_node: Node) -> Node2D:
 	var sprite_node = ASEQ_SPRITE_SCENE.instantiate()
 	sprite_node.position = pos
 	if sprite_node.load_sheet("POPUP256", res_id):
+		sprite_node.set_palette(_screen_palette_id)
 		sprite_node.show_cel(0)
 	parent_node.add_child(sprite_node)
 	return sprite_node
 
-func _add_sprite_button(res_id: int, pos: Vector2, hit_size: Vector2, handler: Callable, audio_id: int = 0, parent_node: Node = null):
+func _add_hit_zone(pos: Vector2, hit_size: Vector2, handler: Callable) -> Area2D:
+	var area = Area2D.new()
+	area.position = pos + hit_size * 0.5
+	area.input_pickable = true
+	_button_container.add_child(area)
+	var shape = RectangleShape2D.new()
+	shape.size = hit_size
+	var collision = CollisionShape2D.new()
+	collision.shape = shape
+	area.add_child(collision)
+	area.input_event.connect(func(_viewport: Node, event: InputEvent, _shape_idx: int):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			handler.call()
+		elif event is InputEventScreenTouch and event.pressed:
+			handler.call()
+	)
+	return area
+
+func _add_sprite_button(res_id: int, pos: Vector2, hit_size: Vector2, handler: Callable, audio_id: int = 0, parent_node: Node = null) -> Node2D:
 	var target_parent = parent_node if parent_node != null else _button_container
 	var sprite_node = _spawn_aseq(res_id, pos, target_parent)
 	var area = Area2D.new()
@@ -315,6 +396,7 @@ func _add_sprite_button(res_id: int, pos: Vector2, hit_size: Vector2, handler: C
 		elif event is InputEventScreenTouch and event.pressed:
 			handler.call()
 	)
+	return sprite_node
 
 func _clear_children(node: Node):
 	for child in node.get_children():

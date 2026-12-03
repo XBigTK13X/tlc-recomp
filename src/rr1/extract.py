@@ -5,7 +5,12 @@ from src.rr1.aseq import parse_aseq_sheet
 from src.rr1.gamedata import extract_rr32_gamedata
 from src.rr1.ne import find_game_dir, parse_nametable, read_ne_resources
 from src.rr1.nfnt import parse_nfnt_font
-from src.rr1.pmap import parse_pmap_bitmap, parse_rrgb_palette, write_indexed_png
+from src.rr1.pmap import (
+    parse_pmap_bitmap,
+    parse_rrgb_palette,
+    write_index_png,
+    write_indexed_png,
+)
 
 
 SCENE_PALETTE_RANGES = [
@@ -150,6 +155,7 @@ def extract_ne_container(
                 for cel_info in parsed["cels"]:
                     cel_idx = cel_info["cel_index"]
                     cel_file = f"cel_{cel_idx:03d}.png"
+                    index_file = f"cel_{cel_idx:03d}_idx.png"
                     write_indexed_png(
                         os.path.join(sheet_dir, cel_file),
                         cel_info["width"],
@@ -158,10 +164,18 @@ def extract_ne_container(
                         active_pal,
                         transparent_zero=True,
                     )
+                    write_index_png(
+                        os.path.join(sheet_dir, index_file),
+                        cel_info["width"],
+                        cel_info["height"],
+                        cel_info["pixels"],
+                        cel_info["alpha"],
+                    )
                     cels_meta.append(
                         {
                             "cel_index": cel_idx,
                             "file": cel_file,
+                            "index_file": index_file,
                             "comp_type": cel_info["comp_type"],
                             "width": cel_info["width"],
                             "height": cel_info["height"],
@@ -238,6 +252,17 @@ def extract_ne_container(
                         "meta": os.path.join("fonts", base_name, meta_name),
                     }
                 )
+                continue
+
+            if type_tag == "TEXT":
+                text_val = blob.split(b"\x00", 1)[0].decode("latin-1")
+                summary["texts"].append(
+                    {
+                        "source": base_name,
+                        "res_id": res_id,
+                        "text": text_val,
+                    }
+                )
 
 
 def run(input_path, output_dir):
@@ -262,6 +287,7 @@ def run(input_path, output_dir):
         "sprites": [],
         "audio": [],
         "fonts": [],
+        "texts": [],
         "gamedata": None,
     }
 

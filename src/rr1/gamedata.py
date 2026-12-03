@@ -14,9 +14,12 @@ def extract_rr32_gamedata(exe_path):
 
     num_sections = struct.unpack("<H", data[pe_offset + 6 : pe_offset + 8])[0]
     opt_hdr_size = struct.unpack("<H", data[pe_offset + 20 : pe_offset + 22])[0]
+    image_base = struct.unpack("<I", data[pe_offset + 24 + 28 : pe_offset + 24 + 32])[0]
     sec_table_off = pe_offset + 24 + opt_hdr_size
 
     data_section = b""
+    data_virt_addr = 0
+    data_raw_ptr = 0
     for ii in range(num_sections):
         sec_off = sec_table_off + ii * 40
         sec_name = (
@@ -29,6 +32,8 @@ def extract_rr32_gamedata(exe_path):
         )
         if sec_name == "DATA":
             data_section = data[raw_ptr : raw_ptr + raw_size]
+            data_virt_addr = virt_addr
+            data_raw_ptr = raw_ptr
             break
 
     strings = []
@@ -61,10 +66,37 @@ def extract_rr32_gamedata(exe_path):
         else:
             ui_strings.append(item)
 
+    table_va = 0x0044164C
+    va_base = image_base + data_virt_addr
+    ptrs_off = data_raw_ptr + (table_va - va_base)
+    ptrs = struct.unpack_from("<9I", data, ptrs_off)
+    word_picture_groups = []
+    for gi in range(9):
+        end_va = ptrs[gi + 1] if gi < 8 else table_va
+        group_entries = []
+        cur_va = ptrs[gi]
+        while cur_va + 20 <= end_va:
+            rec_off = data_raw_ptr + (cur_va - va_base)
+            used, word_bytes, pic_id, sfx_count, base_sfx_id = struct.unpack_from(
+                "<h4shHh", data, rec_off
+            )
+            word = word_bytes.split(b"\x00", 1)[0].decode("ascii")
+            group_entries.append(
+                {
+                    "word": word,
+                    "pic_id": pic_id,
+                    "sfx_count": sfx_count,
+                    "base_sfx_id": base_sfx_id,
+                }
+            )
+            cur_va += 20
+        word_picture_groups.append(group_entries)
+
     return {
         "cvc_word_count": len(cvc_words),
         "cvc_words": cvc_words,
         "slot_masks": slot_masks,
         "sorter_masks": sorter_masks,
         "ui_strings": ui_strings,
+        "word_picture_groups": word_picture_groups,
     }

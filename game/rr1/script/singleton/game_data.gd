@@ -1,10 +1,14 @@
 extends Node
 
+signal aseq_tick
+
 const ASSETS_ROOT = "res://assets/"
 const SAVE_PATH = "user://save_data.json"
 
 var save_data: Dictionary = {}
 var _first_run: bool = false
+var _tick_accumulator: float = 0.0
+var _guest_profile: Dictionary = {}
 
 var manifest_data: Dictionary = {}
 var gamedata: Dictionary = {}
@@ -13,6 +17,8 @@ var cvc_words: Array[String] = []
 var slot_masks: Array[String] = []
 var sorter_masks: Array[String] = []
 var ui_strings: Array[String] = []
+var word_picture_groups: Array = []
+var _word_picture_by_word: Dictionary = {}
 
 var _backgrounds_by_key: Dictionary = {}
 var _backgrounds_by_id: Dictionary = {}
@@ -31,10 +37,17 @@ var _sheet_cache: Dictionary = {}
 var _audio_cache: Dictionary = {}
 var _font_meta_cache: Dictionary = {}
 var _palette_cache: Dictionary = {}
+var _palette_texture_cache: Dictionary = {}
 
 func _ready():
 	load_all_metadata()
 	load_save_data()
+
+func _process(delta: float):
+	_tick_accumulator += delta
+	while _tick_accumulator >= 0.1:
+		_tick_accumulator -= 0.1
+		aseq_tick.emit()
 
 func load_all_metadata():
 	manifest_data = _read_json_file(ASSETS_ROOT + "manifest.json")
@@ -124,6 +137,15 @@ func _index_gamedata():
 	ui_strings.clear()
 	for string_value in gamedata.get("ui_strings", []):
 		ui_strings.append(str(string_value))
+	word_picture_groups = gamedata.get("word_picture_groups", [])
+	_word_picture_by_word.clear()
+	for group_list in word_picture_groups:
+		if group_list is Array:
+			for entry in group_list:
+				if entry is Dictionary:
+					var word_key = str(entry.get("word", "")).to_lower()
+					if not word_key.is_empty():
+						_word_picture_by_word[word_key] = entry
 
 func _make_key(source_name: String, res_id: int) -> String:
 	return source_name + ":" + str(res_id)
@@ -157,6 +179,19 @@ func load_texture(relative_path: String) -> Texture2D:
 			return image_texture
 	return null
 
+const WINDOWS_STATIC_LOW = [
+	Color(0.0, 0.0, 0.0, 1.0),
+	Color(128.0 / 255.0, 0.0, 0.0, 1.0),
+	Color(0.0, 128.0 / 255.0, 0.0, 1.0),
+	Color(128.0 / 255.0, 128.0 / 255.0, 0.0, 1.0),
+	Color(0.0, 0.0, 128.0 / 255.0, 1.0),
+	Color(128.0 / 255.0, 0.0, 128.0 / 255.0, 1.0),
+	Color(0.0, 128.0 / 255.0, 128.0 / 255.0, 1.0),
+	Color(192.0 / 255.0, 192.0 / 255.0, 192.0 / 255.0, 1.0),
+	Color(192.0 / 255.0, 220.0 / 255.0, 192.0 / 255.0, 1.0),
+	Color(166.0 / 255.0, 202.0 / 255.0, 240.0 / 255.0, 1.0)
+]
+
 const WINDOWS_STATIC_HIGH = [
 	Color(1.0, 251.0 / 255.0, 240.0 / 255.0, 1.0),
 	Color(160.0 / 255.0, 160.0 / 255.0, 164.0 / 255.0, 1.0),
@@ -180,15 +215,22 @@ func get_palette_colors(palette_id: int) -> PackedColorArray:
 	for color_idx in range(raw_colors.size()):
 		var rgb_entry = raw_colors[color_idx]
 		if rgb_entry is Array and rgb_entry.size() >= 3:
-			var alpha_val = 0.0 if color_idx == 0 else 1.0
-			colors.append(Color(float(rgb_entry[0]) / 255.0, float(rgb_entry[1]) / 255.0, float(rgb_entry[2]) / 255.0, alpha_val))
+			colors.append(Color(float(rgb_entry[0]) / 255.0, float(rgb_entry[1]) / 255.0, float(rgb_entry[2]) / 255.0, 1.0))
 	while colors.size() < 256:
-		var fill_alpha = 0.0 if colors.is_empty() else 1.0
-		colors.append(Color(0.0, 0.0, 0.0, fill_alpha))
-	for offset_idx in range(WINDOWS_STATIC_HIGH.size()):
-		colors[246 + offset_idx] = WINDOWS_STATIC_HIGH[offset_idx]
+		colors.append(Color(0.0, 0.0, 0.0, 1.0))
 	_palette_cache[palette_id] = colors
 	return colors
+
+func get_palette_texture(palette_id: int) -> ImageTexture:
+	if _palette_texture_cache.has(palette_id):
+		return _palette_texture_cache[palette_id]
+	var colors = get_palette_colors(palette_id)
+	var pal_image = Image.create(256, 1, false, Image.FORMAT_RGBA8)
+	for ii in range(mini(colors.size(), 256)):
+		pal_image.set_pixel(ii, 0, colors[ii])
+	var pal_tex = ImageTexture.create_from_image(pal_image)
+	_palette_texture_cache[palette_id] = pal_tex
+	return pal_tex
 
 func get_background_texture(source_name: String, res_id: int) -> Texture2D:
 	var entry = _backgrounds_by_key.get(_make_key(source_name, res_id), {})
@@ -226,6 +268,25 @@ func get_sprite_cel_textures(source_name: String, res_id: int) -> Array[Texture2
 	var cel_count = int(sheet_data.get("cel_count", 0))
 	for cel_index in range(cel_count):
 		var cel_filename = "cel_%03d.png" % cel_index
+		var cel_rel_path = base_dir + "/" + cel_filename
+		var cel_texture = load_texture(cel_rel_path)
+		if cel_texture != null:
+			textures.append(cel_texture)
+	return textures
+
+func get_sprite_cel_index_textures(source_name: String, res_id: int) -> Array[Texture2D]:
+	var textures: Array[Texture2D] = []
+	var sheet_data = get_sprite_manifest(source_name, res_id)
+	if sheet_data.is_empty():
+		return textures
+	var entry = _sprites_by_key.get(_make_key(source_name, res_id), {})
+	if entry.is_empty():
+		entry = _sprites_by_id.get(res_id, {})
+	var manifest_rel_path = str(entry.get("manifest", ""))
+	var base_dir = manifest_rel_path.get_base_dir()
+	var cel_count = int(sheet_data.get("cel_count", 0))
+	for cel_index in range(cel_count):
+		var cel_filename = "cel_%03d_idx.png" % cel_index
 		var cel_rel_path = base_dir + "/" + cel_filename
 		var cel_texture = load_texture(cel_rel_path)
 		if cel_texture != null:
@@ -398,13 +459,23 @@ func get_slot_letter_clip(letter: String) -> String:
 	var lower_letter = letter.to_lower()
 	if lower_letter.length() != 1:
 		return ""
-	var letter_offset = lower_letter.unicode_at(0) - "a".unicode_at(0)
-	if letter_offset < 0 or letter_offset > 14:
-		return get_letter_phonics_clip(lower_letter)
-	var clip_key = "RR1_SND:" + str(903 + letter_offset)
+	var res_id = lower_letter.unicode_at(0) + 903
+	var clip_key = "RR1_SND:" + str(res_id)
 	if _audio_by_key.has(clip_key):
 		return clip_key
-	return get_letter_phonics_clip(lower_letter)
+	return ""
+
+func get_word_picture_groups() -> Array:
+	return word_picture_groups
+
+func get_word_picture_entry(word: String) -> Dictionary:
+	return _word_picture_by_word.get(word.to_lower(), {})
+
+func get_picture_sfx_clip(base_sfx_id: int, offset: int = 0) -> String:
+	var clip_key = "RR1_SND:" + str(base_sfx_id + offset)
+	if _audio_by_key.has(clip_key):
+		return clip_key
+	return ""
 
 func get_picture_sprite_ids() -> Array:
 	var picture_ids: Array = []
@@ -416,6 +487,7 @@ func get_picture_sprite_ids() -> Array:
 
 func _default_profile_data() -> Dictionary:
 	return {
+		"speed_off": false,
 		"skill_levels": {
 			"sorter": 1,
 			"train": 1,
@@ -438,10 +510,9 @@ func _default_profile_data() -> Dictionary:
 
 func load_save_data():
 	save_data = {
-		"active_profile": "Player 1",
-		"profiles": {
-			"Player 1": _default_profile_data()
-		}
+		"active_profile": "",
+		"profiles": {},
+		"control_panel_seen": false
 	}
 	if not FileAccess.file_exists(SAVE_PATH):
 		_first_run = true
@@ -453,11 +524,14 @@ func load_save_data():
 	var parsed = JSON.parse_string(file_handle.get_as_text())
 	file_handle.close()
 	if parsed is Dictionary and parsed.has("profiles") and parsed["profiles"] is Dictionary:
-		if not parsed["profiles"].is_empty():
-			save_data = parsed
-			var active_name = str(save_data.get("active_profile", ""))
-			if not save_data["profiles"].has(active_name):
-				save_data["active_profile"] = str(save_data["profiles"].keys()[0])
+		save_data = parsed
+		if not save_data.has("control_panel_seen"):
+			save_data["control_panel_seen"] = false
+		var active_name = str(save_data.get("active_profile", ""))
+		if save_data["profiles"].is_empty():
+			save_data["active_profile"] = ""
+		elif not save_data["profiles"].has(active_name):
+			save_data["active_profile"] = str(save_data["profiles"].keys()[0])
 
 func write_save_data():
 	var file_handle = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -478,11 +552,15 @@ func get_profile_names() -> Array[String]:
 	return names
 
 func get_active_profile_name() -> String:
-	return str(save_data.get("active_profile", "Player 1"))
+	return str(save_data.get("active_profile", ""))
 
 func get_active_profile() -> Dictionary:
 	var profiles_dict: Dictionary = save_data.get("profiles", {})
 	var active_name = get_active_profile_name()
+	if active_name.is_empty():
+		if _guest_profile.is_empty():
+			_guest_profile = _default_profile_data()
+		return _guest_profile
 	if not profiles_dict.has(active_name):
 		profiles_dict[active_name] = _default_profile_data()
 	return profiles_dict[active_name]
@@ -499,24 +577,41 @@ func set_active_profile(profile_name: String):
 
 func delete_profile(profile_name: String) -> bool:
 	var profiles_dict: Dictionary = save_data.get("profiles", {})
-	if not profiles_dict.has(profile_name) or profiles_dict.size() <= 1:
+	if not profiles_dict.has(profile_name):
 		return false
 	profiles_dict.erase(profile_name)
 	if get_active_profile_name() == profile_name:
-		save_data["active_profile"] = str(profiles_dict.keys()[0])
+		save_data["active_profile"] = "" if profiles_dict.is_empty() else str(profiles_dict.keys()[0])
 	write_save_data()
 	return true
 
 func get_skill_level(activity_key: String) -> int:
 	var profile = get_active_profile()
 	var levels: Dictionary = profile.get("skill_levels", {})
-	return clampi(int(levels.get(activity_key, 1)), 1, 4)
+	var max_level = 6 if activity_key == "match" else 4
+	return clampi(int(levels.get(activity_key, 1)), 1, max_level)
 
 func set_skill_level(activity_key: String, level: int):
 	var profile = get_active_profile()
 	if not profile.has("skill_levels"):
 		profile["skill_levels"] = {}
-	profile["skill_levels"][activity_key] = clampi(level, 1, 4)
+	var max_level = 6 if activity_key == "match" else 4
+	profile["skill_levels"][activity_key] = clampi(level, 1, max_level)
+	write_save_data()
+
+func get_speed_off() -> bool:
+	return bool(get_active_profile().get("speed_off", false))
+
+func set_speed_off(enabled: bool):
+	var profile = get_active_profile()
+	profile["speed_off"] = enabled
+	write_save_data()
+
+func is_control_panel_first_open() -> bool:
+	return not bool(save_data.get("control_panel_seen", false))
+
+func mark_control_panel_opened():
+	save_data["control_panel_seen"] = true
 	write_save_data()
 
 func get_completed_rounds(activity_key: String) -> int:

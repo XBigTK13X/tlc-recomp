@@ -5,8 +5,8 @@ export JAVA_HOME="${HOME}/.sdkman/candidates/java/25.0.5.1+2-tem"
 export PATH="${JAVA_HOME}/bin:${PATH}"
 
 ROOT_DIR="$(pwd)"
-GHIDRA_DIR="${GHIDRA_DIR:-/opt/ghidra}"
-ISO_EXE="/mnt/mint/med/game/edu/The Learning Company/Reader Rabbit/RR 1/Reader Rabbit 1 Deluxe (1994)/RR1CDWIN/RR32.EXE"
+GHIDRA_DIR="/opt/ghidra"
+ISO_EXE="airef/games/rr1d/RR1CDWIN/RR32.EXE"
 PROJ_DIR="${ROOT_DIR}/work/ghidra_proj"
 OUT_DIR="${ROOT_DIR}/work/decomp"
 

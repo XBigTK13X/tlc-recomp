@@ -2,37 +2,34 @@ extends Node2D
 
 const ASEQ_SPRITE_SCENE = preload("res://scene/component/aseq_sprite.tscn")
 const POPUP_OVERLAY_SCENE = preload("res://scene/component/popup_overlay.tscn")
-const WORDS_PER_ROUND = 3
+const NFNT_LABEL_SCRIPT = preload("res://scene/component/nfnt_label.gd")
 
+const WORDS_PER_ROUND = 3
 const TILE_X_POSITIONS = [139, 185, 231, 277, 323, 1, 47, 93, 369, 415, 461]
-const SLOT_X_OFFSETS = [29, 61, 85]
-const PAINT_CAN_IDS = [5028, 5029, 5030, 5031, 5032, 5033, 5034, 5035]
-const RABBIT_WORK_IDS = [5005, 5006, 5007, 5008]
-const BRUSH_IDS = [5009, 5010, 5011, 5012, 5013, 5014, 5015, 5016]
-const SPLASH_IDS = [5017, 5018, 5019, 5020, 5021, 5022, 5023, 5024]
-const MOUSE_IDS = [5026, 5036, 5037]
+const SLOT_CHAR_OFFSETS = [0, 32, 56]
+const SLOT_CHAR_WIDTHS = [32, 24, 32]
+const RABBIT_CAN_X = [151, 151, 151, 244, 244, 13, 13, 13, 381, 381, 381]
+
+static var _first_visit_done: bool = false
 
 var _skill_level: int = 1
+var _round_entries: Array = []
 var _round_words: Array[String] = []
 var _word_slots: Array[Array] = []
-var _slot_buttons: Array[Array] = []
+var _slot_labels: Array[Array] = []
 var _tile_letters: Array[String] = []
 var _tile_used: Array[bool] = []
 var _tile_nodes: Array[Node2D] = []
-var _tile_sprites: Array[Node2D] = []
 var _selected_tile_idx: int = -1
-var _score: int = 0
-var _rounds_done: int = 0
+var _focused_word_idx: int = 0
+var _focused_char_idx: int = 0
 var _is_round_active: bool = true
-var _picture_ids: Array = []
+var _color_idx: int = 0
 
 var _popup_overlay: CanvasLayer = null
-var _rule_label: Label = null
-var _score_label: Label = null
-var _level_btn: Button = null
-var _feedback_label: Label = null
 var _monitors_layer: Node2D = null
 var _tiles_layer: Node2D = null
+var _crate_highlight: Node2D = null
 var _cursor_sprite: Node2D = null
 var _rabbit_sprite: Node2D = null
 var _brush_sprite: Node2D = null
@@ -42,17 +39,21 @@ var _dog_sprite: Node2D = null
 
 func _ready():
 	_skill_level = GameData.get_skill_level("label")
-	_rounds_done = GameData.get_completed_rounds("label")
-	_picture_ids = GameData.get_picture_sprite_ids()
 	_build_background()
 	_build_stage_actors()
-	_build_ui()
 	_popup_overlay = POPUP_OVERLAY_SCENE.instantiate()
 	add_child(_popup_overlay)
 	_popup_overlay.setup("label")
+	_popup_overlay.set_screen_palette(5000)
 	_popup_overlay.level_selected.connect(func(new_level: int): _set_skill_level(new_level))
 	_start_new_round()
-	SpeechQueue.play_sequence(["RR1_SND:908", "LABEL:5054"])
+	if not _first_visit_done:
+		_first_visit_done = true
+		var intro_sprite = _spawn_aseq(5001, Vector2(18, 224), false)
+		if intro_sprite.get_track_count() > 0:
+			intro_sprite.play_track(0, false)
+			intro_sprite.sequence_finished.connect(func(_tr: int): intro_sprite.queue_free())
+		SpeechQueue.play_speech("LABEL:5054", 2)
 
 func _build_background():
 	var background = TextureRect.new()
@@ -62,84 +63,34 @@ func _build_background():
 	add_child(background)
 
 func _build_stage_actors():
-	_spawn_aseq(5001, Vector2(18, 224), true)
 	_monitors_layer = Node2D.new()
 	add_child(_monitors_layer)
 	_tiles_layer = Node2D.new()
 	add_child(_tiles_layer)
 
+	_crate_highlight = _spawn_aseq(5002, Vector2(16, 166), false)
+	_crate_highlight.visible = false
 	_cursor_sprite = _spawn_aseq(5004, Vector2(29, 174), false)
 	_cursor_sprite.visible = false
-	var monitor_highlight = _spawn_aseq(5038, Vector2(24, 22), false)
-	monitor_highlight.visible = false
 
-	_rabbit_sprite = _spawn_aseq(5005, Vector2(14, 152), true)
-	_brush_sprite = _spawn_aseq(5009, Vector2(120, 228), false)
+	_rabbit_sprite = _spawn_aseq(5006, Vector2(14, 152), true)
+	_brush_sprite = _spawn_aseq(5013, Vector2(21, 228), false)
 	_brush_sprite.visible = false
 	_splash_sprite = _spawn_aseq(5017, Vector2(120, 170), false)
 	_splash_sprite.visible = false
 
 	_mouse_sprite = _spawn_aseq(5036, Vector2(429, 42), true)
+	_add_hit_zone(self, Vector2(429, 42), Vector2(72, 102), func(): _popup_overlay.open_menu())
+
 	_dog_sprite = _spawn_aseq(5027, Vector2(385, 220), true)
-
-func _build_ui():
-	var ui_layer = CanvasLayer.new()
-	add_child(ui_layer)
-
-	var top_bar = HBoxContainer.new()
-	top_bar.position = Vector2(8, 2)
-	top_bar.size = Vector2(496, 20)
-	top_bar.add_theme_constant_override("separation", 4)
-	ui_layer.add_child(top_bar)
-
-	_rule_label = Label.new()
-	_rule_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rule_label.add_theme_font_size_override("font_size", 10)
-	_rule_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	top_bar.add_child(_rule_label)
-
-	_score_label = Label.new()
-	_score_label.add_theme_font_size_override("font_size", 10)
-	_score_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	top_bar.add_child(_score_label)
-
-	_level_btn = Button.new()
-	_level_btn.text = "Lvl " + str(_skill_level)
-	_level_btn.add_theme_font_size_override("font_size", 9)
-	_level_btn.pressed.connect(func(): _popup_overlay.open_levels())
-	top_bar.add_child(_level_btn)
-
-	var new_btn = Button.new()
-	new_btn.text = "New"
-	new_btn.add_theme_font_size_override("font_size", 9)
-	new_btn.pressed.connect(_start_new_round)
-	top_bar.add_child(new_btn)
-
-	var menu_btn = Button.new()
-	menu_btn.text = "Menu"
-	menu_btn.add_theme_font_size_override("font_size", 9)
-	menu_btn.pressed.connect(func(): _popup_overlay.open_menu())
-	top_bar.add_child(menu_btn)
-
-	var hub_btn = Button.new()
-	hub_btn.text = "Hub"
-	hub_btn.add_theme_font_size_override("font_size", 9)
-	hub_btn.pressed.connect(func(): Scenes.goto(Scenes.STATION_HUB))
-	top_bar.add_child(hub_btn)
-
-	_feedback_label = Label.new()
-	_feedback_label.position = Vector2(56, 276)
-	_feedback_label.size = Vector2(400, 22)
-	_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_feedback_label.add_theme_font_size_override("font_size", 11)
-	_feedback_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	ui_layer.add_child(_feedback_label)
+	_add_hit_zone(self, Vector2(393, 210), Vector2(80, 100), func(): SpeechQueue.play_sfx("LABEL:5062", 1))
 
 func _spawn_aseq(res_id: int, pos: Vector2, loop_anim: bool, parent_node: Node = null) -> Node2D:
 	var target_parent = parent_node if parent_node != null else self
 	var sprite_node = ASEQ_SPRITE_SCENE.instantiate()
 	sprite_node.position = pos
 	if sprite_node.load_sheet("LABEL256", res_id):
+		sprite_node.set_palette(5000)
 		if loop_anim and sprite_node.get_track_count() > 0:
 			sprite_node.play_track(0, true)
 		else:
@@ -147,95 +98,106 @@ func _spawn_aseq(res_id: int, pos: Vector2, loop_anim: bool, parent_node: Node =
 	target_parent.add_child(sprite_node)
 	return sprite_node
 
+func _add_hit_zone(parent_node: Node, pos: Vector2, hit_size: Vector2, handler: Callable) -> Area2D:
+	var area = Area2D.new()
+	area.position = pos + hit_size * 0.5
+	area.input_pickable = true
+	parent_node.add_child(area)
+	var shape = RectangleShape2D.new()
+	shape.size = hit_size
+	var col = CollisionShape2D.new()
+	col.shape = shape
+	area.add_child(col)
+	area.input_event.connect(func(_viewport: Node, event: InputEvent, _shape_idx: int):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			handler.call()
+		elif event is InputEventScreenTouch and event.pressed:
+			handler.call()
+	)
+	return area
+
 func _set_skill_level(level: int):
 	_skill_level = clampi(level, 1, 4)
 	GameData.set_skill_level("label", _skill_level)
-	_level_btn.text = "Lvl " + str(_skill_level)
 	_start_new_round()
 
 func _start_new_round():
-	var level_titles = [
-		"Labeler Lvl 1: Missing 1st Letter",
-		"Labeler Lvl 2: Missing Last Letter",
-		"Labeler Lvl 3: Missing Middle Vowel",
-		"Labeler Lvl 4: Spell All 3 Words"
-	]
-	_rule_label.text = level_titles[_skill_level - 1]
-	_score_label.text = "Score: %d | Rnd: %d" % [_score, _rounds_done]
 	_selected_tile_idx = -1
 	_is_round_active = true
+	_color_idx = randi() & 3
 	_cursor_sprite.visible = false
-	_round_words = _pick_round_words()
+	_crate_highlight.visible = false
+	_pick_round_entries()
 	_build_word_panels()
 	_build_letter_tiles()
-	_feedback_label.text = "Pick a paint can or type A-Z to label each crate"
+	_focus_first_blank_slot()
 
-func _pick_round_words() -> Array[String]:
-	var valid_words = GameData.filter_words_by_slot_masks(
-		GameData.slot_masks[0] if GameData.slot_masks.size() > 0 else "",
-		GameData.slot_masks[1] if GameData.slot_masks.size() > 1 else "",
-		GameData.slot_masks[2] if GameData.slot_masks.size() > 2 else ""
-	)
-	if valid_words.size() < WORDS_PER_ROUND:
-		return ["cat", "dog", "sun"]
-	valid_words.shuffle()
-	return valid_words.slice(0, WORDS_PER_ROUND)
+func _pick_round_entries():
+	_round_entries.clear()
+	_round_words.clear()
+	var groups = GameData.get_word_picture_groups()
+	if not groups.is_empty():
+		var group_pool: Array = groups[randi() % groups.size()].duplicate()
+		group_pool.shuffle()
+		_round_entries = group_pool.slice(0, mini(WORDS_PER_ROUND, group_pool.size()))
+	if _round_entries.size() < WORDS_PER_ROUND:
+		for group_list in groups:
+			for entry in group_list:
+				if _round_entries.size() >= WORDS_PER_ROUND:
+					break
+				if not _round_entries.has(entry):
+					_round_entries.append(entry)
+	for entry in _round_entries:
+		_round_words.append(str(entry.get("word", "cat")).to_lower())
 
 func _build_word_panels():
 	for child in _monitors_layer.get_children():
 		child.queue_free()
 	_word_slots.clear()
-	_slot_buttons.clear()
+	_slot_labels.clear()
 
-	for word_idx in range(_round_words.size()):
+	for word_idx in range(_round_entries.size()):
+		var entry: Dictionary = _round_entries[word_idx]
 		var target_word = _round_words[word_idx]
-		var monitor_x = word_idx * 140 + 28
-		var crate_node = _spawn_aseq(5002, Vector2(word_idx * 140 + 16, 166), false, _monitors_layer)
-		crate_node.z_index = 1
+		var pic_id = int(entry.get("pic_id", 7000))
+
+		var mon_sprite = _spawn_aseq(5000, Vector2(word_idx * 140 + 16, 6), false, _monitors_layer)
+		if mon_sprite.get_track_count() > word_idx:
+			mon_sprite.play_track(word_idx, true)
 
 		var pic_sprite = ASEQ_SPRITE_SCENE.instantiate()
-		pic_sprite.position = Vector2(monitor_x, 26)
-		if not _picture_ids.is_empty():
-			var pic_id = int(_picture_ids[randi() % _picture_ids.size()])
-			if pic_sprite.load_sheet("RR1_256", pic_id):
-				pic_sprite.show_cel(0)
+		pic_sprite.position = Vector2(word_idx * 140 + 28, 17)
+		if pic_sprite.load_sheet("RR1_256", pic_id):
+			pic_sprite.set_palette(5000)
+			pic_sprite.show_cel(0)
 		_monitors_layer.add_child(pic_sprite)
 
-		var hear_btn = Button.new()
-		hear_btn.position = Vector2(monitor_x + 4, 114)
-		hear_btn.size = Vector2(90, 20)
-		hear_btn.text = "Hear Word"
-		hear_btn.add_theme_font_size_override("font_size", 9)
-		hear_btn.pressed.connect(func():
-			var clip = GameData.get_word_audio_clip(target_word)
-			if not clip.is_empty():
-				SpeechQueue.play_sequence([clip])
+		_add_hit_zone(_monitors_layer, Vector2(word_idx * 140 + 16, 6), Vector2(120, 138), func():
+			SpeechQueue.play_speech("RR1_SND:" + str(pic_id), 2)
 		)
-		_monitors_layer.add_child(hear_btn)
 
 		var slot_chars: Array = []
-		var word_btn_list: Array = []
+		var word_lbl_list: Array = []
 		for char_idx in range(3):
 			var is_blank = _is_slot_blank(char_idx)
 			var slot_char = "_" if is_blank else target_word[char_idx]
 			slot_chars.append(slot_char)
 
-			var slot_btn = Button.new()
-			slot_btn.position = Vector2(word_idx * 140 + SLOT_X_OFFSETS[char_idx], 174)
-			slot_btn.size = Vector2(28, 38)
-			slot_btn.text = slot_char.to_upper()
-			slot_btn.disabled = not is_blank
-			slot_btn.add_theme_font_size_override("font_size", 16)
-			slot_btn.pressed.connect(_on_slot_pressed.bind(word_idx, char_idx))
-			slot_btn.mouse_entered.connect(func():
+			var slot_x = word_idx * 140 + 34 + SLOT_CHAR_OFFSETS[char_idx]
+			var slot_w = SLOT_CHAR_WIDTHS[char_idx]
+			var letter_lbl = NFNT_LABEL_SCRIPT.new()
+			letter_lbl.position = Vector2(slot_x + slot_w * 0.5, 178)
+			_monitors_layer.add_child(letter_lbl)
+			letter_lbl.setup("RR1_SND", 500, "" if is_blank else slot_char, Color(0.0, 0.0, 0.0, 1.0), true)
+			word_lbl_list.append(letter_lbl)
+
+			var hit_area = _add_hit_zone(_monitors_layer, Vector2(slot_x, 170), Vector2(slot_w, 47), func(): _on_slot_pressed(word_idx, char_idx))
+			hit_area.mouse_entered.connect(func():
 				if _word_slots[word_idx][char_idx] == "_":
-					_cursor_sprite.position = Vector2(word_idx * 140 + SLOT_X_OFFSETS[char_idx] - 3, 173)
-					_cursor_sprite.visible = true
+					_focus_slot(word_idx, char_idx, false)
 			)
-			_monitors_layer.add_child(slot_btn)
-			word_btn_list.append(slot_btn)
 		_word_slots.append(slot_chars)
-		_slot_buttons.append(word_btn_list)
+		_slot_labels.append(word_lbl_list)
 
 func _is_slot_blank(char_idx: int) -> bool:
 	match _skill_level:
@@ -255,7 +217,11 @@ func _build_letter_tiles():
 	_tile_letters.clear()
 	_tile_used.clear()
 	_tile_nodes.clear()
-	_tile_sprites.clear()
+
+	var excluded_letters: Dictionary = {}
+	for word_val in _round_words:
+		for ch_idx in range(word_val.length()):
+			excluded_letters[word_val[ch_idx].to_lower()] = true
 
 	for word_idx in range(_round_words.size()):
 		var target_word = _round_words[word_idx]
@@ -263,12 +229,15 @@ func _build_letter_tiles():
 			if _is_slot_blank(char_idx):
 				_tile_letters.append(target_word[char_idx])
 
-	var alphabet = "bcdfghjlmnprstvwaeiou"
-	while _tile_letters.size() < 5:
-		_tile_letters.append(alphabet[randi() % alphabet.length()])
-	if _tile_letters.size() < TILE_X_POSITIONS.size():
-		for ii in range(2):
-			_tile_letters.append(alphabet[randi() % alphabet.length()])
+	var distractors: Array[String] = []
+	var safety = 0
+	while distractors.size() < 2 and safety < 200:
+		safety += 1
+		var cand = char(97 + (randi() % 23))
+		if not excluded_letters.has(cand) and not distractors.has(cand):
+			distractors.append(cand)
+	for dist_ch in distractors:
+		_tile_letters.append(dist_ch)
 	_tile_letters.shuffle()
 
 	var tile_count = mini(_tile_letters.size(), TILE_X_POSITIONS.size())
@@ -276,42 +245,37 @@ func _build_letter_tiles():
 
 	for tile_idx in range(tile_count):
 		_tile_used.append(false)
-		var tile_pos = Vector2(TILE_X_POSITIONS[tile_idx], 322)
+		var tile_pos = Vector2(TILE_X_POSITIONS[tile_idx], 329)
 		var holder = Node2D.new()
 		holder.position = tile_pos
 		_tiles_layer.add_child(holder)
 
-		var can_id = PAINT_CAN_IDS[tile_idx % PAINT_CAN_IDS.size()]
-		var can_sprite = _spawn_aseq(can_id, Vector2.ZERO, false, holder)
+		_spawn_aseq(5003, Vector2.ZERO, false, holder)
 
-		var letter_lbl = Label.new()
-		letter_lbl.position = Vector2(4, 16)
-		letter_lbl.size = Vector2(36, 28)
-		letter_lbl.text = _tile_letters[tile_idx].to_upper()
-		letter_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		letter_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		letter_lbl.add_theme_font_size_override("font_size", 18)
-		letter_lbl.add_theme_color_override("font_color", Color(0.08, 0.08, 0.12, 1.0))
+		var letter_lbl = NFNT_LABEL_SCRIPT.new()
+		letter_lbl.position = Vector2(22, 18)
 		holder.add_child(letter_lbl)
+		letter_lbl.setup("RR1_SND", 500, _tile_letters[tile_idx], Color(0.0, 0.0, 0.0, 1.0), true)
 
-		var area = Area2D.new()
-		area.position = Vector2(22, 26)
-		area.input_pickable = true
-		holder.add_child(area)
-		var shape = RectangleShape2D.new()
-		shape.size = Vector2(44, 52)
-		var col = CollisionShape2D.new()
-		col.shape = shape
-		area.add_child(col)
-		area.input_event.connect(func(_viewport: Node, event: InputEvent, _shape_idx: int):
-			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-				_on_tile_pressed(tile_idx)
-			elif event is InputEventScreenTouch and event.pressed:
-				_on_tile_pressed(tile_idx)
-		)
-
+		_add_hit_zone(holder, Vector2.ZERO, Vector2(44, 52), func(): _on_tile_pressed(tile_idx))
 		_tile_nodes.append(holder)
-		_tile_sprites.append(can_sprite)
+
+func _focus_first_blank_slot():
+	for word_idx in range(_round_words.size()):
+		for char_idx in range(3):
+			if _word_slots[word_idx][char_idx] == "_":
+				_focus_slot(word_idx, char_idx, false)
+				return
+
+func _focus_slot(word_idx: int, char_idx: int, play_sound: bool = true):
+	_focused_word_idx = word_idx
+	_focused_char_idx = char_idx
+	_crate_highlight.position = Vector2(word_idx * 140 + 16, 166)
+	_crate_highlight.visible = true
+	_cursor_sprite.position = Vector2(word_idx * 140 + SLOT_CHAR_OFFSETS[char_idx] + 29, 174)
+	_cursor_sprite.visible = true
+	if play_sound:
+		SpeechQueue.play_sfx("LABEL:5064", 1)
 
 func _on_tile_pressed(tile_idx: int):
 	if not _is_round_active or _tile_used[tile_idx]:
@@ -322,32 +286,33 @@ func _on_tile_pressed(tile_idx: int):
 		return
 	_selected_tile_idx = tile_idx
 	_refresh_tile_styles()
-	var letter_char = _tile_letters[tile_idx]
-	_feedback_label.text = "Click a blank '_' slot for '%s'" % letter_char.to_upper()
-	var cues: Array = ["LABEL:5063"]
-	var phonics = GameData.get_letter_phonics_clip(letter_char)
+
+	var rabbit_x = RABBIT_CAN_X[tile_idx]
+	_rabbit_sprite.position.x = rabbit_x
+	_dog_sprite.position.x = rabbit_x + 4
+	_brush_sprite.load_sheet("LABEL256", 5013 + _color_idx)
+	_brush_sprite.set_palette(5000)
+	_brush_sprite.position.x = rabbit_x + 7
+	_brush_sprite.visible = true
+	if tile_idx < 8:
+		SpeechQueue.play_sfx("LABEL:5063", 1)
+	var phonics = GameData.get_letter_phonics_clip(_tile_letters[tile_idx])
 	if not phonics.is_empty():
-		cues.append(phonics)
-	SpeechQueue.play_sequence(cues)
+		SpeechQueue.play_speech(phonics, 2)
 
 func _refresh_tile_styles():
 	for tile_idx in range(_tile_nodes.size()):
 		var node = _tile_nodes[tile_idx]
 		node.visible = not _tile_used[tile_idx]
-		if tile_idx == _selected_tile_idx and not _tile_used[tile_idx]:
-			node.modulate = Color(1.0, 0.95, 0.5, 1.0)
-			node.position.y = 312.0
-		else:
-			node.modulate = Color(1.0, 1.0, 1.0, 1.0)
-			node.position.y = 322.0
+		node.position.y = 319.0 if (tile_idx == _selected_tile_idx and not _tile_used[tile_idx]) else 329.0
 
 func _on_slot_pressed(word_idx: int, char_idx: int):
 	if not _is_round_active:
 		return
 	if _word_slots[word_idx][char_idx] != "_":
 		return
+	_focus_slot(word_idx, char_idx, true)
 	if _selected_tile_idx < 0 or _selected_tile_idx >= _tile_letters.size():
-		_feedback_label.text = "Select a paint can below first"
 		return
 	_try_place_letter(word_idx, char_idx, _selected_tile_idx)
 
@@ -358,43 +323,35 @@ func _try_place_letter(word_idx: int, char_idx: int, tile_idx: int):
 		_word_slots[word_idx][char_idx] = chosen_letter
 		_tile_used[tile_idx] = true
 		_selected_tile_idx = -1
-		var slot_btn: Button = _slot_buttons[word_idx][char_idx]
-		slot_btn.text = chosen_letter.to_upper()
-		slot_btn.disabled = true
-		_cursor_sprite.visible = false
+		_slot_labels[word_idx][char_idx].set_text(chosen_letter)
 		_refresh_tile_styles()
-		_score += 10 * _skill_level
-		_score_label.text = "Score: %d | Rnd: %d" % [_score, _rounds_done]
 
-		var color_idx = tile_idx % 4
-		var variant_idx = tile_idx % BRUSH_IDS.size()
-		_rabbit_sprite.load_sheet("LABEL256", RABBIT_WORK_IDS[color_idx])
-		_rabbit_sprite.play_track(0, false)
-		_brush_sprite.load_sheet("LABEL256", BRUSH_IDS[variant_idx])
+		_brush_sprite.load_sheet("LABEL256", 5009 + _color_idx)
+		_brush_sprite.set_palette(5000)
 		_brush_sprite.position = Vector2(word_idx * 140 + 40, 214)
 		_brush_sprite.visible = true
 		_brush_sprite.play_track(0, false)
-		_splash_sprite.load_sheet("LABEL256", SPLASH_IDS[variant_idx])
+
+		_splash_sprite.load_sheet("LABEL256", 5017 + _color_idx)
+		_splash_sprite.set_palette(5000)
 		_splash_sprite.position = Vector2(word_idx * 140 + 50, 168)
 		_splash_sprite.visible = true
 		_splash_sprite.play_track(0, false)
-		_mouse_sprite.load_sheet("LABEL256", MOUSE_IDS[tile_idx % MOUSE_IDS.size()])
-		_mouse_sprite.play_track(0, false)
 
 		if _is_word_complete(word_idx):
 			var clip = GameData.get_word_audio_clip(_round_words[word_idx])
-			_feedback_label.text = "Built %s!" % _round_words[word_idx].to_upper()
 			var cues: Array = ["LABEL:5064"]
 			if not clip.is_empty():
 				cues.append(clip)
-			SpeechQueue.play_sequence(cues)
+			SpeechQueue.play_sequence(cues, 2)
 		else:
-			_feedback_label.text = "Good! Painted '%s'" % chosen_letter.to_upper()
-			SpeechQueue.play_sequence(["LABEL:5000"])
+			SpeechQueue.play_sfx("LABEL:5000", 2)
+
 		if _are_all_words_complete():
 			_complete_round()
+		else:
+			_focus_first_blank_slot()
 	else:
-		_feedback_label.text = "'%s' does not go there" % chosen_letter.to_upper()
 		_popup_overlay.play_wrong_answer_cue()
 
 func _is_word_complete(word_idx: int) -> bool:
@@ -411,15 +368,18 @@ func _are_all_words_complete() -> bool:
 
 func _complete_round():
 	_is_round_active = false
-	_rounds_done += 1
+	_cursor_sprite.visible = false
+	_crate_highlight.visible = false
 	GameData.record_round_completed("label", 60 * _skill_level)
-	_score_label.text = "Score: %d | Rnd: %d" % [_score, _rounds_done]
-	_feedback_label.text = "Factory complete! Starting next batch..."
 	_rabbit_sprite.load_sheet("LABEL256", 5025)
+	_rabbit_sprite.set_palette(5000)
 	_rabbit_sprite.play_track(0, false)
-	SpeechQueue.play_sequence(["LABEL:5064", "LABEL:5001"])
+	SpeechQueue.play_sequence(["LABEL:5064", "LABEL:5001"], 3)
 	await get_tree().create_timer(1.5).timeout
 	if is_inside_tree():
+		_rabbit_sprite.load_sheet("LABEL256", 5006)
+		_rabbit_sprite.set_palette(5000)
+		_rabbit_sprite.play_track(0, true)
 		_start_new_round()
 
 func _place_typed_letter(letter: String):
@@ -432,16 +392,26 @@ func _place_typed_letter(letter: String):
 			matching_tile = tile_idx
 			break
 	if matching_tile < 0:
-		_feedback_label.text = "No '%s' paint can available" % letter.to_upper()
 		_popup_overlay.play_wrong_answer_cue()
+		return
+	if _word_slots[_focused_word_idx][_focused_char_idx] == "_" and _round_words[_focused_word_idx][_focused_char_idx].to_lower() == lower_letter:
+		_try_place_letter(_focused_word_idx, _focused_char_idx, matching_tile)
 		return
 	for word_idx in range(_round_words.size()):
 		for char_idx in range(3):
 			if _word_slots[word_idx][char_idx] == "_" and _round_words[word_idx][char_idx].to_lower() == lower_letter:
 				_try_place_letter(word_idx, char_idx, matching_tile)
 				return
-	_feedback_label.text = "'%s' does not match any open slot" % letter.to_upper()
 	_popup_overlay.play_wrong_answer_cue()
+
+func _trigger_f1_hint():
+	if not _is_round_active:
+		return
+	var needed_letter = _round_words[_focused_word_idx][_focused_char_idx].to_lower()
+	for tile_idx in range(_tile_letters.size()):
+		if not _tile_used[tile_idx] and _tile_letters[tile_idx].to_lower() == needed_letter:
+			_on_tile_pressed(tile_idx)
+			return
 
 func _unhandled_input(event: InputEvent):
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -450,10 +420,10 @@ func _unhandled_input(event: InputEvent):
 				_popup_overlay.close_popup()
 			return
 		if event.keycode == KEY_F1:
-			_popup_overlay.open_help()
+			_trigger_f1_hint()
+		elif event.keycode == KEY_F11:
+			GameData.toggle_fullscreen()
 		elif event.keycode == KEY_ESCAPE:
-			Scenes.goto(Scenes.STATION_HUB)
-		elif event.keycode >= KEY_1 and event.keycode <= KEY_4:
-			_set_skill_level(event.keycode - KEY_0)
+			_popup_overlay.open_menu()
 		elif event.keycode >= KEY_A and event.keycode <= KEY_Z:
 			_place_typed_letter(String.chr(event.keycode))

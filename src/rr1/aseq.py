@@ -4,6 +4,7 @@ import struct
 def decode_tlc_rle(stream, width, height):
     expected_pixels = width * height
     pixels = bytearray()
+    alpha = bytearray()
     pos = 0
     length = len(stream)
 
@@ -16,6 +17,7 @@ def decode_tlc_rle(stream, width, height):
             skip_len = stream[pos]
             pos += 1
             pixels.extend(b"\x00" * skip_len)
+            alpha.extend(b"\x00" * skip_len)
         elif ctrl == 0xFF:
             if pos + 1 >= length:
                 break
@@ -23,11 +25,14 @@ def decode_tlc_rle(stream, width, height):
             run_len = stream[pos + 1]
             pos += 2
             pixels.extend(bytes([color]) * run_len)
+            alpha.extend(b"\xff" * run_len)
         else:
-            pixels.extend(stream[pos : pos + ctrl])
+            literal_chunk = stream[pos : pos + ctrl]
+            pixels.extend(literal_chunk)
+            alpha.extend(b"\xff" * len(literal_chunk))
             pos += ctrl
 
-    return bytes(pixels[:expected_pixels]), pos
+    return bytes(pixels[:expected_pixels]), bytes(alpha[:expected_pixels]), pos
 
 
 def find_aseq_data_base(blob, num_tracks, offsets):
@@ -60,7 +65,7 @@ def find_aseq_data_base(blob, num_tracks, offsets):
             if not stream:
                 valid = False
                 break
-            pixels, consumed = decode_tlc_rle(stream, width, height)
+            pixels, _, consumed = decode_tlc_rle(stream, width, height)
             if len(pixels) != width * height:
                 valid = False
                 break
@@ -72,37 +77,53 @@ def find_aseq_data_base(blob, num_tracks, offsets):
     return None
 
 
-def parse_aseq_tracks(track_bytes, num_tracks):
-    pos = num_tracks * 4
+def parse_aseq_tracks_with_end(blob, start_pos, num_tracks):
+    pos = start_pos + num_tracks * 4
     tracks = []
     for track_idx in range(num_tracks):
+        if pos + 2 > len(blob):
+            return None, None
+        event_count = struct.unpack_from("<H", blob, pos)[0]
+        pos += 2
         events = []
-        while pos + 4 <= len(track_bytes):
-            if track_bytes[pos : pos + 4] == b"\xff\xff\x00\x00":
-                pos += 4
-                break
-            if pos + 8 > len(track_bytes):
-                pos = len(track_bytes)
-                break
-            val_a, val_b, val_c, val_d = struct.unpack(
-                "<hhHH", track_bytes[pos : pos + 8]
-            )
+        for ii in range(event_count):
+            if pos + 8 > len(blob):
+                return None, None
+            val_x, val_y, cel_or_cmd, flags = struct.unpack_from("<hhhH", blob, pos)
+            pos += 8
             events.append(
                 {
-                    "x": val_a,
-                    "y": val_b,
-                    "cel_or_cmd": val_c,
-                    "flags": val_d,
+                    "x": val_x,
+                    "y": val_y,
+                    "cel_or_cmd": cel_or_cmd,
+                    "flags": flags,
                 }
             )
-            pos += 8
         tracks.append(
             {
                 "track_index": track_idx,
                 "events": events,
             }
         )
-    return tracks
+    return tracks, pos
+
+
+def parse_aseq_tracks(track_bytes, num_tracks):
+    tracks, _ = parse_aseq_tracks_with_end(track_bytes, 0, num_tracks)
+    return tracks if tracks is not None else []
+
+
+def validate_cel_headers(blob, data_base, offsets):
+    if data_base is None:
+        return False
+    for rel_off in offsets:
+        pos = data_base + rel_off
+        if pos + 6 > len(blob):
+            return False
+        comp_type, width, height = struct.unpack_from("<HHH", blob, pos)
+        if comp_type not in (1, 4) or not (1 <= width <= 640) or not (1 <= height <= 480):
+            return False
+    return True
 
 
 def parse_aseq_sheet(blob):
@@ -118,12 +139,15 @@ def parse_aseq_sheet(blob):
         struct.unpack("<I", blob[10 + ii * 4 : 14 + ii * 4])[0]
         for ii in range(cel_count)
     ]
-    data_base = find_aseq_data_base(blob, num_tracks, offsets)
-    if data_base is None:
-        return None
-
-    track_bytes = blob[offset_table_end:data_base]
-    tracks = parse_aseq_tracks(track_bytes, num_tracks)
+    tracks, data_base = parse_aseq_tracks_with_end(blob, offset_table_end, num_tracks)
+    if not validate_cel_headers(blob, data_base, offsets):
+        data_base = find_aseq_data_base(blob, num_tracks, offsets)
+        if data_base is None:
+            return None
+        track_bytes = blob[offset_table_end:data_base]
+        tracks = parse_aseq_tracks(track_bytes, num_tracks)
+    else:
+        track_bytes = blob[offset_table_end:data_base]
 
     cels = []
     for cel_idx, rel_off in enumerate(offsets):
@@ -132,7 +156,7 @@ def parse_aseq_sheet(blob):
             data_base + offsets[cel_idx + 1] if cel_idx + 1 < cel_count else len(blob)
         )
         comp_type, width, height = struct.unpack("<HHH", blob[pos : pos + 6])
-        pixels, _ = decode_tlc_rle(blob[pos + 6 : next_pos], width, height)
+        pixels, alpha, _ = decode_tlc_rle(blob[pos + 6 : next_pos], width, height)
         cels.append(
             {
                 "cel_index": cel_idx,
@@ -140,6 +164,7 @@ def parse_aseq_sheet(blob):
                 "width": width,
                 "height": height,
                 "pixels": pixels,
+                "alpha": alpha,
             }
         )
 

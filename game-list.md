@@ -1,0 +1,91 @@
+# The Learning Company Port & Tablet UX Matrix
+
+## Reader Rabbit
+
+### Reader Rabbit 1 (`./Reader Rabbit/RR 1`)
+- **Pipeline Reuse:** Tier 1 (~85–95% reuse). Baseline `PMAP`/`ASEQ`/`RRGB`/`NFNT`/`WAVE` engine with `246..255` static palette patching.
+- **Tablet UX:** Great. 100% point-and-click hub and drag-and-drop/tile mini-games; typing only needed at initial player sign-in.
+
+### Reader Rabbit 2 (`./Reader Rabbit/RR 2`)
+- **Pipeline Reuse:** Tier 1 (~85–95% reuse). Shares the `PMAP`/`ASEQ`/`RRGB` rendering and audio pipeline; adds multi-room map state and minor header version checks.
+- **Tablet UX:** Great. Mostly mouse-driven scenes and tile mini-games; Word Mine accepts typed letters, easily covered by an optional on-screen letter bank.
+
+### Reader Rabbit 3 (`./Reader Rabbit/RR 3`)
+- **Pipeline Reuse:** Tier 1 (~85–95% reuse). Uses the same `ASEQ`/`WAVE` runtime with expanded story/sentence state tables in `.data`.
+- **Tablet UX:** Great. Point-and-click navigation and word-building; occasional story/word prompts benefit from a docked on-screen letter bank.
+
+### Reader Rabbit Kindergarten (`./Reader Rabbit/RR K`)
+- **Pipeline Reuse:** Tier 1 (~85–95% reuse). Direct `PMAP`/`ASEQ`/`RRGB` reuse with quest/item flags in `game_core_and_shared.c`.
+- **Tablet UX:** Great. Designed for early readers with zero keyboard reliance; every activity maps 1:1 to touch taps and drags.
+
+### Reader Rabbit 1st Grade (`./Reader Rabbit/RR 1st`)
+- **Pipeline Reuse:** Tier 1 (~85–95% reuse). Same `PMAP`/`ASEQ` engine wrapped in a multi-screen adventure map and NPC dialogue tree.
+- **Tablet UX:** Great. Fully mouse-driven exploration, dialogue choices, and mini-games.
+
+### Reader Rabbit 2nd Grade (`./Reader Rabbit/RR 2nd`)
+- **Pipeline Reuse:** Tier 1 (~85–95% reuse). Same `PMAP`/`ASEQ` engine and Ghidra PE decompilation flow.
+- **Tablet UX:** Great. Point-and-click adventure and puzzle screens with minimal optional typing.
+
+---
+
+## Super Seekers
+
+### Treasure Mountain (`./Super Seekers/01 - (1990) Treasure Mountain`)
+- **Pipeline Reuse:** Tier 3 (~25–35% reuse). 16-bit DOS `MZ`/`NE` segmented executable with EGA planar/VGA sprites and AdLib/OPL2 audio.
+- **Tablet UX:** Hybrid. Riddle prompts work well with touch, but walking, climbing ladders, and net-catching elves require a virtual D-pad and action button.
+
+### Treasure Mountain v2 (`./Super Seekers/01 - (1990) Treasure Mountain v2`)
+- **Pipeline Reuse:** Tier 1 (~85–95% reuse). Windows CD release built on the `PMAP`/`ASEQ`/`RRGB`/`WAVE` engine.
+- **Tablet UX:** Hybrid. Clickable riddle UI and on-screen controls translate well, paired with a virtual D-pad or tap-to-walk for mountain traversal.
+
+### Treasure MathStorm (`./Super Seekers/02 - (1992) Treasure MathStorm`)
+- **Pipeline Reuse:** Tier 3 (~25–35% reuse). 16-bit DOS segmented binary requiring far-pointer data extraction and DOS graphics/audio unpackers.
+- **Tablet UX:** Hybrid. Math prompts work via touch, while ladder climbing, snowball throwing, and net catching need a virtual D-pad and action buttons.
+
+### Treasure MathStorm v2 (`./Super Seekers/02 - (1992) Treasure MathStorm v2`)
+- **Pipeline Reuse:** Tier 1 (~85–95% reuse). Windows CD release reusing the `PMAP`/`ASEQ`/`RRGB` runtime and `.data` collision/layout tables.
+- **Tablet UX:** Hybrid. Includes mouse-clickable number pads for math puzzles; needs a virtual D-pad/buttons for snow-mountain platforming.
+
+### Treasure Cove (`./Super Seekers/03 - (1992) Treasure Cove`)
+- **Pipeline Reuse:** Tier 3 (~25–35% reuse) for DOS; Tier 1 (~85–95% reuse) if Windows CD `PMAP`/`ASEQ` edition.
+- **Tablet UX:** Hybrid. Clues and gem selection are touch-friendly; underwater swimming and flashlight/net actions need virtual directional and action buttons.
+
+### Treasure Galaxy (`./Super Seekers/04 - (1994) Treasure Galaxy`)
+- **Pipeline Reuse:** Tier 1 (~85–95% reuse). 1994 Windows `PMAP`/`ASEQ`/`RRGB` release closely matching *Reader Rabbit 1 Deluxe*.
+- **Tablet UX:** Hybrid. Clickable math/logic puzzles and star-map UI translate cleanly; space-scooter movement needs a virtual stick/D-pad.
+
+---
+
+## Super Solvers
+
+### Midnight Rescue (`./Super Solvers/01 - Midnight Rescue`)
+- **Pipeline Reuse:** Tier 3 (~25–35% reuse). Early 16-bit DOS executable with EGA graphics, OPL2 sound, and segmented memory addressing.
+- **Tablet UX:** Poor direct fit. Built around DOS keyboard controls (arrow keys, Spacebar, Enter) for timed hallway platforming and camera-snapping robots; requires a full virtual controller and touch-clickable HUD buttons.
+
+### OutNumbered (`./Super Solvers/02 - OutNumbered`)
+- **Pipeline Reuse:** Tier 3 (~25–35% reuse). Early 16-bit DOS `MZ` binary requiring custom sprite/sound unpackers and segmented table extraction.
+- **Tablet UX:** Poor direct fit. Keyboard-driven movement, jumping, and zapper firing mixed with timed math keypad entry; requires a full virtual gamepad plus an on-screen number pad.
+
+### Challenge of the Ancient Empires (`./Super Solvers/03 - Challenge of the Ancient Empires`)
+- **Pipeline Reuse:** Tier 3 (~25–35% reuse). 16-bit DOS platformer/puzzler with custom tile maps and EGA/VGA asset formats.
+- **Tablet UX:** Poor direct fit. Relies on precise keyboard platforming, climbing, and light-beam/switch hotkeys; needs a full virtual gamepad overlay.
+
+### Spellbound (`./Super Solvers/04 - Spellbound`)
+- **Pipeline Reuse:** Tier 3 (~25–35% reuse) for DOS; Tier 1 (~85–95% reuse) if Windows CD `PMAP`/`ASEQ` edition.
+- **Tablet UX:** Poor direct fit. Core gameplay centers on typing words and filling in spelling puzzles via physical keyboard; requires a custom docked QWERTY or letter-tile keyboard that does not cover the 4:3 playfield.
+
+### Mission THINK (`./Super Solvers/05 - Mission THINK`)
+- **Pipeline Reuse:** Tier 2 (~45–60% reuse). Late-90s 32-bit Windows PE binary; Ghidra PE decompilation and `SpeechQueue` transfer directly, while custom 16-bit color sprite/archive unpackers are new.
+- **Tablet UX:** Great. Turn-based grid strategy and logic puzzles controlled 100% by clicking tiles and pieces with zero typing or reflex timing.
+
+### Gizmos and Gadgets (`./Super Solvers/06 - Gizmos and Gadgets`)
+- **Pipeline Reuse:** Tier 3 (~25–35% reuse) for DOS; Tier 1 (~85–95% reuse) if Windows CD `PMAP`/`ASEQ` edition.
+- **Tablet UX:** Hybrid. Gear, circuit, magnet, balance, and vehicle assembly puzzles are 100% mouse drag-and-drop and feel native on touch; warehouse platforming, blimp flight, and races need a virtual stick/buttons.
+
+---
+
+## ClueFinders
+
+### ClueFinders Series (`./Clue Finders`)
+- **Pipeline Reuse:** Tier 2 (~45–60% reuse). 32-bit Windows PE executables compatible with `GhidraExport.java`, `split_decomp.py`, `dump_data_tables.py`, and `audit.py`; requires new `.MHK`/`.DAT` archive unpackers, 16-bit RLE sprite decoding, Smacker (`.SMK`) video conversion, and a `640x480` room runtime.
+- **Tablet UX:** Great. Pure point-and-click adventure, clickable inventory, and self-contained logic/math puzzle screens map 1:1 to touch taps without needing virtual buttons or a keyboard.

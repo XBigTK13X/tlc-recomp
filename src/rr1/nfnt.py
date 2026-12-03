@@ -23,14 +23,15 @@ def parse_nfnt_font(blob):
 
     row_bytes = row_words * 2
     image_bytes_len = row_bytes * f_rect_height
-    loc_table_offset = 26 + image_bytes_len
     char_count = last_char - first_char + 1
-    loc_entries = char_count + 2
+    ow_table_offset = 16 + ow_tl_offset * 2
+    loc_entries = char_count + 3
+    loc_table_offset = ow_table_offset - loc_entries * 2
 
-    if len(blob) < loc_table_offset + loc_entries * 2:
+    if loc_table_offset < 26 or len(blob) < loc_table_offset + loc_entries * 2:
         return None
 
-    bit_image = blob[26:loc_table_offset]
+    bit_image = blob[26 : 26 + image_bytes_len]
     locations = [
         struct.unpack(
             "<H", blob[loc_table_offset + ii * 2 : loc_table_offset + (ii + 1) * 2]
@@ -38,7 +39,6 @@ def parse_nfnt_font(blob):
         for ii in range(loc_entries)
     ]
 
-    ow_table_offset = loc_table_offset + loc_entries * 2
     ow_entries = []
     for ii in range(loc_entries):
         entry_off = ow_table_offset + ii * 2
@@ -59,8 +59,8 @@ def parse_nfnt_font(blob):
             glyph_offset = 0
             advance_width = bitmap_width
         else:
-            glyph_offset = (ow_val >> 8) & 0xFF
-            advance_width = ow_val & 0xFF
+            glyph_offset = ow_val & 0xFF
+            advance_width = (ow_val >> 8) & 0xFF
 
         if bitmap_width == 0 and advance_width == 0:
             continue
