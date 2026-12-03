@@ -4,6 +4,7 @@ const ASSETS_ROOT = "res://assets/"
 const SAVE_PATH = "user://save_data.json"
 
 var save_data: Dictionary = {}
+var _first_run: bool = false
 
 var manifest_data: Dictionary = {}
 var gamedata: Dictionary = {}
@@ -443,7 +444,9 @@ func load_save_data():
 		}
 	}
 	if not FileAccess.file_exists(SAVE_PATH):
+		_first_run = true
 		return
+	_first_run = false
 	var file_handle = FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if file_handle == null:
 		return
@@ -462,6 +465,9 @@ func write_save_data():
 		return
 	file_handle.store_string(JSON.stringify(save_data, "\t"))
 	file_handle.close()
+
+func is_first_run() -> bool:
+	return _first_run
 
 func get_profile_names() -> Array[String]:
 	var names: Array[String] = []

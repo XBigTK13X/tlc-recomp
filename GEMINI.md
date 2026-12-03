@@ -10,6 +10,7 @@
 ## Research & Reference Notes
 - Check `airef/rr1/` before re-inspecting `RR1CDWIN` or `work/decomp/` for already-mapped screens and resource IDs:
   - `airef/rr1/launch-research.md`: TLC logo (`bg_500` + `ASEQ 500`), exterior walk-up (`bg_600` + `ASEQ 600` + `ASEQ 607` with palette `600`), and entrance (`bg_601`).
+  - `airef/rr1/decomp-reference.md`: `RR32.EXE` function addresses, 2-slot state machine, cutscene opcodes, `ASEQ` opcodes, palette/audio specs, and `manifest.json`/`gamedata.json` resource IDs.
   - `airef/rr1/04-fixes.md` & `05-palette.md`: Title screen palette mapping, Windows static system colors (`246..255`), and `popup_overlay` mouse filter rules.
 
 ## Code & Style Conventions

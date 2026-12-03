@@ -1,8 +1,10 @@
 extends Node2D
 
 signal track_finished(track_index: int)
+signal sequence_finished(track_index: int)
 signal event_stepped(event_index: int, event_data: Dictionary)
 signal audio_triggered(audio_id: int)
+signal custom_command(cmd_id: int, val_x: int, val_y: int, flags: int)
 signal paused_at_hold(event_index: int)
 
 const PALETTE_SHADER_CODE = "shader_type canvas_item;
@@ -57,6 +59,9 @@ var _saved_label: int = 0
 var _loop_start_index: int = 0
 var _repeat_count: int = 0
 var _loop_iterations: int = 0
+var _waiting_audio_id: int = 0
+var _actor_flag: int = 0
+var _linked_actor: Node2D = null
 var _palette_material: ShaderMaterial = null
 
 func _ready():
@@ -178,6 +183,8 @@ func play_track(track_index: int, loop: bool = false, fps_override: float = -1.0
 	_loop_start_index = 0
 	_repeat_count = 0
 	_loop_iterations = 0
+	_waiting_audio_id = 0
+	_actor_flag = 0
 	if fps_override > 0.0:
 		set_fps(fps_override)
 	else:
@@ -192,6 +199,7 @@ func play_track(track_index: int, loop: bool = false, fps_override: float = -1.0
 		if _tick_timer != null:
 			_tick_timer.stop()
 		track_finished.emit(_active_track_index)
+		sequence_finished.emit(_active_track_index)
 		return
 	_step_track(events)
 	if _is_playing and not _is_paused and _tick_timer != null:
@@ -210,8 +218,12 @@ func resume():
 func stop():
 	_is_playing = false
 	_is_paused = false
+	_waiting_audio_id = 0
 	if _tick_timer != null:
 		_tick_timer.stop()
+
+func set_linked_actor(actor_node: Node2D):
+	_linked_actor = actor_node
 
 func _get_track_events(track_index: int) -> Array:
 	if track_index < 0 or track_index >= _tracks.size():
@@ -276,11 +288,13 @@ func _step_track(events: Array):
 			else:
 				stop()
 				track_finished.emit(_active_track_index)
+				sequence_finished.emit(_active_track_index)
 			return
 		var event_data: Dictionary = events[_active_event_index]
 		var cel_or_cmd = int(event_data.get("cel_or_cmd", 0))
 		var val_x = int(event_data.get("x", 0))
 		var val_y = int(event_data.get("y", 0))
+		var flags_val = int(event_data.get("flags", 0))
 		if cel_or_cmd >= 0:
 			var drawn_count = 0
 			for sub_idx in range(composite_count):
@@ -311,6 +325,7 @@ func _step_track(events: Array):
 					return
 				stop()
 				track_finished.emit(_active_track_index)
+				sequence_finished.emit(_active_track_index)
 				return
 			-2:
 				_loop_iterations += 1
@@ -319,6 +334,7 @@ func _step_track(events: Array):
 				else:
 					stop()
 					track_finished.emit(_active_track_index)
+					sequence_finished.emit(_active_track_index)
 					return
 			-3:
 				composite_count = maxi(val_x, 1)
@@ -356,24 +372,65 @@ func _step_track(events: Array):
 			-9:
 				_base_offset.y += float(val_x)
 				_active_event_index += 1
+			-10:
+				if val_x == 1 or val_x == 3 or val_x == 4:
+					if (val_x == 1 or val_x == 4) and flags_val > 0:
+						_trigger_embedded_audio(flags_val)
+					if val_y >= 0 and val_y < _tracks.size():
+						_active_track_index = val_y
+						_active_event_index = 0
+						events = _get_track_events(_active_track_index)
+						continue
+				_active_event_index += 1
 			-11:
+				_waiting_audio_id = val_x
 				_trigger_embedded_audio(val_x)
 				_active_event_index += 1
 			-12:
 				_active_event_index += 1
 				return
+			-13:
+				_is_paused = false
+				_active_event_index += 1
+			-14:
+				visible = false
+				stop()
+				track_finished.emit(_active_track_index)
+				sequence_finished.emit(_active_track_index)
+				return
+			-15:
+				_active_event_index += 1
+			-16:
+				_active_event_index = 0
+				_waiting_audio_id = 0
+				return
+			-17:
+				if _linked_actor != null:
+					_linked_actor.position = position + Vector2(float(val_x), float(val_y))
+				_active_event_index += 1
+			-18:
+				_actor_flag = 2
+				_active_event_index += 1
 			-19:
 				_repeat_count = val_x
 				_active_event_index += 1
 			-20:
 				_repeat_count -= 1
-				if _repeat_count > 0:
+				if _repeat_count != 0:
 					_active_event_index = _loop_start_index
 				else:
 					_active_event_index += 1
+			-21:
+				_waiting_audio_id = 0
+				SpeechQueue.clear()
+				_active_event_index += 1
 			_:
 				if cel_or_cmd < -499:
-					_trigger_embedded_audio(-cel_or_cmd)
+					custom_command.emit(cel_or_cmd, val_x, val_y, flags_val)
+					if val_x > 0:
+						_trigger_embedded_audio(val_x)
+					else:
+						_trigger_embedded_audio(-cel_or_cmd)
 				_active_event_index += 1
 
 func _find_label_index(events: Array, target_label: int) -> int:
@@ -417,9 +474,19 @@ func _map_sprite_source_to_audio_source(sprite_source: String) -> String:
 func _on_tick_timeout():
 	if not _is_playing or _is_paused:
 		return
+	if _waiting_audio_id > 0 and not SpeechQueue.is_playing():
+		_waiting_audio_id = 0
+		if _is_looping:
+			_active_event_index = 0
+		else:
+			stop()
+			track_finished.emit(_active_track_index)
+			sequence_finished.emit(_active_track_index)
+			return
 	var events = _get_track_events(_active_track_index)
 	if events.is_empty():
 		stop()
 		track_finished.emit(_active_track_index)
+		sequence_finished.emit(_active_track_index)
 		return
 	_step_track(events)

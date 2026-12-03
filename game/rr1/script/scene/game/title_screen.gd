@@ -43,11 +43,11 @@ func _start_tlc_intro():
 
 	var tlc_sprite = _spawn_aseq(500, Vector2.ZERO, true, false, 500, _stage_container)
 	tlc_sprite.z_index = 2
-	tlc_sprite.track_finished.connect(func(_track_idx: int):
+	tlc_sprite.sequence_finished.connect(func(_track_idx: int):
 		if _current_stage != LaunchStage.TLC_INTRO:
 			return
 		_hold_timer.timeout.connect(_start_walk_up, CONNECT_ONE_SHOT)
-		_hold_timer.start(1.5)
+		_hold_timer.start(1.0)
 	)
 
 func _start_walk_up():
@@ -68,7 +68,9 @@ func _start_walk_up():
 	var rabbit_walk_sprite = _spawn_aseq(607, Vector2.ZERO, true, false, 600, _stage_container)
 	rabbit_walk_sprite.z_index = 2
 
-	factory_sprite.track_finished.connect(func(_track_idx: int):
+	SpeechQueue.play_sequence(["RR1_SND:605"])
+
+	factory_sprite.sequence_finished.connect(func(_track_idx: int):
 		if _current_stage == LaunchStage.WALK_UP:
 			_start_entrance()
 	)
@@ -91,7 +93,7 @@ func _build_background():
 	_stage_container.add_child(background)
 
 func _build_title_actors():
-	var rabbit_sprite = _spawn_aseq(610, Vector2(160, 160), false, true, 601, _stage_container)
+	var rabbit_sprite = _spawn_aseq(610, Vector2.ZERO, true, true, 601, _stage_container)
 	rabbit_sprite.z_index = 2
 
 	var mat_sprite = _spawn_aseq(611, Vector2(0, 0), true, false, 601, _stage_container)

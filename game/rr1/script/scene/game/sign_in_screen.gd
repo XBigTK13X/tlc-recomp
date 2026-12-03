@@ -17,7 +17,7 @@ var _selected_profile_idx: int = 0
 var _popup_overlay: CanvasLayer = null
 
 func _ready():
-	_typed_name = GameData.get_active_profile_name()
+	_typed_name = "" if GameData.is_first_run() else GameData.get_active_profile_name()
 	_build_background()
 	_build_roster_display()
 	_build_keyboard_grid()
@@ -26,7 +26,10 @@ func _ready():
 	add_child(_popup_overlay)
 	_popup_overlay.setup("hub")
 	_refresh_roster()
-	SpeechQueue.play_sequence(["RR1_SND:800", "POPUP:22046"])
+	if GameData.is_first_run():
+		SpeechQueue.play_sequence(["RR1_SND:800", "POPUP:22046"])
+	else:
+		SpeechQueue.play_sequence(["RR1_SND:800"])
 
 func _build_background():
 	var background = TextureRect.new()
@@ -178,6 +181,32 @@ func _add_hit_zone(pos: Vector2, hit_size: Vector2, handler: Callable) -> Area2D
 			handler.call()
 	)
 	return area
+
+func _unhandled_input(event: InputEvent):
+	if event is InputEventKey and event.pressed and not event.echo:
+		if _popup_overlay.is_open():
+			if event.keycode == KEY_ESCAPE:
+				_popup_overlay.close_popup()
+			return
+		if event.keycode == KEY_F1:
+			_popup_overlay.open_help()
+		elif event.keycode == KEY_F11:
+			GameData.toggle_fullscreen()
+		elif event.keycode == KEY_ESCAPE:
+			_popup_overlay.open_quit()
+		elif event.keycode == KEY_BACKSPACE:
+			_delete_letter()
+		elif event.keycode == KEY_SPACE:
+			_on_key_pressed(" ")
+		elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
+			_play_game()
+		elif event.keycode == KEY_UP:
+			_scroll_roster(-1)
+		elif event.keycode == KEY_DOWN:
+			_scroll_roster(1)
+		elif event.keycode >= KEY_A and event.keycode <= KEY_Z:
+			var char_str = char(65 + (event.keycode - KEY_A))
+			_on_key_pressed(char_str)
 
 func _unhandled_input(event: InputEvent):
 	if event is InputEventKey and event.pressed and not event.echo:
