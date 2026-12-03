@@ -2,3 +2,5 @@
 __pycache__/
 *.pyc
 work/
+airef/
+game/rr1/assets/

@@ -1,0 +1,41 @@
+config_version=5
+
+[application]
+
+config/name="Reader Rabbit 1"
+config/version="0.1.0"
+run/main_scene="res://scene/Bootstrap/Bootstrap.tscn"
+config/features=PackedStringArray("4.7")
+boot_splash/bg_color=Color(0.05, 0.04, 0.03, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+GameData="*res://script/singleton/game_data.gd"
+SpeechQueue="*res://script/singleton/speech_queue.gd"
+Scenes="*res://script/singleton/scenes.gd"
+
+[debug]
+
+file_logging/enable_file_logging=true
+file_logging/enable_file_logging.pc=true
+file_logging/log_path="user://logs/rr1.log"
+file_logging/max_log_files=10
+
+[display]
+
+window/size/viewport_width=512
+window/size/viewport_height=384
+window/size/window_width_override=1024
+window/size/window_height_override=768
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+2d/snap/snap_2d_transforms_to_pixel=true
+2d/snap/snap_2d_vertices_to_pixel=true
+environment/defaults/default_environment="res://default_env.tres"

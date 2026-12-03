@@ -1,0 +1,297 @@
+extends Node
+
+const ASSETS_ROOT = "res://assets/"
+
+var manifest_data: Dictionary = {}
+var gamedata: Dictionary = {}
+
+var cvc_words: Array[String] = []
+var slot_masks: Array[String] = []
+var sorter_masks: Array[String] = []
+var ui_strings: Array[String] = []
+
+var _backgrounds_by_key: Dictionary = {}
+var _backgrounds_by_id: Dictionary = {}
+var _sprites_by_key: Dictionary = {}
+var _sprites_by_id: Dictionary = {}
+var _sprites_by_source: Dictionary = {}
+var _sprite_sources: Array[String] = []
+var _audio_by_key: Dictionary = {}
+var _audio_by_id: Dictionary = {}
+var _audio_by_source: Dictionary = {}
+var _fonts_by_key: Dictionary = {}
+var _fonts_by_id: Dictionary = {}
+
+var _texture_cache: Dictionary = {}
+var _sheet_cache: Dictionary = {}
+var _audio_cache: Dictionary = {}
+var _font_meta_cache: Dictionary = {}
+
+func _ready():
+	load_all_metadata()
+
+func load_all_metadata():
+	manifest_data = _read_json_file(ASSETS_ROOT + "manifest.json")
+	gamedata = _read_json_file(ASSETS_ROOT + "gamedata.json")
+	_index_manifest()
+	_index_gamedata()
+
+func _read_json_file(resource_path: String) -> Dictionary:
+	if not FileAccess.file_exists(resource_path):
+		return {}
+	var file_handle = FileAccess.open(resource_path, FileAccess.READ)
+	if file_handle == null:
+		return {}
+	var raw_text = file_handle.get_as_text()
+	file_handle.close()
+	var parsed = JSON.parse_string(raw_text)
+	if parsed is Dictionary:
+		return parsed
+	return {}
+
+func _index_manifest():
+	_backgrounds_by_key.clear()
+	_backgrounds_by_id.clear()
+	_sprites_by_key.clear()
+	_sprites_by_id.clear()
+	_sprites_by_source.clear()
+	_sprite_sources.clear()
+	_audio_by_key.clear()
+	_audio_by_id.clear()
+	_audio_by_source.clear()
+	_fonts_by_key.clear()
+	_fonts_by_id.clear()
+
+	for bg_entry in manifest_data.get("backgrounds", []):
+		var source_name = str(bg_entry.get("source", ""))
+		var res_id = int(bg_entry.get("res_id", 0))
+		var composite_key = _make_key(source_name, res_id)
+		_backgrounds_by_key[composite_key] = bg_entry
+		if not _backgrounds_by_id.has(res_id):
+			_backgrounds_by_id[res_id] = bg_entry
+
+	for sprite_entry in manifest_data.get("sprites", []):
+		var source_name = str(sprite_entry.get("source", ""))
+		var res_id = int(sprite_entry.get("res_id", 0))
+		var composite_key = _make_key(source_name, res_id)
+		_sprites_by_key[composite_key] = sprite_entry
+		if not _sprites_by_id.has(res_id):
+			_sprites_by_id[res_id] = sprite_entry
+		if not _sprites_by_source.has(source_name):
+			_sprites_by_source[source_name] = []
+			_sprite_sources.append(source_name)
+		_sprites_by_source[source_name].append(res_id)
+
+	_sprite_sources.sort()
+	for source_name in _sprites_by_source:
+		_sprites_by_source[source_name].sort()
+
+	for audio_entry in manifest_data.get("audio", []):
+		var source_name = str(audio_entry.get("source", ""))
+		var res_id = int(audio_entry.get("res_id", 0))
+		var composite_key = _make_key(source_name, res_id)
+		_audio_by_key[composite_key] = audio_entry
+		if not _audio_by_id.has(res_id):
+			_audio_by_id[res_id] = audio_entry
+		if not _audio_by_source.has(source_name):
+			_audio_by_source[source_name] = []
+		_audio_by_source[source_name].append(res_id)
+
+	for font_entry in manifest_data.get("fonts", []):
+		var source_name = str(font_entry.get("source", ""))
+		var res_id = int(font_entry.get("res_id", 0))
+		var composite_key = _make_key(source_name, res_id)
+		_fonts_by_key[composite_key] = font_entry
+		if not _fonts_by_id.has(res_id):
+			_fonts_by_id[res_id] = font_entry
+
+func _index_gamedata():
+	cvc_words.clear()
+	for word_value in gamedata.get("cvc_words", []):
+		cvc_words.append(str(word_value))
+	slot_masks.clear()
+	for mask_value in gamedata.get("slot_masks", []):
+		slot_masks.append(str(mask_value))
+	sorter_masks.clear()
+	for mask_value in gamedata.get("sorter_masks", []):
+		sorter_masks.append(str(mask_value))
+	ui_strings.clear()
+	for string_value in gamedata.get("ui_strings", []):
+		ui_strings.append(str(string_value))
+
+func _make_key(source_name: String, res_id: int) -> String:
+	return source_name + ":" + str(res_id)
+
+func get_sprite_sources() -> Array[String]:
+	return _sprite_sources.duplicate()
+
+func get_sprite_ids_for_source(source_name: String) -> Array:
+	return _sprites_by_source.get(source_name, []).duplicate()
+
+func get_audio_ids_for_source(source_name: String) -> Array:
+	return _audio_by_source.get(source_name, []).duplicate()
+
+func load_texture(relative_path: String) -> Texture2D:
+	if relative_path.is_empty():
+		return null
+	if _texture_cache.has(relative_path):
+		return _texture_cache[relative_path]
+	var resource_path = ASSETS_ROOT + relative_path
+	if ResourceLoader.exists(resource_path):
+		var loaded_resource = ResourceLoader.load(resource_path)
+		if loaded_resource is Texture2D:
+			_texture_cache[relative_path] = loaded_resource
+			return loaded_resource
+	if FileAccess.file_exists(resource_path):
+		var absolute_path = ProjectSettings.globalize_path(resource_path)
+		var image = Image.load_from_file(absolute_path)
+		if image != null and not image.is_empty():
+			var image_texture = ImageTexture.create_from_image(image)
+			_texture_cache[relative_path] = image_texture
+			return image_texture
+	return null
+
+func get_background_texture(source_name: String, res_id: int) -> Texture2D:
+	var entry = _backgrounds_by_key.get(_make_key(source_name, res_id), {})
+	if entry.is_empty():
+		entry = _backgrounds_by_id.get(res_id, {})
+	if entry.is_empty():
+		return null
+	return load_texture(str(entry.get("file", "")))
+
+func get_sprite_manifest(source_name: String, res_id: int) -> Dictionary:
+	var composite_key = _make_key(source_name, res_id)
+	if _sheet_cache.has(composite_key):
+		return _sheet_cache[composite_key]
+	var entry = _sprites_by_key.get(composite_key, {})
+	if entry.is_empty():
+		entry = _sprites_by_id.get(res_id, {})
+	if entry.is_empty():
+		return {}
+	var manifest_rel_path = str(entry.get("manifest", ""))
+	var sheet_data = _read_json_file(ASSETS_ROOT + manifest_rel_path)
+	if not sheet_data.is_empty():
+		_sheet_cache[composite_key] = sheet_data
+	return sheet_data
+
+func get_sprite_cel_textures(source_name: String, res_id: int) -> Array[Texture2D]:
+	var textures: Array[Texture2D] = []
+	var sheet_data = get_sprite_manifest(source_name, res_id)
+	if sheet_data.is_empty():
+		return textures
+	var entry = _sprites_by_key.get(_make_key(source_name, res_id), {})
+	if entry.is_empty():
+		entry = _sprites_by_id.get(res_id, {})
+	var manifest_rel_path = str(entry.get("manifest", ""))
+	var base_dir = manifest_rel_path.get_base_dir()
+	var cel_count = int(sheet_data.get("cel_count", 0))
+	for cel_index in range(cel_count):
+		var cel_filename = "cel_%03d.png" % cel_index
+		var cel_rel_path = base_dir + "/" + cel_filename
+		var cel_texture = load_texture(cel_rel_path)
+		if cel_texture != null:
+			textures.append(cel_texture)
+	return textures
+
+func resolve_audio_relative_path(clip_identifier) -> String:
+	if clip_identifier is int:
+		var entry = _audio_by_id.get(clip_identifier, {})
+		return str(entry.get("file", ""))
+	var text_id = str(clip_identifier)
+	if _audio_by_key.has(text_id):
+		return str(_audio_by_key[text_id].get("file", ""))
+	if text_id.is_valid_int():
+		var numeric_id = int(text_id)
+		var entry = _audio_by_id.get(numeric_id, {})
+		return str(entry.get("file", ""))
+	return text_id
+
+func get_audio_stream(clip_identifier) -> AudioStream:
+	var relative_path = resolve_audio_relative_path(clip_identifier)
+	if relative_path.is_empty():
+		return null
+	if _audio_cache.has(relative_path):
+		return _audio_cache[relative_path]
+	var resource_path = ASSETS_ROOT + relative_path
+	if ResourceLoader.exists(resource_path):
+		var loaded_stream = ResourceLoader.load(resource_path)
+		if loaded_stream is AudioStream:
+			_audio_cache[relative_path] = loaded_stream
+			return loaded_stream
+	if FileAccess.file_exists(resource_path):
+		var absolute_path = ProjectSettings.globalize_path(resource_path)
+		var wav_stream = AudioStreamWAV.load_from_file(absolute_path)
+		if wav_stream != null:
+			_audio_cache[relative_path] = wav_stream
+			return wav_stream
+	return null
+
+func get_font_meta(source_name: String, res_id: int) -> Dictionary:
+	var composite_key = _make_key(source_name, res_id)
+	if _font_meta_cache.has(composite_key):
+		return _font_meta_cache[composite_key]
+	var entry = _fonts_by_key.get(composite_key, {})
+	if entry.is_empty():
+		entry = _fonts_by_id.get(res_id, {})
+	if entry.is_empty():
+		return {}
+	var meta_rel_path = str(entry.get("meta", ""))
+	var font_meta = _read_json_file(ASSETS_ROOT + meta_rel_path)
+	if not font_meta.is_empty():
+		_font_meta_cache[composite_key] = font_meta
+	return font_meta
+
+func letter_matches_slot_mask(letter: String, mask_string: String) -> bool:
+	if letter.length() != 1:
+		return false
+	var lower_letter = letter.to_lower()
+	return mask_string.find(lower_letter) != -1
+
+func get_allowed_letters_for_slot(slot_index: int) -> Array[String]:
+	var letters: Array[String] = []
+	if slot_index < 0 or slot_index >= slot_masks.size():
+		return letters
+	var mask_string = slot_masks[slot_index]
+	for char_index in range(mask_string.length()):
+		var char_value = mask_string[char_index]
+		if char_value != "_" and char_value != "-":
+			letters.append(char_value)
+	return letters
+
+func filter_words_by_slot_masks(mask_zero: String, mask_one: String, mask_two: String) -> Array[String]:
+	var matched_words: Array[String] = []
+	for word_value in cvc_words:
+		if word_value.length() != 3:
+			continue
+		if not mask_zero.is_empty() and not letter_matches_slot_mask(word_value[0], mask_zero):
+			continue
+		if not mask_one.is_empty() and not letter_matches_slot_mask(word_value[1], mask_one):
+			continue
+		if not mask_two.is_empty() and not letter_matches_slot_mask(word_value[2], mask_two):
+			continue
+		matched_words.append(word_value)
+	return matched_words
+
+func word_matches_sorter_mask(word_value: String, letter_index: int, mask_string: String) -> bool:
+	if word_value.length() != 3 or letter_index < 0 or letter_index > 2:
+		return false
+	var alphabet_index = word_value.to_lower().unicode_at(letter_index) - "a".unicode_at(0)
+	if alphabet_index < 0 or alphabet_index >= mask_string.length():
+		return false
+	return mask_string[alphabet_index] == "1"
+
+func filter_words_by_sorter_mask(letter_index: int, mask_string: String) -> Array[String]:
+	var matched_words: Array[String] = []
+	for word_value in cvc_words:
+		if word_matches_sorter_mask(word_value, letter_index, mask_string):
+			matched_words.append(word_value)
+	return matched_words
+
+func words_differ_by_one_letter(word_a: String, word_b: String) -> bool:
+	if word_a.length() != 3 or word_b.length() != 3:
+		return false
+	var difference_count = 0
+	for char_index in range(3):
+		if word_a[char_index].to_lower() != word_b[char_index].to_lower():
+			difference_count += 1
+	return difference_count == 1
