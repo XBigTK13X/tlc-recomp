@@ -100,28 +100,37 @@ func open_menu():
 	_set_modal_active(true)
 	_frame_sprite.visible = true
 	_ears_sprite.visible = true
-	_show_activity_header()
-	_clear_children(_button_container)
+	_add_hit_zone(Vector2(0, 0), Vector2(58, 384), close_popup)
+	_add_hit_zone(Vector2(451, 0), Vector2(61, 384), close_popup)
+	_add_hit_zone(Vector2(382, 4), Vector2(67, 66), close_popup)
 
-	_add_sprite_button(22001, Vector2(124, 34), Vector2(80, 95), open_help, 22000)
-	_add_sprite_button(22002, Vector2(210, 34), Vector2(80, 95), open_education, 22002)
-	_add_sprite_button(22003, Vector2(296, 34), Vector2(80, 95), open_levels, 22003)
-	_add_sprite_button(22004, Vector2(382, 34), Vector2(80, 95), _goto_sign_in, 22004)
+	_add_sprite_button(22001, Vector2(124, 34), Vector2(80, 95), open_help, 22002)
+	_add_sprite_button(22002, Vector2(210, 34), Vector2(80, 95), open_education, 22000)
+	_add_sprite_button(22003, Vector2(296, 34), Vector2(80, 95), open_levels, 22005)
 
-	_speech_btn_sprite = _add_sprite_button(22005, Vector2(124, 140), Vector2(80, 95), _toggle_speech, 22005)
+	if _activity_key == "hub":
+		_add_sprite_button(22004, Vector2(210, 136), Vector2(80, 95), _goto_sign_in, 22036)
+	elif _activity_key == "match" or _activity_key == "label":
+		_add_sprite_button(22134, Vector2(99, 136), Vector2(80, 95), open_levels, 0)
+		_add_sprite_button(22011, Vector2(185, 136), Vector2(131, 95), _goto_hub, 22010)
+	elif _activity_key == "sorter":
+		_speed_off = GameData.get_speed_off()
+		_speed_btn_sprite = _add_sprite_button(22143, Vector2(99, 136), Vector2(80, 95), _toggle_speed, 0)
+		_sync_toggle_sprite(_speed_btn_sprite, not _speed_off)
+		_add_sprite_button(22011, Vector2(185, 136), Vector2(131, 95), _goto_hub, 22010)
+		_add_sprite_button(22155, Vector2(321, 136), Vector2(80, 95), open_levels, 0)
+	else:
+		_add_sprite_button(22011, Vector2(185, 136), Vector2(131, 95), _goto_hub, 22010)
+
+	_speech_btn_sprite = _add_sprite_button(22005, Vector2(124, 237), Vector2(80, 95), _toggle_speech, 0)
 	_sync_toggle_sprite(_speech_btn_sprite, SpeechQueue.speech_enabled)
-	_sound_btn_sprite = _add_sprite_button(22006, Vector2(210, 140), Vector2(80, 95), _toggle_sound, 22006)
+	_sound_btn_sprite = _add_sprite_button(22006, Vector2(210, 237), Vector2(80, 95), _toggle_sound, 0)
 	_sync_toggle_sprite(_sound_btn_sprite, SpeechQueue.sound_enabled)
-	_add_sprite_button(22011, Vector2(296, 140), Vector2(131, 95), _goto_hub, 22011)
-	_add_sprite_button(22007, Vector2(382, 140), Vector2(80, 95), open_quit, 22007)
-
-	_add_sprite_button(22010, Vector2(216, 260), Vector2(80, 95), close_popup, 22008)
+	_add_sprite_button(22007, Vector2(296, 237), Vector2(80, 95), open_quit, 0)
 
 	if GameData.is_control_panel_first_open():
 		GameData.mark_control_panel_opened()
-		SpeechQueue.play_sequence(["POPUP:22046"])
-	else:
-		SpeechQueue.play_sequence(["POPUP:22000"])
+		SpeechQueue.play_speech("POPUP:22046", 5)
 
 func open_help():
 	_active_mode = "help"
@@ -138,8 +147,7 @@ func open_help():
 	_clear_children(_button_container)
 	_add_sprite_button(22002, Vector2(105, 272), Vector2(80, 95), open_education, 22002)
 	_add_sprite_button(22003, Vector2(215, 272), Vector2(80, 95), open_levels, 22003)
-	_add_sprite_button(22010, Vector2(325, 272), Vector2(80, 95), close_popup, 22008)
-	SpeechQueue.play_sequence(["POPUP:22000"])
+	_add_sprite_button(22010, Vector2(325, 272), Vector2(80, 95), close_popup, 0)
 
 func open_education():
 	_active_mode = "education"
@@ -155,13 +163,12 @@ func open_education():
 	_content_sprite.position = Vector2(105, 52)
 	_content_sprite.visible = true
 	_clear_children(_button_container)
-	_add_sprite_button(22100, Vector2(72, 224), Vector2(80, 42), func(): _set_edu_page(0), 22009)
-	_add_sprite_button(22101, Vector2(216, 224), Vector2(80, 42), func(): _set_edu_page(1), 22010)
-	_add_sprite_button(22102, Vector2(360, 224), Vector2(80, 42), func(): _set_edu_page(2), 22011)
-	_add_sprite_button(22008, Vector2(105, 272), Vector2(80, 95), _prev_edu_page, 22009)
-	_add_sprite_button(22009, Vector2(215, 272), Vector2(80, 95), _next_edu_page, 22010)
-	_add_sprite_button(22010, Vector2(325, 272), Vector2(80, 95), close_popup, 22008)
-	SpeechQueue.play_sequence(["POPUP:22002"])
+	_add_sprite_button(22100, Vector2(72, 224), Vector2(80, 42), func(): _set_edu_page(0), 0)
+	_add_sprite_button(22101, Vector2(216, 224), Vector2(80, 42), func(): _set_edu_page(1), 0)
+	_add_sprite_button(22102, Vector2(360, 224), Vector2(80, 42), func(): _set_edu_page(2), 0)
+	_add_sprite_button(22008, Vector2(105, 272), Vector2(80, 95), _prev_edu_page, 0)
+	_add_sprite_button(22009, Vector2(215, 272), Vector2(80, 95), _next_edu_page, 0)
+	_add_sprite_button(22010, Vector2(325, 272), Vector2(80, 95), close_popup, 0)
 
 func open_levels():
 	_active_mode = "levels"
@@ -188,8 +195,7 @@ func open_levels():
 	_speed_btn_sprite = _add_sprite_button(22143, Vector2(204, 200), Vector2(80, 95), _toggle_speed, 22017, _level_container)
 	_sync_toggle_sprite(_speed_btn_sprite, not _speed_off)
 	_add_sprite_button(22155, Vector2(312, 200), Vector2(80, 95), func(): _choose_level(row_count), 22018, _level_container)
-	_add_sprite_button(22010, Vector2(215, 294), Vector2(80, 95), close_popup, 22008)
-	SpeechQueue.play_sequence(["POPUP:22003"])
+	_add_sprite_button(22010, Vector2(215, 294), Vector2(80, 95), close_popup, 0)
 
 func open_quit():
 	_active_mode = "quit"
@@ -251,9 +257,7 @@ func show_celebration(is_big: bool = true):
 	SpeechQueue.play_sequence(["POPUP:" + str(cue_id)])
 
 func play_wrong_answer_cue():
-	var cue_id = 22030 + (randi() % 10)
-	if GameData.has_audio_clip("POPUP:" + str(cue_id)):
-		SpeechQueue.play_sequence(["POPUP:" + str(cue_id)])
+	pass
 
 func close_popup():
 	_set_modal_active(false)
@@ -389,15 +393,26 @@ func _add_hit_zone(pos: Vector2, hit_size: Vector2, handler: Callable) -> Contro
 func _add_sprite_button(res_id: int, pos: Vector2, hit_size: Vector2, handler: Callable, audio_id: int = 0, parent_node: Node = null) -> Node2D:
 	var target_parent = parent_node if parent_node != null else _button_container
 	var sprite_node = _spawn_aseq(res_id, pos, target_parent)
-	var hit_box = _add_hit_zone(pos, hit_size, handler)
-	hit_box.mouse_entered.connect(func():
-		if sprite_node.get_cel_count() > 1:
-			sprite_node.show_cel(1)
+	var click_handler = func():
+		handler.call()
 		if audio_id > 0 and GameData.has_audio_clip("POPUP:" + str(audio_id)):
-			SpeechQueue.play_if_idle(["POPUP:" + str(audio_id)])
+			SpeechQueue.stop_audio()
+			SpeechQueue.play_speech("POPUP:" + str(audio_id), 5)
+	var hit_box = _add_hit_zone(pos, hit_size, click_handler)
+	hit_box.mouse_entered.connect(func():
+		var is_toggle = sprite_node == _speech_btn_sprite or sprite_node == _sound_btn_sprite or sprite_node == _speed_btn_sprite
+		if not is_toggle and sprite_node.get_cel_count() > 1:
+			sprite_node.show_cel(1)
 	)
 	hit_box.mouse_exited.connect(func():
-		sprite_node.show_cel(0)
+		if sprite_node == _speech_btn_sprite:
+			_sync_toggle_sprite(_speech_btn_sprite, SpeechQueue.speech_enabled)
+		elif sprite_node == _sound_btn_sprite:
+			_sync_toggle_sprite(_sound_btn_sprite, SpeechQueue.sound_enabled)
+		elif sprite_node == _speed_btn_sprite:
+			_sync_toggle_sprite(_speed_btn_sprite, not _speed_off)
+		else:
+			sprite_node.show_cel(0)
 	)
 	return sprite_node
 

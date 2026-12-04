@@ -168,7 +168,7 @@ func _step_cutscene_script():
 				var reset_actor = _script_actors.get(arg_a, null)
 				if reset_actor != null and is_instance_valid(reset_actor):
 					reset_actor.stop()
-					reset_actor.visible = false
+					reset_actor.show_cel(0)
 				_script_pc += 1
 			OP_HIDE_ACTOR:
 				var hide_actor = _script_actors.get(arg_a, null)
@@ -190,7 +190,7 @@ func _on_cutscene_stage_finished():
 		var side_head = _script_actors.get(2, null)
 		if side_head != null and is_instance_valid(side_head):
 			side_head.stop()
-			side_head.visible = false
+			side_head.show_cel(0)
 
 func _start_tlc_intro():
 	_clear_stage()

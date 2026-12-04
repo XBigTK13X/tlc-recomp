@@ -71,7 +71,7 @@ func _build_stage_actors():
 	)
 
 	_rabbit_body = _spawn_aseq("MATCH256", 2035, Vector2(31, 66), false)
-	_rabbit_head = _spawn_aseq("MATCH256", 2032, Vector2(48, 1), true)
+	_rabbit_head = _spawn_aseq("MATCH256", 2032, Vector2(48, 1), false)
 	_celeb_sprite = _spawn_aseq("MATCH256", 2040, Vector2.ZERO, false)
 	_celeb_sprite.visible = false
 	_celeb_sprite.z_index = 10
@@ -97,6 +97,15 @@ func _set_skill_level(level: int):
 	GameData.set_skill_level("match", _skill_level)
 	_start_new_round(true)
 
+func _set_rabbit_talking(is_talking: bool):
+	if _rabbit_head == null:
+		return
+	if is_talking and _rabbit_head.get_track_count() > 0:
+		_rabbit_head.play_track(0, true)
+	else:
+		_rabbit_head.stop()
+		_rabbit_head.show_cel(0)
+
 func _start_new_round(play_intro: bool = false):
 	_selected_indices.clear()
 	_matched_count = 0
@@ -106,8 +115,7 @@ func _start_new_round(play_intro: bool = false):
 	_celeb_sprite.stop()
 	_rabbit_body.visible = true
 	_rabbit_head.visible = true
-	if _rabbit_head.get_track_count() > 0:
-		_rabbit_head.play_track(0, true)
+	_set_rabbit_talking(false)
 	_mouse_sprite.load_sheet("MATCH256", 2005)
 	_mouse_sprite.set_palette(2000)
 	_mouse_sprite.show_cel(0)
@@ -117,6 +125,7 @@ func _start_new_round(play_intro: bool = false):
 	if play_intro:
 		_state = 0
 		SpeechQueue.play_speech("MATCH:" + str(2000 + _skill_level - 1), 2)
+		_set_rabbit_talking(SpeechQueue.is_playing())
 	else:
 		_state = 1
 
@@ -268,8 +277,7 @@ func _reveal_card_face(card_index: int):
 	var audio_clip = str(card.get("audio_key", ""))
 	if not audio_clip.is_empty():
 		SpeechQueue.play_speech(audio_clip, 2)
-		if _rabbit_head.get_track_count() > 1:
-			_rabbit_head.play_track(1, true)
+		_set_rabbit_talking(SpeechQueue.is_playing())
 
 func _hide_card_face(card_index: int):
 	_face_sprites[card_index].visible = false
@@ -288,6 +296,7 @@ func _process(delta: float):
 	match _state:
 		0:
 			if not SpeechQueue.is_playing():
+				_set_rabbit_talking(false)
 				_state = 1
 		2, 6:
 			var card_idx = _selected_indices[_selected_indices.size() - 1]
@@ -296,8 +305,7 @@ func _process(delta: float):
 				_state = 3 if _state == 2 else 7
 		3, 7:
 			if not SpeechQueue.is_playing():
-				if _rabbit_head.get_track_count() > 0:
-					_rabbit_head.play_track(0, true)
+				_set_rabbit_talking(false)
 				if _state == 3:
 					_state = 5
 				else:
@@ -314,6 +322,7 @@ func _process(delta: float):
 				_finish_mismatch_pair()
 		12:
 			if not SpeechQueue.is_playing():
+				_set_rabbit_talking(false)
 				_start_celebration_anim()
 		13:
 			if _celeb_sprite.get_play_state() == 5 or _celeb_sprite.get_play_state() == 0:
@@ -337,7 +346,6 @@ func _evaluate_pair():
 			SpeechQueue.play_sfx("RR1_SND:" + str(sfx_id), 2)
 		_state = 9
 	else:
-		_popup_overlay.play_wrong_answer_cue()
 		_wait_timer = 0.8
 		_state = 10
 
@@ -378,6 +386,7 @@ func _begin_round_celebration():
 	_state = 12
 	var praise_id = 2030 + (randi() % 5)
 	SpeechQueue.play_speech("MATCH:" + str(praise_id), 3)
+	_set_rabbit_talking(SpeechQueue.is_playing())
 
 func _start_celebration_anim():
 	_celeb_choice = randi() % CELEBRATION_IDS.size()

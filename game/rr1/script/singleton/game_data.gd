@@ -6,6 +6,8 @@ const ASSETS_ROOT = "res://assets/"
 const SAVE_PATH = "user://save_data.json"
 
 var save_data: Dictionary = {}
+var has_visited_station_hub: bool = false
+var has_visited_sorter: bool = false
 var _first_run: bool = false
 var _tick_accumulator: float = 0.0
 var _guest_profile: Dictionary = {}
