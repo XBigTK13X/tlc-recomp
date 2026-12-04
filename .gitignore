@@ -1,6 +1,15 @@
 .godot/
 __pycache__/
 *.pyc
+*.o
+*.a
+*.so
+*.dll
+*.dylib
 work/
 airef/
+thirdparty/
 game/rr1/assets/
+game/rr1/bin/
+native/rr1_core/rr32_game.c
+native/rr1_core/rr32_data.c
