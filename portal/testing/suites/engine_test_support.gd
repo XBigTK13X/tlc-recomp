@@ -3,6 +3,7 @@ extends RefCounted
 const CEL_SIZE = 4
 const CEL_COUNT = 8
 const RETAIL_PACK_PATH = "res://retail/rr1.tlczip"
+const CATALOG_DIRECTORY_PREFIX = "--catalog-directory="
 
 class FakeSoundChannel:
 	extends RefCounted
@@ -57,3 +58,27 @@ static func retail_pack() -> TlcPack:
 		print("SKIP: no retail pack at " + RETAIL_PACK_PATH)
 		return null
 	return TlcPack.open_path(RETAIL_PACK_PATH)
+
+static func mouse_press(point: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT, pressed: bool = true) -> InputEventMouseButton:
+	var event = InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = pressed
+	event.position = point
+	return event
+
+static func key_press(keycode: Key) -> InputEventKey:
+	var event = InputEventKey.new()
+	event.keycode = keycode
+	event.physical_keycode = keycode
+	event.pressed = true
+	return event
+
+static func wait_frames(runner: Node, count: int) -> void:
+	for frame_index in count:
+		await runner.get_tree().process_frame
+
+static func catalog_directory() -> String:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with(CATALOG_DIRECTORY_PREFIX):
+			return argument.trim_prefix(CATALOG_DIRECTORY_PREFIX)
+	return ""

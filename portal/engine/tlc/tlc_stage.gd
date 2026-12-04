@@ -86,6 +86,21 @@ func add_actor(actor: TlcActor, layer: int) -> TlcActor:
 	actor_layer.add_child(actor)
 	return actor
 
+func create_text_label(font_key: String, text: String, ink: int, point: Vector2i, alignment: TlcTextLabel.Alignment = TlcTextLabel.Alignment.LEFT) -> TlcTextLabel:
+	var font = pack.font(font_key) if pack != null else null
+	if font == null:
+		push_error("TlcStage: font " + font_key + " is not in the pack")
+		return null
+	return add_text_label(TlcTextLabel.create(font, text, ink, point, alignment))
+
+func add_text_label(label: TlcTextLabel) -> TlcTextLabel:
+	text_layer.add_child(label)
+	return label
+
+func remove_text_label(label: TlcTextLabel) -> void:
+	if label.get_parent() == text_layer:
+		text_layer.remove_child(label)
+
 func remove_actor(actor: TlcActor) -> void:
 	deactivate_actor(actor)
 	_actors.erase(actor)

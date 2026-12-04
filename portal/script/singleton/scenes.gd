@@ -6,6 +6,7 @@ const GAME_HOST = "host/game_host"
 const SETTINGS_MENU = "launcher/settings_menu"
 const NO_GAMES_INSTALLED = "launcher/no_games_installed"
 const PACK_SPIKE = "dev/pack_spike"
+const PACK_BROWSER = "dev/pack_browser"
 
 const FIRST_SCENE = GAME_PICKER
 

@@ -1,0 +1,142 @@
+class_name TlcScreenFlow
+extends Node
+
+signal screen_changed(screen: TlcScreen)
+
+var stage: TlcStage = null
+var clock: TlcClock = null
+var _base: TlcScreen = null
+var _overlays: Array[TlcScreen] = []
+var _transitioning = false
+var _queued_changes: Array[Callable] = []
+
+static func create(flow_stage: TlcStage, flow_clock: TlcClock) -> TlcScreenFlow:
+	var flow = TlcScreenFlow.new()
+	flow.name = "TlcScreenFlow"
+	flow.stage = flow_stage
+	flow.clock = flow_clock
+	flow_clock.ticked.connect(flow._on_ticked)
+	return flow
+
+func base_screen() -> TlcScreen:
+	return _base
+
+func overlays() -> Array[TlcScreen]:
+	return _overlays
+
+func top_screen() -> TlcScreen:
+	if not _overlays.is_empty():
+		return _overlays.back()
+	return _base
+
+func goto(screen: TlcScreen) -> void:
+	if _transitioning:
+		_queued_changes.append(goto.bind(screen))
+		return
+	_transitioning = true
+	while not _overlays.is_empty():
+		_close(_overlays.pop_back())
+	if _base != null:
+		var previous = _base
+		_base = null
+		_close(previous)
+	_base = screen
+	_open(screen)
+	_finish_transition()
+
+func push_overlay(overlay: TlcScreen) -> void:
+	if _transitioning:
+		_queued_changes.append(push_overlay.bind(overlay))
+		return
+	_transitioning = true
+	_overlays.append(overlay)
+	_open(overlay)
+	_apply_freezing()
+	_finish_transition()
+
+func pop_overlay() -> void:
+	if _transitioning:
+		_queued_changes.append(pop_overlay)
+		return
+	if _overlays.is_empty():
+		return
+	_transitioning = true
+	_close(_overlays.pop_back())
+	_apply_freezing()
+	_finish_transition()
+
+func close_all() -> void:
+	if _transitioning:
+		_queued_changes.append(close_all)
+		return
+	_transitioning = true
+	while not _overlays.is_empty():
+		_close(_overlays.pop_back())
+	if _base != null:
+		var previous = _base
+		_base = null
+		_close(previous)
+	_finish_transition()
+
+func handle_input(event: InputEvent) -> bool:
+	var screen = top_screen()
+	if screen == null or _transitioning:
+		return false
+	if screen.hotspots.handle_input(event):
+		return true
+	if event is InputEventKey and event.pressed and not event.echo:
+		screen.on_key(event.keycode)
+		return true
+	return false
+
+func _unhandled_input(event: InputEvent) -> void:
+	if handle_input(event):
+		get_viewport().set_input_as_handled()
+
+func _on_ticked(_tick_index: int) -> void:
+	for screen in _ticking_screens():
+		if is_instance_valid(screen) and (screen == _base or _overlays.has(screen)):
+			screen.on_tick()
+
+func _ticking_screens() -> Array[TlcScreen]:
+	var screens: Array[TlcScreen] = []
+	var stack: Array[TlcScreen] = []
+	if _base != null:
+		stack.append(_base)
+	stack.append_array(_overlays)
+	for ii in range(stack.size() - 1, -1, -1):
+		screens.push_front(stack[ii])
+		if stack[ii].freezes_screens_below:
+			break
+	return screens
+
+func _apply_freezing() -> void:
+	var ticking = _ticking_screens()
+	if _base != null:
+		_base.set_frozen(not ticking.has(_base))
+	for overlay in _overlays:
+		overlay.set_frozen(not ticking.has(overlay))
+
+func _open(screen: TlcScreen) -> void:
+	screen.flow = self
+	screen.stage = stage
+	screen.sequence = TlcSequence.create(clock, stage.sound_channel)
+	screen.hotspots = TlcHotspotLayer.new()
+	screen.hotspots.activated.connect(screen.on_hotspot)
+	add_child(screen)
+	screen.enter()
+	screen_changed.emit(screen)
+
+func _close(screen: TlcScreen) -> void:
+	screen.sequence.cancel()
+	screen.exit()
+	screen.hotspots.clear()
+	screen.release_owned_nodes()
+	remove_child(screen)
+	screen.free()
+
+func _finish_transition() -> void:
+	_transitioning = false
+	while not _queued_changes.is_empty() and not _transitioning:
+		var change: Callable = _queued_changes.pop_front()
+		change.call()

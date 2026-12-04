@@ -24,6 +24,7 @@ func _init(host_game_id: String, host_pack: TlcPack, host_stage: SubViewport, ho
 	add_child(clock)
 	sound = TlcSoundChannel.new()
 	sound.name = "Sound"
+	sound.pack = pack
 	add_child(sound)
 
 func request_exit() -> void:

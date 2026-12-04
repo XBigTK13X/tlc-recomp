@@ -44,6 +44,7 @@ var linked_actor: TlcActor = null
 var attached_sound_key = ""
 var reset_when_sound_idle = false
 var actor_flag = 0
+var frozen = false
 var layer = 0:
 	set(value):
 		layer = value
@@ -115,12 +116,12 @@ func current_track() -> Array:
 	return sheet.track(track_index)
 
 func apply_pending_erase() -> void:
-	if _erase_pending:
+	if _erase_pending and not frozen:
 		_clear_cels()
 		_erase_pending = false
 
 func step() -> void:
-	if sheet == null or state == ActorState.STOPPED:
+	if sheet == null or state == ActorState.STOPPED or frozen:
 		return
 	var track = current_track()
 	var composite_count = 1

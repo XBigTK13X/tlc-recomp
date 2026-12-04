@@ -1,0 +1,134 @@
+extends RefCounted
+
+const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
+
+const LONG_CLIP_BYTES = 22050 * 5
+const SHORT_CLIP_BYTES = 1000
+const ODD_MIX_RATE = 22254
+const AUDIO_CLEANUP_FRAMES = 5
+
+var _channel: TlcSoundChannel
+var _finished_keys: Array = []
+
+func run(runner: Node) -> void:
+	for test_name in [
+		"_test_plays_when_idle", "_test_drop", "_test_interrupt", "_test_mute_completes_immediately",
+		"_test_finished_order", "_test_short_clip", "_test_output_rate", "_test_stop",
+		"_test_say_awaits_completion", "_test_say_cancel", "_test_say_muted_and_dropped",
+	]:
+		_channel = TlcSoundChannel.new()
+		runner.add_child(_channel)
+		_finished_keys.clear()
+		_channel.finished.connect(func(key): _finished_keys.append(key))
+		for key in ["low", "high", "other", "speech"]:
+			_channel.register_stream(key, _clip(LONG_CLIP_BYTES, TlcSoundChannel.OUTPUT_MIX_RATE))
+		_channel.register_stream("short", _clip(SHORT_CLIP_BYTES, TlcSoundChannel.OUTPUT_MIX_RATE))
+		_channel.register_stream("odd", _clip(LONG_CLIP_BYTES, ODD_MIX_RATE))
+		await call(test_name, runner)
+		_channel.stop()
+		await EngineTestSupport.wait_frames(runner, AUDIO_CLEANUP_FRAMES)
+		runner.remove_child(_channel)
+		_channel.free()
+
+static func _clip(byte_count: int, mix_rate: int) -> AudioStreamWAV:
+	var stream = AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.mix_rate = mix_rate
+	stream.stereo = false
+	var data = PackedByteArray()
+	data.resize(byte_count)
+	stream.data = data
+	return stream
+
+func _test_plays_when_idle(runner: Node) -> void:
+	var started = _channel.play("low", 1)
+	runner.assert_true(started and _channel.is_playing() and _channel.current_key() == "low" and _channel.current_priority() == 1, "an idle channel plays any request")
+	_channel.notify_playback_finished()
+	runner.assert_true(not _channel.is_playing() and _channel.current_key() == "" and _finished_keys == ["low"], "natural completion emits finished and leaves the channel idle")
+	runner.assert_true(_channel.play("other", 0), "an idle channel ignores the priority of the finished sound")
+
+func _test_drop(runner: Node) -> void:
+	_channel.play("high", 5)
+	var lower = _channel.play("low", 4)
+	var equal = _channel.play("other", 5)
+	runner.assert_true(not lower and not equal and _channel.current_key() == "high" and _finished_keys.is_empty(), "lower and equal priority requests are dropped and return false")
+
+func _test_interrupt(runner: Node) -> void:
+	_channel.play("low", 1)
+	var started = _channel.play("high", 2)
+	runner.assert_true(started and _channel.current_key() == "high" and _channel.current_priority() == 2, "a higher priority request cuts the current sound")
+	runner.assert_true(_finished_keys == ["low"], "the cut sound reports finished")
+
+func _test_mute_completes_immediately(runner: Node) -> void:
+	_channel.set_category_muted(TlcSoundChannel.Category.SPEECH, true)
+	_channel.play("low", 1, TlcSoundChannel.Category.EFFECT)
+	var muted = _channel.play("speech", 9, TlcSoundChannel.Category.SPEECH)
+	runner.assert_true(muted and _finished_keys == ["speech"] and _channel.current_key() == "low", "a muted request returns true, finishes at once, and leaves the current sound alone")
+	_channel.notify_playback_finished()
+	_channel.set_category_muted(TlcSoundChannel.Category.EFFECT, true)
+	_channel.set_category_muted(TlcSoundChannel.Category.SPEECH, false)
+	runner.assert_true(_channel.play("other", 1, TlcSoundChannel.Category.EFFECT) and not _channel.is_playing(), "effects mute independently of speech")
+	runner.assert_true(_channel.play("speech", 1, TlcSoundChannel.Category.SPEECH) and _channel.current_key() == "speech", "unmuted speech still plays")
+
+func _test_finished_order(runner: Node) -> void:
+	_channel.play("low", 1)
+	_channel.play("high", 3)
+	_channel.play("other", 2)
+	_channel.notify_playback_finished()
+	_channel.play("other", 2)
+	_channel.stop()
+	runner.assert_true(_finished_keys == ["low", "high", "other"], "finished fires in order: cut sound, completed sound, stopped sound")
+
+func _test_short_clip(runner: Node) -> void:
+	_channel.play("low", 1)
+	var started = _channel.play("short", 2)
+	runner.assert_true(started and _finished_keys == ["low", "short"] and not _channel.is_playing(), "a clip under 2048 bytes cuts the current sound and completes at once")
+
+func _test_output_rate(runner: Node) -> void:
+	_channel.play("odd", 1)
+	var output: AudioStreamWAV = _channel.player.stream
+	runner.assert_true(output.mix_rate == TlcSoundChannel.OUTPUT_MIX_RATE, "every clip plays at the 22050 Hz device rate")
+	runner.assert_true(output.data.size() == LONG_CLIP_BYTES, "the 22050 Hz copy keeps the original samples")
+
+func _test_stop(runner: Node) -> void:
+	_channel.play("low", 7)
+	_channel.stop()
+	runner.assert_true(not _channel.is_playing() and _finished_keys == ["low"] and _channel.player.stream == null, "stop silences the channel and emits finished")
+	_channel.stop()
+	runner.assert_true(_finished_keys == ["low"], "stop on an idle channel emits nothing")
+
+func _test_say_awaits_completion(runner: Node) -> void:
+	var sequence = TlcSequence.create(TlcClock.new(), _channel)
+	var results: Array = []
+	var speak = func():
+		results.append(await sequence.say("speech", 3))
+		results.append("after")
+	speak.call()
+	runner.assert_true(results.is_empty() and sequence.pending_step_count() == 1, "say waits while its sound plays")
+	_channel.play("low", 1)
+	runner.assert_true(results.is_empty(), "a dropped request does not complete someone else's say")
+	_channel.notify_playback_finished()
+	runner.assert_true(results == [true, "after"] and sequence.pending_step_count() == 0, "say resumes when its sound finishes")
+	sequence.clock.free()
+
+func _test_say_cancel(runner: Node) -> void:
+	var sequence = TlcSequence.create(TlcClock.new(), _channel)
+	var results: Array = []
+	var speak = func():
+		results.append(await sequence.say("speech", 3))
+		results.append(await sequence.say("other", 9))
+	speak.call()
+	sequence.cancel()
+	runner.assert_true(results == [false, false] and sequence.is_cancelled(), "cancel resumes a pending say with false and later steps return false")
+	runner.assert_true(_channel.current_key() == "speech", "steps after cancel do not start sounds")
+	sequence.clock.free()
+
+func _test_say_muted_and_dropped(runner: Node) -> void:
+	var sequence = TlcSequence.create(TlcClock.new(), _channel)
+	_channel.set_category_muted(TlcSoundChannel.Category.SPEECH, true)
+	var muted_result = await sequence.say("speech", 3)
+	_channel.set_category_muted(TlcSoundChannel.Category.SPEECH, false)
+	_channel.play("high", 9)
+	var dropped_result = await sequence.say("speech", 3)
+	runner.assert_true(muted_result and dropped_result and sequence.pending_step_count() == 0, "muted and dropped say requests complete immediately")
+	sequence.clock.free()

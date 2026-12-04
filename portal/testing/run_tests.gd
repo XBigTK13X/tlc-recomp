@@ -10,6 +10,11 @@ const EnginePackTests = preload("res://testing/suites/engine_pack_tests.gd")
 const EngineClockTests = preload("res://testing/suites/engine_clock_tests.gd")
 const EngineActorTests = preload("res://testing/suites/engine_actor_tests.gd")
 const EngineDrawOrderTests = preload("res://testing/suites/engine_draw_order_tests.gd")
+const EngineSoundTests = preload("res://testing/suites/engine_sound_tests.gd")
+const EngineTextTests = preload("res://testing/suites/engine_text_tests.gd")
+const EngineHotspotTests = preload("res://testing/suites/engine_hotspot_tests.gd")
+const EngineScreenTests = preload("res://testing/suites/engine_screen_tests.gd")
+const PackBrowserTests = preload("res://testing/suites/pack_browser_tests.gd")
 
 var _failures = 0
 
@@ -36,6 +41,11 @@ func _run_all() -> void:
 		EngineClockTests.new(),
 		EngineActorTests.new(),
 		EngineDrawOrderTests.new(),
+		EngineSoundTests.new(),
+		EngineTextTests.new(),
+		EngineHotspotTests.new(),
+		EngineScreenTests.new(),
+		PackBrowserTests.new(),
 	]
 	for suite in suites:
 		await suite.run(self)

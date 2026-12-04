@@ -133,7 +133,7 @@ func font(key: String) -> TlcBitmapFont:
 		return _fonts[key]
 	var description = _read_json(resource_entry(KIND_FONTS, key, ".json"))
 	var atlas_image = _read_png(resource_entry(KIND_FONTS, key, ".png"))
-	if not description is Dictionary or atlas_image == null:
+	if not description is Dictionary or atlas_image == null or atlas_image.get_format() != Image.FORMAT_L8:
 		return null
 	var loaded_font = TlcBitmapFont.from_pack_data(key, description, atlas_image)
 	_fonts[key] = loaded_font

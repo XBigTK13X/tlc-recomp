@@ -52,6 +52,7 @@ def run_godot_tests(project_root, scratch_root):
             "testing/RunTests.tscn",
             "--",
             f"--fixture-registry={registry_path}",
+            f"--catalog-directory={os.path.join(repo_root, 'work', 'catalog')}",
         ]
         environment = os.environ.copy()
         environment["XDG_DATA_HOME"] = data_directory
