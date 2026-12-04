@@ -11,6 +11,9 @@
 #define HAL_MAX_FILES 48
 #define HAL_FB_GUEST_VA (HAL_HEAP_BASE + 0x00001000U)
 #define HAL_ALLOC_START (HAL_HEAP_BASE + 0x00100000U)
+#define HAL_SPIN_POLL_BUDGET 1024U
+#define HAL_WHDR_FLAGS_OFFSET 16U
+#define HAL_WHDR_DONE 1U
 
 typedef struct NeResEntry {
     uint16_t res_type;
@@ -40,6 +43,10 @@ static uint32_t hal_last_res_id = 0;
 static uint32_t hal_palette[256];
 static int hal_fb_dirty = 0;
 static uint32_t hal_clock_ms = 0;
+static HalClockFn hal_clock_fn = NULL;
+static void *hal_clock_ctx = NULL;
+static uint32_t hal_clock_base_ms = 0;
+static uint32_t hal_spin_polls = 0;
 static int hal_quit_flag = 0;
 
 static char hal_data_dir[512];
@@ -52,9 +59,11 @@ static uint32_t hal_event_tail = 0;
 static int32_t hal_cursor_x = 0;
 static int32_t hal_cursor_y = 0;
 
-static HalAudioCallbacks hal_audio_cb = {0, 0, 0, 0};
+static HalAudioCallbacks hal_audio_cb = {0, 0, 0};
 static int hal_wave_open = 0;
+static int hal_wave_pending = 0;
 static uint32_t hal_wave_whdr_va = 0;
+static uint32_t hal_wave_status_va = 0;
 static uint32_t hal_wave_end_ms = 0;
 static uint32_t hal_audio_play_count = 0;
 static uint32_t hal_audio_last_len = 0;
@@ -197,13 +206,19 @@ void hal_init(void) {
     init_static_palette();
     hal_fb_dirty = 1;
     hal_clock_ms = 0;
+    hal_clock_fn = NULL;
+    hal_clock_ctx = NULL;
+    hal_clock_base_ms = 0;
+    hal_spin_polls = 0;
     hal_quit_flag = 0;
     hal_event_head = 0;
     hal_event_tail = 0;
     hal_cursor_x = 0;
     hal_cursor_y = 0;
     hal_wave_open = 0;
+    hal_wave_pending = 0;
     hal_wave_whdr_va = 0;
+    hal_wave_status_va = 0;
     hal_wave_end_ms = 0;
     hal_audio_play_count = 0;
     hal_audio_last_len = 0;
@@ -284,7 +299,12 @@ void hal_load_pe_section(uint32_t virtual_addr, const uint8_t *bytes, uint32_t b
     memcpy(hal_image_ram + offset, bytes, byte_len);
 }
 
+static void hal_wave_status_observed(void);
+
 void *hal_guest_to_host(uint32_t guest_va) {
+    if (hal_wave_pending && guest_va - hal_wave_status_va < 4U) {
+        hal_wave_status_observed();
+    }
     if (guest_va >= HAL_IMAGE_BASE && guest_va < HAL_IMAGE_BASE + HAL_IMAGE_SIZE) {
         return hal_image_ram + (guest_va - HAL_IMAGE_BASE);
     }
@@ -384,22 +404,75 @@ void hal_guest_free(uint32_t guest_va) {
     (void)guest_va;
 }
 
-void hal_advance_time(uint32_t delta_ms) {
-    hal_clock_ms += delta_ms;
-    if (hal_wave_open && hal_wave_whdr_va != 0 && !hal_win32_audio_is_playing()) {
-        uint8_t *whdr = (uint8_t *)hal_guest_to_host(hal_wave_whdr_va);
-        if (whdr != NULL) {
-            uint32_t flags = read_u32_le(whdr, 16) | 1U;
-            whdr[16] = (uint8_t)(flags & 0xFFU);
-            whdr[17] = (uint8_t)((flags >> 8) & 0xFFU);
-            whdr[18] = (uint8_t)((flags >> 16) & 0xFFU);
-            whdr[19] = (uint8_t)((flags >> 24) & 0xFFU);
-        }
+void hal_set_clock_source(HalClockFn clock_fn, void *user_ctx) {
+    if (clock_fn != NULL) {
+        hal_clock_base_ms = clock_fn(user_ctx) - hal_clock_ms;
+    } else if (hal_clock_fn != NULL) {
+        hal_clock_ms = hal_clock_fn(hal_clock_ctx) - hal_clock_base_ms;
+    }
+    hal_clock_fn = clock_fn;
+    hal_clock_ctx = user_ctx;
+}
+
+static uint32_t hal_now_ms(void) {
+    if (hal_clock_fn != NULL) {
+        return hal_clock_fn(hal_clock_ctx) - hal_clock_base_ms;
+    }
+    return hal_clock_ms;
+}
+
+static void hal_note_guest_poll(uint32_t wake_ms) {
+    if (hal_clock_fn != NULL) {
+        return;
+    }
+    hal_spin_polls++;
+    if (hal_spin_polls > HAL_SPIN_POLL_BUDGET && (int32_t)(wake_ms - hal_clock_ms) > 0) {
+        hal_clock_ms = wake_ms;
     }
 }
 
+static void hal_write_whdr_flags(uint32_t set_bits, uint32_t clear_bits) {
+    uint8_t *whdr = (uint8_t *)hal_guest_to_host(hal_wave_whdr_va);
+    if (whdr == NULL) {
+        return;
+    }
+    uint32_t flags = (read_u32_le(whdr, HAL_WHDR_FLAGS_OFFSET) & ~clear_bits) | set_bits;
+    whdr[HAL_WHDR_FLAGS_OFFSET + 0] = (uint8_t)(flags & 0xFFU);
+    whdr[HAL_WHDR_FLAGS_OFFSET + 1] = (uint8_t)((flags >> 8) & 0xFFU);
+    whdr[HAL_WHDR_FLAGS_OFFSET + 2] = (uint8_t)((flags >> 16) & 0xFFU);
+    whdr[HAL_WHDR_FLAGS_OFFSET + 3] = (uint8_t)((flags >> 24) & 0xFFU);
+}
+
+static void hal_wave_complete(void) {
+    if (!hal_wave_pending) {
+        return;
+    }
+    hal_wave_pending = 0;
+    hal_wave_status_va = 0;
+    hal_write_whdr_flags(HAL_WHDR_DONE, 0U);
+}
+
+static void hal_wave_update(void) {
+    if (hal_wave_pending && (int32_t)(hal_now_ms() - hal_wave_end_ms) >= 0) {
+        hal_wave_complete();
+    }
+}
+
+static void hal_wave_status_observed(void) {
+    hal_note_guest_poll(hal_wave_end_ms);
+    hal_wave_update();
+}
+
+void hal_advance_time(uint32_t delta_ms) {
+    hal_clock_ms += delta_ms;
+    hal_spin_polls = 0;
+    hal_wave_update();
+}
+
 uint32_t hal_get_tick_count(void) {
-    return hal_clock_ms;
+    hal_note_guest_poll(hal_clock_ms + 1U);
+    hal_wave_update();
+    return hal_now_ms();
 }
 
 static void push_msg(uint32_t msg_id, uint32_t wparam, uint32_t lparam, int32_t pt_x, int32_t pt_y) {
@@ -412,7 +485,7 @@ static void push_msg(uint32_t msg_id, uint32_t wparam, uint32_t lparam, int32_t 
     slot->message = msg_id;
     slot->wparam = wparam;
     slot->lparam = lparam;
-    slot->time_ms = hal_clock_ms;
+    slot->time_ms = hal_now_ms();
     slot->pt_x = pt_x;
     slot->pt_y = pt_y;
     hal_event_tail = next_tail;
@@ -662,21 +735,17 @@ uint32_t hal_win32_wave_out_write(uint32_t hwo, uint32_t whdr_va, uint32_t cb_wh
         return 1U;
     }
     hal_wave_whdr_va = whdr_va;
-    uint8_t *whdr_mut = (uint8_t *)hal_guest_to_host(whdr_va);
-    if (whdr_mut != NULL) {
-        uint32_t flags = read_u32_le(whdr_mut, 16) & ~1U;
-        whdr_mut[16] = (uint8_t)(flags & 0xFFU);
-        whdr_mut[17] = (uint8_t)((flags >> 8) & 0xFFU);
-        whdr_mut[18] = (uint8_t)((flags >> 16) & 0xFFU);
-        whdr_mut[19] = (uint8_t)((flags >> 24) & 0xFFU);
-    }
+    hal_wave_pending = 0;
+    hal_write_whdr_flags(0U, HAL_WHDR_DONE);
     hal_audio_play_count++;
     hal_audio_last_len = data_len;
     uint32_t duration_ms = (uint32_t)(((uint64_t)data_len * 1000ULL) / 22050ULL);
     if (duration_ms < 10U) {
         duration_ms = 10U;
     }
-    hal_wave_end_ms = hal_clock_ms + duration_ms;
+    hal_wave_end_ms = hal_now_ms() + duration_ms;
+    hal_wave_status_va = whdr_va + HAL_WHDR_FLAGS_OFFSET;
+    hal_wave_pending = 1;
     if (hal_audio_cb.play_fn != NULL) {
         hal_audio_cb.play_fn(pcm, data_len, 22050U, hal_audio_cb.user_ctx);
     }
@@ -685,17 +754,8 @@ uint32_t hal_win32_wave_out_write(uint32_t hwo, uint32_t whdr_va, uint32_t cb_wh
 
 uint32_t hal_win32_wave_out_reset(uint32_t hwo) {
     (void)hwo;
-    hal_wave_end_ms = hal_clock_ms;
-    if (hal_wave_whdr_va != 0) {
-        uint8_t *whdr = (uint8_t *)hal_guest_to_host(hal_wave_whdr_va);
-        if (whdr != NULL) {
-            uint32_t flags = read_u32_le(whdr, 16) | 1U;
-            whdr[16] = (uint8_t)(flags & 0xFFU);
-            whdr[17] = (uint8_t)((flags >> 8) & 0xFFU);
-            whdr[18] = (uint8_t)((flags >> 16) & 0xFFU);
-            whdr[19] = (uint8_t)((flags >> 24) & 0xFFU);
-        }
-    }
+    hal_wave_end_ms = hal_now_ms();
+    hal_wave_complete();
     if (hal_audio_cb.stop_fn != NULL) {
         hal_audio_cb.stop_fn(hal_audio_cb.user_ctx);
     }
@@ -712,7 +772,9 @@ uint32_t hal_win32_wave_out_unprepare_header(uint32_t hwo, uint32_t whdr_va, uin
 uint32_t hal_win32_wave_out_close(uint32_t hwo) {
     (void)hwo;
     hal_wave_open = 0;
-    hal_wave_end_ms = hal_clock_ms;
+    hal_wave_pending = 0;
+    hal_wave_status_va = 0;
+    hal_wave_end_ms = hal_now_ms();
     return 0U;
 }
 
@@ -730,10 +792,7 @@ int hal_win32_audio_is_playing(void) {
     if (!hal_wave_open) {
         return 0;
     }
-    if (hal_audio_cb.is_playing_fn != NULL) {
-        return hal_audio_cb.is_playing_fn(hal_audio_cb.user_ctx);
-    }
-    return hal_clock_ms < hal_wave_end_ms ? 1 : 0;
+    return (int32_t)(hal_now_ms() - hal_wave_end_ms) < 0 ? 1 : 0;
 }
 
 int hal_win32_peek_message(uint32_t msg_va, uint32_t hwnd, uint32_t filter_min, uint32_t filter_max, uint32_t remove_msg) {

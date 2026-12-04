@@ -1,6 +1,7 @@
 #include "rr1_runtime.hpp"
 
 #include <cstring>
+#include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/core/class_db.hpp>
 
 extern "C" {
@@ -27,6 +28,7 @@ RR1Runtime::~RR1Runtime() {
 void RR1Runtime::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_audio_player", "player"), &RR1Runtime::set_audio_player);
     ClassDB::bind_method(D_METHOD("set_headless_audio", "headless"), &RR1Runtime::set_headless_audio);
+    ClassDB::bind_method(D_METHOD("set_virtual_clock", "virtual_clock"), &RR1Runtime::set_virtual_clock);
     ClassDB::bind_method(D_METHOD("register_dll_bytes", "dll_name", "bytes"), &RR1Runtime::register_dll_bytes);
     ClassDB::bind_method(D_METHOD("start_game", "data_dir", "save_dir"), &RR1Runtime::start_game);
     ClassDB::bind_method(D_METHOD("stop_game"), &RR1Runtime::stop_game);
@@ -47,6 +49,15 @@ void RR1Runtime::set_audio_player(AudioStreamPlayer *player) {
 
 void RR1Runtime::set_headless_audio(bool headless) {
     use_godot_audio = !headless;
+}
+
+void RR1Runtime::set_virtual_clock(bool virtual_clock) {
+    use_virtual_clock = virtual_clock;
+}
+
+uint32_t RR1Runtime::on_clock_ms(void *user_ctx) {
+    (void)user_ctx;
+    return static_cast<uint32_t>(Time::get_singleton()->get_ticks_msec());
 }
 
 void RR1Runtime::on_audio_play(const uint8_t *pcm_data, uint32_t pcm_len, uint32_t sample_rate, void *user_ctx) {
@@ -78,14 +89,6 @@ void RR1Runtime::on_audio_stop(void *user_ctx) {
     }
 }
 
-int RR1Runtime::on_audio_is_playing(void *user_ctx) {
-    RR1Runtime *self = static_cast<RR1Runtime *>(user_ctx);
-    if (self != nullptr && self->use_godot_audio && self->audio_player != nullptr) {
-        return self->audio_player->is_playing() ? 1 : 0;
-    }
-    return 0;
-}
-
 bool RR1Runtime::register_dll_bytes(const String &dll_name, const PackedByteArray &bytes) {
     if (bytes.is_empty()) {
         return false;
@@ -104,11 +107,11 @@ bool RR1Runtime::start_game(const String &data_dir, const String &save_dir) {
     CharString save_utf8 = save_dir.utf8();
     hal_set_data_dir(data_utf8.get_data());
     hal_set_save_dir(save_utf8.get_data());
+    hal_set_clock_source(use_virtual_clock ? nullptr : &RR1Runtime::on_clock_ms, this);
     if (use_godot_audio && audio_player != nullptr) {
         HalAudioCallbacks callbacks;
         callbacks.play_fn = &RR1Runtime::on_audio_play;
         callbacks.stop_fn = &RR1Runtime::on_audio_stop;
-        callbacks.is_playing_fn = &RR1Runtime::on_audio_is_playing;
         callbacks.user_ctx = this;
         hal_set_audio_callbacks(&callbacks);
     } else {

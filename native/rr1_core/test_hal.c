@@ -79,6 +79,33 @@ int main(int argc, char **argv) {
     failures += assert_true(hal_win32_audio_is_playing() == 1, "Audio still playing at 500ms");
     hal_advance_time(600);
     failures += assert_true(hal_win32_audio_is_playing() == 0, "Audio finishes after 1100ms");
+    failures += assert_true((whdr_u32[4] & 1U) != 0U, "WHDR_DONE set after playback");
+
+    hal_win32_wave_out_write(1, whdr_va, 32);
+    uint32_t spin_start_ms = hal_get_tick_count();
+    uint32_t spin_iters = 0;
+    while ((*(volatile uint32_t *)hal_guest_to_host(whdr_va + 16U) & 1U) == 0U && spin_iters < 1000000U) {
+        spin_iters++;
+    }
+    failures += assert_true(spin_iters < 1000000U, "Busy-wait on WHDR_DONE completes within one tick");
+    failures += assert_true(hal_get_tick_count() - spin_start_ms >= 1000U, "Busy-wait on WHDR_DONE consumes playback time");
+
+    uint32_t delay_target_ms = hal_get_tick_count() + 250U;
+    uint32_t delay_iters = 0;
+    while (hal_get_tick_count() < delay_target_ms && delay_iters < 1000000U) {
+        delay_iters++;
+    }
+    failures += assert_true(delay_iters < 1000000U, "Busy-wait on timeGetTime completes within one tick");
+
+    hal_win32_wave_out_write(1, whdr_va, 32);
+    uint32_t frame_flags = 0;
+    for (int ii = 0; ii < 8; ii++) {
+        hal_advance_time(16);
+        frame_flags = *(volatile uint32_t *)hal_guest_to_host(whdr_va + 16U);
+    }
+    failures += assert_true((frame_flags & 1U) == 0U, "Per-frame WHDR_DONE poll does not fast-forward playback");
+    hal_win32_wave_out_reset(1);
+    failures += assert_true((whdr_u32[4] & 1U) != 0U, "waveOutReset sets WHDR_DONE");
     hal_win32_wave_out_close(1);
 
     hal_push_mouse_button(123, 234, 1);

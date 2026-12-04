@@ -24,10 +24,11 @@ private:
     PackedByteArray pal_bytes;
     AudioStreamPlayer *audio_player = nullptr;
     bool use_godot_audio = true;
+    bool use_virtual_clock = false;
 
     static void on_audio_play(const uint8_t *pcm_data, uint32_t pcm_len, uint32_t sample_rate, void *user_ctx);
     static void on_audio_stop(void *user_ctx);
-    static int on_audio_is_playing(void *user_ctx);
+    static uint32_t on_clock_ms(void *user_ctx);
 
     void upload_textures();
 
@@ -40,6 +41,7 @@ public:
 
     void set_audio_player(AudioStreamPlayer *player);
     void set_headless_audio(bool headless);
+    void set_virtual_clock(bool virtual_clock);
     bool register_dll_bytes(const String &dll_name, const PackedByteArray &bytes);
     bool start_game(const String &data_dir, const String &save_dir);
     void stop_game();

@@ -179,14 +179,13 @@ static void capture_screen(const char *out_dir, const char *name) {
     fflush(stdout);
 }
 
-int main(int argc, char **argv) {
-    if (argc < 3) {
-        fprintf(stderr, "Usage: %s <RR1CDWIN_dir> <out_shots_dir>\n", argv[0]);
-        return 1;
-    }
-    const char *data_dir = argv[1];
-    const char *out_dir = argv[2];
+static uint32_t read_guest_u32(uint32_t guest_va) {
+    uint32_t value = 0;
+    memcpy(&value, hal_guest_to_host(guest_va), sizeof(value));
+    return value;
+}
 
+static int boot_to_hub(const char *data_dir, const char *out_dir, int capture) {
     hal_init();
     hal_set_data_dir(data_dir);
     hal_set_save_dir("/tmp");
@@ -194,30 +193,90 @@ int main(int argc, char **argv) {
     int init_ok = rr32_init();
     if (!init_ok) {
         fprintf(stderr, "FAIL: rr32_init() failed\n");
-        return 1;
+        return 0;
     }
 
     step_frames(50, 50);
-    capture_screen(out_dir, "01_boot_tlc");
+    if (capture) {
+        capture_screen(out_dir, "01_boot_tlc");
+    }
 
     step_frames(150, 50);
-    capture_screen(out_dir, "02_walkup");
+    if (capture) {
+        capture_screen(out_dir, "02_walkup");
+    }
 
     step_frames(300, 50);
-    capture_screen(out_dir, "03_entrance");
+    if (capture) {
+        capture_screen(out_dir, "03_entrance");
+    }
 
     click_at(256, 192);
     step_frames(120, 50);
-    capture_screen(out_dir, "04_signin");
+    if (capture) {
+        capture_screen(out_dir, "04_signin");
+    }
 
     type_text("Alex");
     step_frames(20, 50);
-    capture_screen(out_dir, "05_signin_typed");
+    if (capture) {
+        capture_screen(out_dir, "05_signin_typed");
+    }
 
     click_at(315, 330);
     step_frames(120, 50);
-    capture_screen(out_dir, "06_hub");
+    if (capture) {
+        capture_screen(out_dir, "06_hub");
+    }
+    return 1;
+}
 
+typedef struct ActivityCase {
+    const char *name;
+    int32_t click_x;
+    int32_t click_y;
+    uint32_t state_va;
+} ActivityCase;
+
+static const ActivityCase ACTIVITY_CASES[] = {
+    {"07_match", 128, 96, 0x00441B54U},
+    {"08_sort", 384, 96, 0x004421A0U},
+    {"09_label", 128, 288, 0x00441990U},
+    {"10_train", 384, 288, 0x00442782U},
+};
+
+int main(int argc, char **argv) {
+    if (argc < 3) {
+        fprintf(stderr, "Usage: %s <RR1CDWIN_dir> <out_shots_dir>\n", argv[0]);
+        return 1;
+    }
+    const char *data_dir = argv[1];
+    const char *out_dir = argv[2];
+    int failures = 0;
+
+    if (!boot_to_hub(data_dir, out_dir, 1)) {
+        return 1;
+    }
     hal_shutdown();
-    return 0;
+
+    size_t case_count = sizeof(ACTIVITY_CASES) / sizeof(ACTIVITY_CASES[0]);
+    for (size_t ii = 0; ii < case_count; ii++) {
+        const ActivityCase *activity = &ACTIVITY_CASES[ii];
+        printf("Activity %zu/%zu: %s\n", ii + 1, case_count, activity->name);
+        fflush(stdout);
+        if (!boot_to_hub(data_dir, out_dir, 0)) {
+            return 1;
+        }
+        click_at(activity->click_x, activity->click_y);
+        step_frames(200, 50);
+        capture_screen(out_dir, activity->name);
+        uint32_t active_state = read_guest_u32(0x00442540U);
+        if (active_state != activity->state_va) {
+            fprintf(stderr, "FAIL: %s active state %08x != %08x\n", activity->name, active_state, activity->state_va);
+            failures++;
+        }
+        hal_shutdown();
+    }
+
+    return failures == 0 ? 0 : 1;
 }

@@ -38,12 +38,11 @@ typedef struct HalMsg {
 
 typedef void (*HalAudioPlayFn)(const uint8_t *pcm_data, uint32_t pcm_len, uint32_t sample_rate, void *user_ctx);
 typedef void (*HalAudioStopFn)(void *user_ctx);
-typedef int (*HalAudioIsPlayingFn)(void *user_ctx);
+typedef uint32_t (*HalClockFn)(void *user_ctx);
 
 typedef struct HalAudioCallbacks {
     HalAudioPlayFn play_fn;
     HalAudioStopFn stop_fn;
-    HalAudioIsPlayingFn is_playing_fn;
     void *user_ctx;
 } HalAudioCallbacks;
 
@@ -68,6 +67,7 @@ void hal_present_from_guest(uint32_t src_va, int32_t width, int32_t height, int3
 uint32_t hal_get_last_resource_id(void);
 
 void hal_advance_time(uint32_t delta_ms);
+void hal_set_clock_source(HalClockFn clock_fn, void *user_ctx);
 uint32_t hal_get_tick_count(void);
 void hal_push_mouse_move(int32_t pos_x, int32_t pos_y);
 void hal_push_mouse_button(int32_t pos_x, int32_t pos_y, int pressed);

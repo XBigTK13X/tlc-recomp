@@ -16,6 +16,7 @@ func _initialize() -> void:
 
 	var runtime := RR1Runtime.new()
 	runtime.set_headless_audio(true)
+	runtime.set_virtual_clock(true)
 	var data_dir := ProjectSettings.globalize_path("res://../../airef/games/rr1d/RR1CDWIN")
 	var out_dir := ProjectSettings.globalize_path("res://../../work/verify_shots")
 	DirAccess.make_dir_recursive_absolute(out_dir)

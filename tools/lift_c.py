@@ -216,6 +216,8 @@ def global_access_info(sym_name, globals_map):
         if gsize == 4:
             macro = "G_S32" if gtype == "int" else "G_U32"
             return (va, "data", 4, macro, 4, macro)
+    if sym_name.startswith("DAT_"):
+        return (va, "data", 1, "G_U8", 1, "G_U8")
     return (va, "data", 1, "G_U32", 1, "G_U32")
 
 
@@ -396,6 +398,24 @@ def looks_like_type_cast(tokens, lparen_idx, rparen_idx):
         if tok != "*":
             has_type = True
     return has_type
+
+
+def preceded_by_scalar_cast(tokens, idx):
+    if idx == 0 or tokens[idx - 1][1] != ")":
+        return False
+    depth = 0
+    for back_idx in range(idx - 1, -1, -1):
+        bval = tokens[back_idx][1]
+        if bval == ")":
+            depth += 1
+        elif bval == "(":
+            depth -= 1
+            if depth == 0:
+                if not looks_like_type_cast(tokens, back_idx, idx - 1):
+                    return False
+                inner_cast = [tok[1] for tok in tokens[back_idx + 1:idx - 1]]
+                return "*" not in inner_cast
+    return False
 
 
 def is_unary_context(tokens, idx):
@@ -591,7 +611,7 @@ def rewrite_tokens(tokens, var_map, func_addr_map, globals_map, is_void, uses_st
             ginfo = global_access_info(target_name, globals_map)
             if ginfo is not None:
                 va, _, elem_size, _, _, _ = ginfo
-                if elem_size > 1 and idx + 2 < total and tokens[idx + 2][1] in ("+", "-"):
+                if elem_size > 1 and idx + 2 < total and tokens[idx + 2][1] in ("+", "-") and not preceded_by_scalar_cast(tokens, idx):
                     op_str = tokens[idx + 2][1]
                     rhs_end = find_expr_end(tokens, idx + 3)
                     while rhs_end < total and tokens[rhs_end][1] in ("*", "/", "%"):
@@ -854,22 +874,7 @@ def rewrite_tokens(tokens, var_map, func_addr_map, globals_map, is_void, uses_st
                             idx = rbrack + 1
                             continue
                     if vinfo["elem_size"] > 1 and idx + 2 < total and tokens[idx + 1][1] in ("+", "-"):
-                        casted_to_int = False
-                        if idx > 0 and tokens[idx - 1][1] == ")":
-                            depth = 0
-                            for back_idx in range(idx - 1, -1, -1):
-                                bval = tokens[back_idx][1]
-                                if bval == ")":
-                                    depth += 1
-                                elif bval == "(":
-                                    depth -= 1
-                                    if depth == 0:
-                                        if looks_like_type_cast(tokens, back_idx, idx - 1):
-                                            inner_cast = [tok[1] for tok in tokens[back_idx + 1:idx - 1]]
-                                            if "*" not in inner_cast:
-                                                casted_to_int = True
-                                        break
-                        if not casted_to_int:
+                        if not preceded_by_scalar_cast(tokens, idx):
                             op_str = tokens[idx + 1][1]
                             rhs_end = find_expr_end(tokens, idx + 2)
                             while rhs_end < total and tokens[rhs_end][1] in ("*", "/", "%"):
