@@ -1,0 +1,10 @@
+{
+  "games": [
+    {
+      "game_id": "rr1",
+      "title": "Reader Rabbit 1 Deluxe",
+      "enabled": true,
+      "retail_path": "airef/games/rr1d"
+    }
+  ]
+}

@@ -2,6 +2,10 @@ extends Node
 
 const PlaceholderTests = preload("res://testing/suites/placeholder_tests.gd")
 const PortalServicesTests = preload("res://testing/suites/portal_services_tests.gd")
+const GameRegistryTests = preload("res://testing/suites/game_registry_tests.gd")
+const LauncherTests = preload("res://testing/suites/launcher_tests.gd")
+const GameHostTests = preload("res://testing/suites/game_host_tests.gd")
+const GameLifecycleTests = preload("res://testing/suites/game_lifecycle_tests.gd")
 
 var _failures = 0
 
@@ -20,6 +24,10 @@ func _run_all() -> void:
 	var suites = [
 		PlaceholderTests.new(),
 		PortalServicesTests.new(),
+		GameRegistryTests.new(),
+		LauncherTests.new(),
+		GameHostTests.new(),
+		GameLifecycleTests.new(),
 	]
 	for suite in suites:
 		await suite.run(self)

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const TestSupport = preload("res://testing/suites/test_support.gd")
+
 const ROUND_TRIP_SETTINGS_PATH = "user://portal/settings_round_trip.cfg"
 
 func run(runner: Node) -> void:
@@ -53,13 +55,9 @@ func _test_startup_routes(runner: Node) -> void:
 	runner.assert_true(game_route.arguments.get("game_id") == "rr1", "--game passes the game id")
 
 func _test_game_argument_reaches_game_host(runner: Node) -> void:
-	var route = Portal.Scenes.startup_route(PackedStringArray(["--game=rr1"]))
-	Portal.Scenes.goto(route.scene, route.arguments)
-	await runner.get_tree().process_frame
-	await runner.get_tree().process_frame
-	var host = Portal.Scenes.container()
-	runner.assert_true(host != null and host.get_script().resource_path == "res://script/scene/host/game_host.gd", "--game=rr1 loads GameHost")
-	runner.assert_true(host != null and host.game_id == "rr1", "GameHost receives rr1")
-	if host != null:
-		host.get_parent().remove_child(host)
-		host.free()
+	TestSupport.use_fixture_registry()
+	var route = Portal.Scenes.startup_route(PackedStringArray(["--game=" + TestSupport.FIXTURE_GAME_ID]))
+	var host = await TestSupport.enter_game(runner, route.arguments)
+	runner.assert_true(host != null, "--game=<game_id> loads GameHost and starts the module")
+	runner.assert_true(host != null and host.game_id == TestSupport.FIXTURE_GAME_ID, "GameHost receives the game id")
+	TestSupport.clear_scene()

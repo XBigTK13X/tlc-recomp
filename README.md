@@ -6,7 +6,7 @@ No copyrighted material is provided. The games are reimplemented as readable GDS
 
 ## Building From Your Own Retail Copies
 1. Copy the contents of each retail disc (or the ISO) to a local folder.
-2. List the games and their retail paths in `game-list.md`.
+2. Copy `example-build.json` to `build.json` (gitignored) and set each game's `retail_path` and `enabled`.
 3. Run the build. The extraction pipeline fingerprints each retail copy, extracts its assets into `portal/retail/`, and exports the portal with those games enabled. Games without a retail copy stay disabled.
 
 Extracted assets and exports never leave your machine through this repository: `portal/retail/`, `work/`, and `dist/` are gitignored, and `tools/check_clean_room.py` blocks commits that contain retail bytes.

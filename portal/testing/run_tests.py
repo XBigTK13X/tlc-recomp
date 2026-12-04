@@ -24,10 +24,35 @@ def parse_test_output(output_text):
     return passed_count, failures, suite_finished
 
 
+def build_fixture_registry(repo_root, output_directory):
+    result = subprocess.run(
+        [sys.executable, "-m", "pipeline.tests.fixture_pack", output_directory],
+        cwd=repo_root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        print(result.stdout, file=sys.stderr)
+        raise RuntimeError("fixture pack build failed")
+    return os.path.join(output_directory, "registry.json")
+
+
 def run_godot_tests(project_root, scratch_root):
     os.makedirs(scratch_root, exist_ok=True)
-    command = ["godot", "--headless", "--path", project_root, "testing/RunTests.tscn"]
+    repo_root = os.path.dirname(project_root)
     with tempfile.TemporaryDirectory(prefix="portal-tests-", dir=scratch_root) as data_directory:
+        registry_path = build_fixture_registry(repo_root, os.path.join(data_directory, "fixture"))
+        command = [
+            "godot",
+            "--headless",
+            "--path",
+            project_root,
+            "testing/RunTests.tscn",
+            "--",
+            f"--fixture-registry={registry_path}",
+        ]
         environment = os.environ.copy()
         environment["XDG_DATA_HOME"] = data_directory
         return subprocess.run(

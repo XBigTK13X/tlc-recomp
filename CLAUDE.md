@@ -1,7 +1,7 @@
 # The Learning Company Portal
 
 ## Goal
-One Godot 4.7 project that ships as a single Linux binary and a single Android APK. At build time it reads `game-list.md`, runs every retail copy the builder owns through a Python extraction pipeline, bundles the extracted assets, and enables those games in a launcher. The first and reference game is a from-scratch reimplementation of Reader Rabbit 1 Deluxe (`rr1`) in human-readable GDScript.
+One Godot 4.7 project that ships as a single Linux binary and a single Android APK. At build time it reads `build.json`, runs every retail copy the builder owns through a Python extraction pipeline, bundles the extracted assets, and enables those games in a launcher. The first and reference game is a from-scratch reimplementation of Reader Rabbit 1 Deluxe (`rr1`) in human-readable GDScript.
 
 The retail decompilation is a research source only. None of its code, function numbers, global addresses, or state-struct layout appear in the new game.
 
@@ -14,9 +14,10 @@ The active checklist is `airef/rr1/round-4/`. Work the earliest unchecked item. 
 CLAUDE.md                    this guide (GEMINI.md points here)
 README.md
 LICENSE.txt
-game-list.md                 build list + port matrix
+game-list.md                 port and tablet UX matrix (documentation only)
+example-build.json           template for the gitignored build.json (which games to build, retail paths)
 pyproject.toml / uv.lock     single uv project for pipeline and tools
-build_portal.sh              game-list.md -> extraction -> Godot export
+build_portal.sh              build.json -> extraction -> Godot export
 debug.sh                     extraction if missing -> launch portal in editor/run
 pipeline/                    Python extraction pipeline
   tlc/                       shared TLC format readers and pack writer

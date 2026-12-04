@@ -1,0 +1,123 @@
+extends RefCounted
+
+const TestSupport = preload("res://testing/suites/test_support.gd")
+const WINDOW_SIZES = [Vector2i(1280, 720), Vector2i(1920, 1200), Vector2i(2560, 1600), Vector2i(800, 600)]
+const GAME_PIXEL = Vector2(400, 350)
+
+func run(runner: Node) -> void:
+	TestSupport.use_fixture_registry()
+	var host = await TestSupport.enter_game(runner, {"game_id": TestSupport.FIXTURE_GAME_ID})
+	runner.assert_true(host != null, "GameHost starts the fixture module")
+	if host == null:
+		return
+	_test_viewport_setup(runner, host)
+	for scaling_mode in Portal.Settings.SCALING_MODES:
+		Portal.Settings.set_scaling_mode(scaling_mode)
+		for window_size in WINDOW_SIZES:
+			await _test_click_mapping(runner, host, window_size, scaling_mode)
+	Portal.Settings.set_scaling_mode(Portal.Settings.SCALING_MODE_FIT)
+	await _resize_window(runner, WINDOW_SIZES[0])
+	_test_keys(runner, host)
+	_test_pause_resume(runner, host)
+	await _test_back_button(runner, host)
+	await _test_hint_button(runner)
+	await _resize_window(runner, WINDOW_SIZES[0])
+	TestSupport.clear_scene()
+
+func _test_viewport_setup(runner: Node, host: Node) -> void:
+	runner.assert_true(host.stage.size == Vector2i(512, 384), "SubViewport uses the module's native size")
+	runner.assert_true(host.stage.transparent_bg == false, "SubViewport is opaque")
+	runner.assert_true(host.stage.snap_2d_transforms_to_pixel, "SubViewport snaps 2D transforms to pixels")
+	runner.assert_true(host.viewport_container.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "game view uses nearest filtering")
+	runner.assert_true(host.module.get_parent() == host.stage, "module lives under the SubViewport")
+	runner.assert_true(host.game_host.save_directory == "user://games/fixture/" and DirAccess.dir_exists_absolute(host.game_host.save_directory), "save_directory is user://games/<game_id>/")
+
+func _resize_window(runner: Node, window_size: Vector2i) -> void:
+	runner.get_tree().root.size = window_size
+	await TestSupport.wait_frames(runner, 3)
+
+func _expected_window_position(window_size: Vector2i, scaling_mode: String) -> Vector2:
+	var window = Vector2(window_size)
+	var scale_factor = minf(window.x / 512.0, window.y / 384.0)
+	if scaling_mode == Portal.Settings.SCALING_MODE_INTEGER:
+		scale_factor = maxf(1.0, floorf(scale_factor))
+	var offset = (window - Vector2(512, 384) * scale_factor) * 0.5
+	return offset + (GAME_PIXEL + Vector2(0.5, 0.5)) * scale_factor
+
+func _test_click_mapping(runner: Node, host: Node, window_size: Vector2i, scaling_mode: String) -> void:
+	await _resize_window(runner, window_size)
+	host.module.received_events.clear()
+	TestSupport.click_window(runner, _expected_window_position(window_size, scaling_mode))
+	var clicks = host.module.received_events.filter(func(event): return event is InputEventMouseButton and event.pressed)
+	var label = "click at game pixel (400, 350) maps back within 1 px at " + str(window_size.x) + "x" + str(window_size.y) + " " + scaling_mode
+	if clicks.is_empty():
+		runner.assert_true(false, label + " (no click arrived)")
+		return
+	var arrived = clicks[0].position.floor()
+	runner.assert_true(absf(arrived.x - GAME_PIXEL.x) <= 1.0 and absf(arrived.y - GAME_PIXEL.y) <= 1.0, label + " (arrived " + str(clicks[0].position) + ")")
+	if scaling_mode == Portal.Settings.SCALING_MODE_INTEGER:
+		var pixel_scale = host.viewport_container.scale.x * host._window_pixels_per_unit()
+		runner.assert_true(is_equal_approx(pixel_scale, roundf(pixel_scale)), "integer scaling uses a whole window-pixel scale at " + str(window_size.x) + "x" + str(window_size.y))
+
+func _test_keys(runner: Node, host: Node) -> void:
+	host.module.received_events.clear()
+	TestSupport.press_key(runner, KEY_A)
+	var key_events = host.module.received_events.filter(func(event): return event is InputEventKey)
+	runner.assert_true(key_events.size() == 2 and key_events[0].physical_keycode == KEY_A and key_events[0].pressed and not key_events[1].pressed, "physical keys reach the game unchanged")
+	host.module.received_events.clear()
+	var fullscreen_before = Portal.Settings.fullscreen()
+	TestSupport.press_key(runner, KEY_F11)
+	runner.assert_true(host.module.received_events.is_empty(), "F11 does not reach the game")
+	runner.assert_true(Portal.Settings.fullscreen() != fullscreen_before, "F11 toggles the persisted fullscreen setting")
+	var config = ConfigFile.new()
+	config.load(Portal.Settings.settings_path)
+	runner.assert_true(config.get_value("display", "fullscreen") == Portal.Settings.fullscreen(), "fullscreen toggle is saved to disk")
+	Portal.Settings.set_fullscreen(fullscreen_before)
+
+func _test_pause_resume(runner: Node, host: Node) -> void:
+	var clock = host.game_host.clock
+	var ticks_before = host.module.tick_count
+	host.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	runner.assert_true(clock.is_paused() and host.game_host.sound.is_paused(), "application pause pauses clock and sound")
+	clock.advance(5.0)
+	runner.assert_true(host.module.tick_count == ticks_before, "clock time does not advance while paused")
+	host.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	runner.assert_true(not clock.is_paused() and not host.game_host.sound.is_paused(), "application resume resumes clock and sound")
+	clock.advance(0.25)
+	runner.assert_true(host.module.tick_count == ticks_before + 2, "clock ticks again after resume")
+	clock.advance(10.0)
+	runner.assert_true(host.module.tick_count == ticks_before + 2 + TlcClock.MAX_CATCH_UP_TICKS, "a hitch emits at most the catch-up cap")
+
+func _test_back_button(runner: Node, host: Node) -> void:
+	host.module.received_events.clear()
+	Portal.handle_back()
+	var key_events = host.module.received_events.filter(func(event): return event is InputEventKey)
+	runner.assert_true(key_events.size() == 2 and key_events[0].keycode == KEY_ESCAPE and key_events[0].pressed, "Android back reaches the game as Escape")
+	runner.assert_true(TestSupport.current_scene_script() == TestSupport.GAME_HOST_SCRIPT, "back stays in the game when the module does not allow exiting")
+	host.module.exits_on_back = true
+	Portal.handle_back()
+	runner.assert_true(await TestSupport.wait_for_scene(runner, TestSupport.GAME_PICKER_SCRIPT) != null, "back at a top level that allows it returns to the launcher")
+
+func _test_hint_button(runner: Node) -> void:
+	var host = await TestSupport.enter_game(runner, {"game_id": TestSupport.FIXTURE_GAME_ID, "force_touch_hint": true})
+	if host == null:
+		runner.assert_true(false, "GameHost starts for the hint button test")
+		return
+	await _resize_window(runner, Vector2i(1280, 720))
+	var button_rect = host.hint_button.get_rect()
+	runner.assert_true(host.hint_button.visible, "touch hint button shows when the letterbox margin is at least 48 px")
+	runner.assert_true(not button_rect.intersects(host.game_rect) and Rect2(Vector2.ZERO, host.size).encloses(button_rect), "touch hint button sits in the margin, outside the game area")
+	host.module.received_events.clear()
+	host.hint_button.pressed.emit()
+	var key_events = host.module.received_events.filter(func(event): return event is InputEventKey)
+	runner.assert_true(key_events.size() == 2 and key_events[0].keycode == KEY_F1 and key_events[0].pressed, "touch hint button sends F1 to the game")
+	await _resize_window(runner, Vector2i(800, 600))
+	runner.assert_true(not host.hint_button.visible, "touch hint button hides when there is no margin")
+	host.exit_game()
+	await TestSupport.wait_for_scene(runner, TestSupport.GAME_PICKER_SCRIPT)
+	var plain_host = await TestSupport.enter_game(runner, {"game_id": TestSupport.FIXTURE_GAME_ID, "force_touch_hint": false})
+	await _resize_window(runner, Vector2i(1280, 720))
+	runner.assert_true(plain_host != null and not plain_host.hint_button.visible, "no hint button without a touch screen")
+	if plain_host != null:
+		plain_host.exit_game()
+		await TestSupport.wait_for_scene(runner, TestSupport.GAME_PICKER_SCRIPT)

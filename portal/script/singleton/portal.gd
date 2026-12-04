@@ -9,10 +9,32 @@ var _is_shutting_down = false
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
+	get_tree().set_quit_on_go_back(false)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		request_quit("window_close")
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		handle_back()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F11 or event.physical_keycode == KEY_F11):
+		toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+
+func toggle_fullscreen() -> void:
+	if Settings == null:
+		return
+	Settings.set_fullscreen(not Settings.fullscreen())
+
+func handle_back() -> void:
+	if Scenes == null:
+		return
+	var current_scene = Scenes.container()
+	if current_scene != null and current_scene.has_method("on_back_requested"):
+		current_scene.on_back_requested()
+	else:
+		request_quit("back_button")
 
 func reset() -> void:
 	_is_shutting_down = false

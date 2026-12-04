@@ -3,6 +3,8 @@ extends Node
 const BOOTSTRAP = "Bootstrap"
 const GAME_PICKER = "launcher/game_picker"
 const GAME_HOST = "host/game_host"
+const SETTINGS_MENU = "launcher/settings_menu"
+const NO_GAMES_INSTALLED = "launcher/no_games_installed"
 const PACK_SPIKE = "dev/pack_spike"
 
 const FIRST_SCENE = GAME_PICKER

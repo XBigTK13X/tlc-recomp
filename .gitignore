@@ -4,6 +4,7 @@ dist/
 portal/retail/
 portal/.godot/
 portal/export_presets.cfg
+build.json
 *.tlczip
 .venv/
 __pycache__/
