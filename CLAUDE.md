@@ -1,0 +1,71 @@
+# The Learning Company Portal
+
+## Goal
+One Godot 4.7 project that ships as a single Linux binary and a single Android APK. At build time it reads `game-list.md`, runs every retail copy the builder owns through a Python extraction pipeline, bundles the extracted assets, and enables those games in a launcher. The first and reference game is a from-scratch reimplementation of Reader Rabbit 1 Deluxe (`rr1`) in human-readable GDScript.
+
+The retail decompilation is a research source only. None of its code, function numbers, global addresses, or state-struct layout appear in the new game.
+
+## Active Checklist
+The active checklist is `airef/rr1/round-4/`. Work the earliest unchecked item. `00-overview.md` holds the goal, lessons learned, and rules; `02-retail-formats.md` is the verified format reference; `12-research-workflow.md` explains how to turn decomp dumps into behavior specs.
+
+## Layout
+```
+.gitignore
+CLAUDE.md                    this guide (GEMINI.md points here)
+README.md
+LICENSE.txt
+game-list.md                 build list + port matrix
+pyproject.toml / uv.lock     single uv project for pipeline and tools
+build_portal.sh              game-list.md -> extraction -> Godot export
+debug.sh                     extraction if missing -> launch portal in editor/run
+pipeline/                    Python extraction pipeline
+  tlc/                       shared TLC format readers and pack writer
+  games/rr1/                 RR1 fingerprint, extraction, data tables, research dumps
+  tests/
+tools/
+  decomp.sh                  research only: headless Ghidra -> work/decomp/
+  GhidraExport.java
+  split_decomp.py
+  check_clean_room.py
+  install_hooks.sh
+  validate_repo.py
+portal/                      Godot 4.7 project
+  retail/                    gitignored build output: registry.json + <game_id>.tlczip
+work/                        gitignored scratch: decomp, catalogs, reference captures
+dist/                        gitignored exports
+airef/                       gitignored retail inputs and research docs
+```
+Paths in this tree that do not exist yet are created by later checklist items.
+
+## Key Commands
+- Sync the Python environment: `uv sync`
+- Run pipeline tests: `uv run python -m pytest pipeline/tests -q`
+- Run a pipeline module: `uv run python -m pipeline.<module>`
+- Clean-room check: `uv run python tools/check_clean_room.py` (add `--staged` to include staged changes)
+- Install the pre-commit hook: `tools/install_hooks.sh`
+- Decompile the retail EXE for research: `JAVA_HOME=<jdk> tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir>`, for example `tools/decomp.sh /opt/ghidra airef/games/rr1d/RR1CDWIN/RR32.EXE work/decomp`
+
+## Rules
+1. Formats first, with assertions. No Godot gameplay code until the pipeline round-trips every resource and has tests pinned to verified facts.
+2. Indices, not colors. Keep 8-bit palette indices plus a separate alpha channel all the way to the GPU. The active screen palette is applied by one shader.
+3. One global animation clock. All actors step in lockstep at 100 ms.
+4. One name table per game. Raw resource IDs (`RR1_256:611`) appear in exactly one file per game. Everything else uses readable names.
+5. Behavior spec before code. Every screen and activity gets a written behavior spec before it is implemented. The spec is the contract the tests check.
+6. Reference captures. Compare against retail ground truth (screenshots and sound sequences) rather than memory.
+7. Games are isolated. A game is a subtree under the portal; leaving a game frees that subtree, and no game state lives in autoloads.
+
+## Code And Doc Rules
+- No comments in new or updated code. Preserve existing comments when editing.
+- Never single-character variable names. Loop indices are doubled (`ii`, `jj`). Do not abbreviate (`texture`, not `tex`; `position`, not `pos`).
+- Split any file growing past about 400 lines into smaller modules with clear responsibilities.
+- Python: `os.path.join`, never `pathlib` `/` joining. Any CLI that processes N items prints `X/N` progress. Use `uv`; add dependencies with separate `uv add <pkg>` calls; never `uv pip install`.
+- Shell: never `${VAR:-x}`, `${VAR-x}`, `${VAR:=x}`, `${VAR=x}`, and never assign fallback defaults. Use `set -euo pipefail` and validate required arguments explicitly.
+- GDScript: typed where it helps readability, `snake_case` files, `class_name` for reusable engine types, script-only scenes via `static func init_container()`.
+- Docs: no emdashes.
+
+## Copyright Boundary
+- Never tracked in git: retail files, extracted assets, decomp output, packs, exports, reference captures. Paths: `airef/`, `work/`, `portal/retail/`, `dist/`, `*.tlczip`.
+- Game data tables (word lists, word-picture table, sorter masks, UI strings) are extracted at build time from the builder's own retail files. They are never pasted into tracked files, tests, or docs beyond the few short identifiers needed to describe behavior.
+- Tracked code may contain facts needed to drive the retail assets: resource IDs, coordinates, timings, track indices, rules of play. These live only in the per-game name table and behavior scripts.
+- `tools/check_clean_room.py` runs as a pre-commit hook and fails on any tracked retail bytes or forbidden paths. Run it and `git status` before finishing any session.
+- `airef/` stays fully gitignored. Never add negation rules for it.

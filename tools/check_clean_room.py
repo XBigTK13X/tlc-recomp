@@ -1,0 +1,124 @@
+import argparse
+import os
+import re
+import subprocess
+import sys
+
+FORBIDDEN_PREFIXES = ["airef/", "work/", "dist/", "portal/retail/"]
+FORBIDDEN_EXTENSIONS = [".dll", ".exe", ".dat", ".iso", ".wav", ".tlczip", ".z"]
+BINARY_SIGNATURES = {
+    "MZ executable": b"MZ",
+    "NE executable": b"NE",
+    "RIFF container": b"RIFF",
+}
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+PNG_ALLOWED_PREFIXES = ["portal/icon", "portal/launcher_art/"]
+WORD_PATTERN = re.compile(rb"[A-Za-z]+")
+CVC_PATTERN = re.compile(rb"^[bcdfghjklmnpqrstvwxyz][aeiou][bcdfghjklmnpqrstvwxyz]$")
+CVC_RUN_LIMIT = 200
+
+
+def run_git(arguments, repo_root):
+    completed = subprocess.run(
+        ["git"] + arguments,
+        cwd=repo_root,
+        check=True,
+        capture_output=True,
+    )
+    return completed.stdout
+
+
+def list_paths(repo_root, include_staged):
+    paths = set(run_git(["ls-files", "-z"], repo_root).decode("utf-8").split("\0"))
+    if include_staged:
+        staged_output = run_git(
+            ["diff", "--cached", "--name-only", "--diff-filter=d", "-z"], repo_root
+        )
+        paths.update(staged_output.decode("utf-8").split("\0"))
+    paths.discard("")
+    return sorted(paths)
+
+
+def read_index_blobs(repo_root, paths):
+    request = "".join(f":{path}\n" for path in paths).encode("utf-8")
+    completed = subprocess.run(
+        ["git", "cat-file", "--batch"],
+        cwd=repo_root,
+        input=request,
+        check=True,
+        capture_output=True,
+    )
+    output = completed.stdout
+    blobs = {}
+    offset = 0
+    for path in paths:
+        header_end = output.index(b"\n", offset)
+        header = output[offset:header_end].split(b" ")
+        offset = header_end + 1
+        if header[-1] == b"missing":
+            blobs[path] = None
+            continue
+        size = int(header[2])
+        blobs[path] = output[offset : offset + size]
+        offset += size + 1
+    return blobs
+
+
+def longest_cvc_run(content):
+    longest = 0
+    current = 0
+    for match in WORD_PATTERN.finditer(content):
+        if CVC_PATTERN.match(match.group(0)):
+            current += 1
+            longest = max(longest, current)
+        else:
+            current = 0
+    return longest
+
+
+def check_path(path, content):
+    problems = []
+    for prefix in FORBIDDEN_PREFIXES:
+        if path.startswith(prefix):
+            problems.append(f"forbidden path prefix '{prefix}'")
+    extension = os.path.splitext(path)[1].lower()
+    if extension in FORBIDDEN_EXTENSIONS:
+        problems.append(f"forbidden extension '{extension}'")
+    if content is None:
+        return problems
+    for label, signature in BINARY_SIGNATURES.items():
+        if content.startswith(signature):
+            problems.append(f"starts with {label} signature")
+    if content.startswith(PNG_SIGNATURE):
+        if not any(path.startswith(prefix) for prefix in PNG_ALLOWED_PREFIXES):
+            problems.append("PNG outside portal/icon* and portal/launcher_art/")
+    run_length = longest_cvc_run(content)
+    if run_length >= CVC_RUN_LIMIT:
+        problems.append(f"run of {run_length} CVC words")
+    return problems
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Fail if retail-derived content is tracked in git.")
+    parser.add_argument("--staged", action="store_true", help="also check staged changes")
+    arguments = parser.parse_args()
+    repo_root = run_git(["rev-parse", "--show-toplevel"], os.getcwd()).decode("utf-8").strip()
+    paths = list_paths(repo_root, arguments.staged)
+    blobs = read_index_blobs(repo_root, paths)
+    total = len(paths)
+    failures = []
+    for index, path in enumerate(paths, start=1):
+        print(f"Checking {index}/{total}: {path}")
+        for problem in check_path(path, blobs[path]):
+            failures.append(f"{path}: {problem}")
+    if failures:
+        for failure in failures:
+            print(f"ERROR: {failure}", file=sys.stderr)
+        print(f"Clean-room check failed: {len(failures)} problem(s) in {total} files.", file=sys.stderr)
+        return 1
+    print(f"Clean-room check passed across {total} files.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

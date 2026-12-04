@@ -1,9 +1,8 @@
 import json
 import os
 import re
+import sys
 
-
-DECOMP_DIR = os.path.join("work", "decomp")
 
 TOPIC_RULES = {
     "aseq_and_render": {
@@ -85,9 +84,13 @@ def expand_call_tree(seed_funcs, call_map, caller_counts, max_depth=3):
 
 
 def main():
-    index_path = os.path.join(DECOMP_DIR, "rr32_index.json")
-    c_path = os.path.join(DECOMP_DIR, "rr32_decompiled.c")
-    split_dir = os.path.join(DECOMP_DIR, "by_topic")
+    if len(sys.argv) != 2:
+        print("usage: split_decomp.py <decomp_dir>", file=sys.stderr)
+        sys.exit(2)
+    decomp_dir = sys.argv[1]
+    index_path = os.path.join(decomp_dir, "rr32_index.json")
+    c_path = os.path.join(decomp_dir, "rr32_decompiled.c")
+    split_dir = os.path.join(decomp_dir, "by_topic")
     os.makedirs(split_dir, exist_ok=True)
 
     with open(index_path, "r", encoding="utf-8") as index_handle:
