@@ -25,7 +25,7 @@ def parse_nfnt_font(blob):
     image_bytes_len = row_bytes * f_rect_height
     char_count = last_char - first_char + 1
     ow_table_offset = 16 + ow_tl_offset * 2
-    loc_entries = char_count + 3
+    loc_entries = char_count + 2
     loc_table_offset = ow_table_offset - loc_entries * 2
 
     if loc_table_offset < 26 or len(blob) < loc_table_offset + loc_entries * 2:

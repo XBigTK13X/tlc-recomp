@@ -64,6 +64,7 @@ func _draw():
 	var start_x = -float(total_width) * 0.5 if _centered else 0.0
 	var cursor_x = start_x
 	var f_rect_height = float(_font_meta.get("f_rect_height", 0))
+	var kern_max = float(_font_meta.get("kern_max", 0))
 	for ii in range(_text_value.length()):
 		var char_code = _text_value.unicode_at(ii)
 		if not _glyphs_by_code.has(char_code):
@@ -75,7 +76,7 @@ func _draw():
 		if bitmap_width > 0.0 and f_rect_height > 0.0:
 			var atlas_x = float(glyph.get("atlas_x", 0))
 			var atlas_y = float(glyph.get("atlas_y", 0))
-			var dest_rect = Rect2(cursor_x + glyph_offset, 0.0, bitmap_width, f_rect_height)
+			var dest_rect = Rect2(cursor_x + kern_max + glyph_offset, 0.0, bitmap_width, f_rect_height)
 			var src_rect = Rect2(atlas_x, atlas_y, bitmap_width, f_rect_height)
 			draw_texture_rect_region(_atlas_tex, dest_rect, src_rect, _fg_color)
 		cursor_x += advance_width

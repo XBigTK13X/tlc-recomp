@@ -52,14 +52,22 @@ var _linked_actor: Node2D = null
 var _palette_material: ShaderMaterial = null
 var _using_index_textures: bool = false
 
-func _ready():
-	_cel_sprite = get_node_or_null("CelSprite")
+func _ensure_base_sprite():
 	if _cel_sprite == null:
-		_cel_sprite = Sprite2D.new()
-		_cel_sprite.name = "CelSprite"
-		_cel_sprite.centered = false
-		add_child(_cel_sprite)
-	_cel_sprites = [_cel_sprite]
+		_cel_sprite = get_node_or_null("CelSprite")
+		if _cel_sprite == null:
+			_cel_sprite = Sprite2D.new()
+			_cel_sprite.name = "CelSprite"
+			_cel_sprite.centered = false
+			add_child(_cel_sprite)
+	if _cel_sprites.is_empty():
+		_cel_sprites = [_cel_sprite]
+	elif not _cel_sprites.has(_cel_sprite):
+		_cel_sprites.insert(0, _cel_sprite)
+
+func _ready():
+	_ensure_base_sprite()
+	_apply_palette_material()
 	if not GameData.aseq_tick.is_connected(_on_tick_timeout):
 		GameData.aseq_tick.connect(_on_tick_timeout)
 
@@ -67,6 +75,7 @@ func get_play_state() -> int:
 	return play_state
 
 func load_sheet(source_name: String, res_id: int) -> bool:
+	_ensure_base_sprite()
 	stop()
 	current_source = source_name
 	current_res_id = res_id
@@ -106,6 +115,7 @@ func get_active_event_index() -> int:
 	return _active_event_index
 
 func show_cel(cel_index: int):
+	_ensure_base_sprite()
 	_hide_extra_sprites(1)
 	if _cel_sprite == null:
 		return
@@ -113,6 +123,7 @@ func show_cel(cel_index: int):
 		visible = true
 		_cel_sprite.visible = true
 		_cel_sprite.texture = cel_textures[cel_index]
+		_cel_sprite.position = Vector2.ZERO
 
 func set_fps(fps_value: float):
 	default_fps = maxf(fps_value, 1.0)

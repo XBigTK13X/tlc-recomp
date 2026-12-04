@@ -26,6 +26,7 @@ const LEVEL_BADGE_IDS = [22122, 22123, 22124, 22125, 22126, 22127, 22128, 22129,
 var _activity_key: String = "hub"
 var _screen_palette_id: int = 900
 var _blocker: ColorRect = null
+var _hit_layer: Control = null
 var _root_node: Node2D = null
 var _frame_sprite: Node2D = null
 var _ears_sprite: Node2D = null
@@ -40,6 +41,7 @@ var _speed_btn_sprite: Node2D = null
 var _active_mode: String = ""
 var _edu_page: int = 0
 var _speed_off: bool = false
+var _confirm_callback: Callable = Callable()
 
 func _ready():
 	visible = false
@@ -68,6 +70,11 @@ func _ready():
 
 	_level_container = Node2D.new()
 	_root_node.add_child(_level_container)
+
+	_hit_layer = Control.new()
+	_hit_layer.size = Vector2(512, 384)
+	_hit_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_hit_layer)
 
 	_speed_off = GameData.get_speed_off()
 	_set_modal_active(false)
@@ -190,12 +197,12 @@ func open_quit():
 	_set_modal_active(true)
 	_frame_sprite.visible = false
 	_ears_sprite.visible = false
-	_clear_children(_button_container)
+	_confirm_callback = _confirm_quit
 	_spawn_aseq(22149, Vector2(100, 110), _button_container)
 	_spawn_aseq(22153, Vector2(120, 130), _button_container)
-	_add_hit_zone(Vector2(124, 212), Vector2(96, 36), close_popup)
-	_add_hit_zone(Vector2(292, 212), Vector2(96, 36), _confirm_quit)
-	SpeechQueue.play_sequence(["POPUP:22001", "POPUP:22046"])
+	_add_hit_zone(Vector2(246, 220), Vector2(63, 23), close_popup)
+	_add_hit_zone(Vector2(324, 217), Vector2(74, 30), _confirm_quit)
+	SpeechQueue.play_sequence(["POPUP:22001"])
 
 func open_sign_in_notice(is_roster_full: bool):
 	_active_mode = "notice"
@@ -203,11 +210,10 @@ func open_sign_in_notice(is_roster_full: bool):
 	_set_modal_active(true)
 	_frame_sprite.visible = false
 	_ears_sprite.visible = false
-	_clear_children(_button_container)
+	_confirm_callback = close_popup
 	_spawn_aseq(22148, Vector2(100, 110), _button_container)
 	_spawn_aseq(22151 if is_roster_full else 22152, Vector2(120, 130), _button_container)
-	_add_hit_zone(Vector2(208, 212), Vector2(96, 36), close_popup)
-	SpeechQueue.play_sequence(["POPUP:22001"])
+	_add_hit_zone(Vector2(327, 217), Vector2(74, 30), close_popup)
 
 func open_delete_confirm(on_confirm: Callable = Callable()):
 	_active_mode = "delete_confirm"
@@ -215,16 +221,15 @@ func open_delete_confirm(on_confirm: Callable = Callable()):
 	_set_modal_active(true)
 	_frame_sprite.visible = false
 	_ears_sprite.visible = false
-	_clear_children(_button_container)
-	_spawn_aseq(22149, Vector2(100, 110), _button_container)
-	_spawn_aseq(22152, Vector2(120, 130), _button_container)
-	_add_hit_zone(Vector2(124, 212), Vector2(96, 36), close_popup)
-	_add_hit_zone(Vector2(292, 212), Vector2(96, 36), func():
+	var confirm_action = func():
 		if on_confirm.is_valid():
 			on_confirm.call()
 		close_popup()
-	)
-	SpeechQueue.play_sequence(["POPUP:22001"])
+	_confirm_callback = confirm_action
+	_spawn_aseq(22149, Vector2(100, 110), _button_container)
+	_spawn_aseq(22152, Vector2(120, 130), _button_container)
+	_add_hit_zone(Vector2(246, 220), Vector2(63, 23), close_popup)
+	_add_hit_zone(Vector2(324, 217), Vector2(74, 30), confirm_action)
 
 func show_celebration(is_big: bool = true):
 	_active_mode = "celebration"
@@ -249,31 +254,47 @@ func play_wrong_answer_cue():
 	var cue_id = 22030 + (randi() % 10)
 	if GameData.has_audio_clip("POPUP:" + str(cue_id)):
 		SpeechQueue.play_sequence(["POPUP:" + str(cue_id)])
-	else:
-		SpeechQueue.play_sequence(["POPUP:22001"])
 
 func close_popup():
 	_set_modal_active(false)
 	_active_mode = ""
+	_confirm_callback = Callable()
 	if _celebration_sprite != null:
 		_celebration_sprite.stop()
 	overlay_closed.emit()
 
 func _set_modal_active(is_active: bool):
 	visible = is_active
+	if is_active:
+		SpeechQueue.stop_audio()
 	if _blocker != null:
 		_blocker.mouse_filter = Control.MOUSE_FILTER_STOP if is_active else Control.MOUSE_FILTER_IGNORE
+	if _hit_layer != null:
+		_hit_layer.visible = is_active
 
 func is_open() -> bool:
 	return visible
+
+func _unhandled_input(event: InputEvent):
+	if not visible:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			close_popup()
+		elif (event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER) and _confirm_callback.is_valid():
+			get_viewport().set_input_as_handled()
+			_confirm_callback.call()
 
 func _reset_views():
 	_content_sprite.visible = false
 	_celebration_sprite.visible = false
 	_celebration_sprite.stop()
 	_header_sprite.visible = false
+	_confirm_callback = Callable()
 	_clear_children(_button_container)
 	_clear_children(_level_container)
+	_clear_children(_hit_layer)
 
 func _show_activity_header():
 	if HEADER_SPRITES.has(_activity_key):
@@ -345,56 +366,38 @@ func _confirm_quit():
 func _spawn_aseq(res_id: int, pos: Vector2, parent_node: Node) -> Node2D:
 	var sprite_node = ASEQ_SPRITE_SCENE.instantiate()
 	sprite_node.position = pos
+	parent_node.add_child(sprite_node)
 	if sprite_node.load_sheet("POPUP256", res_id):
 		sprite_node.set_palette(_screen_palette_id)
 		sprite_node.show_cel(0)
-	parent_node.add_child(sprite_node)
 	return sprite_node
 
-func _add_hit_zone(pos: Vector2, hit_size: Vector2, handler: Callable) -> Area2D:
-	var area = Area2D.new()
-	area.position = pos + hit_size * 0.5
-	area.input_pickable = true
-	_button_container.add_child(area)
-	var shape = RectangleShape2D.new()
-	shape.size = hit_size
-	var collision = CollisionShape2D.new()
-	collision.shape = shape
-	area.add_child(collision)
-	area.input_event.connect(func(_viewport: Node, event: InputEvent, _shape_idx: int):
+func _add_hit_zone(pos: Vector2, hit_size: Vector2, handler: Callable) -> Control:
+	var hit_box = Control.new()
+	hit_box.position = pos
+	hit_box.size = hit_size
+	hit_box.mouse_filter = Control.MOUSE_FILTER_STOP
+	_hit_layer.add_child(hit_box)
+	hit_box.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			handler.call()
 		elif event is InputEventScreenTouch and event.pressed:
 			handler.call()
 	)
-	return area
+	return hit_box
 
 func _add_sprite_button(res_id: int, pos: Vector2, hit_size: Vector2, handler: Callable, audio_id: int = 0, parent_node: Node = null) -> Node2D:
 	var target_parent = parent_node if parent_node != null else _button_container
 	var sprite_node = _spawn_aseq(res_id, pos, target_parent)
-	var area = Area2D.new()
-	area.position = pos + hit_size * 0.5
-	area.input_pickable = true
-	target_parent.add_child(area)
-	var shape = RectangleShape2D.new()
-	shape.size = hit_size
-	var collision = CollisionShape2D.new()
-	collision.shape = shape
-	area.add_child(collision)
-	area.mouse_entered.connect(func():
+	var hit_box = _add_hit_zone(pos, hit_size, handler)
+	hit_box.mouse_entered.connect(func():
 		if sprite_node.get_cel_count() > 1:
 			sprite_node.show_cel(1)
 		if audio_id > 0 and GameData.has_audio_clip("POPUP:" + str(audio_id)):
 			SpeechQueue.play_if_idle(["POPUP:" + str(audio_id)])
 	)
-	area.mouse_exited.connect(func():
+	hit_box.mouse_exited.connect(func():
 		sprite_node.show_cel(0)
-	)
-	area.input_event.connect(func(_viewport: Node, event: InputEvent, _shape_idx: int):
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			handler.call()
-		elif event is InputEventScreenTouch and event.pressed:
-			handler.call()
 	)
 	return sprite_node
 

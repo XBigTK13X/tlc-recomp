@@ -12,7 +12,7 @@ const KEY_ROWS = [
 
 var _typed_name: String = ""
 var _roster_labels: Array = []
-var _name_entry_label: Node2D = null
+var _roster_highlight: ColorRect = null
 var _scroll_offset: int = 0
 var _selected_profile_idx: int = 0
 var _popup_overlay: CanvasLayer = null
@@ -30,7 +30,7 @@ func _ready():
 	_popup_overlay.setup("hub")
 	_popup_overlay.set_screen_palette(800)
 	_refresh_roster()
-	SpeechQueue.play_sequence(["RR1_SND:800"])
+	SpeechQueue.play_sequence(["RR1_SND:801", "RR1_SND:800"], 5)
 
 func _build_background():
 	var background = TextureRect.new()
@@ -40,18 +40,21 @@ func _build_background():
 	add_child(background)
 
 func _build_roster_display():
-	_name_entry_label = NFNT_LABEL_SCRIPT.new()
-	_name_entry_label.position = Vector2(30, 38)
-	add_child(_name_entry_label)
-	_name_entry_label.setup("RR1_SND", 500, "", Color(0.0, 0.0, 0.5, 1.0))
+	_roster_highlight = ColorRect.new()
+	_roster_highlight.position = Vector2(28, 30)
+	_roster_highlight.size = Vector2(400, 24)
+	_roster_highlight.color = Color(0.55, 0.65, 0.85, 0.45)
+	_roster_highlight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_roster_highlight.visible = false
+	add_child(_roster_highlight)
 
 	for ii in range(3):
 		var row_label = NFNT_LABEL_SCRIPT.new()
-		row_label.position = Vector2(30, 62 + ii * 15)
+		row_label.position = Vector2(34, 28 + ii * 25)
 		add_child(row_label)
-		row_label.setup("FONT", 50, "", Color(0.0, 0.0, 0.0, 1.0))
+		row_label.setup("RR1_SND", 502, "", Color(0.0, 0.0, 0.0, 1.0))
 		_roster_labels.append(row_label)
-		_add_hit_zone(Vector2(30, 62 + ii * 15), Vector2(396, 15), func(): _on_roster_row_clicked(ii))
+		_add_hit_zone(Vector2(28, 30 + ii * 25), Vector2(400, 24), func(): _on_roster_row_clicked(ii))
 
 	_add_hit_zone(Vector2(436, 36), Vector2(44, 34), func(): _scroll_roster(-1))
 	_add_hit_zone(Vector2(436, 72), Vector2(44, 34), func(): _scroll_roster(1))
@@ -72,11 +75,11 @@ func _build_keyboard_grid():
 			var key_pos = Vector2(14 + col_idx * 54, 125 + row_idx * 53)
 			var key_sprite = _spawn_aseq(800, key_pos)
 
-			var key_label = NFNT_LABEL_SCRIPT.new()
-			key_label.position = key_pos + Vector2(26, 16)
-			add_child(key_label)
-			var glyph_text = "SPC" if key_char == " " else key_char
-			key_label.setup("FONT" if key_char == " " else "RR1_SND", 50 if key_char == " " else 500, glyph_text, Color(0.0, 0.0, 0.0, 1.0), true)
+			if key_char != " ":
+				var key_label = NFNT_LABEL_SCRIPT.new()
+				key_label.position = key_pos + Vector2(26, 3)
+				add_child(key_label)
+				key_label.setup("RR1_SND", 500, key_char, Color(0.0, 0.0, 0.0, 1.0), true)
 
 			_add_sprite_hit(key_sprite, key_pos, Vector2(52, 52), func(): _on_key_pressed(key_char))
 
@@ -109,12 +112,13 @@ func _on_key_pressed(key_char: String):
 		_typed_name += formatted_char
 		_match_roster_prefix()
 	_refresh_roster()
+	SpeechQueue.stop_audio()
 	if key_char == " ":
-		SpeechQueue.play_sequence(["RR1_SND:802"])
+		SpeechQueue.play_speech("RR1_SND:802", 5)
 	else:
 		var clip = GameData.get_letter_phonics_clip(key_char)
 		if not clip.is_empty():
-			SpeechQueue.play_sequence([clip])
+			SpeechQueue.play_speech(clip, 5)
 
 func _match_roster_prefix():
 	if _typed_name.is_empty():
@@ -128,11 +132,11 @@ func _match_roster_prefix():
 			return
 
 func _delete_letter():
+	SpeechQueue.stop_audio()
 	if _typed_name.length() > 0:
 		_typed_name = _typed_name.substr(0, _typed_name.length() - 1)
 		_match_roster_prefix()
 		_refresh_roster()
-	SpeechQueue.play_sequence(["RR1_SND:801"])
 
 func _delete_name():
 	var target_name = _typed_name.strip_edges()
@@ -149,7 +153,6 @@ func _delete_name():
 func _play_game():
 	var clean_name = _typed_name.strip_edges()
 	if clean_name.is_empty():
-		SpeechQueue.play_sequence(["POPUP:22001"])
 		return
 	var names = GameData.get_profile_names()
 	if names.size() >= 99 and not names.has(clean_name):
@@ -171,43 +174,81 @@ func _scroll_roster(delta: int):
 	_refresh_roster()
 
 func _refresh_roster():
-	if _name_entry_label != null:
-		_name_entry_label.set_text(_typed_name)
 	var names = GameData.get_profile_names()
+	var display_entries: Array[String] = []
+	var active_row: int = -1
+	if names.is_empty():
+		if not _typed_name.is_empty():
+			display_entries.append(_typed_name)
+			active_row = 0
+	else:
+		var match_idx = -1
+		for ii in range(names.size()):
+			if names[ii].to_lower() == _typed_name.to_lower():
+				match_idx = ii
+				break
+		if match_idx >= 0:
+			_selected_profile_idx = match_idx
+			if match_idx < _scroll_offset:
+				_scroll_offset = match_idx
+			elif match_idx >= _scroll_offset + 3:
+				_scroll_offset = match_idx - 2
+			for ii in range(3):
+				var list_idx = _scroll_offset + ii
+				if list_idx < names.size():
+					display_entries.append(names[list_idx])
+			active_row = match_idx - _scroll_offset
+		else:
+			if not _typed_name.is_empty():
+				display_entries.append(_typed_name)
+				active_row = 0
+				for ii in range(2):
+					var list_idx = _scroll_offset + ii
+					if list_idx < names.size():
+						display_entries.append(names[list_idx])
+			else:
+				for ii in range(3):
+					var list_idx = _scroll_offset + ii
+					if list_idx < names.size():
+						display_entries.append(names[list_idx])
+
+	if _roster_highlight != null:
+		if active_row >= 0 and active_row < 3:
+			_roster_highlight.position = Vector2(28, 30 + active_row * 25)
+			_roster_highlight.visible = true
+		else:
+			_roster_highlight.visible = false
+
 	for ii in range(_roster_labels.size()):
-		var list_idx = _scroll_offset + ii
-		if list_idx < names.size():
-			var is_match = names[list_idx].to_lower() == _typed_name.to_lower()
-			_roster_labels[ii].set_color(Color(0.0, 0.0, 0.75, 1.0) if is_match else Color(0.0, 0.0, 0.0, 1.0))
-			_roster_labels[ii].set_text(names[list_idx])
+		if ii < display_entries.size():
+			var is_active = ii == active_row
+			_roster_labels[ii].set_color(Color(0.0, 0.0, 0.65, 1.0) if is_active else Color(0.0, 0.0, 0.0, 1.0))
+			_roster_labels[ii].set_text(display_entries[ii])
 		else:
 			_roster_labels[ii].set_text("")
+
 	if _play_btn_sprite != null:
 		var has_input = not _typed_name.strip_edges().is_empty()
 		if not has_input and _play_btn_sprite.get_track_count() > 1:
 			_play_btn_sprite.play_track(1, false)
 		elif has_input:
-			_play_btn_sprite.show_cel(0)
+			_play_btn_sprite.play_track(0, false)
 
 func _spawn_aseq(res_id: int, pos: Vector2) -> Node2D:
 	var sprite_node = ASEQ_SPRITE_SCENE.instantiate()
 	sprite_node.position = pos
+	add_child(sprite_node)
 	if sprite_node.load_sheet("RR1_256", res_id):
 		sprite_node.set_palette(800)
-		sprite_node.show_cel(0)
-	add_child(sprite_node)
+		sprite_node.play_track(0, false)
 	return sprite_node
 
 func _add_sprite_hit(sprite_node: Node2D, pos: Vector2, hit_size: Vector2, handler: Callable):
-	var area = _add_hit_zone(pos, hit_size, handler)
-	area.mouse_entered.connect(func():
-		if sprite_node.get_cel_count() > 1:
-			sprite_node.show_cel(1)
-	)
-	area.mouse_exited.connect(func():
-		if sprite_node == _play_btn_sprite and _typed_name.strip_edges().is_empty():
-			return
-		sprite_node.show_cel(0)
+	_add_hit_zone(pos, hit_size, func():
+		var is_disabled_play = sprite_node == _play_btn_sprite and _typed_name.strip_edges().is_empty()
+		if not is_disabled_play:
+			sprite_node.resume()
+		handler.call()
 	)
 
 func _add_hit_zone(pos: Vector2, hit_size: Vector2, handler: Callable) -> Area2D:
