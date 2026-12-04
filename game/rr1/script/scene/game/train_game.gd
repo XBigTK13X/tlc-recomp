@@ -18,10 +18,10 @@ const STEP_CRATE_MATRIX = [
 	[3006, 3016, 3026]
 ]
 const CAR_LABEL_POSITIONS = [
-	Vector2(108, 274),
-	Vector2(210, 274),
-	Vector2(312, 274),
-	Vector2(412, 274)
+	Vector2(142, 276),
+	Vector2(259, 276),
+	Vector2(361, 276),
+	Vector2(461, 276)
 ]
 
 var _skill_level: int = 1
@@ -61,7 +61,8 @@ func _build_background():
 	add_child(background)
 
 func _build_stage_actors():
-	_train_sprite = _spawn_aseq(3036, Vector2.ZERO, false)
+	_train_sprite = _spawn_aseq(3036, Vector2.ZERO, false, null, true)
+	_train_sprite.stop()
 	_train_sprite.custom_command.connect(_on_train_custom_command)
 
 	_crane_sprite = _spawn_aseq(3001, Vector2(0, -4), false)
@@ -72,7 +73,7 @@ func _build_stage_actors():
 	_active_crate_sprite.visible = false
 	_active_crate_sprite.custom_command.connect(_on_active_crate_custom_command)
 
-	_mouse_sprite = _spawn_aseq(3222, Vector2.ZERO, true)
+	_mouse_sprite = _spawn_aseq(3222, Vector2.ZERO, false, null, true)
 	_add_hit_zone(self, Vector2(229, 162), Vector2(68, 92), func(): _popup_overlay.open_menu())
 
 	_conductor_sprite = _spawn_aseq(3210, Vector2(422, 36), false)
@@ -87,17 +88,17 @@ func _build_stage_actors():
 		word_lbl.setup("RR1_SND", 500, "", Color(0.0, 0.0, 0.0, 1.0), true)
 		_car_word_labels.append(word_lbl)
 
-func _spawn_aseq(res_id: int, pos: Vector2, loop_anim: bool, parent_node: Node = null) -> Node2D:
+func _spawn_aseq(res_id: int, pos: Vector2, loop_anim: bool, parent_node: Node = null, play_once: bool = false) -> Node2D:
 	var target_parent = parent_node if parent_node != null else self
 	var sprite_node = ASEQ_SPRITE_SCENE.instantiate()
 	sprite_node.position = pos
+	target_parent.add_child(sprite_node)
 	if sprite_node.load_sheet("TRAIN256", res_id):
 		sprite_node.set_palette(3000)
-		if loop_anim and sprite_node.get_track_count() > 0:
-			sprite_node.play_track(0, true)
+		if (loop_anim or play_once) and sprite_node.get_track_count() > 0:
+			sprite_node.play_track(0, loop_anim)
 		else:
 			sprite_node.show_cel(0)
-	target_parent.add_child(sprite_node)
 	return sprite_node
 
 func _add_hit_zone(parent_node: Node, pos: Vector2, hit_size: Vector2, handler: Callable) -> Area2D:
@@ -176,17 +177,22 @@ func _start_new_train():
 	_is_round_active = true
 	_crane_sprite.visible = false
 	_active_crate_sprite.visible = false
-	_train_sprite.load_sheet("TRAIN256", 3100)
+	_conductor_sprite.load_sheet("TRAIN256", 3210)
+	_conductor_sprite.set_palette(3000)
+	_conductor_sprite.show_cel(0)
+	_train_sprite.load_sheet("TRAIN256", 3036)
 	_train_sprite.set_palette(3000)
 	_train_sprite.position = Vector2.ZERO
 	_train_sprite.play_track(0, false)
+	_train_sprite.stop()
 	_refresh_chain_display()
 	_populate_candidates()
 	var start_clip = GameData.get_word_audio_clip(_player_chain[0])
 	var cues: Array = ["TRAIN:3000"]
 	if not start_clip.is_empty():
 		cues.append(start_clip)
-	SpeechQueue.play_sequence(cues, 2)
+	SpeechQueue.stop_audio()
+	SpeechQueue.play_sequence(cues, 5)
 
 func _refresh_chain_display():
 	for car_idx in range(CHAIN_LENGTH):
@@ -259,7 +265,7 @@ func _populate_candidates():
 
 		var crate_sprite = _spawn_aseq(IDLE_CRATE_IDS[crate_idx], Vector2.ZERO, false, crate_root)
 		var crate_lbl = NFNT_LABEL_SCRIPT.new()
-		crate_lbl.position = Vector2(48, 16)
+		crate_lbl.position = Vector2(48, 2)
 		crate_root.add_child(crate_lbl)
 		crate_lbl.setup("RR1_SND", 500, candidate_word, Color(0.0, 0.0, 0.0, 1.0), true)
 
@@ -310,7 +316,8 @@ func _on_candidate_pressed(selected_word: String, crate_idx: int = 0):
 		var cues: Array = ["TRAIN:3000"]
 		if not word_clip.is_empty():
 			cues.append(word_clip)
-		SpeechQueue.play_sequence(cues, 2)
+		SpeechQueue.stop_audio()
+		SpeechQueue.play_sequence(cues, 5)
 		_populate_candidates()
 	else:
 		_wrong_strikes += 1
@@ -321,7 +328,6 @@ func _on_candidate_pressed(selected_word: String, crate_idx: int = 0):
 		_conductor_sprite.load_sheet("TRAIN256", 3230)
 		_conductor_sprite.set_palette(3000)
 		_conductor_sprite.play_track(0, false)
-		_popup_overlay.play_wrong_answer_cue()
 		if _wrong_strikes >= 2:
 			_highlight_correct_crate()
 
