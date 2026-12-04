@@ -15,6 +15,7 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["pipeline/tests"]
+addopts = "--basetemp=work/pytest"
 
 [dependency-groups]
 dev = [
