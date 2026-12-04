@@ -3,14 +3,25 @@ extends RefCounted
 
 const SUPPORTED_FORMAT_VERSION = 1
 const MANIFEST_ENTRY = "manifest.json"
+const TABLES_ENTRY = "data/tables.json"
 const PALETTE_BYTE_COUNT = 768
+const KIND_PALETTES = "palettes"
+const KIND_BACKGROUNDS = "backgrounds"
+const KIND_SHEETS = "sheets"
+const KIND_SOUNDS = "sounds"
+const KIND_FONTS = "fonts"
 
 var path = ""
 var _zip: ZIPReader = null
 var _manifest: Dictionary = {}
 var _entries: Dictionary = {}
+var _keys_by_kind: Dictionary = {}
 var _palette_textures: Dictionary = {}
 var _background_textures: Dictionary = {}
+var _sheets: Dictionary = {}
+var _sounds: Dictionary = {}
+var _fonts: Dictionary = {}
+var _tables: Dictionary = {}
 
 static func open_path(pack_path: String) -> TlcPack:
 	var pack = TlcPack.new()
@@ -38,6 +49,15 @@ func read_entry(entry: String) -> PackedByteArray:
 		return PackedByteArray()
 	return _zip.read_file(entry)
 
+func keys(kind: String) -> Array:
+	return _keys_by_kind.get(kind, [])
+
+func has(key: String) -> bool:
+	for kind in _keys_by_kind:
+		if _keys_by_kind[kind].has(key):
+			return true
+	return false
+
 func palette_bytes(key: String) -> PackedByteArray:
 	var palette_data = read_entry(palette_entry(key))
 	if palette_data.size() != PALETTE_BYTE_COUNT:
@@ -55,11 +75,8 @@ func palette_texture(key: String) -> ImageTexture:
 	return texture
 
 func background_image(key: String) -> Image:
-	var png_bytes = read_entry(background_entry(key))
-	if png_bytes.is_empty():
-		return null
-	var image = Image.new()
-	if image.load_png_from_buffer(png_bytes) != OK or image.get_format() != Image.FORMAT_L8:
+	var image = _read_png(background_entry(key))
+	if image == null or image.get_format() != Image.FORMAT_L8:
 		return null
 	return image
 
@@ -88,19 +105,83 @@ func background_in_palette_colors(background_key: String, palette_key: String) -
 		colors[pixel_index * 3 + 2] = palette_data[palette_offset + 2]
 	return Image.create_from_data(index_image.get_width(), index_image.get_height(), false, Image.FORMAT_RGB8, colors)
 
+func sheet(key: String) -> TlcAnimationSheet:
+	if _sheets.has(key):
+		return _sheets[key]
+	var description = _read_json(resource_entry(KIND_SHEETS, key, ".json"))
+	var atlas_image = _read_png(resource_entry(KIND_SHEETS, key, ".png"))
+	if not description is Dictionary or atlas_image == null or atlas_image.get_format() != Image.FORMAT_LA8:
+		return null
+	var loaded_sheet = TlcAnimationSheet.from_pack_data(key, description, atlas_image)
+	_sheets[key] = loaded_sheet
+	return loaded_sheet
+
+func sound(key: String) -> AudioStreamWAV:
+	if _sounds.has(key):
+		return _sounds[key]
+	var wave_bytes = read_entry(resource_entry(KIND_SOUNDS, key, ".wav"))
+	if wave_bytes.is_empty():
+		return null
+	var stream = AudioStreamWAV.load_from_buffer(wave_bytes)
+	if stream == null:
+		return null
+	_sounds[key] = stream
+	return stream
+
+func font(key: String) -> TlcBitmapFont:
+	if _fonts.has(key):
+		return _fonts[key]
+	var description = _read_json(resource_entry(KIND_FONTS, key, ".json"))
+	var atlas_image = _read_png(resource_entry(KIND_FONTS, key, ".png"))
+	if not description is Dictionary or atlas_image == null:
+		return null
+	var loaded_font = TlcBitmapFont.from_pack_data(key, description, atlas_image)
+	_fonts[key] = loaded_font
+	return loaded_font
+
+func tables() -> Dictionary:
+	if _tables.is_empty():
+		var parsed = _read_json(TABLES_ENTRY)
+		if parsed is Dictionary:
+			_tables = parsed
+	return _tables
+
 func close() -> void:
 	_palette_textures.clear()
 	_background_textures.clear()
+	_sheets.clear()
+	_sounds.clear()
+	_fonts.clear()
+	_tables = {}
 	_entries.clear()
+	_keys_by_kind.clear()
 	if _zip != null:
 		_zip.close()
 		_zip = null
 
 static func palette_entry(key: String) -> String:
-	return "palettes/" + key.get_slice(":", 1) + ".pal"
+	return KIND_PALETTES + "/" + key.get_slice(":", 1) + ".pal"
 
 static func background_entry(key: String) -> String:
-	return "backgrounds/" + key.get_slice(":", 0) + "/" + key.get_slice(":", 1) + ".png"
+	return resource_entry(KIND_BACKGROUNDS, key, ".png")
+
+static func resource_entry(kind: String, key: String, extension: String) -> String:
+	return kind + "/" + key.get_slice(":", 0) + "/" + key.get_slice(":", 1) + extension
+
+func _read_png(entry: String) -> Image:
+	var png_bytes = read_entry(entry)
+	if png_bytes.is_empty():
+		return null
+	var image = Image.new()
+	if image.load_png_from_buffer(png_bytes) != OK:
+		return null
+	return image
+
+func _read_json(entry: String) -> Variant:
+	var json_bytes = read_entry(entry)
+	if json_bytes.is_empty():
+		return null
+	return JSON.parse_string(json_bytes.get_string_from_utf8())
 
 func _open(pack_path: String) -> bool:
 	path = pack_path
@@ -118,4 +199,26 @@ func _open(pack_path: String) -> bool:
 		close()
 		return false
 	_manifest = parsed
+	_index_keys()
 	return true
+
+func _index_keys() -> void:
+	var extensions = {KIND_BACKGROUNDS: "png", KIND_SHEETS: "json", KIND_SOUNDS: "wav", KIND_FONTS: "json"}
+	var palette_ids: Array = []
+	for kind in extensions:
+		_keys_by_kind[kind] = []
+	_keys_by_kind[KIND_PALETTES] = []
+	for entry in _entries:
+		var parts = entry.split("/")
+		if parts.size() == 2 and parts[0] == KIND_PALETTES and parts[1].get_extension() == "pal":
+			palette_ids.append(parts[1].get_basename())
+		elif parts.size() == 3 and extensions.has(parts[0]) and parts[2].get_extension() == extensions[parts[0]]:
+			_keys_by_kind[parts[0]].append(parts[1] + ":" + parts[2].get_basename())
+	for palette_id in palette_ids:
+		var palette_key = palette_id
+		for background_key in _keys_by_kind[KIND_BACKGROUNDS]:
+			if background_key.get_slice(":", 1) == palette_id:
+				palette_key = background_key
+		_keys_by_kind[KIND_PALETTES].append(palette_key)
+	for kind in _keys_by_kind:
+		_keys_by_kind[kind].sort()

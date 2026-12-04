@@ -6,6 +6,10 @@ const GameRegistryTests = preload("res://testing/suites/game_registry_tests.gd")
 const LauncherTests = preload("res://testing/suites/launcher_tests.gd")
 const GameHostTests = preload("res://testing/suites/game_host_tests.gd")
 const GameLifecycleTests = preload("res://testing/suites/game_lifecycle_tests.gd")
+const EnginePackTests = preload("res://testing/suites/engine_pack_tests.gd")
+const EngineClockTests = preload("res://testing/suites/engine_clock_tests.gd")
+const EngineActorTests = preload("res://testing/suites/engine_actor_tests.gd")
+const EngineDrawOrderTests = preload("res://testing/suites/engine_draw_order_tests.gd")
 
 var _failures = 0
 
@@ -28,6 +32,10 @@ func _run_all() -> void:
 		LauncherTests.new(),
 		GameHostTests.new(),
 		GameLifecycleTests.new(),
+		EnginePackTests.new(),
+		EngineClockTests.new(),
+		EngineActorTests.new(),
+		EngineDrawOrderTests.new(),
 	]
 	for suite in suites:
 		await suite.run(self)

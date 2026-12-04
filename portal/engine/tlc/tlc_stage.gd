@@ -1,0 +1,159 @@
+class_name TlcStage
+extends Node2D
+
+const NATIVE_SIZE = Vector2i(512, 384)
+const OVERLAY_Z_INDEX = 2048
+const PALETTE_SHADER = preload("res://engine/tlc/indexed_palette.gdshader")
+
+var pack: TlcPack
+var palette_key = ""
+var background_key = ""
+var sound_channel = null
+var random = RandomNumberGenerator.new()
+var palette_material: ShaderMaterial
+var background: Sprite2D
+var actor_layer: Node2D
+var text_layer: Node2D
+var hotspot_layer: Node2D
+var _clock: TlcClock = null
+var _actors: Array[TlcActor] = []
+var _active_actors: Array[TlcActor] = []
+
+static func create(stage_pack: TlcPack) -> TlcStage:
+	var stage = TlcStage.new()
+	stage.pack = stage_pack
+	return stage
+
+func _init() -> void:
+	name = "TlcStage"
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	palette_material = ShaderMaterial.new()
+	palette_material.shader = PALETTE_SHADER
+	material = palette_material
+	background = Sprite2D.new()
+	background.name = "Background"
+	background.centered = false
+	background.use_parent_material = true
+	add_child(background)
+	actor_layer = _add_layer("Actors")
+	text_layer = _add_layer("Text")
+	text_layer.z_index = OVERLAY_Z_INDEX
+	hotspot_layer = _add_layer("Hotspots")
+	hotspot_layer.z_index = OVERLAY_Z_INDEX
+
+func _exit_tree() -> void:
+	detach_clock()
+
+func set_palette(key: String) -> bool:
+	var texture = pack.palette_texture(key) if pack != null else null
+	if texture == null:
+		push_error("TlcStage: palette " + key + " is not in the pack")
+		return false
+	palette_key = key
+	set_palette_texture(texture)
+	return true
+
+func set_palette_texture(texture: Texture2D) -> void:
+	palette_material.set_shader_parameter("palette_texture", texture)
+
+func set_background(key: String) -> bool:
+	var texture = pack.background_texture(key) if pack != null else null
+	if texture == null:
+		push_error("TlcStage: background " + key + " is not in the pack")
+		return false
+	background_key = key
+	set_background_texture(texture)
+	return true
+
+func set_background_texture(texture: Texture2D) -> void:
+	background.texture = texture
+
+func create_actor(sheet_key: String, layer: int) -> TlcActor:
+	var sheet = pack.sheet(sheet_key) if pack != null else null
+	if sheet == null:
+		push_error("TlcStage: sheet " + sheet_key + " is not in the pack")
+		return null
+	var actor = TlcActor.new()
+	actor.name = sheet_key.replace(":", "_")
+	actor.load_sheet(sheet)
+	return add_actor(actor, layer)
+
+func add_actor(actor: TlcActor, layer: int) -> TlcActor:
+	actor.stage = self
+	actor.layer = layer
+	actor.use_parent_material = true
+	_actors.append(actor)
+	actor_layer.add_child(actor)
+	return actor
+
+func remove_actor(actor: TlcActor) -> void:
+	deactivate_actor(actor)
+	_actors.erase(actor)
+	if actor.get_parent() == actor_layer:
+		actor_layer.remove_child(actor)
+	actor.stage = null
+
+func actors() -> Array[TlcActor]:
+	return _actors
+
+func active_actors() -> Array[TlcActor]:
+	return _active_actors
+
+func is_actor_active(actor: TlcActor) -> bool:
+	return _active_actors.has(actor)
+
+func activate_actor(actor: TlcActor) -> void:
+	if _active_actors.has(actor):
+		return
+	_insert_in_layer_order(actor)
+
+func deactivate_actor(actor: TlcActor) -> void:
+	_active_actors.erase(actor)
+	_apply_draw_order()
+
+func change_actor_layer(actor: TlcActor) -> void:
+	if not _active_actors.has(actor):
+		return
+	_active_actors.erase(actor)
+	_insert_in_layer_order(actor)
+
+func attach_clock(clock: TlcClock) -> void:
+	detach_clock()
+	_clock = clock
+	_clock.actors_stepping.connect(_on_actors_stepping)
+
+func detach_clock() -> void:
+	if _clock != null and _clock.actors_stepping.is_connected(_on_actors_stepping):
+		_clock.actors_stepping.disconnect(_on_actors_stepping)
+	_clock = null
+
+func step_actors() -> void:
+	for actor in _actors:
+		actor.apply_pending_erase()
+	for actor in _active_actors.duplicate():
+		if _active_actors.has(actor):
+			actor.step()
+	_apply_draw_order()
+
+func _on_actors_stepping(_tick_index: int) -> void:
+	step_actors()
+
+func _insert_in_layer_order(actor: TlcActor) -> void:
+	var insert_index = _active_actors.size()
+	for ii in _active_actors.size():
+		if _active_actors[ii].layer > actor.layer:
+			insert_index = ii
+			break
+	_active_actors.insert(insert_index, actor)
+	_apply_draw_order()
+
+func _apply_draw_order() -> void:
+	for ii in _active_actors.size():
+		_active_actors[ii].z_index = ii
+
+func _add_layer(layer_name: String) -> Node2D:
+	var layer = Node2D.new()
+	layer.name = layer_name
+	layer.use_parent_material = true
+	add_child(layer)
+	return layer
