@@ -12,8 +12,11 @@ const ControlPanel = preload("res://game/rr1/overlay/control_panel.gd")
 const ActivityPlaceholderScreen = preload("res://game/rr1/screen/activity_placeholder_screen.gd")
 const MatchIntroScreen = preload("res://game/rr1/match/match_intro_screen.gd")
 const MatchScreen = preload("res://game/rr1/match/match_screen.gd")
+const LabelIntroScreen = preload("res://game/rr1/label/label_intro_screen.gd")
+const LabelScreen = preload("res://game/rr1/label/label_screen.gd")
 
 const MATCH_ACTIVITY = "match"
+const LABEL_ACTIVITY = "label"
 
 var host: TlcGameHost = null
 var session: Rr1Session = null
@@ -22,6 +25,7 @@ var flow: TlcScreenFlow = null
 var _pending_change = Callable()
 var _shut_down = false
 var hub_greeted = false
+var label_demo_seen = false
 var _words: Rr1Words = null
 
 static func launcher_art(pack: TlcPack) -> Texture2D:
@@ -85,6 +89,9 @@ func show_match_play(group_index: int) -> void:
 		screen.group_index = group_index
 		flow.goto(screen))
 
+func show_label_play(from_demo: bool) -> void:
+	_request(func(): flow.goto(_label_screen(from_demo)))
+
 func words() -> Rr1Words:
 	if _words == null:
 		_words = Rr1Words.from_pack(host.pack)
@@ -92,6 +99,9 @@ func words() -> Rr1Words:
 
 func match_level() -> int:
 	return MatchRules.clamp_level(session.level(session.active_profile, MATCH_ACTIVITY))
+
+func label_level() -> int:
+	return LabelRules.clamp_level(session.level(session.active_profile, LABEL_ACTIVITY))
 
 func open_control_panel(context: String) -> void:
 	var panel = _screen(ControlPanel)
@@ -139,8 +149,18 @@ func _screen(screen_script: GDScript) -> Rr1Screen:
 func _activity_screen(activity: String) -> Rr1Screen:
 	if activity == MATCH_ACTIVITY:
 		return _screen(MatchIntroScreen)
+	if activity == LABEL_ACTIVITY:
+		var shows_demo = not label_demo_seen and label_level() == Rr1Session.MIN_LEVEL
+		label_demo_seen = true
+		return _screen(LabelIntroScreen) if shows_demo else _label_screen(false)
 	var screen = _screen(ActivityPlaceholderScreen)
 	screen.activity = activity
+	return screen
+
+func _label_screen(from_demo: bool) -> Rr1Screen:
+	var screen = _screen(LabelScreen)
+	screen.entered_from_hub = not from_demo
+	screen.entered_from_demo = from_demo
 	return screen
 
 func _request_goto(screen_script: GDScript) -> void:

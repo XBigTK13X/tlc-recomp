@@ -2,12 +2,9 @@ extends Rr1Screen
 
 const SCENES = {
 	"sort": [Rr1Assets.SORT_PALETTE, Rr1Assets.SORT_BACKGROUND],
-	"label": [Rr1Assets.LABEL_PALETTE, Rr1Assets.LABEL_BACKGROUND],
 	"train": [Rr1Assets.TRAIN_PALETTE, Rr1Assets.TRAIN_BACKGROUND],
 }
-const MAT_HOTSPOTS = {
-	"label": Rect2i(429, 42, 72, 102),
-}
+const MAT_HOTSPOTS = {}
 const MAT_SPOT = "mat"
 
 var activity = ""

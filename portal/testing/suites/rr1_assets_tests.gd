@@ -64,10 +64,10 @@ func missing_helper_keys(pack: TlcPack) -> Array:
 			for offset in int(record["sound_effect_count"]):
 				_expect(problems, sounds, "word_picture_effect", Rr1Assets.word_picture_effect(record, offset))
 	for color in Rr1Assets.LABEL_PAINT_COLOR_COUNT:
-		_expect(problems, sheets, "label_brush_stroke", Rr1Assets.label_brush_stroke(color))
-		_expect(problems, sheets, "label_paint_splash", Rr1Assets.label_paint_splash(color))
-		_expect(problems, sheets, "label_brush_four_track", Rr1Assets.label_brush_four_track(color))
-		_expect(problems, sheets, "label_brush_two_track", Rr1Assets.label_brush_two_track(color))
+		_expect(problems, sheets, "label_climbing_brush", Rr1Assets.label_climbing_brush(color))
+		_expect(problems, sheets, "label_dipping_brush", Rr1Assets.label_dipping_brush(color))
+		_expect(problems, sheets, "label_painting_brush", Rr1Assets.label_painting_brush(color))
+		_expect(problems, sheets, "label_painting_brush_alternate", Rr1Assets.label_painting_brush_alternate(color))
 		_expect(problems, sheets, "label_celebration", Rr1Assets.label_celebration(color, false))
 		_expect(problems, sheets, "label_celebration", Rr1Assets.label_celebration(color, true))
 	for key in Rr1Assets.train_demo_lines():

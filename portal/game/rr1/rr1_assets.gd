@@ -128,37 +128,72 @@ enum MatchRabbitHeadTrack { FIRST = 0, CARD_WORD = 2 }
 
 const LABEL_BACKGROUND = "LABEL256:5000"
 const LABEL_PALETTE = "LABEL256:5000"
-const LABEL_CRATE_SLOTS = "LABEL256:5000"
-const LABEL_INTRO_MARKER = "LABEL256:5001"
+const LABEL_SHEET_CONTAINER = "LABEL256"
+const LABEL_CRATES = "LABEL256:5000"
+const LABEL_ROUND_MARKER = "LABEL256:5001"
 const LABEL_CRATE_HIGHLIGHT = "LABEL256:5002"
 const LABEL_PAINT_CAN = "LABEL256:5003"
 const LABEL_PAINT_CAN_X = [139, 185, 231, 277, 323, 1, 47, 93, 369, 415, 461]
 const LABEL_PAINT_CAN_Y = 329
+const LABEL_PAINT_CAN_HOTSPOT_SIZE = Vector2i(46, 53)
 const LABEL_SLOT_CURSOR = "LABEL256:5004"
 const LABEL_RABBIT_CARRYING_CAN = "LABEL256:5005"
 const LABEL_RABBIT_STANDING = "LABEL256:5006"
 const LABEL_RABBIT_CLIMBING = "LABEL256:5007"
 const LABEL_RABBIT_PAINTING_ARM = "LABEL256:5008"
 const LABEL_RABBIT_PAINTING_ARM_ALTERNATE = "LABEL256:5025"
-const LABEL_INTRO_MAT_WALK = "LABEL256:5026"
-const LABEL_DOG = "LABEL256:5027"
+const LABEL_DEMO_WALKER = "LABEL256:5026"
+const LABEL_DOG_TALKING_HEAD = "LABEL256:5027"
 const LABEL_DOG_POSITION = Vector2i(385, 220)
+const LABEL_DOG_HOTSPOT = Rect2i(393, 210, 80, 100)
+const LABEL_DOG_RABBIT_OFFSET = 4
 const LABEL_MAT = "LABEL256:5036"
-const LABEL_INTRO_MAT_TALKING_HEAD = "LABEL256:5037"
+const LABEL_MAT_HOTSPOT = Rect2i(429, 42, 72, 102)
+const LABEL_DEMO_MAT_TALKING_HEAD = "LABEL256:5037"
+const LABEL_DEMO_MAT_TALKING_HEAD_POSITIONS = [Vector2i(3, 215), Vector2i(254, 215)]
 const LABEL_MONITOR_HIGHLIGHT = "LABEL256:5038"
+const LABEL_WORD_STRIDE = 140
+const LABEL_PICTURE_ORIGIN = Vector2i(28, 17)
+const LABEL_MONITOR_HOTSPOT = Rect2i(16, 6, 120, 138)
+const LABEL_SLOT_ORIGIN = Vector2i(34, 170)
+const LABEL_SLOT_OFFSETS = [0, 32, 56]
+const LABEL_SLOT_WIDTHS = [32, 24, 32]
+const LABEL_SLOT_HEIGHT = 47
+const LABEL_SLOT_CURSOR_ORIGIN = Vector2i(29, 174)
+const LABEL_CRATE_LETTER_BASELINE = 200
+const LABEL_CAN_LETTER_OFFSET = 1
+const LABEL_CAN_LETTER_WIDTH = 42
+const LABEL_CAN_LETTER_BASELINE = 369
+const LABEL_LETTER_INKS = [209, 227, 207, 157]
+const LABEL_HINT_CAN_INK = 226
+const LABEL_RABBIT_X = [151, 151, 151, 244, 244, 13, 13, 13, 381, 381, 381]
+const LABEL_CARRY_TRACKS = [2, 2, 2, 3, 3, 1, 1, 1, 0, 0, 0]
+const LABEL_REACH_TRACKS = [2, 0, 1, 0, 1, 2, 0, 1, 2, 0, 1]
+const LABEL_CLIMB_TRACKS = [2, 2, 2, 4, 4, 0, 0, 0, 6, 6, 6]
+const LABEL_CLIMB_TRACK_LAST_WORD_STEP = 1
+const LABEL_DIPPING_BRUSH_OFFSET = Vector2i(7, 74)
+const LABEL_CANS_WITH_WALK_SOUND = 8
+const LABEL_SHORT_CELEBRATION_CAN = 0
+const LABEL_LONG_CELEBRATION_CAN = 5
 const LABEL_PAINT_COLOR_COUNT = 4
-const LABEL_BRUSH_STROKE_FIRST = 5009
-const LABEL_PAINT_SPLASH_FIRST = 5013
-const LABEL_BRUSH_FOUR_TRACK_FIRST = 5017
-const LABEL_BRUSH_TWO_TRACK_FIRST = 5021
+const LABEL_CLIMBING_BRUSH_FIRST = 5009
+const LABEL_DIPPING_BRUSH_FIRST = 5013
+const LABEL_PAINTING_BRUSH_FIRST = 5017
+const LABEL_PAINTING_BRUSH_ALTERNATE_FIRST = 5021
 const LABEL_CELEBRATION_SHORT_FIRST = 5028
 const LABEL_CELEBRATION_LONG_FIRST = 5032
 const LABEL_CELEBRATION_SHORT_SOUND = "LABEL:5059"
 const LABEL_CELEBRATION_LONG_SOUND = "LABEL:5058"
-const LABEL_ENTRY_FIRST_VISIT_LINE = "RR1_SND:908"
-const LABEL_ENTRY_RETURN_LINES = ["RR1_SND:911", "RR1_SND:912", "RR1_SND:913", "RR1_SND:914"]
-const LABEL_INTRO_LINES = ["LABEL:5000", "LABEL:5017", "LABEL:5018", "LABEL:5019", "LABEL:5020", "LABEL:5036", "LABEL:5021", "LABEL:5022", "LABEL:5023", "LABEL:5024", "LABEL:5005", "LABEL:5006", "LABEL:5007"]
-const LABEL_INTRO_MARKER_LINE = "LABEL:5054"
+const LABEL_ENTRY_LINES = ["RR1_SND:911", "RR1_SND:912", "RR1_SND:913", "RR1_SND:914"]
+const LABEL_ENTRY_FOLLOW_UP_LINE = "RR1_SND:908"
+const LABEL_DEMO_LINES = ["LABEL:5000", "LABEL:5017", "LABEL:5018", "LABEL:5019", "LABEL:5020", "LABEL:5036", "LABEL:5021", "LABEL:5022", "LABEL:5023", "LABEL:5024", "LABEL:5005", "LABEL:5006", "LABEL:5007"]
+const LABEL_DEMO_GROUP = 0
+const LABEL_DEMO_RECORDS = [7, 1, 4]
+const LABEL_DEMO_CAN_LETTERS = ["r", "g", "b", "f", "s"]
+const LABEL_DEMO_HELD_CAN = 2
+const LABEL_DEMO_SLOT = Vector2i(1, 0)
+const LABEL_DEMO_RABBIT_POSITION = Vector2i(151, 205)
+const LABEL_ROUND_MARKER_SOUND = "LABEL:5054"
 const LABEL_LEVEL_INSTRUCTIONS = ["LABEL:5038", "LABEL:5039", "LABEL:5040", "LABEL:5041"]
 const LABEL_LEVEL_HINTS = [["LABEL:5008", "LABEL:5006", "LABEL:5007"], ["LABEL:5009", "LABEL:5006", "LABEL:5007"], ["LABEL:5010", "LABEL:5006", "LABEL:5007"], ["LABEL:5011", "LABEL:5016", "LABEL:5012"]]
 const LABEL_ROUND_START_LINES = ["LABEL:5001", "LABEL:5002", "LABEL:5003", "LABEL:5004"]
@@ -170,6 +205,9 @@ const LABEL_HIGHLIGHT_SOUND = "LABEL:5064"
 const LABEL_CALLBACK_CAN_TAKEN = -500
 const LABEL_CALLBACK_LETTER_PAINTED = -501
 
+enum LabelCratesTrack { ALL_CRATES = 0, SINGLE_FIRST = 1, FIRST_SLIDING = 4 }
+enum LabelCarryTrack { HOME = 0 }
+enum LabelPaintingArmTrack { MIDDLE_WORD = 0, LAST_WORD = 1 }
 enum LabelPaintColor { FIRST = 0, SECOND = 1, THIRD = 2, FOURTH = 3 }
 
 const SORT_BACKGROUND = "SORT256:4000"
@@ -358,21 +396,21 @@ static func sign_in_key_position(key_index: int) -> Vector2i:
 static func sign_in_button_position(button_index: int) -> Vector2i:
 	return SIGN_IN_BUTTON_ORIGIN + Vector2i(button_index * SIGN_IN_BUTTON_STRIDE, 0)
 
-static func label_brush_stroke(color: LabelPaintColor) -> String:
-	return resource_key("LABEL256", LABEL_BRUSH_STROKE_FIRST + color)
+static func label_climbing_brush(color: int) -> String:
+	return resource_key(LABEL_SHEET_CONTAINER, LABEL_CLIMBING_BRUSH_FIRST + color)
 
-static func label_paint_splash(color: LabelPaintColor) -> String:
-	return resource_key("LABEL256", LABEL_PAINT_SPLASH_FIRST + color)
+static func label_dipping_brush(color: int) -> String:
+	return resource_key(LABEL_SHEET_CONTAINER, LABEL_DIPPING_BRUSH_FIRST + color)
 
-static func label_brush_four_track(color: LabelPaintColor) -> String:
-	return resource_key("LABEL256", LABEL_BRUSH_FOUR_TRACK_FIRST + color)
+static func label_painting_brush(color: int) -> String:
+	return resource_key(LABEL_SHEET_CONTAINER, LABEL_PAINTING_BRUSH_FIRST + color)
 
-static func label_brush_two_track(color: LabelPaintColor) -> String:
-	return resource_key("LABEL256", LABEL_BRUSH_TWO_TRACK_FIRST + color)
+static func label_painting_brush_alternate(color: int) -> String:
+	return resource_key(LABEL_SHEET_CONTAINER, LABEL_PAINTING_BRUSH_ALTERNATE_FIRST + color)
 
-static func label_celebration(color: LabelPaintColor, is_long: bool) -> String:
+static func label_celebration(color: int, is_long: bool) -> String:
 	var first = LABEL_CELEBRATION_LONG_FIRST if is_long else LABEL_CELEBRATION_SHORT_FIRST
-	return resource_key("LABEL256", first + color)
+	return resource_key(LABEL_SHEET_CONTAINER, first + color)
 
 static func train_demo_lines() -> Array:
 	var keys: Array = []

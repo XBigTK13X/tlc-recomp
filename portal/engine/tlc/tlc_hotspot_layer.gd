@@ -16,6 +16,17 @@ var _buffered_name = ""
 func add_rect(spot_name: String, rect: Rect2i) -> void:
 	_spots.append({"name": spot_name, "rect": rect, "actor": null, "enabled": true})
 
+func set_rect(spot_name: String, rect: Rect2i) -> void:
+	for spot in _spots:
+		if spot.name == spot_name:
+			spot.rect = rect
+
+func spot_rect(spot_name: String) -> Rect2i:
+	for spot in _spots:
+		if spot.name == spot_name:
+			return spot.rect
+	return Rect2i()
+
 func add_actor_bounds(spot_name: String, actor: TlcActor) -> void:
 	_spots.append({"name": spot_name, "rect": Rect2i(), "actor": actor, "enabled": true})
 
