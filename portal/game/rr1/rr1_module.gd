@@ -1,0 +1,112 @@
+class_name Rr1Module
+extends TlcGameModule
+
+const BootScreen = preload("res://game/rr1/screen/boot_screen.gd")
+const WalkUpScreen = preload("res://game/rr1/screen/walk_up_screen.gd")
+const EntranceScreen = preload("res://game/rr1/screen/entrance_screen.gd")
+const SignInScreen = preload("res://game/rr1/screen/sign_in_screen.gd")
+const StationHubScreen = preload("res://game/rr1/screen/station_hub_screen.gd")
+const MessageDialog = preload("res://game/rr1/overlay/message_dialog.gd")
+const QuitDialog = preload("res://game/rr1/overlay/quit_dialog.gd")
+
+var host: TlcGameHost = null
+var session: Rr1Session = null
+var stage: TlcStage = null
+var flow: TlcScreenFlow = null
+var _pending_change = Callable()
+var _shut_down = false
+
+static func launcher_art(pack: TlcPack) -> Texture2D:
+	var image = pack.background_in_palette_colors(Rr1Assets.ENTRANCE_BACKGROUND, Rr1Assets.ENTRANCE_PALETTE)
+	if image == null:
+		return null
+	return ImageTexture.create_from_image(image)
+
+func start(game_host: TlcGameHost) -> void:
+	host = game_host
+	session = Rr1Session.load_from(host.save_directory)
+	stage = TlcStage.create(host.pack)
+	stage.sound_channel = host.sound
+	stage.attach_clock(host.clock)
+	add_child(stage)
+	flow = TlcScreenFlow.create(stage, host.clock)
+	add_child(flow)
+	host.clock.ticked.connect(_on_ticked)
+	apply_sound_settings()
+	flow.goto(_screen(BootScreen))
+
+func shutdown() -> void:
+	if _shut_down:
+		return
+	_shut_down = true
+	_pending_change = Callable()
+	if host != null and host.clock.ticked.is_connected(_on_ticked):
+		host.clock.ticked.disconnect(_on_ticked)
+	if flow != null:
+		flow.close_all()
+	if session != null:
+		session.save()
+	if stage != null:
+		stage.detach_clock()
+
+func apply_sound_settings() -> void:
+	host.sound.set_category_muted(TlcSoundChannel.Category.SPEECH, not session.speech_enabled)
+	host.sound.set_category_muted(TlcSoundChannel.Category.EFFECT, not session.sound_enabled)
+
+func copyright_text() -> String:
+	return str(host.pack.manifest().get("retail_version_text", ""))
+
+func show_walk_up() -> void:
+	_request_goto(WalkUpScreen)
+
+func show_entrance() -> void:
+	_request_goto(EntranceScreen)
+
+func show_sign_in() -> void:
+	_request_goto(SignInScreen)
+
+func show_station_hub() -> void:
+	_request_goto(StationHubScreen)
+
+func open_message_dialog(message_key: String, has_cancel: bool, on_answer: Callable) -> void:
+	var dialog = _screen(MessageDialog)
+	dialog.message_key = message_key
+	dialog.has_cancel = has_cancel
+	dialog.answered.connect(on_answer)
+	flow.push_overlay(dialog)
+
+func open_quit_dialog() -> void:
+	flow.push_overlay(_screen(QuitDialog))
+
+func close_overlay() -> void:
+	_request(flow.pop_overlay)
+
+func leave_game() -> void:
+	_request(_emit_exit)
+
+func has_pending_change() -> bool:
+	return _pending_change.is_valid()
+
+func _screen(screen_script: GDScript) -> Rr1Screen:
+	var screen: Rr1Screen = screen_script.new()
+	screen.module = self
+	return screen
+
+func _request_goto(screen_script: GDScript) -> void:
+	_request(func(): flow.goto(_screen(screen_script)))
+
+func _request(change: Callable) -> void:
+	if _shut_down:
+		return
+	_pending_change = change
+
+func _emit_exit() -> void:
+	session.save()
+	exit_requested.emit()
+
+func _on_ticked(_tick_index: int) -> void:
+	if not _pending_change.is_valid():
+		return
+	var change = _pending_change
+	_pending_change = Callable()
+	change.call()

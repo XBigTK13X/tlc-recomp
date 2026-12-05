@@ -2,6 +2,8 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 
 
 def parse_test_output(output_text):
@@ -42,27 +44,49 @@ def build_fixture_registry(repo_root, output_directory):
 
 
 GODOT_TIMEOUT_SECONDS = 900
+STALL_SECONDS = 60
+FATAL_MARKERS = ("SCRIPT ERROR: Parse Error", "SCRIPT ERROR: Compile Error", "Failed to load script")
 
 
 def run_godot(command, project_root, environment):
-    try:
-        return subprocess.run(
-            command,
-            cwd=project_root,
-            env=environment,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=GODOT_TIMEOUT_SECONDS,
-        )
-    except subprocess.TimeoutExpired as timeout_error:
-        partial = timeout_error.stdout
-        if isinstance(partial, bytes):
-            partial = partial.decode("utf-8", errors="replace")
-        output = (partial or "") + f"\nFAIL: godot did not finish within {GODOT_TIMEOUT_SECONDS} s\n"
-        return subprocess.CompletedProcess(command, 124, stdout=output)
+    process = subprocess.Popen(
+        command,
+        cwd=project_root,
+        env=environment,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    lines = []
+    reason = []
+    last_output = [time.monotonic()]
+    started = time.monotonic()
+
+    def read_output():
+        for raw_line in process.stdout:
+            lines.append(raw_line)
+            last_output[0] = time.monotonic()
+            if raw_line.startswith(FATAL_MARKERS):
+                reason.append("FAIL: godot reported a script error: " + raw_line.strip())
+                process.kill()
+                return
+
+    reader = threading.Thread(target=read_output, daemon=True)
+    reader.start()
+    while process.poll() is None:
+        now = time.monotonic()
+        if now - last_output[0] > STALL_SECONDS:
+            reason.append(f"FAIL: godot printed nothing for {STALL_SECONDS} s (stuck await?)")
+            process.kill()
+        elif now - started > GODOT_TIMEOUT_SECONDS:
+            reason.append(f"FAIL: godot did not finish within {GODOT_TIMEOUT_SECONDS} s")
+            process.kill()
+        time.sleep(0.5)
+    reader.join(timeout=5)
+    output = "".join(lines) + "".join(line + "\n" for line in reason)
+    return subprocess.CompletedProcess(command, 124 if reason else process.returncode, stdout=output)
 
 
 def import_project(project_root):

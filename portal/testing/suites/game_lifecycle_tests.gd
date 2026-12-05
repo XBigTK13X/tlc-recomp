@@ -6,12 +6,29 @@ const CYCLE_COUNT = 20
 const TICKS_PER_CYCLE = 300
 const MEMORY_GROWTH_LIMIT_BYTES = 5 * 1024 * 1024
 const PORTAL_SERVICE_COUNT = 4
+const RETAIL_REGISTRY_PATH = "res://retail/registry.json"
+const RR1_GAME_ID = "rr1"
 
 func run(runner: Node) -> void:
 	TestSupport.use_fixture_registry()
+	await _stress(runner, TestSupport.FIXTURE_GAME_ID, "")
+	if not _load_retail_registry():
+		print("SKIP: no RR1 pack in " + RETAIL_REGISTRY_PATH + ", RR1 lifecycle stress not run")
+	else:
+		await _stress(runner, RR1_GAME_ID, "RR1 ")
+	TestSupport.use_fixture_registry()
+	TestSupport.clear_scene()
+
+func _load_retail_registry() -> bool:
+	if not FileAccess.file_exists(RETAIL_REGISTRY_PATH):
+		return false
+	Portal.Registry.load_registry(RETAIL_REGISTRY_PATH)
+	return Portal.Registry.available_games().any(func(entry): return entry.game_id == RR1_GAME_ID)
+
+func _stress(runner: Node, game_id: String, label_prefix: String) -> void:
 	Portal.Scenes.goto(Portal.Scenes.GAME_PICKER)
 	await TestSupport.wait_for_scene(runner, TestSupport.GAME_PICKER_SCRIPT)
-	await _run_cycle(runner)
+	await _run_cycle(runner, game_id)
 	await TestSupport.wait_frames(runner, 5)
 	var baseline_orphans = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	var baseline_memory = Performance.get_monitor(Performance.MEMORY_STATIC)
@@ -22,37 +39,45 @@ func run(runner: Node) -> void:
 	var all_packs_closed = true
 	var all_returned = true
 	for cycle_index in CYCLE_COUNT:
-		var result = await _run_cycle(runner)
-		all_ticks_ran = all_ticks_ran and result.ticks == TICKS_PER_CYCLE
-		all_shutdowns_ran = all_shutdowns_ran and result.shutdowns == 1
+		var result = await _run_cycle(runner, game_id)
+		all_ticks_ran = all_ticks_ran and result.ticks_ran
+		all_shutdowns_ran = all_shutdowns_ran and result.shut_down
 		all_packs_closed = all_packs_closed and result.pack_closed
 		all_returned = all_returned and result.returned
 	await TestSupport.wait_frames(runner, 5)
 	OS.remove_logger(counter)
 	var orphans = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	var memory_growth = Performance.get_monitor(Performance.MEMORY_STATIC) - baseline_memory
-	runner.assert_true(all_ticks_ran, "every cycle runs " + str(TICKS_PER_CYCLE) + " simulated ticks")
-	runner.assert_true(all_shutdowns_ran, "every cycle calls module shutdown exactly once")
-	runner.assert_true(all_packs_closed, "every cycle closes the pack")
-	runner.assert_true(all_returned, "every cycle returns to the launcher")
-	runner.assert_true(orphans == baseline_orphans, "orphan node count returns to baseline (" + str(orphans) + " vs " + str(baseline_orphans) + ")")
-	runner.assert_true(memory_growth < MEMORY_GROWTH_LIMIT_BYTES, "memory growth over " + str(CYCLE_COUNT) + " cycles is under 5 MB (" + str(int(memory_growth / 1024)) + " KB)")
-	runner.assert_true(counter.error_count == 0, "no errors logged during the stress run (" + str(counter.error_count) + ")")
-	runner.assert_true(Portal.get_child_count() == PORTAL_SERVICE_COUNT, "Portal autoload holds only its services after leaving games")
-	runner.assert_true(runner.get_tree().root.find_child("Module", true, false) == null, "no game module survives in the tree")
-	TestSupport.clear_scene()
+	runner.assert_true(all_ticks_ran, label_prefix + "every cycle runs " + str(TICKS_PER_CYCLE) + " simulated ticks")
+	runner.assert_true(all_shutdowns_ran, label_prefix + "every cycle shuts the module down exactly once")
+	runner.assert_true(all_packs_closed, label_prefix + "every cycle closes the pack")
+	runner.assert_true(all_returned, label_prefix + "every cycle returns to the launcher")
+	runner.assert_true(orphans == baseline_orphans, label_prefix + "orphan node count returns to baseline (" + str(orphans) + " vs " + str(baseline_orphans) + ")")
+	runner.assert_true(memory_growth < MEMORY_GROWTH_LIMIT_BYTES, label_prefix + "memory growth over " + str(CYCLE_COUNT) + " cycles is under 5 MB (" + str(int(memory_growth / 1024)) + " KB)")
+	runner.assert_true(counter.error_count == 0, label_prefix + "no errors logged during the stress run (" + str(counter.error_count) + ") " + str(counter.messages.slice(0, 3)))
+	runner.assert_true(Portal.get_child_count() == PORTAL_SERVICE_COUNT, label_prefix + "Portal autoload holds only its services after leaving games")
+	runner.assert_true(runner.get_tree().root.find_child("Module", true, false) == null, label_prefix + "no game module survives in the tree")
 
-func _run_cycle(runner: Node) -> Dictionary:
-	var result = {"ticks": -1, "shutdowns": -1, "pack_closed": false, "returned": false}
-	var host = await TestSupport.enter_game(runner, {"game_id": TestSupport.FIXTURE_GAME_ID})
+func _run_cycle(runner: Node, game_id: String) -> Dictionary:
+	var result = {"ticks_ran": false, "shut_down": false, "pack_closed": false, "returned": false}
+	var host = await TestSupport.enter_game(runner, {"game_id": game_id})
 	if host == null:
 		return result
 	var module = host.module
 	var pack = host.game_host.pack
-	host.game_host.clock.step_ticks(TICKS_PER_CYCLE)
-	result.ticks = module.tick_count
+	var clock = host.game_host.clock
+	var ticks_before = clock.tick_count
+	var module_ticks_before = module.tick_count if game_id == TestSupport.FIXTURE_GAME_ID else 0
+	clock.step_ticks(TICKS_PER_CYCLE)
+	if game_id == TestSupport.FIXTURE_GAME_ID:
+		result.ticks_ran = module.tick_count - module_ticks_before == TICKS_PER_CYCLE
+	else:
+		result.ticks_ran = clock.tick_count - ticks_before == TICKS_PER_CYCLE
 	module.exit_requested.emit()
-	result.shutdowns = module.shutdown_count
+	if game_id == TestSupport.FIXTURE_GAME_ID:
+		result.shut_down = module.shutdown_count == 1
+	else:
+		result.shut_down = module.flow.base_screen() == null and module.flow.overlays().is_empty()
 	result.pack_closed = not pack.is_open()
 	result.returned = await TestSupport.wait_for_scene(runner, TestSupport.GAME_PICKER_SCRIPT) != null
 	return result
