@@ -24,6 +24,12 @@ RR1_USED_CONTAINERS = [
 ]
 
 
+def pytest_configure(config):
+    basetemp = config.option.basetemp
+    if basetemp:
+        os.makedirs(os.path.dirname(os.path.abspath(basetemp)), exist_ok=True)
+
+
 @pytest.fixture(scope="session")
 def rr1_game_dir():
     if not os.path.isdir(RR1_GAME_DIR):

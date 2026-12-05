@@ -1,9 +1,8 @@
 extends RefCounted
 
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
-const CATALOG_BACKGROUNDS = "../work/catalog/rr1/backgrounds/"
-const PROBE_BACKGROUND = "RR1_256:601"
-const WRONG_PALETTE = "RR1_256:500"
+const PROBE_BACKGROUND = Rr1Assets.ENTRANCE_BACKGROUND
+const WRONG_PALETTE = Rr1Assets.BOOT_PALETTE
 const PROBE_SHEET_CONTAINER = "RR1_256"
 const RENDER_FRAMES = 3
 
@@ -13,8 +12,9 @@ func run(runner: Node) -> void:
 	var pack = EngineTestSupport.retail_pack()
 	if pack == null:
 		return
-	var catalog_directory = ProjectSettings.globalize_path("res://").path_join(CATALOG_BACKGROUNDS).simplify_path()
-	if not DirAccess.dir_exists_absolute(catalog_directory):
+	var catalog_root = EngineTestSupport.catalog_directory()
+	var catalog_directory = catalog_root.path_join(pack.game_id()).path_join("backgrounds")
+	if catalog_root == "" or not DirAccess.dir_exists_absolute(catalog_directory):
 		print("SKIP: render suite, no catalog at " + catalog_directory)
 		pack.close()
 		return

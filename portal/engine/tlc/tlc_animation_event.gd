@@ -1,15 +1,15 @@
 class_name TlcAnimationEvent
 extends RefCounted
 
-var x = 0
-var y = 0
+var offset_x = 0
+var offset_y = 0
 var code = 0
 var flags = 0
 
 static func create(event_x: int, event_y: int, event_code: int, event_flags: int) -> TlcAnimationEvent:
 	var event = TlcAnimationEvent.new()
-	event.x = event_x
-	event.y = event_y
+	event.offset_x = event_x
+	event.offset_y = event_y
 	event.code = event_code
 	event.flags = event_flags
 	return event

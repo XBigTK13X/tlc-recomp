@@ -153,7 +153,7 @@ func step() -> void:
 				index = 0
 				looped.emit()
 			AnimationCode.SET_COMPOSITE_COUNT:
-				composite_count = event.x
+				composite_count = event.offset_x
 				index += 1
 			AnimationCode.HOLD:
 				if state != ActorState.HELD:
@@ -162,25 +162,25 @@ func step() -> void:
 				rewind_index = index
 				index += 1
 			AnimationCode.JUMP_TO_LABEL:
-				index = _label_jump_target(track, event.x, index)
+				index = _label_jump_target(track, event.offset_x, index)
 			AnimationCode.SET_BASE_POSITION:
-				if event.x >= 0:
-					base_position.x = event.x
-				if event.y >= 0:
-					base_position.y = event.y
+				if event.offset_x >= 0:
+					base_position.x = event.offset_x
+				if event.offset_y >= 0:
+					base_position.y = event.offset_y
 				index += 1
 			AnimationCode.DEFINE_LABEL:
-				label = event.x
+				label = event.offset_x
 				label_start_index = index + 1
 				index += 1
 			AnimationCode.ADD_BASE_X:
-				base_position.x += event.x
+				base_position.x += event.offset_x
 				index += 1
 			AnimationCode.ADD_BASE_Y:
-				base_position.y += event.x
+				base_position.y += event.offset_x
 				index += 1
 			AnimationCode.SWITCH_TRACK:
-				if event.x == SwitchMode.NO_SWITCH:
+				if event.offset_x == SwitchMode.NO_SWITCH:
 					index += 1
 				elif _switch_track(event):
 					track = current_track()
@@ -190,7 +190,7 @@ func step() -> void:
 			AnimationCode.PLAY_ATTACHED_SOUND:
 				if state == ActorState.PLAYING:
 					_play_attached_sound()
-					reset_when_sound_idle = event.x != 0
+					reset_when_sound_idle = event.offset_x != 0
 				index += 1
 			AnimationCode.YIELD_TICK:
 				index += 1
@@ -212,7 +212,7 @@ func step() -> void:
 				index += 1
 			AnimationCode.MOVE_LINKED:
 				if linked_actor != null:
-					linked_actor.base_position = base_position + Vector2i(event.x, event.y)
+					linked_actor.base_position = base_position + Vector2i(event.offset_x, event.offset_y)
 					if linked_actor.state != ActorState.PLAYING:
 						linked_actor._erase_pending = true
 				index += 1
@@ -220,7 +220,7 @@ func step() -> void:
 				actor_flag = FLAG_SET_BY_OPCODE
 				index += 1
 			AnimationCode.SET_REPEAT_COUNT:
-				repeat_counter = event.x
+				repeat_counter = event.offset_x
 				index += 1
 			AnimationCode.REPEAT:
 				repeat_counter -= 1
@@ -256,7 +256,7 @@ func _draw_cels(track: Array, first_index: int, composite_count: int) -> int:
 		if index >= track.size():
 			break
 		var event: TlcAnimationEvent = track[index]
-		var cel_position = base_position + Vector2i(event.x, event.y)
+		var cel_position = base_position + Vector2i(event.offset_x, event.offset_y)
 		var cel_width = sheet.cel_size(event.code).x
 		if cel_position.x >= 0 and cel_position.x + cel_width <= TlcStage.NATIVE_SIZE.x:
 			_show_cel(event.code, cel_position)
@@ -301,19 +301,19 @@ func _label_jump_target(track: Array, target_label: int, current_index: int) -> 
 		var event: TlcAnimationEvent = track[ii]
 		if event.code == AnimationCode.END:
 			break
-		if event.code == AnimationCode.DEFINE_LABEL or event.x == target_label:
+		if event.code == AnimationCode.DEFINE_LABEL or event.offset_x == target_label:
 			target_index = ii
 	return target_index
 
 func _switch_track(event: TlcAnimationEvent) -> bool:
 	var target_track = -1
-	match event.x:
+	match event.offset_x:
 		SwitchMode.RANDOM_TRACK:
 			target_track = _random_below(sheet.track_count)
 		SwitchMode.FIXED_TRACK:
-			target_track = event.y
+			target_track = event.offset_y
 		SwitchMode.RANDOM_TRACK_IN_RANGE:
-			target_track = event.y + _random_below(event.signed_flags())
+			target_track = event.offset_y + _random_below(event.signed_flags())
 	return _select_track(target_track)
 
 func _random_below(limit: int) -> int:

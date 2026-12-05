@@ -92,7 +92,7 @@ func show_sheet(new_sheet: TlcAnimationSheet) -> void:
 	_set_without_restart(_base_y, 0)
 	actor = TlcActor.new()
 	actor.name = "BrowsedActor"
-	actor.screen_callback.connect(func(code, event): _last_callback = str(code) + " (" + str(event.x) + ", " + str(event.y) + ", " + str(event.flags) + ")")
+	actor.screen_callback.connect(func(code, event): _last_callback = str(code) + " (" + str(event.offset_x) + ", " + str(event.offset_y) + ", " + str(event.flags) + ")")
 	stage.add_actor(actor, int(_layer_spin.value))
 	select_track(0)
 
@@ -189,7 +189,7 @@ static func code_name(code: int) -> String:
 	return name_text if name_text != null else "UNKNOWN " + str(code)
 
 static func describe_event(index: int, event: TlcAnimationEvent) -> String:
-	return "%3d %-19s x%d y%d f%d" % [index, code_name(event.code), event.x, event.y, event.flags]
+	return "%3d %-19s x%d y%d f%d" % [index, code_name(event.code), event.offset_x, event.offset_y, event.flags]
 
 func refresh_readout() -> void:
 	if actor == null:

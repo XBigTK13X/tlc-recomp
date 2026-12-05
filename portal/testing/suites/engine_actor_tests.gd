@@ -1,7 +1,7 @@
 extends RefCounted
 
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
-const BANNER_SHEET_KEY = "RR1_256:500"
+const BANNER_SHEET_KEY = Rr1Assets.BOOT_BANNER
 const BANNER_CEL = 23
 const BANNER_POSITION = Vector2i(15, 159)
 
@@ -216,7 +216,7 @@ func _test_stop_sound(runner: Node) -> void:
 func _test_screen_callback(runner: Node) -> void:
 	var actor = _actor([[[3, 4, -1001, 5], [0, 0, 0], [0, 0, -1]]])
 	var received: Array = []
-	actor.screen_callback.connect(func(code, event): received.append([code, event.x, event.y, event.flags]))
+	actor.screen_callback.connect(func(code, event): received.append([code, event.offset_x, event.offset_y, event.flags]))
 	actor.play(0)
 	_tick()
 	runner.assert_true(received == [[-1001, 3, 4, 5]] and _cels(actor) == [[0, 0, 0]], "codes <= -500 emit screen_callback and continue in the same tick")
