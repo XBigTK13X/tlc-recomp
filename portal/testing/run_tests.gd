@@ -15,6 +15,7 @@ const EngineTextTests = preload("res://testing/suites/engine_text_tests.gd")
 const EngineHotspotTests = preload("res://testing/suites/engine_hotspot_tests.gd")
 const EngineScreenTests = preload("res://testing/suites/engine_screen_tests.gd")
 const PackBrowserTests = preload("res://testing/suites/pack_browser_tests.gd")
+const Rr1AssetsTests = preload("res://testing/suites/rr1_assets_tests.gd")
 
 var _failures = 0
 
@@ -46,6 +47,7 @@ func _run_all() -> void:
 		EngineHotspotTests.new(),
 		EngineScreenTests.new(),
 		PackBrowserTests.new(),
+		Rr1AssetsTests.new(),
 	]
 	for suite in suites:
 		await suite.run(self)

@@ -25,6 +25,31 @@ PYTHON_SINGLE_CHARACTER_PATTERNS = [
     ("exception name", re.compile(r"\bexcept\b[^:]*\bas\s+([A-Za-z_])\s*:")),
     ("context name", re.compile(r"\bwith\b[^:]*\bas\s+([A-Za-z_])\s*:")),
 ]
+GAME_SCRIPT_PATTERN = re.compile(r"^portal/game/[a-z0-9_]+/.+\.gd$")
+RESOURCE_FUNCTION_NAMES = [
+    "create_actor",
+    "set_background",
+    "set_palette",
+    "sheet",
+    "sound",
+    "font",
+    "say",
+    "attach_sound",
+    "resource_key",
+    "background_texture",
+    "background_image",
+    "palette_texture",
+    "palette_bytes",
+    "create_text_label",
+]
+BARE_RESOURCE_ID_PATTERN = re.compile(
+    r"\b(?:" + "|".join(RESOURCE_FUNCTION_NAMES) + r")\s*\(\s*\d{3,5}(?![\w.])"
+    r"|\bresource_key\s*\([^,()]*,\s*\d{3,5}(?![\w.])"
+    r"|\bstr\s*\(\s*\d{3,5}\s*\)"
+)
+TRACK_LITERAL_PATTERN = re.compile(r"\b(?:play|show_still)\s*\(\s*-?\d+\s*\)")
+CALLBACK_COMPARISON_PATTERN = re.compile(r"(?:==|!=|<=|>=|<|>)\s*-\d{3,}|-\d{3,}\s*(?:==|!=|<=|>=|<|>)")
+CALLBACK_MATCH_ARM_PATTERN = re.compile(r"^\s*-\d{3,}\s*(?:,\s*-?\d+\s*)*:")
 STRING_LITERAL_PATTERN = re.compile(r"\"\"\".*?\"\"\"|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'")
 
 
@@ -63,9 +88,22 @@ def check_single_characters(relative_path, line_number, code_text, patterns):
     return errors
 
 
+def check_game_script_line(relative_path, line_number, code_text):
+    errors = []
+    if BARE_RESOURCE_ID_PATTERN.search(code_text):
+        errors.append(f"{relative_path}:{line_number}: bare resource id literal passed to a loader")
+    if TRACK_LITERAL_PATTERN.search(code_text):
+        errors.append(f"{relative_path}:{line_number}: numeric track index literal")
+    if CALLBACK_COMPARISON_PATTERN.search(code_text) or CALLBACK_MATCH_ARM_PATTERN.search(code_text):
+        errors.append(f"{relative_path}:{line_number}: numeric callback code comparison")
+    return errors
+
+
 def check_gdscript(repo_root, relative_path):
     errors = []
-    is_name_table = NAME_TABLE_PATTERN.match(relative_path.replace(os.sep, "/")) is not None
+    normalized_path = relative_path.replace(os.sep, "/")
+    is_name_table = NAME_TABLE_PATTERN.match(normalized_path) is not None
+    is_game_script = GAME_SCRIPT_PATTERN.match(normalized_path) is not None and not is_name_table
     in_multiline_string = False
     with open(os.path.join(repo_root, relative_path), "r", encoding="utf-8") as handle:
         lines = handle.readlines()
@@ -80,6 +118,8 @@ def check_gdscript(repo_root, relative_path):
             errors.append(f"{relative_path}:{line_number}: comment in GDScript")
         if not is_name_table and RAW_RESOURCE_ID_PATTERN.search(line_text):
             errors.append(f"{relative_path}:{line_number}: raw resource id outside the game's name table")
+        if is_game_script:
+            errors.extend(check_game_script_line(relative_path, line_number, code_text))
         for forbidden in FORBIDDEN_REFERENCES:
             if forbidden in line_text:
                 errors.append(f"{relative_path}:{line_number}: forbidden path reference '{forbidden}'")
@@ -124,6 +164,8 @@ def collect_checks(repo_root):
 
 def main():
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    if len(sys.argv) > 1:
+        repo_root = os.path.abspath(sys.argv[1])
     checks = collect_checks(repo_root)
     total = len(checks)
     all_errors = []

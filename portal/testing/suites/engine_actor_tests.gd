@@ -1,7 +1,7 @@
 extends RefCounted
 
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
-const BANNER_SHEET_KEY = Rr1Assets.BOOT_BANNER
+const BANNER_SHEET_KEY = Rr1Assets.BOOT_COMET_AND_BANNER
 const BANNER_CEL = 23
 const BANNER_POSITION = Vector2i(15, 159)
 
