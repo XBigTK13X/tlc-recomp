@@ -6,6 +6,7 @@ const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const CYCLE_COUNT = 1000
 const AUDIO_CLEANUP_FRAMES = 5
 const LOOPING_TRACK = [[[0, 0, 0], [0, 0, 1], [0, 0, -2]]]
+const HOLDING_TRACKS = [[[-1, -1, -4], [0, 0, 0], [0, 0, -2]], [[-1, -1, -4], [0, 0, 1], [0, 0, -2]]]
 
 class RecordingScreen:
 	extends TlcScreen
@@ -69,6 +70,8 @@ func run(runner: Node) -> void:
 	await _test_exit_mid_sequence(runner)
 	await _test_overlay_input(runner)
 	await _test_overlay_ticks(runner)
+	await _test_overlay_layers(runner)
+	await _test_script_starts_after_first_step(runner)
 	await _test_reentrant_goto(runner)
 	await _test_sequence_steps(runner)
 	await _test_goto_cycles(runner)
@@ -183,6 +186,58 @@ func _test_overlay_ticks(runner: Node) -> void:
 	runner.assert_true(_events == ["base tick", "panel tick"] and EngineTestSupport.shown_cels(actor) == [[1, 0, 0]] and not actor.frozen, "closing the freezing overlay resumes the screens below where they stopped")
 	await _free_flow(runner, parts)
 
+func _test_overlay_layers(runner: Node) -> void:
+	var parts = _flow(runner)
+	var flow: TlcScreenFlow = parts[0]
+	var stage: TlcStage = parts[1]
+	var base = RecordingScreen.new("base", [])
+	flow.goto(base)
+	var base_actor = TlcActor.new()
+	base_actor.load_sheet(EngineTestSupport.synthetic_sheet(LOOPING_TRACK))
+	base.add_actor(base_actor, 50)
+	var overlay = RecordingScreen.new("panel", [])
+	flow.push_overlay(overlay)
+	var overlay_actor = TlcActor.new()
+	overlay_actor.load_sheet(EngineTestSupport.synthetic_sheet(HOLDING_TRACKS))
+	overlay.add_actor(overlay_actor, 5)
+	runner.assert_true(base.layer_base == 0 and overlay.layer_base == TlcScreenFlow.OVERLAY_LAYER_STRIDE and base_actor.layer == 50 and overlay_actor.layer == TlcScreenFlow.OVERLAY_LAYER_STRIDE + 5, "overlay actors are layered above every actor of the screens below")
+	overlay_actor.play(0)
+	stage.step_actors()
+	overlay_actor.select_track(1)
+	stage.step_actors()
+	runner.assert_true(overlay_actor.track_index == 1 and overlay_actor.state == TlcActor.ActorState.HELD and EngineTestSupport.shown_cels(overlay_actor) == [[1, 0, 0]], "select_track changes the track without changing the actor state " + str(EngineTestSupport.shown_cels(overlay_actor)))
+	overlay.release_actor(overlay_actor)
+	runner.assert_true(not is_instance_valid(overlay_actor) and overlay.actors().is_empty() and stage.actors().has(base_actor), "release_actor frees one actor and keeps the others")
+	await _free_flow(runner, parts)
+
+class ScriptedScreen:
+	extends TlcScreen
+
+	var actor: TlcActor
+
+	func enter() -> void:
+		actor = TlcActor.new()
+		actor.load_sheet(EngineTestSupport.synthetic_sheet(HOLDING_TRACKS))
+		add_actor(actor, 0)
+		actor.play(0)
+		start_script(_script)
+
+	func _script() -> void:
+		actor.resume()
+
+func _test_script_starts_after_first_step(runner: Node) -> void:
+	var parts = _flow(runner)
+	var flow: TlcScreenFlow = parts[0]
+	var clock: TlcClock = parts[2]
+	var screen = ScriptedScreen.new()
+	flow.goto(screen)
+	runner.assert_true(screen.actor.state == TlcActor.ActorState.PLAYING, "an actor played in enter has not stepped yet")
+	clock.step_ticks(1)
+	runner.assert_true(screen.actor.state == TlcActor.ActorState.PLAYING, "a script started in enter runs on the first tick, after the actor reached its opening hold, so its resume is not lost")
+	clock.step_ticks(1)
+	runner.assert_true(EngineTestSupport.shown_cels(screen.actor) == [[0, 0, 0]] and screen.actor.state == TlcActor.ActorState.HELD and screen.actor.event_index == 0, "the resumed actor moves past its opening hold")
+	await _free_flow(runner, parts)
+
 class GotoOnExitScreen:
 	extends TlcScreen
 
@@ -247,7 +302,8 @@ func _test_sequence_steps(runner: Node) -> void:
 	channel.play("other", 2)
 	runner.assert_true(results.is_empty(), "until_sound_idle keeps waiting when a cut sound is replaced")
 	channel.notify_playback_finished()
-	runner.assert_true(results == ["idle"], "until_sound_idle resumes once the channel is silent")
+	clock.step_ticks(1)
+	runner.assert_true(results == ["idle"], "until_sound_idle resumes on the first tick the channel is silent")
 	await _free_flow(runner, parts)
 
 func _test_goto_cycles(runner: Node) -> void:

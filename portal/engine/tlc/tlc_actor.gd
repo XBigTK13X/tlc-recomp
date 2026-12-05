@@ -77,6 +77,11 @@ func show_still(still_track_index: int) -> void:
 	state = ActorState.IDLE
 	_activate()
 
+func select_track(new_track_index: int) -> void:
+	if not _select_track(new_track_index):
+		return
+	_erase_pending = true
+
 func resume() -> void:
 	if not is_active():
 		play(track_index)

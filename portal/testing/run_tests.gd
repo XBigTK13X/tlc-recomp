@@ -20,6 +20,8 @@ const Rr1SessionTests = preload("res://testing/suites/rr1_session_tests.gd")
 const Rr1SignInRosterTests = preload("res://testing/suites/rr1_sign_in_roster_tests.gd")
 const Rr1ShellTests = preload("res://testing/suites/rr1_shell_tests.gd")
 const Rr1SignInTests = preload("res://testing/suites/rr1_sign_in_tests.gd")
+const Rr1HubTests = preload("res://testing/suites/rr1_hub_tests.gd")
+const Rr1ControlPanelTests = preload("res://testing/suites/rr1_control_panel_tests.gd")
 
 var _failures = 0
 
@@ -56,6 +58,8 @@ func _run_all() -> void:
 		Rr1SignInRosterTests.new(),
 		Rr1ShellTests.new(),
 		Rr1SignInTests.new(),
+		Rr1HubTests.new(),
+		Rr1ControlPanelTests.new(),
 	]
 	for suite in suites:
 		await suite.run(self)

@@ -2,6 +2,7 @@ extends RefCounted
 
 const TestSupport = preload("res://testing/suites/test_support.gd")
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
+const Rr1ExitRoutes = preload("res://testing/suites/rr1_exit_routes.gd")
 const CYCLE_COUNT = 20
 const TICKS_PER_CYCLE = 300
 const MEMORY_GROWTH_LIMIT_BYTES = 5 * 1024 * 1024
@@ -38,8 +39,10 @@ func _stress(runner: Node, game_id: String, label_prefix: String) -> void:
 	var all_shutdowns_ran = true
 	var all_packs_closed = true
 	var all_returned = true
+	var all_left_by_game = true
 	for cycle_index in CYCLE_COUNT:
-		var result = await _run_cycle(runner, game_id)
+		var result = await _run_cycle(runner, game_id, cycle_index)
+		all_left_by_game = all_left_by_game and result.left_by_game
 		all_ticks_ran = all_ticks_ran and result.ticks_ran
 		all_shutdowns_ran = all_shutdowns_ran and result.shut_down
 		all_packs_closed = all_packs_closed and result.pack_closed
@@ -52,14 +55,16 @@ func _stress(runner: Node, game_id: String, label_prefix: String) -> void:
 	runner.assert_true(all_shutdowns_ran, label_prefix + "every cycle shuts the module down exactly once")
 	runner.assert_true(all_packs_closed, label_prefix + "every cycle closes the pack")
 	runner.assert_true(all_returned, label_prefix + "every cycle returns to the launcher")
+	if game_id == RR1_GAME_ID:
+		runner.assert_true(all_left_by_game, label_prefix + "every cycle leaves through the game's own quit dialog, from " + str(Rr1ExitRoutes.ROUTES))
 	runner.assert_true(orphans == baseline_orphans, label_prefix + "orphan node count returns to baseline (" + str(orphans) + " vs " + str(baseline_orphans) + ")")
 	runner.assert_true(memory_growth < MEMORY_GROWTH_LIMIT_BYTES, label_prefix + "memory growth over " + str(CYCLE_COUNT) + " cycles is under 5 MB (" + str(int(memory_growth / 1024)) + " KB)")
 	runner.assert_true(counter.error_count == 0, label_prefix + "no errors logged during the stress run (" + str(counter.error_count) + ") " + str(counter.messages.slice(0, 3)))
 	runner.assert_true(Portal.get_child_count() == PORTAL_SERVICE_COUNT, label_prefix + "Portal autoload holds only its services after leaving games")
 	runner.assert_true(runner.get_tree().root.find_child("Module", true, false) == null, label_prefix + "no game module survives in the tree")
 
-func _run_cycle(runner: Node, game_id: String) -> Dictionary:
-	var result = {"ticks_ran": false, "shut_down": false, "pack_closed": false, "returned": false}
+func _run_cycle(runner: Node, game_id: String, cycle_index: int = 0) -> Dictionary:
+	var result = {"ticks_ran": false, "shut_down": false, "pack_closed": false, "returned": false, "left_by_game": true}
 	var host = await TestSupport.enter_game(runner, {"game_id": game_id})
 	if host == null:
 		return result
@@ -73,7 +78,13 @@ func _run_cycle(runner: Node, game_id: String) -> Dictionary:
 		result.ticks_ran = module.tick_count - module_ticks_before == TICKS_PER_CYCLE
 	else:
 		result.ticks_ran = clock.tick_count - ticks_before == TICKS_PER_CYCLE
-	module.exit_requested.emit()
+	if game_id == RR1_GAME_ID:
+		var routes = Rr1ExitRoutes.new()
+		result.left_by_game = routes.leave(host, Rr1ExitRoutes.route_for_cycle(cycle_index))
+		if not result.left_by_game:
+			module.exit_requested.emit()
+	else:
+		module.exit_requested.emit()
 	if game_id == TestSupport.FIXTURE_GAME_ID:
 		result.shut_down = module.shutdown_count == 1
 	else:

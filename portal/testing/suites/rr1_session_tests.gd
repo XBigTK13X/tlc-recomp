@@ -15,7 +15,7 @@ func run(runner: Node) -> void:
 func _test_first_run(runner: Node) -> void:
 	_clear_directory()
 	var session = Rr1Session.load_from(SAVE_DIRECTORY)
-	runner.assert_true(session.profile_count() == 0 and session.active_profile == "" and session.speech_enabled and session.sound_enabled and not session.speed_off and not session.control_panel_opened_before, "a first run starts with an empty session and default toggles")
+	runner.assert_true(session.profile_count() == 0 and session.active_profile == "" and session.speech_enabled and session.sound_enabled and session.is_sort_speed_off() and not session.control_panel_opened_before, "a first run starts with an empty session and default toggles")
 	runner.assert_true(not FileAccess.file_exists(session.save_path), "loading does not create the save file")
 
 func _test_create_and_delete(runner: Node) -> void:
@@ -60,12 +60,12 @@ func _test_round_trip(runner: Node) -> void:
 	session.set_level("Amy", "label", 4)
 	session.set_active_profile("Amy")
 	session.speech_enabled = false
-	session.speed_off = true
+	session.sort_speed = 3
 	session.control_panel_opened_before = true
 	runner.assert_true(session.save(), "the session saves")
 	runner.assert_true(not FileAccess.file_exists(session.save_path + Rr1Session.TEMPORARY_SUFFIX), "the temporary file is renamed into place")
 	var loaded = Rr1Session.load_from(SAVE_DIRECTORY)
-	runner.assert_true(loaded.profile_names() == ["Amy"] and loaded.level("Amy", "label") == 4 and loaded.active_profile == "Amy" and not loaded.speech_enabled and loaded.sound_enabled and loaded.speed_off and loaded.control_panel_opened_before, "a saved session loads back unchanged")
+	runner.assert_true(loaded.profile_names() == ["Amy"] and loaded.level("Amy", "label") == 4 and loaded.active_profile == "Amy" and not loaded.speech_enabled and loaded.sound_enabled and loaded.sort_speed == 3 and loaded.control_panel_opened_before, "a saved session loads back unchanged")
 	var stored = JSON.parse_string(FileAccess.get_file_as_string(session.save_path))
 	runner.assert_true(stored is Dictionary and stored.profiles.Amy.levels.keys().size() == 4 and stored.profiles.Amy.has("created_at"), "the file stores per-activity levels and a creation time")
 

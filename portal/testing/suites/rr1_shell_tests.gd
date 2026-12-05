@@ -4,8 +4,12 @@ const Rr1TestSupport = preload("res://testing/suites/rr1_test_support.gd")
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const BOOT_TICK_LIMIT = 200
 const WALK_UP_TICK_LIMIT = 400
-const ENTRANCE_TICK_LIMIT = 1200
+const ENTRANCE_TICK_LIMIT = 2400
 const BANNER_PAUSE_TICKS = 30
+const HEADLESS_BODY_CELS = [1, 2, 3, 4, 5, 6, 7, 18]
+const STANDING_CEL = 0
+const LINE_TICKS = 25
+const TURN_BACK_TICKS = 3
 
 func run(runner: Node) -> void:
 	if Rr1TestSupport.EngineTestSupport.retail_pack() == null:
@@ -65,23 +69,40 @@ func _test_entrance_dialogue(runner: Node) -> void:
 	var harness = Rr1TestSupport.start(runner, "entrance")
 	harness.finishes_sounds = false
 	harness.module.show_entrance()
-	harness.step()
+	harness.step(2)
 	var entrance = harness.base()
 	runner.assert_true(harness.module.stage.palette_key == Rr1Assets.ENTRANCE_PALETTE and entrance.rabbit.is_active() and entrance.rabbit.layer == entrance.RABBIT_LAYER and entrance.rabbit_head.base_position == Rr1Assets.ENTRANCE_RABBIT_TALKING_HEAD_POSITION and entrance.mat_head.base_position == Rr1Assets.ENTRANCE_MAT_TALKING_HEAD_POSITION, "the entrance shows palette 601, the Rabbit in the doorway, and places both talking heads")
 	runner.assert_true(entrance.rabbit_head.is_active() and not entrance.mat.is_active() and not entrance.mat_head.is_active() and not entrance.closing_head.is_active(), "the welcome starts with only the Rabbit and his talking head")
 	var sequence = entrance.sequence
 	var states: Array = []
+	var headless_ticks: Array = []
+	var poses_during_mat: Array = []
+	var line_ticks = 0
 	for tick in ENTRANCE_TICK_LIMIT:
 		harness.host.clock.step_ticks(1)
 		if harness.base_script() == Rr1TestSupport.SIGN_IN_SCREEN:
 			break
+		var body_cels = entrance.rabbit.drawn_cels.map(func(drawn): return drawn.cel)
+		var head_drawn = not entrance.rabbit_head.drawn_cels.is_empty() or not entrance.closing_head.drawn_cels.is_empty()
+		if body_cels.any(func(cel): return HEADLESS_BODY_CELS.has(cel)) and not head_drawn:
+			headless_ticks.append(tick)
+		if harness.host.sound.current_key() in [Rr1Assets.ENTRANCE_DIALOGUE[6], Rr1Assets.ENTRANCE_DIALOGUE[7]]:
+			poses_during_mat.append_array(body_cels)
 		if not harness.host.sound.is_playing():
 			continue
 		var key = harness.host.sound.current_key()
 		states.append([key, entrance.rabbit_head.is_active(), entrance.mat_head.is_active(), entrance.closing_head.is_active()])
-		harness.sounds.append(key)
-		harness.host.sound.notify_playback_finished()
+		if harness.sounds.is_empty() or harness.sounds.back() != key or line_ticks == 0:
+			harness.sounds.append(key)
+		line_ticks += 1
+		if line_ticks >= LINE_TICKS:
+			line_ticks = 0
+			harness.host.sound.notify_playback_finished()
 	runner.assert_true(harness.sounds == Rr1Assets.ENTRANCE_DIALOGUE, "the welcome dialogue plays every line in order " + str(harness.sounds))
+	runner.assert_true(headless_ticks.is_empty(), "the doorway Rabbit never shows a headless body cel without a talking head on top " + str(headless_ticks.slice(0, 5)))
+	var first_standing = poses_during_mat.find(STANDING_CEL)
+	var settled = poses_during_mat.slice(max(first_standing, 0))
+	runner.assert_true(first_standing >= 0 and first_standing <= TURN_BACK_TICKS and settled.all(func(cel): return cel == STANDING_CEL), "the Rabbit turns back and stands facing out (cel 0) while Mat talks after landing " + str(poses_during_mat.slice(0, 6)))
 	var speakers = {}
 	for state in states:
 		speakers[state[0]] = [state[1], state[2], state[3]]

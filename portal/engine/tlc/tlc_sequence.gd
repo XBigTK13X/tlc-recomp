@@ -58,9 +58,7 @@ func say(key: String, priority: int, category: TlcSoundChannel.Category = TlcSou
 		return false
 	if sound_channel == null or not sound_channel.play(key, priority, category):
 		return true
-	if not sound_channel.is_playing_key(key):
-		return true
-	return await _wait_for(sound_channel.finished, func(finished_key): return finished_key == key)
+	return await _wait_until(func(): return not sound_channel.is_playing_key(key))
 
 func wait_ms(milliseconds: int) -> bool:
 	return await wait_ticks(ceili(float(milliseconds) / MILLISECONDS_PER_TICK))
@@ -76,30 +74,25 @@ func wait_ticks(count: int) -> bool:
 		return remaining[0] <= 0)
 
 func until_held(actor: TlcActor) -> bool:
-	if _cancelled:
-		return false
-	if actor.state == TlcActor.ActorState.HELD:
-		return true
-	return await _wait_for(actor.held, Callable())
+	return await _wait_until(func(): return not is_instance_valid(actor) or actor.state == TlcActor.ActorState.HELD)
 
 func until_finished(actor: TlcActor) -> bool:
-	if _cancelled:
-		return false
-	if actor.state == TlcActor.ActorState.STOPPED and not actor.is_active():
-		return true
-	return await _wait_for(actor.finished, Callable())
+	return await _wait_until(func(): return not is_instance_valid(actor) or (actor.state == TlcActor.ActorState.STOPPED and not actor.is_active()))
 
 func until_sound_idle() -> bool:
-	if _cancelled:
-		return false
-	if sound_channel == null or not sound_channel.is_playing():
-		return true
-	return await _wait_for(sound_channel.finished, func(_finished_key): return not sound_channel.is_playing())
+	return await _wait_until(func(): return sound_channel == null or not sound_channel.is_playing())
 
 func until_signal(source_signal: Signal) -> bool:
 	if _cancelled:
 		return false
 	return await _wait_for(source_signal, Callable())
+
+func _wait_until(condition: Callable) -> bool:
+	if _cancelled:
+		return false
+	if condition.call():
+		return true
+	return await _wait_for(clock.ticked, func(_tick_index): return condition.call())
 
 func _wait_for(source_signal: Signal, predicate: Callable) -> bool:
 	var waiter = StepWaiter.new()

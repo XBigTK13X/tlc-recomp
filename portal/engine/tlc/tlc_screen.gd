@@ -6,6 +6,7 @@ var stage: TlcStage = null
 var sequence: TlcSequence = null
 var hotspots: TlcHotspotLayer = null
 var freezes_screens_below = false
+var layer_base = 0
 var _actors: Array[TlcActor] = []
 var _text_labels: Array[TlcTextLabel] = []
 
@@ -24,17 +25,21 @@ func on_hotspot(_spot_name: String) -> void:
 func on_key(_keycode: Key) -> void:
 	pass
 
+func start_script(script: Callable) -> void:
+	if await sequence.wait_ticks(1):
+		script.call()
+
 func sound_channel():
 	return stage.sound_channel if stage != null else null
 
 func create_actor(sheet_key: String, layer: int) -> TlcActor:
-	var actor = stage.create_actor(sheet_key, layer)
+	var actor = stage.create_actor(sheet_key, layer_base + layer)
 	if actor != null:
 		_actors.append(actor)
 	return actor
 
 func add_actor(actor: TlcActor, layer: int) -> TlcActor:
-	stage.add_actor(actor, layer)
+	stage.add_actor(actor, layer_base + layer)
 	_actors.append(actor)
 	return actor
 
@@ -55,6 +60,13 @@ func add_text_label(label: TlcTextLabel) -> TlcTextLabel:
 func set_frozen(frozen: bool) -> void:
 	for actor in _actors:
 		actor.frozen = frozen
+
+func release_actor(actor: TlcActor) -> void:
+	if actor == null or not _actors.has(actor):
+		return
+	_actors.erase(actor)
+	stage.remove_actor(actor)
+	actor.free()
 
 func release_owned_nodes() -> void:
 	for actor in _actors:

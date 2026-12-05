@@ -8,6 +8,8 @@ const SignInScreen = preload("res://game/rr1/screen/sign_in_screen.gd")
 const StationHubScreen = preload("res://game/rr1/screen/station_hub_screen.gd")
 const MessageDialog = preload("res://game/rr1/overlay/message_dialog.gd")
 const QuitDialog = preload("res://game/rr1/overlay/quit_dialog.gd")
+const ControlPanel = preload("res://game/rr1/overlay/control_panel.gd")
+const ActivityPlaceholderScreen = preload("res://game/rr1/screen/activity_placeholder_screen.gd")
 
 var host: TlcGameHost = null
 var session: Rr1Session = null
@@ -15,6 +17,7 @@ var stage: TlcStage = null
 var flow: TlcScreenFlow = null
 var _pending_change = Callable()
 var _shut_down = false
+var hub_greeted = false
 
 static func launcher_art(pack: TlcPack) -> Texture2D:
 	var image = pack.background_in_palette_colors(Rr1Assets.ENTRANCE_BACKGROUND, Rr1Assets.ENTRANCE_PALETTE)
@@ -68,6 +71,14 @@ func show_sign_in() -> void:
 func show_station_hub() -> void:
 	_request_goto(StationHubScreen)
 
+func show_activity(activity: String) -> void:
+	_request(func(): flow.goto(_activity_screen(activity)))
+
+func open_control_panel(context: String) -> void:
+	var panel = _screen(ControlPanel)
+	panel.context = context
+	flow.push_overlay(panel)
+
 func open_message_dialog(message_key: String, has_cancel: bool, on_answer: Callable) -> void:
 	var dialog = _screen(MessageDialog)
 	dialog.message_key = message_key
@@ -78,8 +89,22 @@ func open_message_dialog(message_key: String, has_cancel: bool, on_answer: Calla
 func open_quit_dialog() -> void:
 	flow.push_overlay(_screen(QuitDialog))
 
-func close_overlay() -> void:
-	_request(flow.pop_overlay)
+func close_overlay(after: Callable = Callable()) -> void:
+	_request(func():
+		flow.pop_overlay()
+		if after.is_valid():
+			after.call())
+
+func play_help_on_base_screen() -> void:
+	var screen = flow.base_screen()
+	if screen != null:
+		screen.play_help()
+
+func close_overlay_and_show_sign_in() -> void:
+	close_overlay(func(): flow.goto(_screen(SignInScreen)))
+
+func close_overlay_and_show_station_hub() -> void:
+	close_overlay(func(): flow.goto(_screen(StationHubScreen)))
 
 func leave_game() -> void:
 	_request(_emit_exit)
@@ -90,6 +115,11 @@ func has_pending_change() -> bool:
 func _screen(screen_script: GDScript) -> Rr1Screen:
 	var screen: Rr1Screen = screen_script.new()
 	screen.module = self
+	return screen
+
+func _activity_screen(activity: String) -> Rr1Screen:
+	var screen = _screen(ActivityPlaceholderScreen)
+	screen.activity = activity
 	return screen
 
 func _request_goto(screen_script: GDScript) -> void:

@@ -17,7 +17,7 @@ func enter() -> void:
 	factory.resume()
 	rabbit = create_actor(Rr1Assets.WALK_UP_RABBIT, RABBIT_LAYER)
 	hotspots.add_rect(SKIP_SPOT, FULL_SCREEN)
-	_play_walk_up()
+	start_script(_play_walk_up)
 
 func exit() -> void:
 	stop_sound()

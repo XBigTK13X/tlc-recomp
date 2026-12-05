@@ -70,6 +70,7 @@ func _test_greeting_and_physical_typing(runner: Node) -> void:
 	runner.assert_true(_play_track(harness) == Rr1Assets.SignInPlayButtonTrack.INACTIVE and sign_in.roster.is_empty(), "with no names Play is on its inactive track")
 	runner.assert_true(harness.host.sound.current_key() == Rr1Assets.SIGN_IN_TYPE_NAME_PROMPT, "the type-your-name prompt plays on entry")
 	harness.host.sound.notify_playback_finished()
+	harness.step()
 	runner.assert_true(harness.host.sound.current_key() == Rr1Assets.SIGN_IN_FOLLOW_UP, "the follow-up line plays after the prompt")
 	harness.finishes_sounds = true
 	harness.press(KEY_ENTER)

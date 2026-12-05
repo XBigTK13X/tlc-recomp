@@ -98,7 +98,8 @@ func _test_stop(runner: Node) -> void:
 	runner.assert_true(_finished_keys == ["low"], "stop on an idle channel emits nothing")
 
 func _test_say_awaits_completion(runner: Node) -> void:
-	var sequence = TlcSequence.create(TlcClock.new(), _channel)
+	var clock = TlcClock.new()
+	var sequence = TlcSequence.create(clock, _channel)
 	var results: Array = []
 	var speak = func():
 		results.append(await sequence.say("speech", 3))
@@ -108,7 +109,9 @@ func _test_say_awaits_completion(runner: Node) -> void:
 	_channel.play("low", 1)
 	runner.assert_true(results.is_empty(), "a dropped request does not complete someone else's say")
 	_channel.notify_playback_finished()
-	runner.assert_true(results == [true, "after"] and sequence.pending_step_count() == 0, "say resumes when its sound finishes")
+	runner.assert_true(results.is_empty(), "say resumes on a tick, not inside the sound callback")
+	clock.step_ticks(1)
+	runner.assert_true(results == [true, "after"] and sequence.pending_step_count() == 0, "say resumes on the first tick after its sound finishes")
 	sequence.clock.free()
 
 func _test_say_cancel(runner: Node) -> void:

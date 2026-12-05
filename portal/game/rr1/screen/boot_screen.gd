@@ -9,7 +9,7 @@ func enter() -> void:
 	show_scene(Rr1Assets.BOOT_PALETTE, Rr1Assets.BOOT_BACKGROUND)
 	comet = create_actor(Rr1Assets.BOOT_COMET_AND_BANNER, COMET_LAYER)
 	comet.resume()
-	_play_banner()
+	start_script(_play_banner)
 
 func _play_banner() -> void:
 	if not await sequence.until_held(comet):

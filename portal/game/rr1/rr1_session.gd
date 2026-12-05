@@ -9,13 +9,15 @@ const MIN_NAME_LENGTH = 1
 const MAX_NAME_LENGTH = 16
 const MIN_LEVEL = 1
 const ACTIVITY_LEVEL_LIMITS = {"match": 6, "label": 4, "sort": 4, "train": 4}
+const SORT_SPEED_COUNT = 4
+const SORT_SPEED_OFF = 0
 
 var save_path = ""
 var profiles: Dictionary = {}
 var active_profile = ""
 var speech_enabled = true
 var sound_enabled = true
-var speed_off = false
+var sort_speed = SORT_SPEED_OFF
 var control_panel_opened_before = false
 var recovered_from_corrupt_file = false
 
@@ -86,13 +88,20 @@ func set_level(profile_name: String, activity: String, new_level: int) -> int:
 	profiles[profile_name].levels[activity] = clamped
 	return clamped
 
+func is_sort_speed_off() -> bool:
+	return sort_speed == SORT_SPEED_OFF
+
+func advance_sort_speed() -> int:
+	sort_speed = (sort_speed + 1) % SORT_SPEED_COUNT
+	return sort_speed
+
 func to_dictionary() -> Dictionary:
 	return {
 		"profiles": profiles.duplicate(true),
 		"active_profile": active_profile,
 		"speech_enabled": speech_enabled,
 		"sound_enabled": sound_enabled,
-		"speed_off": speed_off,
+		"sort_speed": sort_speed,
 		"control_panel_opened_before": control_panel_opened_before,
 	}
 
@@ -133,7 +142,7 @@ func _apply(parsed: Dictionary) -> bool:
 		active_profile = ""
 	speech_enabled = bool(parsed.get("speech_enabled", true))
 	sound_enabled = bool(parsed.get("sound_enabled", true))
-	speed_off = bool(parsed.get("speed_off", false))
+	sort_speed = clampi(int(parsed.get("sort_speed", SORT_SPEED_OFF)), SORT_SPEED_OFF, SORT_SPEED_COUNT - 1)
 	control_panel_opened_before = bool(parsed.get("control_panel_opened_before", false))
 	return true
 
@@ -144,7 +153,7 @@ func _recover_from_corrupt_file() -> void:
 	active_profile = ""
 	speech_enabled = true
 	sound_enabled = true
-	speed_off = false
+	sort_speed = SORT_SPEED_OFF
 	control_panel_opened_before = false
 	recovered_from_corrupt_file = true
 	save()

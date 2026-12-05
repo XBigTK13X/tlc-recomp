@@ -3,6 +3,8 @@ extends Node
 
 signal screen_changed(screen: TlcScreen)
 
+const OVERLAY_LAYER_STRIDE = 1000
+
 var stage: TlcStage = null
 var clock: TlcClock = null
 var _base: TlcScreen = null
@@ -50,6 +52,7 @@ func push_overlay(overlay: TlcScreen) -> void:
 		return
 	_transitioning = true
 	_overlays.append(overlay)
+	overlay.layer_base = _overlays.size() * OVERLAY_LAYER_STRIDE
 	_open(overlay)
 	_apply_freezing()
 	_finish_transition()

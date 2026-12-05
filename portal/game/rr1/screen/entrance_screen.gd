@@ -26,7 +26,7 @@ func enter() -> void:
 	mat = create_actor(Rr1Assets.ENTRANCE_MAT_SWINGS_DOWN, MAT_LAYER)
 	mat_head = create_placed_actor(Rr1Assets.ENTRANCE_MAT_TALKING_HEAD, MAT_HEAD_LAYER, Rr1Assets.ENTRANCE_MAT_TALKING_HEAD_POSITION)
 	hotspots.add_rect(SKIP_SPOT, FULL_SCREEN)
-	_play_welcome()
+	start_script(_play_welcome)
 
 func exit() -> void:
 	stop_sound()
