@@ -10,6 +10,10 @@ const MessageDialog = preload("res://game/rr1/overlay/message_dialog.gd")
 const QuitDialog = preload("res://game/rr1/overlay/quit_dialog.gd")
 const ControlPanel = preload("res://game/rr1/overlay/control_panel.gd")
 const ActivityPlaceholderScreen = preload("res://game/rr1/screen/activity_placeholder_screen.gd")
+const MatchIntroScreen = preload("res://game/rr1/match/match_intro_screen.gd")
+const MatchScreen = preload("res://game/rr1/match/match_screen.gd")
+
+const MATCH_ACTIVITY = "match"
 
 var host: TlcGameHost = null
 var session: Rr1Session = null
@@ -18,6 +22,7 @@ var flow: TlcScreenFlow = null
 var _pending_change = Callable()
 var _shut_down = false
 var hub_greeted = false
+var _words: Rr1Words = null
 
 static func launcher_art(pack: TlcPack) -> Texture2D:
 	var image = pack.background_in_palette_colors(Rr1Assets.ENTRANCE_BACKGROUND, Rr1Assets.ENTRANCE_PALETTE)
@@ -74,6 +79,20 @@ func show_station_hub() -> void:
 func show_activity(activity: String) -> void:
 	_request(func(): flow.goto(_activity_screen(activity)))
 
+func show_match_play(group_index: int) -> void:
+	_request(func():
+		var screen = _screen(MatchScreen)
+		screen.group_index = group_index
+		flow.goto(screen))
+
+func words() -> Rr1Words:
+	if _words == null:
+		_words = Rr1Words.from_pack(host.pack)
+	return _words
+
+func match_level() -> int:
+	return MatchRules.clamp_level(session.level(session.active_profile, MATCH_ACTIVITY))
+
 func open_control_panel(context: String) -> void:
 	var panel = _screen(ControlPanel)
 	panel.context = context
@@ -118,6 +137,8 @@ func _screen(screen_script: GDScript) -> Rr1Screen:
 	return screen
 
 func _activity_screen(activity: String) -> Rr1Screen:
+	if activity == MATCH_ACTIVITY:
+		return _screen(MatchIntroScreen)
 	var screen = _screen(ActivityPlaceholderScreen)
 	screen.activity = activity
 	return screen

@@ -58,6 +58,9 @@ func unbind_key(keycode: Key) -> void:
 func buffered_click() -> String:
 	return _buffered_name
 
+func discard_buffered_click() -> void:
+	_buffered_name = ""
+
 func spot_at(point: Vector2) -> String:
 	for ii in range(_spots.size() - 1, -1, -1):
 		var spot = _spots[ii]

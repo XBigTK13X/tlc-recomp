@@ -82,6 +82,19 @@ func until_finished(actor: TlcActor) -> bool:
 func until_sound_idle() -> bool:
 	return await _wait_until(func(): return sound_channel == null or not sound_channel.is_playing())
 
+func until(condition: Callable) -> bool:
+	return await _wait_until(condition)
+
+func wait_ticks_unless(count: int, condition: Callable) -> bool:
+	if _cancelled:
+		return false
+	if count <= 0 or condition.call():
+		return true
+	var remaining = [count]
+	return await _wait_for(clock.ticked, func(_tick_index):
+		remaining[0] -= 1
+		return remaining[0] <= 0 or condition.call())
+
 func until_signal(source_signal: Signal) -> bool:
 	if _cancelled:
 		return false

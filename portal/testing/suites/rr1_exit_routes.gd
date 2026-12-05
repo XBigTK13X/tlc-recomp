@@ -44,6 +44,8 @@ func leave(portal_host: Node, route: String) -> bool:
 		"activity":
 			module.show_activity("match")
 			_step(2)
+			module.flow.handle_input(EngineTestSupport.key_press(KEY_ESCAPE))
+			_step_until(func(): return _base_is(Rr1Module.MatchScreen) and module.flow.base_screen().is_accepting())
 			module.flow.handle_input(EngineTestSupport.mouse_press(MATCH_MAT_POINT))
 			_step_until(func(): return _top_is(Rr1Module.ControlPanel) and module.flow.top_screen().is_idle())
 			_step()

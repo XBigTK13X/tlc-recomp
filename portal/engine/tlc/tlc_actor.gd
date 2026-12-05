@@ -279,6 +279,7 @@ func _show_cel(cel_index: int, cel_position: Vector2i) -> void:
 		sprite.use_parent_material = true
 		_cel_sprites.append(sprite)
 		add_child(sprite)
+		move_child(sprite, _cel_sprites.size() - 1)
 	sprite.texture = sheet.atlas_texture
 	sprite.region_rect = Rect2(sheet.cel_regions[cel_index])
 	sprite.position = Vector2(cel_position)
