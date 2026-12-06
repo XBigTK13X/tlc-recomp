@@ -9,6 +9,9 @@ SLOT_MASK_POINTER_COUNT = 4
 SORTER_MASK_PUSH_VAS = (0x00424AEE, 0x00424AFC, 0x00424B0D)
 PUSH_IMMEDIATE_OPCODE = 0x68
 WORD_PICTURE_TABLE_VA = 0x0044164C
+SORT_TUTORIAL_PATTERN_VA = 0x0044244D
+SORT_TUTORIAL_WORD_VAS = (0x00442451, 0x00442455, 0x00442459)
+SORT_TUTORIAL_BLANK = "_"
 WORD_PICTURE_GROUP_COUNT = 9
 WORD_PICTURE_RECORD_FORMAT = "<h4shHhII"
 WORD_PICTURE_RECORD_SIZE = struct.calcsize(WORD_PICTURE_RECORD_FORMAT)
@@ -33,6 +36,7 @@ def extract_from_image(image):
         "slot_masks": read_slot_masks(image),
         "sorter_masks": read_sorter_masks(image),
         "word_picture_groups": read_word_picture_groups(image),
+        "sort_tutorial": read_sort_tutorial(image),
     }
 
 
@@ -76,6 +80,20 @@ def read_sorter_masks(image):
             raise DataTableError(f"expected a push immediate at 0x{push_va:08X}")
         masks.append(_read_mask(image, image.read_u32(push_va + 1), SORTER_MASK_ALPHABET))
     return masks
+
+
+def read_sort_tutorial(image):
+    pattern = image.read_c_string(_data_pointer(image, SORT_TUTORIAL_PATTERN_VA)).decode("ascii")
+    letters = [character for character in pattern if character != SORT_TUTORIAL_BLANK]
+    if len(pattern) != 3 or len(letters) != 1 or letters[0] not in string.ascii_lowercase:
+        raise DataTableError(f"sort tutorial pattern at 0x{SORT_TUTORIAL_PATTERN_VA:08X} is malformed")
+    words = []
+    for word_va in SORT_TUTORIAL_WORD_VAS:
+        word = image.read_c_string(_data_pointer(image, word_va)).decode("ascii")
+        if len(word) != 3 or not all(character in string.ascii_lowercase for character in word):
+            raise DataTableError(f"sort tutorial word at 0x{word_va:08X} is malformed")
+        words.append(word)
+    return {"pattern": pattern, "words": words}
 
 
 def read_word_picture_groups(image):

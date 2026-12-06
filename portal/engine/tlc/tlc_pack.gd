@@ -10,6 +10,9 @@ const KIND_BACKGROUNDS = "backgrounds"
 const KIND_SHEETS = "sheets"
 const KIND_SOUNDS = "sounds"
 const KIND_FONTS = "fonts"
+const RIFF_ALIGNMENT = 2
+const RIFF_SIZE_OFFSET = 4
+const RIFF_HEADER_SIZE = 8
 
 var path = ""
 var _zip: ZIPReader = null
@@ -122,7 +125,7 @@ func sound(key: String) -> AudioStreamWAV:
 	var wave_bytes = read_entry(resource_entry(KIND_SOUNDS, key, ".wav"))
 	if wave_bytes.is_empty():
 		return null
-	var stream = AudioStreamWAV.load_from_buffer(wave_bytes)
+	var stream = AudioStreamWAV.load_from_buffer(padded_riff(wave_bytes))
 	if stream == null:
 		return null
 	_sounds[key] = stream
@@ -158,6 +161,14 @@ func close() -> void:
 	if _zip != null:
 		_zip.close()
 		_zip = null
+
+static func padded_riff(wave_bytes: PackedByteArray) -> PackedByteArray:
+	if wave_bytes.size() % RIFF_ALIGNMENT == 0 or wave_bytes.size() < RIFF_HEADER_SIZE:
+		return wave_bytes
+	var padded = wave_bytes.duplicate()
+	padded.append(0)
+	padded.encode_u32(RIFF_SIZE_OFFSET, padded.size() - RIFF_HEADER_SIZE)
+	return padded
 
 static func palette_entry(key: String) -> String:
 	return KIND_PALETTES + "/" + key.get_slice(":", 1) + ".pal"

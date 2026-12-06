@@ -9,7 +9,8 @@ const RABBIT_STANDING_POSITION = Vector2i(4, 34)
 const TALK_TICKS = 5
 const MATCH_INTRO_SCREEN = "res://game/rr1/match/match_intro_screen.gd"
 const LABEL_INTRO_SCREEN = "res://game/rr1/label/label_intro_screen.gd"
-const DEMO_SCREENS = {"match": MATCH_INTRO_SCREEN, "label": LABEL_INTRO_SCREEN}
+const SORT_ENTRY_SCREEN = "res://game/rr1/sort/sort_entry_screen.gd"
+const DEMO_SCREENS = {"match": MATCH_INTRO_SCREEN, "label": LABEL_INTRO_SCREEN, "sort": SORT_ENTRY_SCREEN}
 
 func run(runner: Node) -> void:
 	if Rr1TestSupport.EngineTestSupport.retail_pack() == null:
@@ -70,7 +71,7 @@ func _test_portals(runner: Node) -> void:
 				harness.press(PORTAL_KEYS[activity])
 			var sounds_before = harness.host.sound.current_key()
 			harness.step()
-			var arrived = harness.base_script() == DEMO_SCREENS[activity] if DEMO_SCREENS.has(activity) else harness.base_script() == Rr1TestSupport.ACTIVITY_PLACEHOLDER_SCREEN and harness.base().activity == activity
+			var arrived = harness.top_script() == DEMO_SCREENS[activity] if DEMO_SCREENS.has(activity) else harness.base_script() == Rr1TestSupport.ACTIVITY_PLACEHOLDER_SCREEN and harness.base().activity == activity
 			runner.assert_true(arrived and sounds_before == Rr1Assets.HUB_IDLE_LOOP and harness.host.sound.current_key() != Rr1Assets.HUB_IDLE_LOOP, "a portal " + input + " for " + activity + " stops the hub sound and enters the activity on the next tick")
 			if DEMO_SCREENS.has(activity):
 				harness.press(KEY_ESCAPE)

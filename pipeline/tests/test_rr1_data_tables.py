@@ -28,6 +28,15 @@ def test_masks(rr1_tables):
         assert set(mask) <= {"0", "1"}
 
 
+def test_sort_tutorial(rr1_tables):
+    tutorial = rr1_tables["sort_tutorial"]
+    pattern = tutorial["pattern"]
+    assert len(pattern) == 3
+    assert len([character for character in pattern if character != "_"]) == 1
+    assert len(tutorial["words"]) == 3
+    assert all(len(word) == 3 and set(word) <= set(string.ascii_lowercase) for word in tutorial["words"])
+
+
 def test_word_picture_groups(rr1_tables, rr1_resources):
     groups = rr1_tables["word_picture_groups"]
     assert len(groups) == 9

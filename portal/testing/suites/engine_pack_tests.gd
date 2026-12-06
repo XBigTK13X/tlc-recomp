@@ -4,6 +4,7 @@ const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 const OPEN_TIME_LIMIT_MSEC = 200
 
 func run(runner: Node) -> void:
+	_test_padded_riff(runner)
 	if not FileAccess.file_exists(EngineTestSupport.RETAIL_PACK_PATH):
 		print("SKIP: TlcPack retail suite, no pack at " + EngineTestSupport.RETAIL_PACK_PATH)
 		return
@@ -87,3 +88,10 @@ func _test_cache_and_close(runner: Node, pack: TlcPack) -> void:
 	runner.assert_true(pack.sound("MISSING:1") == null and pack.sheet("MISSING:1") == null and not pack.has("MISSING:1"), "missing keys return null")
 	pack.close()
 	runner.assert_true(not pack.is_open() and pack.keys(TlcPack.KIND_SHEETS).is_empty() and pack.sheet(sheet_key) == null, "close() drops caches and entries")
+
+func _test_padded_riff(runner: Node) -> void:
+	var odd = PackedByteArray([82, 73, 70, 70, 5, 0, 0, 0, 87, 65, 86, 69, 1])
+	var padded = TlcPack.padded_riff(odd)
+	runner.assert_true(padded.size() == odd.size() + 1 and padded[padded.size() - 1] == 0 and padded.decode_u32(4) == padded.size() - 8 and odd.size() == 13, "an odd-length RIFF gets its missing pad byte and a matching RIFF size")
+	var even = padded.duplicate()
+	runner.assert_true(TlcPack.padded_riff(even) == even, "an even-length RIFF is unchanged")

@@ -17,6 +17,7 @@ static func main_page(panel) -> ControlPanelPage:
 	if context == SORT_CONTEXT:
 		var speed = page.add_button(Rr1Assets.PANEL_SORT_SPEED_BUTTON, Rr1Assets.PANEL_SETTING_BUTTON_POSITION, Rr1Assets.PANEL_SORT_SPEED_NAMES[session.sort_speed], session.sort_speed)
 		speed.action = func(button): _advance_sort_speed(panel, button)
+		_add_who_picks_button(panel, page)
 	if context == HUB_CONTEXT:
 		var sign_in = _add_named_button(page, Rr1Assets.PANEL_SIGN_IN_BUTTON)
 		sign_in.action = func(_button): panel.close_panel_to_sign_in()
@@ -73,3 +74,20 @@ static func _advance_sort_speed(panel, speed_button) -> void:
 	session.save()
 	panel.set_button_track(speed_button, speed)
 	speed_button.name_sound = Rr1Assets.PANEL_SORT_SPEED_NAMES[speed]
+
+static func _add_who_picks_button(panel, page: ControlPanelPage) -> void:
+	var session: Rr1Session = panel.module.session
+	if session.level(session.active_profile, Rr1Module.SORT_ACTIVITY) == SortRules.LEVEL_COUNT:
+		page.add_button(Rr1Assets.PANEL_SORT_WHO_PICKS_BUTTON, Rr1Assets.PANEL_SORT_WHO_PICKS_POSITION, "", Rr1Assets.PanelSortWhoPicksTrack.DISABLED)
+		return
+	var who_picks = session.sort_who_picks()
+	var button = page.add_button(Rr1Assets.PANEL_SORT_WHO_PICKS_BUTTON, Rr1Assets.PANEL_SORT_WHO_PICKS_POSITION, Rr1Assets.PANEL_SORT_WHO_PICKS_NAMES[who_picks], who_picks)
+	button.action = func(pressed_button): _toggle_who_picks(panel, pressed_button)
+
+static func _toggle_who_picks(panel, who_picks_button) -> void:
+	var session: Rr1Session = panel.module.session
+	var who_picks = Rr1Session.SORT_CHILD_PICKS if session.sort_who_picks() == Rr1Session.SORT_RABBIT_PICKS else Rr1Session.SORT_RABBIT_PICKS
+	session.set_sort_who_picks(who_picks)
+	session.save()
+	panel.set_button_track(who_picks_button, who_picks)
+	who_picks_button.name_sound = Rr1Assets.PANEL_SORT_WHO_PICKS_NAMES[who_picks]

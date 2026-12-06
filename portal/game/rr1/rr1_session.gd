@@ -11,6 +11,8 @@ const MIN_LEVEL = 1
 const ACTIVITY_LEVEL_LIMITS = {"match": 6, "label": 4, "sort": 4, "train": 4}
 const SORT_SPEED_COUNT = 4
 const SORT_SPEED_OFF = 0
+const SORT_RABBIT_PICKS = 0
+const SORT_CHILD_PICKS = 1
 
 var save_path = ""
 var profiles: Dictionary = {}
@@ -60,7 +62,7 @@ func has_profile(profile_name: String) -> bool:
 func create_profile(profile_name: String) -> bool:
 	if not is_valid_name(profile_name) or is_full() or has_profile(profile_name):
 		return false
-	profiles[profile_name] = {"levels": default_levels(), "created_at": Time.get_datetime_string_from_system(true)}
+	profiles[profile_name] = {"levels": default_levels(), "created_at": Time.get_datetime_string_from_system(true), "sort_tutorial_pending": true, "sort_who_picks": SORT_RABBIT_PICKS}
 	return true
 
 func delete_profile(profile_name: String) -> bool:
@@ -94,6 +96,24 @@ func is_sort_speed_off() -> bool:
 func advance_sort_speed() -> int:
 	sort_speed = (sort_speed + 1) % SORT_SPEED_COUNT
 	return sort_speed
+
+func sort_tutorial_pending() -> bool:
+	if not has_profile(active_profile):
+		return false
+	return bool(profiles[active_profile].get("sort_tutorial_pending", true))
+
+func set_sort_tutorial_pending(pending: bool) -> void:
+	if has_profile(active_profile):
+		profiles[active_profile]["sort_tutorial_pending"] = pending
+
+func sort_who_picks() -> int:
+	if not has_profile(active_profile):
+		return SORT_RABBIT_PICKS
+	return clampi(int(profiles[active_profile].get("sort_who_picks", SORT_RABBIT_PICKS)), SORT_RABBIT_PICKS, SORT_CHILD_PICKS)
+
+func set_sort_who_picks(value: int) -> void:
+	if has_profile(active_profile):
+		profiles[active_profile]["sort_who_picks"] = clampi(value, SORT_RABBIT_PICKS, SORT_CHILD_PICKS)
 
 func to_dictionary() -> Dictionary:
 	return {
@@ -136,7 +156,8 @@ func _apply(parsed: Dictionary) -> bool:
 		if stored_levels is Dictionary:
 			for activity in levels:
 				levels[activity] = clamp_level(activity, int(stored_levels.get(activity, MIN_LEVEL)))
-		profiles[profile_name] = {"levels": levels, "created_at": str(record.get("created_at", ""))}
+		var who_picks = clampi(int(record.get("sort_who_picks", SORT_RABBIT_PICKS)), SORT_RABBIT_PICKS, SORT_CHILD_PICKS)
+		profiles[profile_name] = {"levels": levels, "created_at": str(record.get("created_at", "")), "sort_tutorial_pending": bool(record.get("sort_tutorial_pending", true)), "sort_who_picks": who_picks}
 	active_profile = str(parsed.get("active_profile", ""))
 	if not profiles.has(active_profile):
 		active_profile = ""

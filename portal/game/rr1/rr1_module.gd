@@ -14,9 +14,15 @@ const MatchIntroScreen = preload("res://game/rr1/match/match_intro_screen.gd")
 const MatchScreen = preload("res://game/rr1/match/match_screen.gd")
 const LabelIntroScreen = preload("res://game/rr1/label/label_intro_screen.gd")
 const LabelScreen = preload("res://game/rr1/label/label_screen.gd")
+const SortScreen = preload("res://game/rr1/sort/sort_screen.gd")
+const SortEntryScreen = preload("res://game/rr1/sort/sort_entry_screen.gd")
 
 const MATCH_ACTIVITY = "match"
 const LABEL_ACTIVITY = "label"
+const SORT_ACTIVITY = "sort"
+const SORT_TABLE_WORDS = "words"
+const SORT_TABLE_MASKS = "sorter_masks"
+const SORT_TABLE_TUTORIAL = "sort_tutorial"
 
 var host: TlcGameHost = null
 var session: Rr1Session = null
@@ -26,6 +32,8 @@ var _pending_change = Callable()
 var _shut_down = false
 var hub_greeted = false
 var label_demo_seen = false
+var last_sort_level = Rr1Session.MIN_LEVEL
+var last_sort_celebration = 0
 var _words: Rr1Words = null
 
 static func launcher_art(pack: TlcPack) -> Texture2D:
@@ -81,7 +89,13 @@ func show_station_hub() -> void:
 	_request_goto(StationHubScreen)
 
 func show_activity(activity: String) -> void:
+	if activity == SORT_ACTIVITY:
+		_request(func(): flow.push_overlay(_screen(SortEntryScreen)))
+		return
 	_request(func(): flow.goto(_activity_screen(activity)))
+
+func show_sort_play() -> void:
+	_request(func(): flow.goto(_screen(SortScreen)))
 
 func show_match_play(group_index: int) -> void:
 	_request(func():
@@ -102,6 +116,18 @@ func match_level() -> int:
 
 func label_level() -> int:
 	return LabelRules.clamp_level(session.level(session.active_profile, LABEL_ACTIVITY))
+
+func sort_level() -> int:
+	return session.level(session.active_profile, SORT_ACTIVITY)
+
+func sort_words() -> Array:
+	return host.pack.tables().get(SORT_TABLE_WORDS, [])
+
+func sort_masks() -> Array:
+	return host.pack.tables().get(SORT_TABLE_MASKS, [])
+
+func sort_tutorial_data() -> Dictionary:
+	return host.pack.tables().get(SORT_TABLE_TUTORIAL, {})
 
 func open_control_panel(context: String) -> void:
 	var panel = _screen(ControlPanel)
