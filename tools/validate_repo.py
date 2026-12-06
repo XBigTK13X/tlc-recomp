@@ -170,7 +170,8 @@ def main():
     total = len(checks)
     all_errors = []
     for index, (relative_path, check) in enumerate(checks, start=1):
-        print(f"Checking {index}/{total}: {relative_path}")
+        if sys.stdout.isatty() or index == total or index % max(1, total // 10) == 0:
+            print(f"Checking {index}/{total}: {relative_path}")
         all_errors.extend(check(repo_root, relative_path))
     if all_errors:
         for error in all_errors:

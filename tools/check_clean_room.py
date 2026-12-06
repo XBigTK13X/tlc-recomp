@@ -108,7 +108,8 @@ def main():
     total = len(paths)
     failures = []
     for index, path in enumerate(paths, start=1):
-        print(f"Checking {index}/{total}: {path}")
+        if sys.stdout.isatty() or index == total or index % max(1, total // 10) == 0:
+            print(f"Checking {index}/{total}: {path}")
         for problem in check_path(path, blobs[path]):
             failures.append(f"{path}: {problem}")
     if failures:

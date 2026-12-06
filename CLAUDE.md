@@ -30,6 +30,8 @@ tools/
   check_clean_room.py
   install_hooks.sh
   validate_repo.py
+  api_digest.py              public GDScript API digest -> work/digest/
+  rr1_context.sh             regenerate RR1 digests and per-activity research briefs
 portal/                      Godot 4.7 project
   retail/                    gitignored build output: registry.json + <game_id>.tlczip
 work/                        gitignored scratch: decomp, catalogs, reference captures
@@ -43,6 +45,7 @@ Paths in this tree that do not exist yet are created by later checklist items.
 - Run pipeline tests: `uv run python -m pytest pipeline/tests -q`
 - Run a pipeline module: `uv run python -m pipeline.<module>`
 - Clean-room check: `uv run python tools/check_clean_room.py` (add `--staged` to include staged changes)
+- Session context (API digests in `work/digest/`, research briefs in `work/research/rr1/screens/`): `tools/rr1_context.sh`. Read these instead of whole source or decomp files.
 - Install the pre-commit hook: `tools/install_hooks.sh`
 - Decompile the retail EXE for research: `JAVA_HOME=<jdk> tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir>`, for example `tools/decomp.sh /opt/ghidra airef/games/rr1d/RR1CDWIN/RR32.EXE work/decomp`
 
