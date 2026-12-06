@@ -17,7 +17,7 @@ from pipeline.tlc import (
 from pipeline.tlc.pe_image import PeImage
 
 GAME_ID = "rr1"
-TITLE = "Reader Rabbit 1 Deluxe"
+TITLE = "Reader Rabbit 1"
 VERSION_TEXT_KEY = "FONT:50"
 
 
@@ -41,12 +41,20 @@ def load(retail_path):
         name = container_name(file_name)
         containers[name] = {
             "file": file_name,
-            "types": {type_name: len(entries) for type_name, entries in sorted(parsed["types"].items())},
+            "types": {
+                type_name: len(entries)
+                for type_name, entries in sorted(parsed["types"].items())
+            },
         }
         for type_name, entries in parsed["types"].items():
             for resource_id, blob in entries.items():
                 resources.setdefault(type_name, {})[f"{name}:{resource_id}"] = blob
-    return {"source": source, "file_bytes": file_bytes, "containers": containers, "resources": resources}
+    return {
+        "source": source,
+        "file_bytes": file_bytes,
+        "containers": containers,
+        "resources": resources,
+    }
 
 
 def sorted_keys(entries):
@@ -73,20 +81,36 @@ def build(loaded):
         "palettes": parse_all("palettes", resources["RRGB"], palette.parse),
         "backgrounds": parse_all("backgrounds", resources["PMAP"], background.parse),
         "sheets": parse_all("sheets", resources["ASEQ"], animation_sheet.parse),
-        "sounds": parse_all("sounds", resources["SND"], lambda blob: (sound.riff_bytes(blob), sound.inspect(blob))),
+        "sounds": parse_all(
+            "sounds",
+            resources["SND"],
+            lambda blob: (sound.riff_bytes(blob), sound.inspect(blob)),
+        ),
         "fonts": parse_all("fonts", resources["NFNT"], bitmap_font.parse),
-        "texts": {key: sound.decode_text(blob) for key, blob in resources["TEXT"].items()},
-        "tables": data_tables.extract_from_image(PeImage(loaded["file_bytes"][fingerprint.EXECUTABLE])),
+        "texts": {
+            key: sound.decode_text(blob) for key, blob in resources["TEXT"].items()
+        },
+        "tables": data_tables.extract_from_image(
+            PeImage(loaded["file_bytes"][fingerprint.EXECUTABLE])
+        ),
     }
 
 
 def write_pack(pack_path, loaded, built):
-    data_tables.validate_against_resources(built["tables"], set(built["sheets"]), set(built["sounds"]))
+    data_tables.validate_against_resources(
+        built["tables"], set(built["sheets"]), set(built["sounds"])
+    )
     writer = pack_writer.PackWriter(pack_path)
     for key in sorted_keys(built["palettes"]):
-        writer.add_bytes(f"palettes/{key.split(':')[1]}.pal", palette.to_bytes(built["palettes"][key]))
+        writer.add_bytes(
+            f"palettes/{key.split(':')[1]}.pal",
+            palette.to_bytes(built["palettes"][key]),
+        )
     for key in sorted_keys(built["backgrounds"]):
-        writer.add_png(entry_path("backgrounds", key, "png"), resource_export.background_png(built["backgrounds"][key]))
+        writer.add_png(
+            entry_path("backgrounds", key, "png"),
+            resource_export.background_png(built["backgrounds"][key]),
+        )
     sheet_keys = sorted_keys(built["sheets"])
     for index, key in enumerate(sheet_keys, start=1):
         progress.report("pack sheets", index, len(sheet_keys))
@@ -143,7 +167,10 @@ def extract(retail_path, pack_path, catalog_dir):
 
 def main(arguments):
     if len(arguments) != 3:
-        print("usage: python -m pipeline.games.rr1.extract <retail_path> <pack_path> <catalog_dir>", file=sys.stderr)
+        print(
+            "usage: python -m pipeline.games.rr1.extract <retail_path> <pack_path> <catalog_dir>",
+            file=sys.stderr,
+        )
         return 2
     retail_path, pack_path, catalog_dir = arguments
     extract(retail_path, pack_path, catalog_dir)

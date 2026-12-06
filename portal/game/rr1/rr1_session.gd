@@ -62,7 +62,7 @@ func has_profile(profile_name: String) -> bool:
 func create_profile(profile_name: String) -> bool:
 	if not is_valid_name(profile_name) or is_full() or has_profile(profile_name):
 		return false
-	profiles[profile_name] = {"levels": default_levels(), "created_at": Time.get_datetime_string_from_system(true), "sort_tutorial_pending": true, "sort_who_picks": SORT_RABBIT_PICKS}
+	profiles[profile_name] = {"levels": default_levels(), "created_at": Time.get_datetime_string_from_system(true), "sort_tutorial_pending": true, "sort_who_picks": SORT_RABBIT_PICKS, "train_tutorial_pending": true}
 	return true
 
 func delete_profile(profile_name: String) -> bool:
@@ -105,6 +105,15 @@ func sort_tutorial_pending() -> bool:
 func set_sort_tutorial_pending(pending: bool) -> void:
 	if has_profile(active_profile):
 		profiles[active_profile]["sort_tutorial_pending"] = pending
+
+func train_tutorial_pending() -> bool:
+	if not has_profile(active_profile):
+		return false
+	return bool(profiles[active_profile].get("train_tutorial_pending", true))
+
+func set_train_tutorial_pending(pending: bool) -> void:
+	if has_profile(active_profile):
+		profiles[active_profile]["train_tutorial_pending"] = pending
 
 func sort_who_picks() -> int:
 	if not has_profile(active_profile):
@@ -157,7 +166,7 @@ func _apply(parsed: Dictionary) -> bool:
 			for activity in levels:
 				levels[activity] = clamp_level(activity, int(stored_levels.get(activity, MIN_LEVEL)))
 		var who_picks = clampi(int(record.get("sort_who_picks", SORT_RABBIT_PICKS)), SORT_RABBIT_PICKS, SORT_CHILD_PICKS)
-		profiles[profile_name] = {"levels": levels, "created_at": str(record.get("created_at", "")), "sort_tutorial_pending": bool(record.get("sort_tutorial_pending", true)), "sort_who_picks": who_picks}
+		profiles[profile_name] = {"levels": levels, "created_at": str(record.get("created_at", "")), "sort_tutorial_pending": bool(record.get("sort_tutorial_pending", true)), "sort_who_picks": who_picks, "train_tutorial_pending": bool(record.get("train_tutorial_pending", true))}
 	active_profile = str(parsed.get("active_profile", ""))
 	if not profiles.has(active_profile):
 		active_profile = ""

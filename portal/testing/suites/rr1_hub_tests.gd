@@ -10,7 +10,8 @@ const TALK_TICKS = 5
 const MATCH_INTRO_SCREEN = "res://game/rr1/match/match_intro_screen.gd"
 const LABEL_INTRO_SCREEN = "res://game/rr1/label/label_intro_screen.gd"
 const SORT_ENTRY_SCREEN = "res://game/rr1/sort/sort_entry_screen.gd"
-const DEMO_SCREENS = {"match": MATCH_INTRO_SCREEN, "label": LABEL_INTRO_SCREEN, "sort": SORT_ENTRY_SCREEN}
+const TRAIN_ENTRY_SCREEN = "res://game/rr1/train/train_entry_screen.gd"
+const DEMO_SCREENS = {"match": MATCH_INTRO_SCREEN, "label": LABEL_INTRO_SCREEN, "sort": SORT_ENTRY_SCREEN, "train": TRAIN_ENTRY_SCREEN}
 
 func run(runner: Node) -> void:
 	if Rr1TestSupport.EngineTestSupport.retail_pack() == null:

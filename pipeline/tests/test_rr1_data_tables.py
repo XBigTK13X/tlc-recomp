@@ -37,6 +37,18 @@ def test_sort_tutorial(rr1_tables):
     assert all(len(word) == 3 and set(word) <= set(string.ascii_lowercase) for word in tutorial["words"])
 
 
+def test_train_tutorial(rr1_tables):
+    stages = rr1_tables["train_tutorial"]
+    assert len(stages) == 3
+    for stage in stages:
+        assert len(stage["choices"]) == 3
+        assert len(stage["cars"]) == 4
+        assert all(len(word) == 3 and set(word) <= set(string.ascii_lowercase) for word in stage["choices"])
+        assert len(stage["cars"][0]) == 3
+        assert all(car == "" or len(car) == 3 for car in stage["cars"])
+    assert stages[2]["cars"][1] != ""
+
+
 def test_word_picture_groups(rr1_tables, rr1_resources):
     groups = rr1_tables["word_picture_groups"]
     assert len(groups) == 9

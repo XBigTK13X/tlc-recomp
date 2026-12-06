@@ -56,7 +56,7 @@ def test_entry_layout(rr1_built_pack):
         assert manifest["counts"]["sound_formats"] == {"22050Hz_8bit_1ch": 876, "22254Hz_8bit_1ch": 3}
         assert all(len(archive.read(name)) == 768 for name in names if name.startswith("palettes/"))
         tables = json.loads(archive.read("data/tables.json"))
-        assert sorted(tables) == ["slot_masks", "sort_tutorial", "sorter_masks", "word_picture_groups", "words"]
+        assert sorted(tables) == ["slot_masks", "sort_tutorial", "sorter_masks", "train_tutorial", "word_picture_groups", "words"]
 
 
 def test_extract_is_deterministic(rr1_built_pack, rr1_game_dir, tmp_path):

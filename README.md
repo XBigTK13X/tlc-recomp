@@ -5,11 +5,53 @@ This project ports Learning Company games that do not run well under Wine, DOSBo
 No copyrighted material is provided. The games are reimplemented as readable GDScript, and their art, sound, and data are extracted at build time from your own retail copies.
 
 ## Building From Your Own Retail Copies
-1. Copy the contents of each retail disc (or the ISO) to a local folder.
-2. Copy `example-build.json` to `build.json` (gitignored) and set each game's `retail_path` and `enabled`.
-3. Run the build. The extraction pipeline fingerprints each retail copy, extracts its assets into `portal/retail/`, and exports the portal with those games enabled. Games without a retail copy stay disabled.
 
-Extracted assets and exports never leave your machine through this repository: `portal/retail/`, `work/`, and `dist/` are gitignored, and `tools/check_clean_room.py` blocks commits that contain retail bytes.
+### 1. Place the retail files
+Put each retail copy under `airef/games/<folder>/`. `airef/` is gitignored, so nothing there is ever committed. Any other local path also works, since `build.json` points at it.
+
+For Reader Rabbit 1 Deluxe (`rr1`), `retail_path` can be any of:
+- the disc root copied as-is, for example `airef/games/rr1d/` containing `RR1CDWIN/`, `SETUP.EXE`, and so on
+- the `RR1CDWIN` folder itself
+- the disc image, for example `airef/games/rr1d.iso`
+
+The pipeline needs `RR32.EXE` plus the asset containers next to it in `RR1CDWIN`: `RR1_256.DLL`, `RR1_SND.DLL`, `FONT.DAT`, and the `MATCH`, `TRAIN`, `SORT`, `LABEL`, and `POPUP` DLLs in both their plain and `256` variants. File name case does not matter.
+
+### 2. Configure `build.json`
+Copy `example-build.json` to `build.json` (gitignored). For each game, set `retail_path` (relative to the repo root or absolute) and `enabled`. Games that are disabled, or that have no retail path, are skipped and stay disabled in the launcher.
+
+### 3. Extract resources into packs
+```
+uv sync
+uv run python -m pipeline.build_portal build.json portal/retail
+```
+This fingerprints each enabled retail copy and writes `portal/retail/<game_id>.tlczip` plus `portal/retail/registry.json`, which lists the games the launcher enables. Packs for games that are no longer enabled are deleted.
+
+To extract a single game by hand, and also write a readable catalog of everything extracted:
+```
+uv run python -m pipeline.games.rr1.extract <retail_path> portal/retail/rr1.tlczip work/catalog/rr1
+```
+If you build a pack this way, also run `pipeline.build_portal` so `registry.json` lists it.
+
+For development, `./debug.sh` runs the extraction if `portal/retail/registry.json` is missing, then opens the portal in Godot.
+
+### 4. Release build
+Prerequisites:
+- `godot` (4.7) on `PATH`, with the matching export templates installed
+- for the APK, the Android SDK configured in Godot's editor settings, plus a release keystore. Set it in the local `portal/export_presets.cfg` (`keystore/release`, `keystore/release_user`, `keystore/release_password`) or through the `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER`, and `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` environment variables.
+
+To bump the version, run `portal/update_version.sh <X.Y.Z|--major|--minor|--patch>`. The build refuses to run if `project.godot` and `export_presets.cfg` disagree on the version.
+
+Then run:
+```
+./build_portal.sh release
+```
+On the first run, `portal/export_presets.cfg` (gitignored) is created from `export_presets.cfg.template`. The script extracts the enabled games, imports the portal, runs the portal test suite, and exports:
+- `dist/tlc-portal.x86_64` (Linux, with the pack embedded)
+- `dist/tlc-portal.apk` (Android, arm64)
+
+Use `./build_portal.sh debug` for debug exports.
+
+Extracted assets and exports never leave your machine through this repository: `airef/`, `portal/retail/`, `work/`, and `dist/` are gitignored, and `tools/check_clean_room.py` blocks commits that contain retail bytes.
 
 ## Requirements
 - [uv](https://docs.astral.sh/uv/) and Python 3.12 or newer
