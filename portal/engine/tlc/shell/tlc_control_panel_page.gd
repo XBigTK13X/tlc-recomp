@@ -1,3 +1,4 @@
+class_name TlcControlPanelPage
 extends RefCounted
 
 class PanelButton:

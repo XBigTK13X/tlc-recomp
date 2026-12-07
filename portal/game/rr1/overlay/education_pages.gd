@@ -1,11 +1,9 @@
 extends RefCounted
 
-const ControlPanelPage = preload("res://game/rr1/overlay/control_panel_page.gd")
-
 const PAGE_LAYER = 20
 
-static func topics_page(panel) -> ControlPanelPage:
-	var page = ControlPanelPage.new()
+static func topics_page(panel) -> TlcControlPanelPage:
+	var page = TlcControlPanelPage.new()
 	page.on_enter = func(): panel.create_page_actor(Rr1Assets.PANEL_EDUCATION_INTRO_PAGE, PAGE_LAYER)
 	for ii in Rr1Assets.PANEL_EDUCATION_TABS.size():
 		var topic = ii
@@ -15,10 +13,10 @@ static func topics_page(panel) -> ControlPanelPage:
 	done.action = func(_button): panel.close_page()
 	return page
 
-static func topic_page(panel, topic: int) -> ControlPanelPage:
+static func topic_page(panel, topic: int) -> TlcControlPanelPage:
 	var sheets: Array = Rr1Assets.PANEL_EDUCATION_PAGES[topic]
 	var state = {"index": 0, "actor": null}
-	var page = ControlPanelPage.new()
+	var page = TlcControlPanelPage.new()
 	var back = page.add_button(Rr1Assets.PANEL_BACK_A_PAGE_BUTTON, Rr1Assets.PANEL_FRAME_POSITION, "", _page_button_track(false))
 	var next = page.add_button(Rr1Assets.PANEL_NEXT_PAGE_BUTTON, Rr1Assets.PANEL_FRAME_POSITION, "", _page_button_track(sheets.size() > 1))
 	var done = page.add_button(Rr1Assets.PANEL_DONE_BUTTON, Rr1Assets.PANEL_FRAME_POSITION)

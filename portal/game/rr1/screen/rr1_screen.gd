@@ -1,40 +1,7 @@
 class_name Rr1Screen
-extends TlcScreen
-
-const LINE_PRIORITY = 5
-const FIRST_CEL = 0
-const FULL_SCREEN = Rect2i(Vector2i.ZERO, TlcStage.NATIVE_SIZE)
+extends TlcShellScreen
 
 var module: Rr1Module = null
-
-func show_scene(palette_key: String, background_key: String) -> void:
-	stage.set_palette(palette_key)
-	stage.set_background(background_key)
-
-func create_placed_actor(sheet_key: String, layer: int, base_position: Vector2i) -> TlcActor:
-	var actor = create_actor(sheet_key, layer)
-	if actor != null:
-		actor.set_base_position(base_position)
-	return actor
-
-func start_line(key: String) -> void:
-	var channel = sound_channel()
-	if channel != null:
-		channel.play(key, LINE_PRIORITY, TlcSoundChannel.Category.SPEECH)
-
-func say_line(key: String) -> bool:
-	return await sequence.say(key, LINE_PRIORITY)
-
-func stop_sound() -> void:
-	var channel = sound_channel()
-	if channel != null:
-		channel.stop()
-
-func add_hotspot_for_actor_cel(spot_name: String, actor: TlcActor) -> void:
-	hotspots.add_rect(spot_name, Rect2i(actor.base_position, actor.sheet.cel_size(FIRST_CEL)))
-
-func is_top_screen() -> bool:
-	return flow != null and flow.top_screen() == self
 
 func play_help() -> void:
 	pass

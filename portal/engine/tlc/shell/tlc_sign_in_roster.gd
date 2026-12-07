@@ -1,4 +1,4 @@
-class_name Rr1SignInRoster
+class_name TlcSignInRoster
 extends RefCounted
 
 enum TypeResult { IGNORED, ACCEPTED, ROSTER_FULL }
@@ -11,11 +11,11 @@ var typed = ""
 var pending_index = -1
 var selected = 0
 var top = 0
-var max_names = Rr1Session.MAX_PROFILES
-var max_name_length = Rr1Session.MAX_NAME_LENGTH
+var max_names = TlcProfileStore.MAX_PROFILES
+var max_name_length = TlcProfileStore.MAX_NAME_LENGTH
 
-static func create(existing_names: Array) -> Rr1SignInRoster:
-	var roster = Rr1SignInRoster.new()
+static func create(existing_names: Array) -> TlcSignInRoster:
+	var roster = TlcSignInRoster.new()
 	roster.names = existing_names.duplicate()
 	roster.names.sort()
 	return roster

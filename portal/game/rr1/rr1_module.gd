@@ -1,5 +1,5 @@
 class_name Rr1Module
-extends TlcGameModule
+extends TlcShellModule
 
 const BootScreen = preload("res://game/rr1/screen/boot_screen.gd")
 const WalkUpScreen = preload("res://game/rr1/screen/walk_up_screen.gd")
@@ -28,12 +28,7 @@ const SORT_TABLE_TUTORIAL = "sort_tutorial"
 const TRAIN_ACTIVITY = "train"
 const TRAIN_TABLE_TUTORIAL = "train_tutorial"
 
-var host: TlcGameHost = null
 var session: Rr1Session = null
-var stage: TlcStage = null
-var flow: TlcScreenFlow = null
-var _pending_change = Callable()
-var _shut_down = false
 var hub_greeted = false
 var label_demo_seen = false
 var last_sort_level = Rr1Session.MIN_LEVEL
@@ -48,31 +43,10 @@ static func launcher_art(pack: TlcPack) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 func start(game_host: TlcGameHost) -> void:
-	host = game_host
-	session = Rr1Session.load_from(host.save_directory)
-	stage = TlcStage.create(host.pack)
-	stage.sound_channel = host.sound
-	stage.attach_clock(host.clock)
-	add_child(stage)
-	flow = TlcScreenFlow.create(stage, host.clock)
-	add_child(flow)
-	host.clock.ticked.connect(_on_ticked)
+	session = Rr1Session.load_from(game_host.save_directory)
+	start_shell(game_host)
 	apply_sound_settings()
 	flow.goto(_screen(BootScreen))
-
-func shutdown() -> void:
-	if _shut_down:
-		return
-	_shut_down = true
-	_pending_change = Callable()
-	if host != null and host.clock.ticked.is_connected(_on_ticked):
-		host.clock.ticked.disconnect(_on_ticked)
-	if flow != null:
-		flow.close_all()
-	if session != null:
-		session.save()
-	if stage != null:
-		stage.detach_clock()
 
 func apply_sound_settings() -> void:
 	host.sound.set_category_muted(TlcSoundChannel.Category.SPEECH, not session.speech_enabled)
@@ -150,25 +124,24 @@ func train_tutorial_data() -> Array:
 	return host.pack.tables().get(TRAIN_TABLE_TUTORIAL, [])
 
 func open_control_panel(context: String) -> void:
-	var panel = _screen(ControlPanel)
+	var panel = ControlPanel.new()
+	panel.module = self
 	panel.context = context
 	flow.push_overlay(panel)
 
 func open_message_dialog(message_key: String, has_cancel: bool, on_answer: Callable) -> void:
-	var dialog = _screen(MessageDialog)
+	var dialog = MessageDialog.new()
 	dialog.message_key = message_key
 	dialog.has_cancel = has_cancel
 	dialog.answered.connect(on_answer)
+	dialog.close_requested.connect(close_overlay)
 	flow.push_overlay(dialog)
 
 func open_quit_dialog() -> void:
-	flow.push_overlay(_screen(QuitDialog))
-
-func close_overlay(after: Callable = Callable()) -> void:
-	_request(func():
-		flow.pop_overlay()
-		if after.is_valid():
-			after.call())
+	var dialog = QuitDialog.new()
+	dialog.close_requested.connect(close_overlay)
+	dialog.leave_requested.connect(leave_game)
+	flow.push_overlay(dialog)
 
 func play_help_on_base_screen() -> void:
 	var screen = flow.base_screen()
@@ -180,12 +153,6 @@ func close_overlay_and_show_sign_in() -> void:
 
 func close_overlay_and_show_station_hub() -> void:
 	close_overlay(func(): flow.goto(_screen(StationHubScreen)))
-
-func leave_game() -> void:
-	_request(_emit_exit)
-
-func has_pending_change() -> bool:
-	return _pending_change.is_valid()
 
 func _screen(screen_script: GDScript) -> Rr1Screen:
 	var screen: Rr1Screen = screen_script.new()
@@ -212,18 +179,6 @@ func _label_screen(from_demo: bool) -> Rr1Screen:
 func _request_goto(screen_script: GDScript) -> void:
 	_request(func(): flow.goto(_screen(screen_script)))
 
-func _request(change: Callable) -> void:
-	if _shut_down:
-		return
-	_pending_change = change
-
-func _emit_exit() -> void:
-	session.save()
-	exit_requested.emit()
-
-func _on_ticked(_tick_index: int) -> void:
-	if not _pending_change.is_valid():
-		return
-	var change = _pending_change
-	_pending_change = Callable()
-	change.call()
+func _save_state() -> void:
+	if session != null:
+		session.save()

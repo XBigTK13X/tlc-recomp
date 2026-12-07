@@ -1,16 +1,15 @@
 extends RefCounted
 
-const ControlPanelPage = preload("res://game/rr1/overlay/control_panel_page.gd")
 const EducationPages = preload("res://game/rr1/overlay/education_pages.gd")
 const LevelsPanel = preload("res://game/rr1/overlay/levels_panel.gd")
 
 const HUB_CONTEXT = "hub"
 const SORT_CONTEXT = "sort"
 
-static func main_page(panel) -> ControlPanelPage:
+static func main_page(panel) -> TlcControlPanelPage:
 	var context: String = panel.context
 	var session: Rr1Session = panel.module.session
-	var page = ControlPanelPage.new()
+	var page = TlcControlPanelPage.new()
 	var help = _add_named_button(page, Rr1Assets.PANEL_HELP_BUTTON, toggle_track(session.speech_enabled))
 	var education = _add_named_button(page, Rr1Assets.PANEL_EDUCATION_BUTTON)
 	var levels = _add_named_button(page, Rr1Assets.PANEL_LEVELS_BUTTON)
@@ -38,7 +37,7 @@ static func main_page(panel) -> ControlPanelPage:
 static func toggle_track(enabled: bool) -> int:
 	return Rr1Assets.PanelToggleTrack.ON if enabled else Rr1Assets.PanelToggleTrack.OFF
 
-static func _add_named_button(page: ControlPanelPage, sheet_key: String, track: int = Rr1Assets.SheetTrack.FIRST) -> ControlPanelPage.PanelButton:
+static func _add_named_button(page: TlcControlPanelPage, sheet_key: String, track: int = Rr1Assets.SheetTrack.FIRST) -> TlcControlPanelPage.PanelButton:
 	return page.add_button(sheet_key, Rr1Assets.PANEL_BUTTON_POSITIONS[sheet_key], Rr1Assets.PANEL_BUTTON_NAMES.get(sheet_key, ""), track)
 
 static func _help(panel) -> void:
@@ -75,7 +74,7 @@ static func _advance_sort_speed(panel, speed_button) -> void:
 	panel.set_button_track(speed_button, speed)
 	speed_button.name_sound = Rr1Assets.PANEL_SORT_SPEED_NAMES[speed]
 
-static func _add_who_picks_button(panel, page: ControlPanelPage) -> void:
+static func _add_who_picks_button(panel, page: TlcControlPanelPage) -> void:
 	var session: Rr1Session = panel.module.session
 	if session.level(session.active_profile, Rr1Module.SORT_ACTIVITY) == SortRules.LEVEL_COUNT:
 		page.add_button(Rr1Assets.PANEL_SORT_WHO_PICKS_BUTTON, Rr1Assets.PANEL_SORT_WHO_PICKS_POSITION, "", Rr1Assets.PanelSortWhoPicksTrack.DISABLED)

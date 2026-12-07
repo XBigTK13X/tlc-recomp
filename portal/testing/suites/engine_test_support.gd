@@ -47,6 +47,11 @@ static func synthetic_actor(stage: TlcStage, track_events: Array, layer: int = 0
 	actor.load_sheet(synthetic_sheet(track_events))
 	return stage.add_actor(actor, layer)
 
+static func synthetic_screen_actor(screen: TlcScreen, track_events: Array, sheet_key: String, layer: int) -> TlcActor:
+	var actor = TlcActor.new()
+	actor.load_sheet(synthetic_sheet(track_events, sheet_key))
+	return screen.add_actor(actor, layer)
+
 static func shown_cels(actor: TlcActor) -> Array:
 	var result: Array = []
 	for drawn in actor.drawn_cels:

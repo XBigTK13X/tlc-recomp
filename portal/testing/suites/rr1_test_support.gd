@@ -1,8 +1,6 @@
-extends RefCounted
+extends "res://testing/suites/shell_test_support.gd"
 
-const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 const SAVE_ROOT = "user://test_rr1_shell/"
-const MAX_DRAINED_SOUNDS_PER_TICK = 20
 const BOOT_SCREEN = "res://game/rr1/screen/boot_screen.gd"
 const WALK_UP_SCREEN = "res://game/rr1/screen/walk_up_screen.gd"
 const ENTRANCE_SCREEN = "res://game/rr1/screen/entrance_screen.gd"
@@ -17,57 +15,15 @@ const PANEL_IDLE_TICK_LIMIT = 200
 const PANEL_TEST_PROFILE = "Tester"
 
 class Harness:
-	extends RefCounted
+	extends ShellHarness
 
-	var runner: Node
-	var pack: TlcPack
-	var viewport: SubViewport
-	var host: TlcGameHost
 	var module: Rr1Module
-	var sounds: Array = []
-	var screens: Array = []
-	var finishes_sounds = true
-	var exit_count = 0
-
-	func step(count: int = 1) -> void:
-		for ii in count:
-			host.clock.step_ticks(1)
-			if finishes_sounds:
-				drain_sounds()
-
-	func drain_sounds() -> void:
-		for ii in MAX_DRAINED_SOUNDS_PER_TICK:
-			if not host.sound.is_playing():
-				return
-			sounds.append(host.sound.current_key())
-			host.sound.notify_playback_finished()
-
-	func step_until(condition: Callable, limit: int) -> int:
-		for ii in limit:
-			if condition.call():
-				return ii
-			step()
-		return -1 if not condition.call() else limit
-
-	func base_script() -> String:
-		var screen = module.flow.base_screen()
-		return screen.get_script().resource_path if screen != null else ""
-
-	func top_script() -> String:
-		var screen = module.flow.top_screen()
-		return screen.get_script().resource_path if screen != null else ""
 
 	func base() -> Rr1Screen:
 		return module.flow.base_screen()
 
-	func top() -> Rr1Screen:
+	func top() -> TlcShellScreen:
 		return module.flow.top_screen()
-
-	func click(point: Vector2) -> void:
-		module.flow.handle_input(EngineTestSupport.mouse_press(point))
-
-	func press(keycode: Key) -> void:
-		module.flow.handle_input(EngineTestSupport.key_press(keycode))
 
 	func goto_sign_in() -> void:
 		module.show_sign_in()
@@ -102,56 +58,21 @@ class Harness:
 	func click_panel_button(sheet_key: String) -> void:
 		click(panel_button_center(sheet_key))
 
-	func stop() -> void:
-		module.shutdown()
-		host.sound.stop()
-		viewport.remove_child(module)
-		module.free()
-		runner.remove_child(host)
-		host.free()
-		runner.remove_child(viewport)
-		viewport.free()
-		pack.close()
-
-	func _on_screen_changed(screen: TlcScreen) -> void:
-		screens.append(screen.get_script().resource_path)
-
-	func _on_exit_requested() -> void:
-		exit_count += 1
+	func _module() -> TlcShellModule:
+		return module
 
 static func start(runner: Node, save_name: String, profile_names: Array = []) -> Harness:
 	var pack = EngineTestSupport.retail_pack()
 	if pack == null:
 		return null
 	var harness = Harness.new()
-	harness.runner = runner
-	harness.pack = pack
-	harness.viewport = SubViewport.new()
-	harness.viewport.size = TlcStage.NATIVE_SIZE
-	runner.add_child(harness.viewport)
-	harness.host = TlcGameHost.new("rr1", pack, harness.viewport, TlcStage.NATIVE_SIZE)
-	harness.host.save_directory = SAVE_ROOT + save_name + "/"
+	harness.attach(runner, "rr1", pack, SAVE_ROOT + save_name + "/")
 	clear_directory(harness.host.save_directory)
 	if not profile_names.is_empty():
 		var session = Rr1Session.load_from(harness.host.save_directory)
 		for profile_name in profile_names:
 			session.create_profile(profile_name)
 		session.save()
-	runner.add_child(harness.host)
-	harness.host.clock.pause()
 	harness.module = Rr1Module.new()
-	harness.module.name = "Module"
-	harness.viewport.add_child(harness.module)
-	harness.module.exit_requested.connect(harness._on_exit_requested)
-	harness.module.start(harness.host)
-	harness.module.flow.screen_changed.connect(harness._on_screen_changed)
-	harness.screens.append(harness.base_script())
+	harness.start_module()
 	return harness
-
-static func clear_directory(directory: String) -> void:
-	DirAccess.make_dir_recursive_absolute(directory)
-	for file_name in DirAccess.get_files_at(directory):
-		DirAccess.remove_absolute(directory.path_join(file_name))
-
-static func numbered_name(index: int) -> String:
-	return "Player " + char(65 + index / 26) + char(65 + index % 26)

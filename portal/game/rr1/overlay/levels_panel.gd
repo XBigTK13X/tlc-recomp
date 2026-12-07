@@ -1,7 +1,5 @@
 extends RefCounted
 
-const ControlPanelPage = preload("res://game/rr1/overlay/control_panel_page.gd")
-
 const TITLE_LAYER = 160
 const BOOK = ["match", "sort", "label", "train"]
 const ROWS = {
@@ -20,11 +18,11 @@ const NAMES = {
 static func first_page_activity(context: String) -> String:
 	return context if BOOK.has(context) else BOOK[0]
 
-static func page_for(panel, activity: String) -> ControlPanelPage:
+static func page_for(panel, activity: String) -> TlcControlPanelPage:
 	var session: Rr1Session = panel.module.session
 	var profile_name = session.active_profile
 	var state = {"level": session.level(profile_name, activity)}
-	var page = ControlPanelPage.new()
+	var page = TlcControlPanelPage.new()
 	var rows: Array = []
 	for ii in ROWS[activity].size():
 		rows.append(page.add_button(ROWS[activity][ii], Rr1Assets.PANEL_FRAME_POSITION, NAMES[activity][ii], _row_track(ii + 1 == state.level)))
