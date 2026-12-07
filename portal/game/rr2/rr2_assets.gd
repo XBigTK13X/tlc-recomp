@@ -5,7 +5,7 @@ const SHELL_SOUND_CONTAINER = "RR2_SND"
 
 enum Activity { WORD_MINE = 0, VOWEL_POND = 1, MATCH = 2, DANCE = 3 }
 enum SheetTrack { FIRST = 0 }
-enum SignInButtonTrack { NORMAL = 0, PRESSED = 1, GREYED = 2 }
+enum SignInButtonTrack { NORMAL = 0, GREYED = 1 }
 enum PanelLevelRowTrack { CURRENT = 0, OTHER = 1 }
 
 const ACTIVITY_LEVEL_COUNT = 4
@@ -77,6 +77,30 @@ const SIGN_IN_SPACE_KEY_SOUND = "RR2_SND:802"
 const SIGN_IN_FONTS = ["RR2_SND:500", "RR2_SND:501", "RR2_SND:502"]
 const LETTER_SOUND_FIRST = 1500
 const LETTER_SOUND_VARIANTS = 4
+const SIGN_IN_STEP_TICKS = 2
+const SIGN_IN_PRIORITY = 5
+const SIGN_IN_LAYER = 10
+const SIGN_IN_KEY_COUNT = 27
+const SIGN_IN_SPACE_KEY_INDEX = 26
+const SIGN_IN_KEY_ORIGIN = Vector2i(16, 126)
+const SIGN_IN_KEY_SPACING = Vector2i(54, 53)
+const SIGN_IN_KEYS_PER_ROW = 9
+const SIGN_IN_KEY_LETTER_INK = 255
+const SIGN_IN_KEY_LETTER_BASELINE_RISE = 14
+const SIGN_IN_KEY_PRESSED_CEL = 1
+const SIGN_IN_KEY_PRESSED_OFFSET = 2
+const SIGN_IN_BUTTON_ORIGIN = Vector2i(16, 290)
+const SIGN_IN_BUTTON_SPACING = 122
+const SIGN_IN_ROW_RECT = Rect2i(35, 34, 395, 23)
+const SIGN_IN_ROW_HOTSPOT_PITCH = 23
+const SIGN_IN_ROW_DRAW_PITCH = 24
+const SIGN_IN_NAME_BASELINE = Vector2i(36, 52)
+const SIGN_IN_ROSTER_BAR_INK = 255
+const SIGN_IN_ROSTER_INK = 255
+const SIGN_IN_TYPED_INK = 16
+const SIGN_IN_COMPLETION_INK = 17
+const SIGN_IN_SCROLL_UP_RECT = Rect2i(440, 34, 41, 31)
+const SIGN_IN_SCROLL_DOWN_RECT = Rect2i(440, 74, 41, 31)
 
 const MAIN_MENU_BACKGROUND = "MAINMENU:1000"
 const MAIN_MENU_PALETTE = "MAINMENU:1000"
@@ -149,13 +173,28 @@ const DIALOG_CANCEL_AND_OK_BUTTONS = "RR2POP:22149"
 const DIALOG_HELP_NEEDS_SPEECH_MESSAGE = "RR2POP:22150"
 const DIALOG_ROSTER_FULL_MESSAGE = "RR2POP:22151"
 const DIALOG_DELETE_NAME_MESSAGE = "RR2POP:22152"
+const DIALOG_CANCEL_SPEECH = "POPRR2:22080"
+const DIALOG_BOX_POSITION = Vector2i(100, 110)
+const DIALOG_MESSAGE_POSITION = Vector2i(120, 130)
+const DIALOG_BOX_LAYER = 150
+const DIALOG_MESSAGE_LAYER = 160
+const DIALOG_OK_HOTSPOT = Rect2i(320, 216, 80, 32)
+const DIALOG_CANCEL_HOTSPOT = Rect2i(240, 216, 70, 32)
 
 const QUIT_BOX = "RR2POP:22147"
 const QUIT_QUESTION = "RR2POP:22153"
-const QUIT_YES_BUTTON = "RR2POP:22165"
-const QUIT_NO_BUTTON = "RR2POP:22166"
-const QUIT_ALTERNATE_YES_BUTTON = "RR2POP:22145"
-const QUIT_ALTERNATE_NO_BUTTON = "RR2POP:22146"
+const QUIT_YES_BUTTON = "RR2POP:22145"
+const QUIT_NO_BUTTON = "RR2POP:22146"
+const QUIT_SIGN_IN_YES_BUTTON = "RR2POP:22165"
+const QUIT_SIGN_IN_NO_BUTTON = "RR2POP:22166"
+const QUIT_BOX_POSITION = Vector2i(100, 110)
+const QUIT_QUESTION_POSITION = Vector2i(120, 130)
+const QUIT_YES_BUTTON_POSITION = Vector2i(140, 150)
+const QUIT_NO_BUTTON_POSITION = Vector2i(310, 150)
+const QUIT_YES_HOTSPOT = Rect2i(125, 150, 61, 94)
+const QUIT_NO_HOTSPOT = Rect2i(295, 150, 61, 94)
+const QUIT_BOX_LAYER = 150
+const QUIT_CONTENT_LAYER = 160
 const QUIT_QUESTION_SPEECH = "POPRR2:22001"
 const QUIT_DECLINED_SPEECH = "POPRR2:22080"
 const QUIT_GOODBYE_SPEECH = "POPUP:22047"
@@ -192,6 +231,12 @@ static func resource_key(container: String, resource_id: int) -> String:
 static func letter_sound(letter: String, variant: int) -> String:
 	var letter_index = letter.to_upper().unicode_at(0) - "A".unicode_at(0)
 	return resource_key(SHELL_SOUND_CONTAINER, LETTER_SOUND_FIRST + letter_index * LETTER_SOUND_VARIANTS + variant)
+
+static func sign_in_key_position(key_index: int) -> Vector2i:
+	return SIGN_IN_KEY_ORIGIN + Vector2i(key_index % SIGN_IN_KEYS_PER_ROW, key_index / SIGN_IN_KEYS_PER_ROW) * SIGN_IN_KEY_SPACING
+
+static func sign_in_button_position(button_index: int) -> Vector2i:
+	return SIGN_IN_BUTTON_ORIGIN + Vector2i(button_index * SIGN_IN_BUTTON_SPACING, 0)
 
 static func panel_level_row_position(row: int) -> Vector2i:
 	return PANEL_LEVEL_ROW_ORIGIN + Vector2i(0, row * PANEL_LEVEL_ROW_STRIDE)

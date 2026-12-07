@@ -7,7 +7,7 @@ const SAVE_DIRECTORY = "user://test_rr2_shell/"
 const BOOT_SCREEN = "res://game/rr2/screen/rr2_boot_screen.gd"
 const PRESENTS_SCREEN = "res://game/rr2/screen/rr2_title_presents_screen.gd"
 const STATION_SCREEN = "res://game/rr2/screen/rr2_title_station_screen.gd"
-const SIGN_IN_PLACEHOLDER = "res://game/rr2/screen/rr2_placeholder_screen.gd"
+const SIGN_IN_SCREEN = "res://game/rr2/screen/sign_in_screen.gd"
 const SCREEN_TICK_LIMIT = 800
 const BOOT_PAUSE_TICKS = 30
 const STATION_PAUSE_TICKS = 5
@@ -160,7 +160,7 @@ func _test_station(runner: Node) -> void:
 	runner.assert_true(harness.base_script() == STATION_SCREEN, "the station waits for its speech")
 	harness.host.sound.notify_playback_finished()
 	harness.step(3)
-	runner.assert_true(harness.base_script() == SIGN_IN_PLACEHOLDER, "Sign-In follows the speech")
+	runner.assert_true(harness.base_script() == SIGN_IN_SCREEN, "Sign-In follows the speech")
 	harness.stop()
 	var quick = _harness(runner)
 	quick.module.show_title_station()
@@ -171,7 +171,7 @@ func _test_station(runner: Node) -> void:
 	quick.step(STATION_PAUSE_TICKS)
 	var still_station = quick.base_script() == STATION_SCREEN
 	quick.step(3)
-	runner.assert_true(still_station and quick.base_script() == SIGN_IN_PLACEHOLDER, "Sign-In waits 500 ms after the Rabbit holds")
+	runner.assert_true(still_station and quick.base_script() == SIGN_IN_SCREEN, "Sign-In waits 500 ms after the Rabbit holds")
 	quick.stop()
 
 func _show(harness: Harness, screen_script: String) -> void:
@@ -182,20 +182,20 @@ func _show(harness: Harness, screen_script: String) -> void:
 	harness.step(2)
 
 func _test_skips(runner: Node) -> void:
-	var order = [BOOT_SCREEN, PRESENTS_SCREEN, STATION_SCREEN, SIGN_IN_PLACEHOLDER]
+	var order = [BOOT_SCREEN, PRESENTS_SCREEN, STATION_SCREEN, SIGN_IN_SCREEN]
 	for input in [null, KEY_ENTER, KEY_SPACE, KEY_Q, KEY_7, KEY_LEFT, KEY_F1]:
 		var harness = _harness(runner)
 		var results = []
 		for screen_index in 3:
 			harness.step(2)
-			var was_playing = harness.host.sound.is_playing()
+			var previous_sound = harness.host.sound.current_key()
 			for ii in 2:
 				if input == null:
 					harness.click(CLICK_POINT)
 				else:
 					harness.press(input)
 			harness.step()
-			results.append(was_playing and harness.base_script() == order[screen_index + 1] and not harness.host.sound.is_playing())
+			results.append(previous_sound != "" and harness.base_script() == order[screen_index + 1] and harness.host.sound.current_key() != previous_sound)
 		runner.assert_true(results == [true, true, true], ("a click" if input == null else OS.get_keycode_string(input)) + " moves one screen forward from each title screen and stops the sound " + str(results))
 		harness.stop()
 

@@ -5,7 +5,9 @@ const PlaceholderScreen = preload("res://game/rr2/screen/rr2_placeholder_screen.
 const BootScreen = preload("res://game/rr2/screen/rr2_boot_screen.gd")
 const TitlePresentsScreen = preload("res://game/rr2/screen/rr2_title_presents_screen.gd")
 const TitleStationScreen = preload("res://game/rr2/screen/rr2_title_station_screen.gd")
-const SIGN_IN_PLACEHOLDER = "sign_in"
+const SignInScreen = preload("res://game/rr2/screen/sign_in_screen.gd")
+const MessageDialog = preload("res://game/rr2/overlay/rr2_message_dialog.gd")
+const QuitDialog = preload("res://game/rr2/overlay/rr2_quit_dialog.gd")
 const COPYRIGHT_TABLE = "title_copyright_lines"
 
 var session: Rr2Session = null
@@ -29,7 +31,7 @@ func show_title_station() -> void:
 	_request(func(): flow.goto(_screen(TitleStationScreen)))
 
 func show_sign_in() -> void:
-	_request(func(): flow.goto(_placeholder(SIGN_IN_PLACEHOLDER, leave_game)))
+	_request(func(): flow.goto(_screen(SignInScreen)))
 
 func copyright_lines() -> Array:
 	return host.pack.tables().get(COPYRIGHT_TABLE, [])
@@ -60,6 +62,21 @@ func show_activity(activity: String) -> void:
 	if not Rr2Session.ACTIVITIES.has(activity):
 		return
 	_request(func(): flow.goto(_placeholder(activity, show_main_menu)))
+
+func open_message_dialog(message_key: String, has_cancel: bool, on_answer: Callable) -> void:
+	var dialog = MessageDialog.new()
+	dialog.message_key = message_key
+	dialog.has_cancel = has_cancel
+	dialog.answered.connect(on_answer)
+	dialog.close_requested.connect(close_overlay)
+	flow.push_overlay(dialog)
+
+func open_quit_dialog(uses_sign_in_art: bool = false) -> void:
+	var dialog = QuitDialog.new()
+	dialog.uses_sign_in_art = uses_sign_in_art
+	dialog.close_requested.connect(close_overlay)
+	dialog.leave_requested.connect(leave_game)
+	flow.push_overlay(dialog)
 
 func _screen(screen_script: GDScript) -> Rr2Screen:
 	var screen: Rr2Screen = screen_script.new()

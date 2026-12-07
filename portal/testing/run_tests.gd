@@ -21,6 +21,7 @@ const Rr2AssetsTests = preload("res://testing/suites/rr2_assets_tests.gd")
 const Rr2SessionTests = preload("res://testing/suites/rr2_session_tests.gd")
 const Rr2WordsTests = preload("res://testing/suites/rr2_words_tests.gd")
 const Rr2ShellTests = preload("res://testing/suites/rr2_shell_tests.gd")
+const Rr2SignInTests = preload("res://testing/suites/rr2_sign_in_tests.gd")
 const Rr1SessionTests = preload("res://testing/suites/rr1_session_tests.gd")
 const Rr1SignInRosterTests = preload("res://testing/suites/rr1_sign_in_roster_tests.gd")
 const Rr1ShellTests = preload("res://testing/suites/rr1_shell_tests.gd")
@@ -86,6 +87,7 @@ func _run_all() -> void:
 		Rr2SessionTests.new(),
 		Rr2WordsTests.new(),
 		Rr2ShellTests.new(),
+		Rr2SignInTests.new(),
 	]
 	for suite in suites:
 		await suite.run(self)
