@@ -15,6 +15,8 @@ var background: Sprite2D
 var actor_layer: Node2D
 var text_layer: Node2D
 var hotspot_layer: Node2D
+var actor_step_ticks = 1
+var _ticks_since_step = 0
 var _clock: TlcClock = null
 var _actors: Array[TlcActor] = []
 var _active_actors: Array[TlcActor] = []
@@ -97,9 +99,15 @@ func add_text_label(label: TlcTextLabel) -> TlcTextLabel:
 	text_layer.add_child(label)
 	return label
 
+func add_background_label(label: TlcTextLabel) -> TlcTextLabel:
+	label.use_parent_material = true
+	background.add_child(label)
+	return label
+
 func remove_text_label(label: TlcTextLabel) -> void:
-	if label.get_parent() == text_layer:
-		text_layer.remove_child(label)
+	var parent = label.get_parent()
+	if parent == text_layer or parent == background:
+		parent.remove_child(label)
 
 func remove_actor(actor: TlcActor) -> void:
 	deactivate_actor(actor)
@@ -142,6 +150,10 @@ func detach_clock() -> void:
 		_clock.actors_stepping.disconnect(_on_actors_stepping)
 	_clock = null
 
+func set_actor_step_ticks(count: int) -> void:
+	actor_step_ticks = maxi(count, 1)
+	_ticks_since_step = 0
+
 func step_actors() -> void:
 	for actor in _actors:
 		actor.apply_pending_erase()
@@ -151,6 +163,10 @@ func step_actors() -> void:
 	_apply_draw_order()
 
 func _on_actors_stepping(_tick_index: int) -> void:
+	_ticks_since_step += 1
+	if _ticks_since_step < actor_step_ticks:
+		return
+	_ticks_since_step = 0
 	step_actors()
 
 func _insert_in_layer_order(actor: TlcActor) -> void:

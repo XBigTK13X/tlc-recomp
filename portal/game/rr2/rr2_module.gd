@@ -2,6 +2,11 @@ class_name Rr2Module
 extends TlcShellModule
 
 const PlaceholderScreen = preload("res://game/rr2/screen/rr2_placeholder_screen.gd")
+const BootScreen = preload("res://game/rr2/screen/rr2_boot_screen.gd")
+const TitlePresentsScreen = preload("res://game/rr2/screen/rr2_title_presents_screen.gd")
+const TitleStationScreen = preload("res://game/rr2/screen/rr2_title_station_screen.gd")
+const SIGN_IN_PLACEHOLDER = "sign_in"
+const COPYRIGHT_TABLE = "title_copyright_lines"
 
 var session: Rr2Session = null
 var _words: Rr2Words = null
@@ -15,7 +20,19 @@ static func launcher_art(pack: TlcPack) -> Texture2D:
 func start(game_host: TlcGameHost) -> void:
 	session = Rr2Session.load_from(game_host.save_directory)
 	start_shell(game_host)
-	flow.goto(_placeholder("", leave_game))
+	flow.goto(_screen(BootScreen))
+
+func show_title_presents() -> void:
+	_request(func(): flow.goto(_screen(TitlePresentsScreen)))
+
+func show_title_station() -> void:
+	_request(func(): flow.goto(_screen(TitleStationScreen)))
+
+func show_sign_in() -> void:
+	_request(func(): flow.goto(_placeholder(SIGN_IN_PLACEHOLDER, leave_game)))
+
+func copyright_lines() -> Array:
+	return host.pack.tables().get(COPYRIGHT_TABLE, [])
 
 func words() -> Rr2Words:
 	if _words == null:
@@ -43,6 +60,11 @@ func show_activity(activity: String) -> void:
 	if not Rr2Session.ACTIVITIES.has(activity):
 		return
 	_request(func(): flow.goto(_placeholder(activity, show_main_menu)))
+
+func _screen(screen_script: GDScript) -> Rr2Screen:
+	var screen: Rr2Screen = screen_script.new()
+	screen.module = self
+	return screen
 
 func _placeholder(activity: String, on_leave: Callable) -> TlcScreen:
 	var screen = PlaceholderScreen.new()

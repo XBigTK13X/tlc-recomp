@@ -57,6 +57,11 @@ func add_text_label(label: TlcTextLabel) -> TlcTextLabel:
 	_text_labels.append(label)
 	return label
 
+func add_background_label(label: TlcTextLabel) -> TlcTextLabel:
+	stage.add_background_label(label)
+	_text_labels.append(label)
+	return label
+
 func set_frozen(frozen: bool) -> void:
 	for actor in _actors:
 		actor.frozen = frozen

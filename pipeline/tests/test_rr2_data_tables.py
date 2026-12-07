@@ -88,6 +88,7 @@ def synthetic_resources():
     loaded["SSTR"][data_tables.MATCH_WORDS_RESOURCE] = pascal_blob("<h", [b"ab"] * 39 + [b""])
     loaded["SSTR"]["DANCE:212"] = pascal_blob("<h", [b"Abc0", b"Bcd2"])
     loaded["SSTR"]["DANCE:213"] = pascal_blob("<h", [b"Cde1"])
+    loaded["TEXT"] = {key: b"line" for key in data_tables.TITLE_COPYRIGHT_TEXT_KEYS}
     return loaded
 
 
@@ -112,6 +113,7 @@ def test_synthetic_tables_build_and_validate():
     assert [len(group) for group in tables["word_mine_family_words"]["level_1"]] == [1] * 15 + [2]
     assert [len(group) for group in tables["word_mine_family_fragments"]["level_2"]] == [1] * 11
     assert len(tables["word_mine_legal_words"]) == len(tables["word_mine_patterns"])
+    assert tables["title_copyright_lines"] == ["line", "line"]
     assert [len(group) for group in tables["vowel_pond_word_groups"]["level_3"]] == [1, 1]
     assert tables["vowel_pond_demo_words"] == [{"sound_id": 4200, "word": "ab"}]
     assert tables["match_levels"][1] == {

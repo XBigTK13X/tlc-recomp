@@ -97,7 +97,7 @@ def table_sequences(value):
 def table_runs_from_tables(tables):
     runs = set()
     for value in tables.values():
-        entries = [entry.lower().encode("ascii") for entry in table_sequences(value)]
+        entries = [entry.lower().encode("utf-8") for entry in table_sequences(value)]
         for start in range(len(entries) - TABLE_RUN_LIMIT + 1):
             runs.add(tuple(entries[start:start + TABLE_RUN_LIMIT]))
     return runs

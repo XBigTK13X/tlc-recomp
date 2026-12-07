@@ -1,6 +1,7 @@
 import struct
 
 from pipeline.games.rr2 import resources as rr2_resources
+from pipeline.tlc import sound
 from pipeline.tlc.pe_image import PeImage
 
 DATA_SECTION = "DATA"
@@ -35,6 +36,7 @@ MATCH_STEP_COUNT = 5
 MATCH_SOUND_CONTAINER = "MATCHSND"
 DANCE_NAME_RESOURCES = {"levels_0_1": "DANCE:212", "levels_2_3": "DANCE:213"}
 DANCE_SUFFIX_DIGITS = "012"
+TITLE_COPYRIGHT_TEXT_KEYS = ["FONT:50", "FONT:51"]
 
 
 class DataTableError(ValueError):
@@ -58,7 +60,12 @@ def build_tables(image, loaded_resources):
         "match_words": rr2_resources.parse_sstr(blob_of(loaded_resources, "SSTR", MATCH_WORDS_RESOURCE)),
         "match_levels": read_match_levels(image),
         "dance_names": read_dance_names(loaded_resources),
+        "title_copyright_lines": read_title_copyright_lines(loaded_resources),
     }
+
+
+def read_title_copyright_lines(loaded_resources):
+    return [sound.decode_text(blob_of(loaded_resources, "TEXT", key)).strip() for key in TITLE_COPYRIGHT_TEXT_KEYS]
 
 
 def blob_of(loaded_resources, type_name, key):
