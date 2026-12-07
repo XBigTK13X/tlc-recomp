@@ -37,6 +37,8 @@ def skip_reason(entry, pipeline_module, portal_directory):
         return f"no pipeline module pipeline.games.{entry.game_id}"
     if getattr(pipeline_module, "GAME_ID", None) != entry.game_id:
         return f"pipeline module reports GAME_ID {getattr(pipeline_module, 'GAME_ID', None)}"
+    if not callable(getattr(pipeline_module, "extract", None)):
+        return f"pipeline module pipeline.games.{entry.game_id} has no extract"
     if not os.path.isdir(portal_module_directory(portal_directory, entry.game_id)):
         return f"no portal module folder game/{entry.game_id}"
     return ""

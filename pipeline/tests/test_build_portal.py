@@ -81,3 +81,10 @@ def test_no_enabled_games_writes_empty_registry(tmp_path):
 def test_real_pipeline_module_lookup():
     assert build_portal.load_pipeline_module("rr1").GAME_ID == "rr1"
     assert build_portal.load_pipeline_module("missing_game") is None
+
+
+def test_module_without_extract_is_skipped(tmp_path):
+    portal_directory, _output_directory = make_portal(tmp_path, ["loader_only"])
+    pipeline_module = types.SimpleNamespace(GAME_ID="loader_only")
+    reason = build_portal.skip_reason(entry("loader_only"), pipeline_module, portal_directory)
+    assert "no extract" in reason
