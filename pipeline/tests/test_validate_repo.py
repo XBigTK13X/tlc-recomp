@@ -103,3 +103,11 @@ def test_rr2_name_table_may_hold_raw_ids(tmp_path):
     write_rr2_files(str(tmp_path), RR2_NAME_TABLE, "extends Node\nfunc enter(stage) -> void:\n\tstage.set_background(Rr2Assets.WORD_MINE_BACKGROUND)\n")
     result = run_validator(str(tmp_path))
     assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize("call", ["play(2)", "show_still(0)"])
+def test_rr2_numeric_track_literal_fails(tmp_path, call):
+    write_rr2_files(str(tmp_path), RR2_NAME_TABLE, f"extends Node\nfunc enter(actor) -> void:\n\tactor.{call}\n")
+    result = run_validator(str(tmp_path))
+    assert result.returncode != 0
+    assert "numeric track index literal" in result.stdout

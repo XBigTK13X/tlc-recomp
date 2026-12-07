@@ -16,6 +16,7 @@ const EngineHotspotTests = preload("res://testing/suites/engine_hotspot_tests.gd
 const EngineScreenTests = preload("res://testing/suites/engine_screen_tests.gd")
 const PackBrowserTests = preload("res://testing/suites/pack_browser_tests.gd")
 const Rr1AssetsTests = preload("res://testing/suites/rr1_assets_tests.gd")
+const Rr2AssetsTests = preload("res://testing/suites/rr2_assets_tests.gd")
 const Rr1SessionTests = preload("res://testing/suites/rr1_session_tests.gd")
 const Rr1SignInRosterTests = preload("res://testing/suites/rr1_sign_in_roster_tests.gd")
 const Rr1ShellTests = preload("res://testing/suites/rr1_shell_tests.gd")
@@ -76,6 +77,7 @@ func _run_all() -> void:
 		Rr1SortTests.new(),
 		Rr1TrainRulesTests.new(),
 		Rr1TrainTests.new(),
+		Rr2AssetsTests.new(),
 	]
 	for suite in suites:
 		await suite.run(self)
