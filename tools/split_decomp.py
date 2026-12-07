@@ -1,67 +1,22 @@
+import importlib.util
 import json
 import os
 import re
 import sys
 
 
-TOPIC_RULES = {
-    "aseq_and_render": {
-        "keywords": [
-            "ASEQ",
-            "PMAP",
-            "RRGB",
-            "WING32",
-            "Screen Elements",
-            "gr not initialized",
-        ],
-        "patterns": [
-            r"\b32513\b",
-            r"\b32514\b",
-            r"\b32515\b",
-            r"\b0x7f01\b",
-            r"\b0x7f02\b",
-            r"\b0x7f03\b",
-        ],
-    },
-    "audio_and_font": {
-        "keywords": ["WAVE", "SND", "NFNT", "rr1_snd", "font.dat", "Font %d"],
-        "patterns": [r"\b500\b", r"\b501\b", r"\b502\b"],
-    },
-    "activity_sort": {
-        "keywords": [
-            "SORT",
-            "sort.dll",
-            "sort256.dll",
-            "Sorter level",
-            "winners or losers",
-        ],
-        "patterns": [r"\b4000\b", r"\b4001\b", r"\b4002\b"],
-    },
-    "activity_train": {
-        "keywords": ["TRAIN", "train.dll", "train256.dll"],
-        "patterns": [r"\b3000\b", r"\b3001\b", r"\b3002\b"],
-    },
-    "activity_match": {
-        "keywords": ["MATCH", "match.dll", "match256.dll"],
-        "patterns": [r"\b2000\b", r"\b2001\b", r"\b2002\b"],
-    },
-    "activity_label": {
-        "keywords": ["LABEL", "label.dll", "label256.dll"],
-        "patterns": [r"\b5000\b", r"\b5001\b", r"\b5002\b"],
-    },
-    "popups_and_ui": {
-        "keywords": [
-            "POPUP",
-            "popup.dll",
-            "popup256.dll",
-            "Press F1",
-            "ENTER to Play",
-            "ENTER to go on",
-            "ESC to leave",
-        ],
-        "patterns": [],
-    },
-}
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def load_topic_rules(game_id):
+    rules_path = os.path.join(REPO_ROOT, "pipeline", "games", game_id, "research", "decomp_topics.py")
+    if not os.path.isfile(rules_path):
+        print(f"topic rules not found: {rules_path}", file=sys.stderr)
+        sys.exit(2)
+    spec = importlib.util.spec_from_file_location(f"decomp_topics_{game_id}", rules_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.TOPIC_RULES
 
 
 def expand_call_tree(seed_funcs, call_map, caller_counts, max_depth=3):
@@ -84,12 +39,14 @@ def expand_call_tree(seed_funcs, call_map, caller_counts, max_depth=3):
 
 
 def main():
-    if len(sys.argv) != 2:
-        print("usage: split_decomp.py <decomp_dir>", file=sys.stderr)
+    if len(sys.argv) != 4:
+        print("usage: split_decomp.py <decomp_dir> <file_prefix> <game_id>", file=sys.stderr)
         sys.exit(2)
     decomp_dir = sys.argv[1]
-    index_path = os.path.join(decomp_dir, "rr32_index.json")
-    c_path = os.path.join(decomp_dir, "rr32_decompiled.c")
+    file_prefix = sys.argv[2]
+    topic_rules = load_topic_rules(sys.argv[3])
+    index_path = os.path.join(decomp_dir, f"{file_prefix}_index.json")
+    c_path = os.path.join(decomp_dir, f"{file_prefix}_decompiled.c")
     split_dir = os.path.join(decomp_dir, "by_topic")
     os.makedirs(split_dir, exist_ok=True)
 
@@ -116,7 +73,7 @@ def main():
     topic_funcs = {}
     all_assigned = set()
 
-    for topic_name, rules in TOPIC_RULES.items():
+    for topic_name, rules in topic_rules.items():
         seeds = set()
         keywords = [kw.lower() for kw in rules["keywords"]]
         compiled_patterns = [re.compile(pat) for pat in rules["patterns"]]
@@ -137,7 +94,7 @@ def main():
         topic_funcs[topic_name] = expanded
         all_assigned.update(expanded)
 
-    for topic_name in TOPIC_RULES:
+    for topic_name in topic_rules:
         ordered_blocks = [
             func_blocks[entry["name"]]
             for entry in index_entries

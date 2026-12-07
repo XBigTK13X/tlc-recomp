@@ -6,7 +6,9 @@ One Godot 4.7 project that ships as a single Linux binary and a single Android A
 The retail decompilation is a research source only. None of its code, function numbers, global addresses, or state-struct layout appear in the new game.
 
 ## Active Checklist
-The active checklist is `airef/rr1/round-4/`. Work the earliest unchecked item. `00-overview.md` holds the goal, lessons learned, and rules; `02-retail-formats.md` is the verified format reference; `12-research-workflow.md` explains how to turn decomp dumps into behavior specs.
+RR1 is complete. The active work is Reader Rabbit 2 (`rr2`): checklist `airef/rr2/checklist/`, session prompts `airef/rr2/prompt/` (start from its `README.md` and `00-common.md`). Work the earliest unchecked `RR2-NN` item. `00-overview.md` holds the goal, scope, lessons learned, and rules; `02-retail-formats.md` is the RR2 format reference (deltas from RR1); `11-research-workflow.md` explains how to turn decomp dumps into behavior specs.
+
+The RR1 round-4 docs (`airef/rr1/round-4/`, specs in `spec/`) are reference material only: read them by section when an RR2 item cites them as the model.
 
 ## Layout
 ```
@@ -22,6 +24,7 @@ debug.sh                     extraction if missing -> launch portal in editor/ru
 pipeline/                    Python extraction pipeline
   tlc/                       shared TLC format readers and pack writer
   games/rr1/                 RR1 fingerprint, extraction, data tables, research dumps
+  games/rr2/                 RR2 fingerprint, extraction, data tables, research dumps
   tests/
 tools/
   decomp.sh                  research only: headless Ghidra -> work/decomp/
@@ -32,7 +35,10 @@ tools/
   validate_repo.py
   api_digest.py              public GDScript API digest -> work/digest/
   rr1_context.sh             regenerate RR1 digests and per-activity research briefs
+  rr2_context.sh             regenerate RR2 digests and per-area research briefs
 portal/                      Godot 4.7 project
+  game/rr1/                  Reader Rabbit 1 module (complete)
+  game/rr2/                  Reader Rabbit 2 module
   retail/                    gitignored build output: registry.json + <game_id>.tlczip
 work/                        gitignored scratch: decomp, catalogs, reference captures
 dist/                        gitignored exports
@@ -45,9 +51,9 @@ Paths in this tree that do not exist yet are created by later checklist items.
 - Run pipeline tests: `uv run python -m pytest pipeline/tests -q`
 - Run a pipeline module: `uv run python -m pipeline.<module>`
 - Clean-room check: `uv run python tools/check_clean_room.py` (add `--staged` to include staged changes)
-- Session context (API digests in `work/digest/`, research briefs in `work/research/rr1/screens/`): `tools/rr1_context.sh`. Read these instead of whole source or decomp files.
+- Session context, RR2 (digests `work/digest/rr2_*.md`, briefs `work/research/rr2/screens/`): `tools/rr2_context.sh`. RR1 (`work/digest/core_api.md`, `work/research/rr1/screens/`): `tools/rr1_context.sh`. Read these instead of whole source or decomp files.
 - Install the pre-commit hook: `tools/install_hooks.sh`
-- Decompile the retail EXE for research: `JAVA_HOME=<jdk> tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir>`, for example `tools/decomp.sh /opt/ghidra airef/games/rr1d/RR1CDWIN/RR32.EXE work/decomp`
+- Decompile the retail EXE for research: `JAVA_HOME=<jdk> tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir> <file_prefix> <game_id>` (topic rules from `pipeline/games/<game_id>/research/decomp_topics.py`). RR1: `tools/decomp.sh /opt/ghidra airef/games/rr1d/RR1CDWIN/RR32.EXE work/decomp rr32 rr1`. RR2: `tools/decomp.sh /opt/ghidra airef/games/rr2/RR2CDWIN/RR2_32.EXE work/decomp/rr2 rr2_32 rr2`. Re-split only: `uv run python tools/split_decomp.py <output_dir> <file_prefix> <game_id>`
 
 ## Rules
 1. Formats first, with assertions. No Godot gameplay code until the pipeline round-trips every resource and has tests pinned to verified facts.

@@ -5,6 +5,12 @@
       "title": "Reader Rabbit 1",
       "enabled": true,
       "retail_path": "airef/games/rr1d"
+    },
+    {
+      "game_id": "rr2",
+      "title": "Reader Rabbit 2",
+      "enabled": true,
+      "retail_path": "airef/games/rr2"
     }
   ]
 }

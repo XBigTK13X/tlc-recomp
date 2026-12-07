@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ "$#" -ne 3 ]; then
-    echo "usage: tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir>" >&2
+if [ "$#" -ne 5 ]; then
+    echo "usage: tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir> <file_prefix> <game_id>" >&2
     echo "requires JAVA_HOME pointing at a JDK supported by the Ghidra install" >&2
     exit 2
 fi
@@ -16,11 +16,23 @@ GHIDRA_DIR="$(realpath "$1")"
 RETAIL_EXE="$(realpath "$2")"
 mkdir -p "$3"
 OUT_DIR="$(realpath "$3")"
+FILE_PREFIX="$4"
+GAME_ID="$5"
 TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJ_DIR="${OUT_DIR}/ghidra_proj"
 
 if [ ! -x "${GHIDRA_DIR}/support/analyzeHeadless" ]; then
     echo "analyzeHeadless not found under ${GHIDRA_DIR}/support" >&2
+    exit 2
+fi
+
+if [ -z "$FILE_PREFIX" ] || [ -z "$GAME_ID" ]; then
+    echo "file_prefix and game_id must not be empty" >&2
+    exit 2
+fi
+
+if [ ! -f "${TOOLS_DIR}/../pipeline/games/${GAME_ID}/research/decomp_topics.py" ]; then
+    echo "no topic rules at pipeline/games/${GAME_ID}/research/decomp_topics.py" >&2
     exit 2
 fi
 
@@ -35,9 +47,9 @@ rm -rf "$PROJ_DIR"
 mkdir -p "$PROJ_DIR"
 
 "${GHIDRA_DIR}/support/analyzeHeadless" \
-    "$PROJ_DIR" rr1_decomp \
+    "$PROJ_DIR" "${FILE_PREFIX}_decomp" \
     -import "$RETAIL_EXE" \
     -scriptPath "$TOOLS_DIR" \
-    -postScript GhidraExport.java "$OUT_DIR"
+    -postScript GhidraExport.java "$OUT_DIR" "$FILE_PREFIX"
 
-uv run python "${TOOLS_DIR}/split_decomp.py" "$OUT_DIR"
+uv run python "${TOOLS_DIR}/split_decomp.py" "$OUT_DIR" "$FILE_PREFIX" "$GAME_ID"

@@ -16,6 +16,8 @@ For Reader Rabbit 1 Deluxe (`rr1`), `retail_path` can be any of:
 
 The pipeline needs `RR32.EXE` plus the asset containers next to it in `RR1CDWIN`: `RR1_256.DLL`, `RR1_SND.DLL`, `FONT.DAT`, and the `MATCH`, `TRAIN`, `SORT`, `LABEL`, and `POPUP` DLLs in both their plain and `256` variants. File name case does not matter.
 
+Reader Rabbit 2 (`rr2`, retail folder `RR2CDWIN`) is in progress and is skipped by the build until its pipeline module exists.
+
 ### 2. Configure `build.json`
 Copy `example-build.json` to `build.json` (gitignored). For each game, set `retail_path` (relative to the repo root or absolute) and `enabled`. Games that are disabled, or that have no retail path, are skipped and stay disabled in the launcher.
 

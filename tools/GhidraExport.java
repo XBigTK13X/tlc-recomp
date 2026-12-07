@@ -297,6 +297,8 @@ public class GhidraExport extends GhidraScript {
         println("Pass 1B: recovered signatures for " + updatedCount + " functions");
     }
 
+    private String filePrefix;
+
     private void exportSectionsAndData(File outDir) throws Exception {
         Memory memory = currentProgram.getMemory();
         List<String> secEntries = new ArrayList<>();
@@ -318,12 +320,12 @@ public class GhidraExport extends GhidraScript {
             if ("DATA".equalsIgnoreCase(blockName) && block.isInitialized()) {
                 byte[] rawBytes = new byte[(int) blockSize];
                 block.getBytes(block.getStart(), rawBytes);
-                try (FileOutputStream fos = new FileOutputStream(new File(outDir, "rr32_data.bin"))) {
+                try (FileOutputStream fos = new FileOutputStream(new File(outDir, filePrefix + "_data.bin"))) {
                     fos.write(rawBytes);
                 }
             }
         }
-        try (PrintWriter secWriter = new PrintWriter(new FileWriter(new File(outDir, "rr32_sections.json")))) {
+        try (PrintWriter secWriter = new PrintWriter(new FileWriter(new File(outDir, filePrefix + "_sections.json")))) {
             secWriter.println("[");
             secWriter.println(String.join(",\n", secEntries));
             secWriter.println("]");
@@ -343,7 +345,7 @@ public class GhidraExport extends GhidraScript {
                   .append(", \"type\": \"").append(escapeJson(typeName)).append("\"}");
             globalEntries.add(gentry.toString());
         }
-        try (PrintWriter globWriter = new PrintWriter(new FileWriter(new File(outDir, "rr32_globals.json")))) {
+        try (PrintWriter globWriter = new PrintWriter(new FileWriter(new File(outDir, filePrefix + "_globals.json")))) {
             globWriter.println("[");
             globWriter.println(String.join(",\n", globalEntries));
             globWriter.println("]");
@@ -389,7 +391,11 @@ public class GhidraExport extends GhidraScript {
     @Override
     public void run() throws Exception {
         String[] scriptArgs = getScriptArgs();
-        String outDirPath = scriptArgs.length > 0 ? scriptArgs[0] : "decomp_out";
+        if (scriptArgs.length != 2) {
+            throw new IllegalArgumentException("usage: GhidraExport.java <output_dir> <file_prefix>");
+        }
+        String outDirPath = scriptArgs[0];
+        filePrefix = scriptArgs[1];
         File outDir = new File(outDirPath);
         if (!outDir.exists()) {
             outDir.mkdirs();
@@ -502,20 +508,20 @@ public class GhidraExport extends GhidraScript {
         }
 
         String fullC = String.join("\n\n", cChunks);
-        try (PrintWriter cWriter = new PrintWriter(new FileWriter(new File(outDir, "rr32_decompiled.c")))) {
+        try (PrintWriter cWriter = new PrintWriter(new FileWriter(new File(outDir, filePrefix + "_decompiled.c")))) {
             cWriter.print(fullC);
         }
-        try (PrintWriter liftWriter = new PrintWriter(new FileWriter(new File(outDir, "rr32_lifted.c")))) {
+        try (PrintWriter liftWriter = new PrintWriter(new FileWriter(new File(outDir, filePrefix + "_lifted.c")))) {
             liftWriter.print(fullC);
         }
 
-        try (PrintWriter idxWriter = new PrintWriter(new FileWriter(new File(outDir, "rr32_index.json")))) {
+        try (PrintWriter idxWriter = new PrintWriter(new FileWriter(new File(outDir, filePrefix + "_index.json")))) {
             idxWriter.println("[");
             idxWriter.println(String.join(",\n", indexJsonEntries));
             idxWriter.println("]");
         }
 
-        try (PrintWriter symWriter = new PrintWriter(new FileWriter(new File(outDir, "rr32_symbols.json")))) {
+        try (PrintWriter symWriter = new PrintWriter(new FileWriter(new File(outDir, filePrefix + "_symbols.json")))) {
             symWriter.println("[");
             symWriter.println(String.join(",\n", symbolJsonEntries));
             symWriter.println("]");
@@ -527,7 +533,7 @@ public class GhidraExport extends GhidraScript {
         for (String addrKey : sortedAddrs) {
             strJsonEntries.add("  \"" + escapeJson(addrKey) + "\": \"" + escapeJson(stringMap.get(addrKey)) + "\"");
         }
-        try (PrintWriter strWriter = new PrintWriter(new FileWriter(new File(outDir, "rr32_strings.json")))) {
+        try (PrintWriter strWriter = new PrintWriter(new FileWriter(new File(outDir, filePrefix + "_strings.json")))) {
             strWriter.println("{");
             strWriter.println(String.join(",\n", strJsonEntries));
             strWriter.println("}");
