@@ -15,8 +15,8 @@ var background: Sprite2D
 var actor_layer: Node2D
 var text_layer: Node2D
 var hotspot_layer: Node2D
-var actor_step_ticks = 1
-var _ticks_since_step = 0
+var actor_step_milliseconds = TlcSequence.MILLISECONDS_PER_TICK
+var _milliseconds_since_step = 0
 var _clock: TlcClock = null
 var _actors: Array[TlcActor] = []
 var _active_actors: Array[TlcActor] = []
@@ -151,8 +151,11 @@ func detach_clock() -> void:
 	_clock = null
 
 func set_actor_step_ticks(count: int) -> void:
-	actor_step_ticks = maxi(count, 1)
-	_ticks_since_step = 0
+	set_actor_step_milliseconds(count * TlcSequence.MILLISECONDS_PER_TICK)
+
+func set_actor_step_milliseconds(milliseconds: int) -> void:
+	actor_step_milliseconds = maxi(milliseconds, TlcSequence.MILLISECONDS_PER_TICK)
+	_milliseconds_since_step = 0
 
 func step_actors() -> void:
 	for actor in _actors:
@@ -163,10 +166,10 @@ func step_actors() -> void:
 	_apply_draw_order()
 
 func _on_actors_stepping(_tick_index: int) -> void:
-	_ticks_since_step += 1
-	if _ticks_since_step < actor_step_ticks:
+	_milliseconds_since_step += TlcSequence.MILLISECONDS_PER_TICK
+	if _milliseconds_since_step < actor_step_milliseconds:
 		return
-	_ticks_since_step = 0
+	_milliseconds_since_step -= actor_step_milliseconds
 	step_actors()
 
 func _insert_in_layer_order(actor: TlcActor) -> void:

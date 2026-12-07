@@ -6,11 +6,16 @@ const BootScreen = preload("res://game/rr2/screen/rr2_boot_screen.gd")
 const TitlePresentsScreen = preload("res://game/rr2/screen/rr2_title_presents_screen.gd")
 const TitleStationScreen = preload("res://game/rr2/screen/rr2_title_station_screen.gd")
 const SignInScreen = preload("res://game/rr2/screen/sign_in_screen.gd")
+const MainMenuScreen = preload("res://game/rr2/screen/rr2_main_menu_screen.gd")
+const TrainRideScreen = preload("res://game/rr2/screen/rr2_train_ride_screen.gd")
 const MessageDialog = preload("res://game/rr2/overlay/rr2_message_dialog.gd")
 const QuitDialog = preload("res://game/rr2/overlay/rr2_quit_dialog.gd")
 const COPYRIGHT_TABLE = "title_copyright_lines"
 
 var session: Rr2Session = null
+var menu_tour_heard = false
+var menu_visited = false
+var menu_idle_sound_index = 0
 var _words: Rr2Words = null
 
 static func launcher_art(pack: TlcPack) -> Texture2D:
@@ -56,7 +61,21 @@ func level(activity: String) -> int:
 	return session.level(session.active_profile, activity)
 
 func show_main_menu() -> void:
-	_request(func(): flow.goto(_placeholder("", leave_game)))
+	_request(func(): flow.goto(_screen(MainMenuScreen)))
+
+func show_train_ride(activity: String) -> void:
+	if not Rr2Session.ACTIVITIES.has(activity):
+		return
+	_request(func():
+		var ride = _screen(TrainRideScreen)
+		ride.activity = activity
+		flow.goto(ride))
+
+func open_control_panel() -> void:
+	var panel = _placeholder("", close_overlay)
+	panel.shows_scene = false
+	panel.freezes_screens_below = true
+	flow.push_overlay(panel)
 
 func show_activity(activity: String) -> void:
 	if not Rr2Session.ACTIVITIES.has(activity):

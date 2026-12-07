@@ -3,6 +3,8 @@ extends RefCounted
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 
 const SAVE_DIRECTORY = "user://test_rr2_session/"
+const MAIN_MENU_SCREEN = "res://game/rr2/screen/rr2_main_menu_screen.gd"
+const QUIT_YES_POINT = Vector2(150, 190)
 const PACK_PATH = "res://retail/rr2.tlczip"
 
 class Harness:
@@ -131,10 +133,11 @@ func _test_module(runner: Node) -> void:
 		runner.assert_true(unchanged_before_tick and module.flow.base_screen().activity == activity, activity + " opens its placeholder on the next tick")
 		harness.press(KEY_ESCAPE)
 		harness.step()
-		runner.assert_true(module.flow.base_screen().activity == "" and harness.exit_count == 0, activity + " placeholder returns to the main menu")
+		runner.assert_true(harness.base_script() == MAIN_MENU_SCREEN and harness.exit_count == 0, activity + " placeholder returns to the main menu")
 	runner.assert_true(module.words().family_group_count(1) == 16 and module.words().vowel_group_count(2) == 10 and module.words().match_step_count(0) == 5, "the pack tables load through the module")
 	module.session.set_level("Amy", "match", 2)
 	harness.press(KEY_ESCAPE)
-	harness.step()
+	harness.click(QUIT_YES_POINT)
+	harness.step(3)
 	runner.assert_true(harness.exit_count == 1 and Rr2Session.load_from(SAVE_DIRECTORY).level("Amy", "match") == 2, "leaving from the main menu saves and asks to exit")
 	harness.stop()

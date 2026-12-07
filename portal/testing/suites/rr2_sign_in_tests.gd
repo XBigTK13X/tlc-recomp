@@ -7,7 +7,7 @@ const SAVE_DIRECTORY = "user://test_rr2_sign_in/"
 const SIGN_IN_SCREEN = "res://game/rr2/screen/sign_in_screen.gd"
 const MESSAGE_DIALOG = "res://game/rr2/overlay/rr2_message_dialog.gd"
 const QUIT_DIALOG = "res://game/rr2/overlay/rr2_quit_dialog.gd"
-const MAIN_MENU_SCREEN = "res://game/rr2/screen/rr2_placeholder_screen.gd"
+const MAIN_MENU_SCREEN = "res://game/rr2/screen/rr2_main_menu_screen.gd"
 const TYPED_TEXT = "jO aNN"
 const EXPECTED_NAME = "Jo Ann"
 const IDLE_TICK_LIMIT = 400
@@ -125,7 +125,7 @@ func _test_layout_and_greeting(runner: Node) -> void:
 	var harness = _sign_in(runner, ["Alex"])
 	var screen = _screen(harness)
 	var stage = harness.module.stage
-	runner.assert_true(harness.base_script() == SIGN_IN_SCREEN and stage.palette_key == Rr2Assets.SIGN_IN_PALETTE and stage.background_key == Rr2Assets.SIGN_IN_BACKGROUND and stage.actor_step_ticks == Rr2Assets.SIGN_IN_STEP_TICKS, "Sign-In shows its scene with a 2 tick actor step")
+	runner.assert_true(harness.base_script() == SIGN_IN_SCREEN and stage.palette_key == Rr2Assets.SIGN_IN_PALETTE and stage.background_key == Rr2Assets.SIGN_IN_BACKGROUND and stage.actor_step_milliseconds == Rr2Assets.SIGN_IN_STEP_TICKS * TlcSequence.MILLISECONDS_PER_TICK, "Sign-In shows its scene with a 2 tick actor step")
 	var keys_placed = range(27).all(func(index): return screen.keys[index].base_position == Vector2i(16 + (index % 9) * 54, 126 + (index / 9) * 53) and screen.keys[index].layer == 10)
 	var buttons_placed = range(4).all(func(index): return screen.buttons[index].base_position == Vector2i(16 + index * 122, 290) and screen.buttons[index].layer == 10)
 	runner.assert_true(screen.keys.size() == 27 and screen.buttons.size() == 4 and keys_placed and buttons_placed and screen.key_letters.labels.size() == 26, "27 keys and 4 buttons sit on layer 10 with 26 letters")
@@ -314,7 +314,7 @@ func _test_play(runner: Node) -> void:
 	harness.step(BUTTON_PRESS_TICKS)
 	runner.assert_true(held_back and harness.base_script() == MAIN_MENU_SCREEN and session.active_profile == "Alexander" and session.profile_count() == 2, "play signs in the highlighted name after the button holds")
 	var cleared = Rr2Session.ACTIVITIES.all(func(activity): return range(Rr2Assets.ACTIVITY_LEVEL_COUNT).all(func(level_index): return session.activity_flags("Alexander", activity, level_index) == 2))
-	runner.assert_true(cleared and harness.host.sound.is_category_muted(TlcSoundChannel.Category.SPEECH) and not harness.host.sound.is_category_muted(TlcSoundChannel.Category.EFFECT) and harness.module.stage.actor_step_ticks == 1, "sign-in clears bit 0, applies the toggles, and restores the actor step")
+	runner.assert_true(cleared and harness.host.sound.is_category_muted(TlcSoundChannel.Category.SPEECH) and not harness.host.sound.is_category_muted(TlcSoundChannel.Category.EFFECT) and harness.module.stage.actor_step_milliseconds == Rr2Assets.MAIN_MENU_STEP_MILLISECONDS, "sign-in clears bit 0, applies the toggles, and hands over the actor step")
 	harness.stop()
 
 func _test_quit_dialog(runner: Node) -> void:

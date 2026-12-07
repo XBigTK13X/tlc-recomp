@@ -1,7 +1,5 @@
 extends Rr2IntroScreen
 
-const PALETTE_ENTRIES = 256
-const PALETTE_CHANNELS = 3
 
 var rabbit_leaves_door: TlcActor = null
 var rabbit_turns: TlcActor = null
@@ -38,16 +36,7 @@ func advance() -> void:
 	module.show_title_station()
 
 func darkest_ink() -> int:
-	var colors = stage.pack.palette_bytes(Rr2Assets.TITLE_PRESENTS_PALETTE)
-	var darkest_index = 0
-	var darkest_sum = PALETTE_ENTRIES * PALETTE_CHANNELS
-	for ii in colors.size() / PALETTE_CHANNELS:
-		var offset = ii * PALETTE_CHANNELS
-		var channel_sum = colors[offset] + colors[offset + 1] + colors[offset + 2]
-		if channel_sum < darkest_sum:
-			darkest_sum = channel_sum
-			darkest_index = ii
-	return darkest_index
+	return darkest_ink_of(Rr2Assets.TITLE_PRESENTS_PALETTE)
 
 func _draw_copyright() -> void:
 	var font = stage.pack.font(Rr2Assets.TITLE_COPYRIGHT_FONT)

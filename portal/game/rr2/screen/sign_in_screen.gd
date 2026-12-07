@@ -141,6 +141,8 @@ func _type(character: String) -> void:
 	if result != TlcSignInRoster.TypeResult.ACCEPTED:
 		return
 	_after_roster_change()
+	if roster.has_pending():
+		module.menu_visited = false
 	if character == TlcSignInRoster.SPACE:
 		sound_channel().play(Rr2Assets.SIGN_IN_SPACE_KEY_SOUND, Rr2Assets.SIGN_IN_PRIORITY, TlcSoundChannel.Category.EFFECT)
 		_animate_key(keys[Rr2Assets.SIGN_IN_SPACE_KEY_INDEX])
