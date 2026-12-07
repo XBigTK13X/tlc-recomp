@@ -3,7 +3,8 @@ extends TlcScreen
 const LEAVE_SPOT = "leave"
 const FULL_SCREEN = Rect2i(Vector2i.ZERO, TlcGameModule.DEFAULT_NATIVE_SIZE)
 
-var module: Rr2Module = null
+var activity = ""
+var on_leave = Callable()
 
 func enter() -> void:
 	stage.set_palette(Rr2Assets.MAIN_MENU_PALETTE)
@@ -13,4 +14,4 @@ func enter() -> void:
 
 func on_hotspot(spot_name: String) -> void:
 	if spot_name == LEAVE_SPOT:
-		module.request_exit()
+		on_leave.call()

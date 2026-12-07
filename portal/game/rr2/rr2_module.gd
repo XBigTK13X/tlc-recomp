@@ -1,13 +1,10 @@
 class_name Rr2Module
-extends TlcGameModule
+extends TlcShellModule
 
 const PlaceholderScreen = preload("res://game/rr2/screen/rr2_placeholder_screen.gd")
 
-var host: TlcGameHost = null
-var stage: TlcStage = null
-var flow: TlcScreenFlow = null
-var _shut_down = false
-var _exit_pending = false
+var session: Rr2Session = null
+var _words: Rr2Words = null
 
 static func launcher_art(pack: TlcPack) -> Texture2D:
 	var image = pack.background_in_palette_colors(Rr2Assets.MAIN_MENU_BACKGROUND, Rr2Assets.MAIN_MENU_PALETTE)
@@ -16,36 +13,43 @@ static func launcher_art(pack: TlcPack) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 func start(game_host: TlcGameHost) -> void:
-	host = game_host
-	stage = TlcStage.create(host.pack)
-	stage.sound_channel = host.sound
-	stage.attach_clock(host.clock)
-	add_child(stage)
-	flow = TlcScreenFlow.create(stage, host.clock)
-	add_child(flow)
-	host.clock.ticked.connect(_on_ticked)
+	session = Rr2Session.load_from(game_host.save_directory)
+	start_shell(game_host)
+	flow.goto(_placeholder("", leave_game))
+
+func words() -> Rr2Words:
+	if _words == null:
+		_words = Rr2Words.from_pack(host.pack)
+	return _words
+
+func sign_in(profile_name: String) -> bool:
+	if not session.sign_in(profile_name):
+		return false
+	session.save()
+	apply_sound_settings()
+	return true
+
+func apply_sound_settings() -> void:
+	host.sound.set_category_muted(TlcSoundChannel.Category.SPEECH, not session.speech_enabled(session.active_profile))
+	host.sound.set_category_muted(TlcSoundChannel.Category.EFFECT, not session.sound_enabled(session.active_profile))
+
+func level(activity: String) -> int:
+	return session.level(session.active_profile, activity)
+
+func show_main_menu() -> void:
+	_request(func(): flow.goto(_placeholder("", leave_game)))
+
+func show_activity(activity: String) -> void:
+	if not Rr2Session.ACTIVITIES.has(activity):
+		return
+	_request(func(): flow.goto(_placeholder(activity, show_main_menu)))
+
+func _placeholder(activity: String, on_leave: Callable) -> TlcScreen:
 	var screen = PlaceholderScreen.new()
-	screen.module = self
-	flow.goto(screen)
+	screen.activity = activity
+	screen.on_leave = on_leave
+	return screen
 
-func shutdown() -> void:
-	if _shut_down:
-		return
-	_shut_down = true
-	_exit_pending = false
-	if host != null and host.clock.ticked.is_connected(_on_ticked):
-		host.clock.ticked.disconnect(_on_ticked)
-	if flow != null:
-		flow.close_all()
-	if stage != null:
-		stage.detach_clock()
-
-func request_exit() -> void:
-	if not _shut_down:
-		_exit_pending = true
-
-func _on_ticked(_tick_index: int) -> void:
-	if not _exit_pending:
-		return
-	_exit_pending = false
-	exit_requested.emit()
+func _save_state() -> void:
+	if session != null:
+		session.save()
