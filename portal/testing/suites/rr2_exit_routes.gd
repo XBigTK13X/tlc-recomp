@@ -1,0 +1,193 @@
+extends "res://testing/suites/shell_exit_routes.gd"
+
+const ROUTES = [
+	"boot",
+	"title_presents",
+	"title_station",
+	"sign_in",
+	"main_menu",
+	"activity_naming",
+	"train_ride",
+	"activity",
+	"control_panel",
+	"panel_exit",
+	"activity_panel_exit",
+	"forced_title",
+	"forced_message_dialog",
+	"forced_main_menu",
+	"forced_activity_naming",
+	"forced_train_ride",
+	"forced_activity",
+	"forced_control_panel",
+	"forced_quit_question",
+	"forced_goodbye",
+]
+const TITLE_ROUTES = ["boot", "title_presents", "title_station", "forced_title"]
+const MID_SEQUENCE_TICKS = 12
+const PROFILE_NAME = "Stress"
+const ACTIVITY = "match"
+const MARKER_ACTIVITY = "dance"
+const MARKER_LEVEL = 2
+
+var module: Rr2Module
+
+static func route_for_cycle(cycle_index: int) -> String:
+	return ROUTES[cycle_index % ROUTES.size()]
+
+func leave(portal_host: Node, route: String) -> bool:
+	module = portal_host.module
+	_begin(portal_host)
+	if module.back_exits_game():
+		return false
+	if TITLE_ROUTES.has(route):
+		return _leave_title(route)
+	_prepare_player()
+	var left = _leave_signed_in(route)
+	var saved = Rr2Session.load_from(host.game_host.save_directory)
+	return left and saved.level(PROFILE_NAME, MARKER_ACTIVITY) == MARKER_LEVEL
+
+func _module() -> TlcShellModule:
+	return module
+
+func _prepare_player() -> void:
+	if not module.session.profile_names().has(PROFILE_NAME):
+		module.session.create_profile(PROFILE_NAME)
+	module.sign_in(PROFILE_NAME)
+	module.session.mark_control_panel_opened(PROFILE_NAME)
+	module.session.set_level(PROFILE_NAME, MARKER_ACTIVITY, MARKER_LEVEL)
+	module.menu_tour_heard = false
+
+func _leave_title(route: String) -> bool:
+	match route:
+		"boot":
+			_go(func(): module.flow.goto(module._screen(Rr2Module.BootScreen)))
+		"title_presents", "forced_title":
+			_go(module.show_title_presents)
+			_hold(MID_SEQUENCE_TICKS)
+		"title_station":
+			_go(module.show_title_station)
+	if route == "forced_title":
+		return _force()
+	Portal.handle_back()
+	var asked = not module.flow.overlays().is_empty()
+	_step()
+	return exited and not asked
+
+func _leave_signed_in(route: String) -> bool:
+	match route:
+		"sign_in":
+			_go(module.show_sign_in)
+			Portal.handle_back()
+		"main_menu":
+			_enter_main_menu()
+			Portal.handle_back()
+		"activity_naming":
+			_enter_naming()
+			return _back_to_menu() and _back_and_confirm()
+		"train_ride":
+			_enter_train_ride()
+			return _back_to_menu() and _back_and_confirm()
+		"activity":
+			_enter_activity()
+			return _back_to_menu() and _back_and_confirm()
+		"control_panel":
+			if not _enter_control_panel():
+				return false
+			Portal.handle_back()
+			if not _step_until(func(): return module.flow.overlays().is_empty()):
+				return false
+			return _back_and_confirm()
+		"panel_exit":
+			if not _enter_control_panel():
+				return false
+			_press_panel_exit()
+		"activity_panel_exit":
+			_enter_activity()
+			module.open_control_panel(ACTIVITY)
+			if not _wait_for_panel():
+				return false
+			_press_panel_exit()
+		"forced_message_dialog":
+			_go(module.show_sign_in)
+			module.open_message_dialog(Rr2Assets.DIALOG_DELETE_NAME_MESSAGE, true, func(_accepted): pass)
+			_hold(1)
+			Portal.handle_back()
+			_hold(1)
+			return _top_is(Rr2Module.MessageDialog) and _force()
+		"forced_main_menu":
+			_enter_main_menu()
+			return host.game_host.sound.is_playing() and _force()
+		"forced_activity_naming":
+			_enter_naming()
+			return host.game_host.sound.is_playing() and not module.flow.base_screen().riding and _force()
+		"forced_train_ride":
+			_enter_train_ride()
+			return module.flow.base_screen().riding and _force()
+		"forced_activity":
+			_enter_activity()
+			return _force()
+		"forced_control_panel":
+			return _enter_control_panel() and _force()
+		"forced_quit_question":
+			_enter_main_menu()
+			Portal.handle_back()
+			_hold(1)
+			return _top_is(Rr2Module.QuitDialog) and sound.current_key() == Rr2Assets.QUIT_QUESTION_SPEECH and _force()
+		"forced_goodbye":
+			_enter_main_menu()
+			Portal.handle_back()
+			module.flow.handle_input(EngineTestSupport.mouse_press(Vector2(Rr2Assets.QUIT_YES_HOTSPOT.get_center())))
+			_hold(1)
+			return sound.current_key() == Rr2Assets.QUIT_GOODBYE_SPEECH and not exited and _force()
+	return _confirm_quit(Rr2Module.QuitDialog, Rr2Assets.QUIT_YES_HOTSPOT)
+
+func _hold(count: int) -> void:
+	clock.step_ticks(count)
+
+func _force() -> bool:
+	if exited:
+		return false
+	module.exit_requested.emit()
+	return exited
+
+func _enter_main_menu() -> void:
+	module.show_main_menu()
+	_hold(2)
+
+func _enter_naming() -> void:
+	module.show_train_ride(ACTIVITY)
+	_hold(2)
+
+func _enter_train_ride() -> void:
+	_go(func(): module.show_train_ride(ACTIVITY))
+	_step_until(func(): return _base_is(Rr2Module.TrainRideScreen) and module.flow.base_screen().riding)
+
+func _enter_activity() -> void:
+	_go(func(): module.show_activity(ACTIVITY))
+
+func _enter_control_panel() -> bool:
+	module.menu_tour_heard = true
+	_go(module.show_main_menu)
+	module.open_control_panel()
+	return _wait_for_panel()
+
+func _wait_for_panel() -> bool:
+	if not _step_until(func(): return _top_is(Rr2Module.ControlPanel) and module.flow.top_screen().is_idle()):
+		return false
+	_step()
+	return true
+
+func _press_panel_exit() -> void:
+	var panel = module.flow.top_screen()
+	var button = panel.current_page().button_with_sheet(Rr2Assets.PANEL_EXIT_BUTTON)
+	var spot_name = panel.BUTTON_SPOT_PREFIX + str(panel.current_page().buttons.find(button))
+	module.flow.handle_input(EngineTestSupport.mouse_press(Vector2(panel.hotspots.spot_rect(spot_name).get_center())))
+
+func _back_to_menu() -> bool:
+	Portal.handle_back()
+	var asked = not module.flow.overlays().is_empty()
+	return not asked and _step_until(func(): return _base_is(Rr2Module.MainMenuScreen))
+
+func _back_and_confirm() -> bool:
+	Portal.handle_back()
+	return _confirm_quit(Rr2Module.QuitDialog, Rr2Assets.QUIT_YES_HOTSPOT)

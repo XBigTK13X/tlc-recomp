@@ -3,6 +3,7 @@ extends RefCounted
 const TestSupport = preload("res://testing/suites/test_support.gd")
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const Rr1ExitRoutes = preload("res://testing/suites/rr1_exit_routes.gd")
+const Rr2ExitRoutes = preload("res://testing/suites/rr2_exit_routes.gd")
 const CYCLE_COUNT = 20
 const TICKS_PER_CYCLE = 300
 const MEMORY_GROWTH_LIMIT_BYTES = 5 * 1024 * 1024
@@ -10,6 +11,7 @@ const PORTAL_SERVICE_COUNT = 4
 const RETAIL_REGISTRY_PATH = "res://retail/registry.json"
 const RR1_GAME_ID = "rr1"
 const RR2_GAME_ID = "rr2"
+const EXIT_ROUTES = {RR1_GAME_ID: Rr1ExitRoutes, RR2_GAME_ID: Rr2ExitRoutes}
 
 func run(runner: Node) -> void:
 	TestSupport.use_fixture_registry()
@@ -44,10 +46,11 @@ func _stress(runner: Node, game_id: String, label_prefix: String) -> void:
 	var all_shutdowns_ran = true
 	var all_packs_closed = true
 	var all_returned = true
-	var all_left_by_game = true
+	var failed_routes: Array = []
 	for cycle_index in CYCLE_COUNT:
 		var result = await _run_cycle(runner, game_id, cycle_index)
-		all_left_by_game = all_left_by_game and result.left_by_game
+		if not result.left_by_game:
+			failed_routes.append(EXIT_ROUTES[game_id].route_for_cycle(cycle_index))
 		all_ticks_ran = all_ticks_ran and result.ticks_ran
 		all_shutdowns_ran = all_shutdowns_ran and result.shut_down
 		all_packs_closed = all_packs_closed and result.pack_closed
@@ -60,8 +63,10 @@ func _stress(runner: Node, game_id: String, label_prefix: String) -> void:
 	runner.assert_true(all_shutdowns_ran, label_prefix + "every cycle shuts the module down exactly once")
 	runner.assert_true(all_packs_closed, label_prefix + "every cycle closes the pack")
 	runner.assert_true(all_returned, label_prefix + "every cycle returns to the launcher")
-	if game_id == RR1_GAME_ID:
-		runner.assert_true(all_left_by_game, label_prefix + "every cycle leaves through the game's own quit dialog, from " + str(Rr1ExitRoutes.ROUTES))
+	if EXIT_ROUTES.has(game_id):
+		var route_names = EXIT_ROUTES[game_id].ROUTES
+		runner.assert_true(route_names.size() <= CYCLE_COUNT, label_prefix + "the cycles cover every exit route")
+		runner.assert_true(failed_routes.is_empty(), label_prefix + "every exit route leaves the game as specified (failed: " + str(failed_routes) + ")")
 	runner.assert_true(orphans == baseline_orphans, label_prefix + "orphan node count returns to baseline (" + str(orphans) + " vs " + str(baseline_orphans) + ")")
 	runner.assert_true(memory_growth < MEMORY_GROWTH_LIMIT_BYTES, label_prefix + "memory growth over " + str(CYCLE_COUNT) + " cycles is under 5 MB (" + str(int(memory_growth / 1024)) + " KB)")
 	runner.assert_true(counter.error_count == 0, label_prefix + "no errors logged during the stress run (" + str(counter.error_count) + ") " + str(counter.messages.slice(0, 3)))
@@ -83,9 +88,9 @@ func _run_cycle(runner: Node, game_id: String, cycle_index: int = 0) -> Dictiona
 		result.ticks_ran = module.tick_count - module_ticks_before == TICKS_PER_CYCLE
 	else:
 		result.ticks_ran = clock.tick_count - ticks_before == TICKS_PER_CYCLE
-	if game_id == RR1_GAME_ID:
-		var routes = Rr1ExitRoutes.new()
-		result.left_by_game = routes.leave(host, Rr1ExitRoutes.route_for_cycle(cycle_index))
+	if EXIT_ROUTES.has(game_id):
+		var routes = EXIT_ROUTES[game_id].new()
+		result.left_by_game = routes.leave(host, EXIT_ROUTES[game_id].route_for_cycle(cycle_index))
 		if not result.left_by_game:
 			module.exit_requested.emit()
 	else:

@@ -6,6 +6,7 @@ var stage: TlcStage = null
 var flow: TlcScreenFlow = null
 var _pending_change = Callable()
 var _shut_down = false
+var _leaving = false
 
 func start_shell(game_host: TlcGameHost) -> void:
 	host = game_host
@@ -38,6 +39,7 @@ func close_overlay(after: Callable = Callable()) -> void:
 
 func leave_game() -> void:
 	_request(_emit_exit)
+	_leaving = true
 
 func has_pending_change() -> bool:
 	return _pending_change.is_valid()
@@ -46,7 +48,7 @@ func _save_state() -> void:
 	pass
 
 func _request(change: Callable) -> void:
-	if _shut_down:
+	if _shut_down or _leaving:
 		return
 	_pending_change = change
 
