@@ -1,6 +1,6 @@
 import os
 
-from pipeline.games.rr1.research import screen_brief
+from pipeline.tlc.research import screen_brief
 
 DECOMP = """
 /* ============================================================
@@ -119,7 +119,7 @@ def write_inputs(root):
         os.path.join(research_dir, "hotspot_tables.md"): HOTSPOTS,
         os.path.join(research_dir, "cutscene_scripts.md"): CUTSCENES,
         os.path.join(research_dir, "resource_references.md"): REFERENCES,
-        os.path.join(decomp_dir, "rr32_decompiled.c"): DECOMP,
+        os.path.join(decomp_dir, "alpha_decompiled.c"): DECOMP,
         os.path.join(decomp_dir, "by_topic", "activity_alpha.c"): DECOMP,
     }
     for path, text in files.items():
@@ -130,7 +130,7 @@ def write_inputs(root):
 
 def test_brief_keeps_only_the_screen_packs(tmp_path):
     research_dir, decomp_dir = write_inputs(str(tmp_path))
-    text = screen_brief.build(research_dir, decomp_dir, "Alpha", ["ALPHA256", "ALPHA"], ["activity_alpha.c"])
+    text = screen_brief.build(research_dir, decomp_dir, "alpha", "Alpha", ["ALPHA256", "ALPHA"], ["activity_alpha.c"])
     assert "Table @ 00441000" in text
     assert "Table @ 00442000" not in text
     assert "(1,2) size 3x4" in text
@@ -144,7 +144,7 @@ def test_brief_keeps_only_the_screen_packs(tmp_path):
 
 def test_function_index_has_line_spans_roles_and_window(tmp_path):
     research_dir, decomp_dir = write_inputs(str(tmp_path))
-    text = screen_brief.build(research_dir, decomp_dir, "Alpha", ["ALPHA256", "ALPHA"], ["activity_alpha.c"])
+    text = screen_brief.build(research_dir, decomp_dir, "alpha", "Alpha", ["ALPHA256", "ALPHA"], ["activity_alpha.c"])
     index = text.split("## Function Index", 1)[1]
     assert "| `FUN_00400010` | 00400010 |" in index
     assert "| 2000 | enter 00441000 |" in index
@@ -155,6 +155,6 @@ def test_function_index_has_line_spans_roles_and_window(tmp_path):
 def test_main_writes_the_output_file(tmp_path):
     research_dir, decomp_dir = write_inputs(str(tmp_path))
     output_path = os.path.join(str(tmp_path), "out", "alpha.md")
-    arguments = [research_dir, decomp_dir, output_path, "--title", "Alpha", "--packs", "ALPHA256,ALPHA", "--topics", "activity_alpha.c"]
+    arguments = [research_dir, decomp_dir, output_path, "--decomp-prefix", "alpha", "--title", "Alpha", "--packs", "ALPHA256,ALPHA", "--topics", "activity_alpha.c"]
     assert screen_brief.main(arguments) == 0
     assert os.path.isfile(output_path)

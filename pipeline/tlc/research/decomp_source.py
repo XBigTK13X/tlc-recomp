@@ -2,8 +2,8 @@ import json
 import os
 import re
 
-DECOMPILED_FILE = "rr32_decompiled.c"
-INDEX_FILE = "rr32_index.json"
+DECOMPILED_SUFFIX = "_decompiled.c"
+INDEX_SUFFIX = "_index.json"
 HEADER_START = "/* ===="
 HEADER_PATTERN = re.compile(r"^ \* Function: (\S+) @ ([0-9a-fA-F]{8})")
 HEADER_END = " * ===="
@@ -45,12 +45,12 @@ class DecompFunction:
 
 
 class DecompSource:
-    def __init__(self, decomp_dir):
+    def __init__(self, decomp_dir, decomp_prefix):
         self.decomp_dir = decomp_dir
-        self.functions = parse_functions(os.path.join(decomp_dir, DECOMPILED_FILE))
+        self.functions = parse_functions(decompiled_path(decomp_dir, decomp_prefix))
         self.by_name = {function.name: function for function in self.functions}
         self.by_address = {function.address: function for function in self.functions}
-        self._attach_call_graph(os.path.join(decomp_dir, INDEX_FILE))
+        self._attach_call_graph(index_path(decomp_dir, decomp_prefix))
 
     def _attach_call_graph(self, index_path):
         with open(index_path, "r", encoding="utf-8") as file_handle:
@@ -76,6 +76,14 @@ class DecompSource:
         if function is None:
             return f"undecompiled code @ {address:08x}"
         return function.label()
+
+
+def decompiled_path(decomp_dir, decomp_prefix):
+    return os.path.join(decomp_dir, decomp_prefix + DECOMPILED_SUFFIX)
+
+
+def index_path(decomp_dir, decomp_prefix):
+    return os.path.join(decomp_dir, decomp_prefix + INDEX_SUFFIX)
 
 
 def parse_functions(path):

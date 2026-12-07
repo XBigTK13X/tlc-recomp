@@ -1,4 +1,4 @@
-from pipeline.games.rr1.research import decomp_source, retail_layout
+from pipeline.tlc.research import decomp_source
 
 
 class ResourceIndex:
@@ -30,8 +30,8 @@ class ResourceIndex:
         return ", ".join(f"{type_name} {container}:{number}" for type_name, container in self.by_id.get(number, []))
 
 
-def find_loaders(source, image):
-    lookup_name = source.name_at(retail_layout.RESOURCE_LOOKUP_VA)
+def find_loaders(source, image, layout):
+    lookup_name = source.name_at(layout.RESOURCE_LOOKUP_VA)
     loaders = {}
     for function in source.functions:
         for call in decomp_source.find_calls(function, lookup_name):

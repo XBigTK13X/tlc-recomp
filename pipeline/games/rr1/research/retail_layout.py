@@ -1,3 +1,6 @@
+GAME_TITLE = "RR1"
+RESEARCH_MODULE = "pipeline.games.rr1.research"
+DECOMP_PREFIX = "rr32"
 RESOURCE_LOOKUP_VA = 0x004103B9
 STATE_SWITCH_VAS = {
     0x0042586D: "start base screen",

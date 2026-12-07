@@ -1,7 +1,7 @@
 import re
 import struct
 
-from pipeline.games.rr1.research import decomp_source, hotspot_tables, resource_index, retail_layout
+from pipeline.tlc.research import decomp_source, hotspot_tables, resource_index
 from pipeline.tlc import progress
 
 ROUTINE_NAMES = ("enter", "exit", "tick")
@@ -19,9 +19,9 @@ class ScreenTable:
         return [address for address in self.routines if address != 0]
 
 
-def read_table(image, address):
+def read_table(image, layout, address):
     try:
-        values = struct.unpack("<3I", image.read_bytes(address, 4 * retail_layout.STATE_TABLE_ENTRY_COUNT))
+        values = struct.unpack("<3I", image.read_bytes(address, 4 * layout.STATE_TABLE_ENTRY_COUNT))
     except ValueError:
         return None
     code = image.section("CODE")
@@ -34,9 +34,9 @@ def read_table(image, address):
     return list(values)
 
 
-def find_tables(source, image):
+def find_tables(source, image, layout):
     tables = {}
-    for switch_address, kind in retail_layout.STATE_SWITCH_VAS.items():
+    for switch_address, kind in layout.STATE_SWITCH_VAS.items():
         switch_name = source.name_at(switch_address)
         for function in source.functions:
             for call in decomp_source.find_calls(function, switch_name):
@@ -44,13 +44,13 @@ def find_tables(source, image):
                     continue
                 argument = call["arguments"][0]
                 for address, how in _resolve_argument(source, argument):
-                    routines = read_table(image, address)
+                    routines = read_table(image, layout, address)
                     if routines is None:
                         continue
                     table = tables.setdefault(address, ScreenTable(address, routines))
                     table.confirmed = True
                     table.origins.append(f"{kind} from {function.label()} line {call['line']}{how}")
-    _add_candidates(source, image, tables)
+    _add_candidates(source, image, layout, tables)
     return tables
 
 
@@ -73,7 +73,7 @@ def _resolve_argument(source, argument):
     return resolved
 
 
-def _add_candidates(source, image, tables):
+def _add_candidates(source, image, layout, tables):
     data = image.section("DATA")
     data_bytes = image.data[data["raw_pointer"] : data["raw_pointer"] + data["raw_size"]]
     starts = set(source.by_address)
@@ -82,7 +82,7 @@ def _add_candidates(source, image, tables):
     for function in source.functions:
         for match in reference_pattern.finditer(function.text()):
             referenced.add(int(match.group(1), 16))
-    table_size = 4 * retail_layout.STATE_TABLE_ENTRY_COUNT
+    table_size = 4 * layout.STATE_TABLE_ENTRY_COUNT
     matches = {}
     for offset in range(len(data_bytes) - table_size):
         enter, exit_routine, tick = struct.unpack_from("<3I", data_bytes, offset)
@@ -104,17 +104,17 @@ def _add_candidates(source, image, tables):
         tables[address] = table
 
 
-def helper_functions(source, root):
+def helper_functions(source, layout, root):
     helpers = []
     seen = {root.name}
     frontier = [(root, 0)]
     while frontier:
         function, depth = frontier.pop(0)
-        if depth >= retail_layout.SCREEN_HELPER_DEPTH:
+        if depth >= layout.SCREEN_HELPER_DEPTH:
             continue
         for callee_name in function.calls:
             callee = source.by_name[callee_name]
-            if callee_name in seen or len(callee.called_by) > retail_layout.SCREEN_HELPER_CALLER_LIMIT:
+            if callee_name in seen or len(callee.called_by) > layout.SCREEN_HELPER_CALLER_LIMIT:
                 continue
             seen.add(callee_name)
             helpers.append(callee)
@@ -122,12 +122,12 @@ def helper_functions(source, root):
     return helpers
 
 
-def screen_label(source, table, loaders, index):
+def screen_label(source, layout, table, loaders, index):
     enter = source.function_at(table.routines[0])
     if enter is None:
         return "unnamed"
     backgrounds = []
-    for function in [enter] + helper_functions(source, enter):
+    for function in [enter] + helper_functions(source, layout, enter):
         for load in resource_index.resource_loads(function, loaders):
             if load["type"] == "PMAP" and load["id"] not in backgrounds:
                 backgrounds.append(load["id"])
@@ -136,14 +136,14 @@ def screen_label(source, table, loaders, index):
     return "background " + ", ".join(index.describe("PMAP", number) for number in backgrounds)
 
 
-def write(path, source, image, index, loaders, cutscene_targets):
-    tables = find_tables(source, image)
+def write(path, source, image, layout, index, loaders, cutscene_targets):
+    tables = find_tables(source, image, layout)
     ordered = sorted(tables.values(), key=lambda table: (not table.confirmed, table.address))
     cutscene_starts = _cutscene_starts_by_function(cutscene_targets)
     lines = [
-        "# RR1 Screen State Tables",
+        f"# {layout.GAME_TITLE} Screen State Tables",
         "",
-        "Research notes generated by `pipeline.games.rr1.research`. A screen state table is three routine",
+        f"Research notes generated by `{layout.RESEARCH_MODULE}`. A screen state table is three routine",
         "pointers (enter, exit, tick). Confirmed tables are passed to a screen switch routine; candidates",
         "only look like tables in the data section and may be callback arrays.",
         "Helpers are callees up to depth 2 with at most 3 callers, so shared engine code is left out.",
@@ -152,7 +152,7 @@ def write(path, source, image, index, loaders, cutscene_targets):
     for position, table in enumerate(ordered, start=1):
         progress.report("screen tables", position, len(ordered))
         status = "confirmed" if table.confirmed else "candidate"
-        lines.append(f"## Table @ {table.address:08x} ({status}, {screen_label(source, table, loaders, index)})")
+        lines.append(f"## Table @ {table.address:08x} ({status}, {screen_label(source, layout, table, loaders, index)})")
         lines.append("")
         for origin in sorted(set(table.origins)):
             lines.append(f"- {origin}")
@@ -169,7 +169,7 @@ def write(path, source, image, index, loaders, cutscene_targets):
                 lines.append("Not decompiled.")
                 lines.append("")
                 continue
-            lines.extend(_routine_details(source, function, loaders, index, cutscene_starts))
+            lines.extend(_routine_details(source, layout, function, loaders, index, cutscene_starts))
             lines.append("")
     with open(path, "w", encoding="utf-8") as file_handle:
         file_handle.write("\n".join(lines))
@@ -186,17 +186,17 @@ def _cutscene_starts_by_function(cutscene_targets):
     return starts
 
 
-def _routine_details(source, function, loaders, index, cutscene_starts):
+def _routine_details(source, layout, function, loaders, index, cutscene_starts):
     lines = []
-    members = [(function, "")] + [(helper, f" via {helper.label()}") for helper in helper_functions(source, function)]
+    members = [(function, "")] + [(helper, f" via {helper.label()}") for helper in helper_functions(source, layout, function)]
     loads = []
     hotspots = []
     scripts = []
     for member, via in members:
         for load in resource_index.resource_loads(member, loaders):
             loads.append(f"- {load['type']} {index.describe(load['type'], load['id'])} (line {load['line']}{via})")
-        for hotspot in hotspot_tables.hotspots_in(source, member):
-            hotspots.append(f"- {hotspot_tables.format_rectangle(source, hotspot)} (line {hotspot['line']}{via})")
+        for hotspot in hotspot_tables.hotspots_in(source, layout, member):
+            hotspots.append(f"- {hotspot_tables.format_rectangle(source, layout, hotspot)} (line {hotspot['line']}{via})")
         for address in sorted(cutscene_starts.get(member.name, ())):
             scripts.append(f"- script @ {address:08x}{via}")
     lines.append("Resources loaded:" if loads else "Resources loaded: none with constant ids")

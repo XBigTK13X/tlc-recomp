@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from pipeline.games.rr1.research import cutscene_scripts, decomp_source
+from pipeline.tlc.research import cutscene_scripts, decomp_source
 
 from .conftest import REPO_ROOT, RR1_RETAIL_ROOT
 

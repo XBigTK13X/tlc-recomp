@@ -13,8 +13,9 @@ RESEARCH_DIR="work/research/rr1"
 DECOMP_DIR="work/decomp"
 DIGEST_DIR="work/digest"
 BRIEF_DIR="${RESEARCH_DIR}/screens"
+DECOMP_PREFIX="rr32"
 
-for required in "${RESEARCH_DIR}/screen_tables.md" "${DECOMP_DIR}/rr32_decompiled.c" "${DECOMP_DIR}/by_topic"; do
+for required in "${RESEARCH_DIR}/screen_tables.md" "${DECOMP_DIR}/${DECOMP_PREFIX}_decompiled.c" "${DECOMP_DIR}/by_topic"; do
 	if [[ ! -e "${required}" ]]; then
 		echo "Error: ${required} is missing. Run tools/decomp.sh, tools/split_decomp.py, and pipeline.games.rr1.research first." >&2
 		exit 1
@@ -44,5 +45,5 @@ for entry in "${SCREENS[@]}"; do
 	IFS='|' read -r name title packs topics <<< "${entry}"
 	STEP=$((STEP + 1))
 	echo "context ${STEP}/${STEP_TOTAL}: ${BRIEF_DIR}/${name}.md"
-	uv run python -m pipeline.games.rr1.research.screen_brief "${RESEARCH_DIR}" "${DECOMP_DIR}" "${BRIEF_DIR}/${name}.md" --title "${title}" --packs "${packs}" --topics "${topics}" | tail -1
+	uv run python -m pipeline.tlc.research.screen_brief "${RESEARCH_DIR}" "${DECOMP_DIR}" "${BRIEF_DIR}/${name}.md" --decomp-prefix "${DECOMP_PREFIX}" --title "${title}" --packs "${packs}" --topics "${topics}" | tail -1
 done
