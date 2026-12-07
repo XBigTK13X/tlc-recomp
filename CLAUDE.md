@@ -6,7 +6,7 @@ One Godot 4.7 project that ships as a single Linux binary and a single Android A
 The retail decompilation is a research source only. None of its code, function numbers, global addresses, or state-struct layout appear in the new game.
 
 ## Active Checklist
-RR1 is complete. The active work is Reader Rabbit 2 (`rr2`): checklist `airef/rr2/checklist/`, session prompts `airef/rr2/prompt/` (start from its `README.md` and `00-common.md`). Work the earliest unchecked `RR2-NN` item. `00-overview.md` holds the goal, scope, lessons learned, and rules; `02-retail-formats.md` is the RR2 format reference (deltas from RR1); `11-research-workflow.md` explains how to turn decomp dumps into behavior specs.
+RR1 is complete. The active work is Reader Rabbit 2 (`rr2`): checklist `airef/rr2/checklist/`, session prompts `airef/rr2/prompt/` (start from its `README.md` and `00-common.md`). Work only the single `RR2-NN` item named by the session prompt (or the earliest unchecked item if none was named), then stop. `00-overview.md` holds the goal, scope, lessons learned, and rules; `02-retail-formats.md` is the RR2 format reference (deltas from RR1); `11-research-workflow.md` explains how to turn decomp dumps into behavior specs.
 
 The RR1 round-4 docs (`airef/rr1/round-4/`, specs in `spec/`) are reference material only: read them by section when an RR2 item cites them as the model.
 

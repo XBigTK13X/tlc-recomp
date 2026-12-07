@@ -7,9 +7,30 @@ PYTHON_DIRECTORIES = ["pipeline", "tools", os.path.join("portal", "testing")]
 SKIPPED_DIRECTORY_NAMES = {".godot", "retail", "__pycache__", ".venv"}
 FORBIDDEN_REFERENCES = ["airef/", "work/"]
 NAME_TABLE_PATTERN = re.compile(r"^portal/game/[a-z0-9_]+/[a-z0-9_]+_assets\.gd$")
-RAW_RESOURCE_ID_PATTERN = re.compile(
-    r"\b(RR1_256|RR1_SND|MATCH256|MATCH|SORT256|SORT|LABEL256|LABEL|TRAIN256|TRAIN|POPUP256|POPUP|FONT):\d+"
-)
+RR1_CONTAINERS = ["RR1_256", "RR1_SND", "MATCH256", "MATCH", "SORT256", "SORT", "LABEL256", "LABEL", "TRAIN256", "TRAIN", "POPUP256", "POPUP", "FONT"]
+RR2_CONTAINERS = [
+    "RR2_256",
+    "RR2_SND",
+    "TITLESND",
+    "RR2DLL",
+    "RR2SOUND",
+    "SIGNIN",
+    "MAINMENU",
+    "RR2POP",
+    "POPRR2",
+    "WM",
+    "WMSOUND1",
+    "WMSOUND2",
+    "VP",
+    "VPSOUND",
+    "MATCHSFX",
+    "MATCHSND",
+    "DANCE",
+    "DANCESFX",
+    "DANCESND",
+]
+RESOURCE_CONTAINERS = sorted(set(RR1_CONTAINERS + RR2_CONTAINERS), key=lambda name: (-len(name), name))
+RAW_RESOURCE_ID_PATTERN = re.compile(r"\b(" + "|".join(RESOURCE_CONTAINERS) + r"):\d+")
 GDSCRIPT_SINGLE_CHARACTER_PATTERNS = [
     ("variable", re.compile(r"\b(?:var|const)\s+([A-Za-z_])\b")),
     ("loop index", re.compile(r"\bfor\s+([A-Za-z_])\s+in\b")),

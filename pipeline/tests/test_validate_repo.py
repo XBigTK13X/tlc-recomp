@@ -76,3 +76,30 @@ def test_layer_numbers_are_not_resource_ids(tmp_path):
     write_game_files(str(tmp_path), NAME_TABLE, CLEAN_SCREEN + "\tstage.create_actor(Rr1Assets.ENTRANCE_BACKGROUND, 150)\n")
     result = run_validator(str(tmp_path))
     assert result.returncode == 0, result.stdout
+
+
+def write_rr2_files(repo_root, name_table_text, screen_text):
+    directory = os.path.join(repo_root, "portal", "game", "rr2")
+    os.makedirs(directory, exist_ok=True)
+    with open(os.path.join(directory, "rr2_assets.gd"), "w", encoding="utf-8") as handle:
+        handle.write(name_table_text)
+    with open(os.path.join(directory, "rr2_screen.gd"), "w", encoding="utf-8") as handle:
+        handle.write(screen_text)
+
+
+RR2_NAME_TABLE = 'class_name Rr2Assets\nconst WORD_MINE_BACKGROUND = "WM:11000"\nconst SPEECH = "WMSOUND1:12300"\n'
+
+
+@pytest.mark.parametrize("raw_id", ["WM:11000", "WMSOUND2:11824", "VP:9100", "DANCESND:5000", "RR2_256:500", "MATCHSFX:6815"])
+def test_rr2_raw_ids_outside_name_table_fail(tmp_path, raw_id):
+    write_rr2_files(str(tmp_path), RR2_NAME_TABLE, f'extends Node\nfunc enter(stage) -> void:\n\tstage.set_background("{raw_id}")\n')
+    result = run_validator(str(tmp_path))
+    assert result.returncode == 1
+    assert "raw resource id outside the game's name table" in result.stdout
+    assert "rr2_screen.gd" in result.stdout
+
+
+def test_rr2_name_table_may_hold_raw_ids(tmp_path):
+    write_rr2_files(str(tmp_path), RR2_NAME_TABLE, "extends Node\nfunc enter(stage) -> void:\n\tstage.set_background(Rr2Assets.WORD_MINE_BACKGROUND)\n")
+    result = run_validator(str(tmp_path))
+    assert result.returncode == 0, result.stdout

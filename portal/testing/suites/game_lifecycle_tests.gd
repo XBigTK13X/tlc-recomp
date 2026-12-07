@@ -9,22 +9,27 @@ const MEMORY_GROWTH_LIMIT_BYTES = 5 * 1024 * 1024
 const PORTAL_SERVICE_COUNT = 4
 const RETAIL_REGISTRY_PATH = "res://retail/registry.json"
 const RR1_GAME_ID = "rr1"
+const RR2_GAME_ID = "rr2"
 
 func run(runner: Node) -> void:
 	TestSupport.use_fixture_registry()
 	await _stress(runner, TestSupport.FIXTURE_GAME_ID, "")
-	if not _load_retail_registry():
+	if not _load_retail_registry(RR1_GAME_ID):
 		print("SKIP: no RR1 pack in " + RETAIL_REGISTRY_PATH + ", RR1 lifecycle stress not run")
 	else:
 		await _stress(runner, RR1_GAME_ID, "RR1 ")
+	if not _load_retail_registry(RR2_GAME_ID):
+		print("SKIP: no RR2 pack in " + RETAIL_REGISTRY_PATH + ", RR2 lifecycle stress not run")
+	else:
+		await _stress(runner, RR2_GAME_ID, "RR2 ")
 	TestSupport.use_fixture_registry()
 	TestSupport.clear_scene()
 
-func _load_retail_registry() -> bool:
+func _load_retail_registry(game_id: String) -> bool:
 	if not FileAccess.file_exists(RETAIL_REGISTRY_PATH):
 		return false
 	Portal.Registry.load_registry(RETAIL_REGISTRY_PATH)
-	return Portal.Registry.available_games().any(func(entry): return entry.game_id == RR1_GAME_ID)
+	return Portal.Registry.available_games().any(func(entry): return entry.game_id == game_id)
 
 func _stress(runner: Node, game_id: String, label_prefix: String) -> void:
 	Portal.Scenes.goto(Portal.Scenes.GAME_PICKER)

@@ -25,7 +25,7 @@ TOPIC_RULES = {
     },
     "shell_sign_in": {
         "keywords": ["signin"],
-        "patterns": [r"\b801\b", r"\b802\b", r"\b803\b", r"\b0x321\b", r"\b0x322\b", r"\b0x323\b"],
+        "patterns": [r"\b801\b", r"\b802\b", r"\b803\b", r"\b0x320\b", r"\b0x321\b", r"\b0x322\b", r"\b0x323\b"],
     },
     "shell_main_menu": {
         "keywords": ["mainmenu"],

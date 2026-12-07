@@ -88,3 +88,20 @@ def test_module_without_extract_is_skipped(tmp_path):
     pipeline_module = types.SimpleNamespace(GAME_ID="loader_only")
     reason = build_portal.skip_reason(entry("loader_only"), pipeline_module, portal_directory)
     assert "no extract" in reason
+
+
+def test_extraction_reasons_follow_registry_and_packs(tmp_path):
+    portal_directory, output_directory = make_portal(tmp_path, ["alpha", "gamma"])
+    modules = {"alpha": fake_module("alpha"), "gamma": fake_module("gamma"), "noportal": fake_module("noportal")}
+    entries = [entry("alpha"), entry("gamma"), entry("beta", enabled=False), entry("noportal")]
+    assert build_portal.extraction_reasons(entries, output_directory, portal_directory, modules.get) == ["no registry.json"]
+    build_portal.build([entries[0]], output_directory, portal_directory, modules.get)
+    assert build_portal.extraction_reasons(entries, output_directory, portal_directory, modules.get) == [
+        "gamma is not in registry.json"
+    ]
+    build_portal.build(entries[:2], output_directory, portal_directory, modules.get)
+    assert build_portal.extraction_reasons(entries, output_directory, portal_directory, modules.get) == []
+    os.remove(os.path.join(output_directory, "gamma.tlczip"))
+    assert build_portal.extraction_reasons(entries, output_directory, portal_directory, modules.get) == [
+        "gamma.tlczip is missing"
+    ]

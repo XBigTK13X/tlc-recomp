@@ -136,7 +136,51 @@ def build(entries, output_directory, portal_directory, module_loader=load_pipeli
     return games, failures
 
 
+def read_registry_game_ids(output_directory):
+    registry_path = os.path.join(output_directory, REGISTRY_FILE_NAME)
+    if not os.path.isfile(registry_path):
+        return None
+    with open(registry_path, encoding="utf-8") as handle:
+        registry = json.load(handle)
+    return {game["game_id"] for game in registry.get("games", [])}
+
+
+def extraction_reasons(entries, output_directory, portal_directory, module_loader=load_pipeline_module):
+    registered = read_registry_game_ids(output_directory)
+    if registered is None:
+        return [f"no {REGISTRY_FILE_NAME}"]
+    reasons = []
+    for entry in entries:
+        pipeline_module = module_loader(entry.game_id) if entry.enabled else None
+        if skip_reason(entry, pipeline_module, portal_directory) != "":
+            continue
+        if entry.game_id not in registered:
+            reasons.append(f"{entry.game_id} is not in {REGISTRY_FILE_NAME}")
+        elif not os.path.isfile(os.path.join(output_directory, f"{entry.game_id}{PACK_EXTENSION}")):
+            reasons.append(f"{entry.game_id}{PACK_EXTENSION} is missing")
+    return reasons
+
+
+def check_main(arguments):
+    if len(arguments) != 2:
+        print("usage: python -m pipeline.build_portal --check <build_json_path> <retail_output_directory>", file=sys.stderr)
+        return 2
+    build_json_path, output_directory = arguments
+    output_directory = os.path.abspath(output_directory)
+    try:
+        entries = build_config.parse(build_json_path)
+    except build_config.BuildConfigError as error:
+        print(error, file=sys.stderr)
+        return 1
+    reasons = extraction_reasons(entries, output_directory, os.path.dirname(output_directory))
+    for reason in reasons:
+        print(f"extraction needed: {reason}")
+    return 1 if reasons else 0
+
+
 def main(arguments):
+    if arguments and arguments[0] == "--check":
+        return check_main(arguments[1:])
     if len(arguments) != 2:
         print("usage: python -m pipeline.build_portal <build_json_path> <retail_output_directory>", file=sys.stderr)
         return 2

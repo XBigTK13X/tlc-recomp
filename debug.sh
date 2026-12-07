@@ -12,8 +12,8 @@ RETAIL_DIRECTORY="${PORTAL_DIRECTORY}/retail"
 
 cd "${REPO_ROOT}"
 
-if [[ ! -f "${RETAIL_DIRECTORY}/registry.json" ]]; then
-	echo "No ${RETAIL_DIRECTORY}/registry.json, extracting games enabled in build.json"
+if ! uv run python -m pipeline.build_portal --check "${REPO_ROOT}/build.json" "${RETAIL_DIRECTORY}"; then
+	echo "Extracting games enabled in build.json into ${RETAIL_DIRECTORY}"
 	uv run python -m pipeline.build_portal "${REPO_ROOT}/build.json" "${RETAIL_DIRECTORY}"
 	godot --headless --path "${PORTAL_DIRECTORY}" --import
 fi

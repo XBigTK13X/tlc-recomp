@@ -1,8 +1,10 @@
 import argparse
+import json
 import os
 import re
 import subprocess
 import sys
+import zipfile
 
 FORBIDDEN_PREFIXES = ["airef/", "work/", "dist/", "portal/retail/"]
 FORBIDDEN_EXTENSIONS = [".dll", ".exe", ".dat", ".iso", ".wav", ".tlczip", ".z"]
@@ -16,6 +18,9 @@ PNG_ALLOWED_PREFIXES = ["portal/icon", "portal/launcher_art/"]
 WORD_PATTERN = re.compile(rb"[A-Za-z]+")
 CVC_PATTERN = re.compile(rb"^[bcdfghjklmnpqrstvwxyz][aeiou][bcdfghjklmnpqrstvwxyz]$")
 CVC_RUN_LIMIT = 200
+TABLE_RUN_LIMIT = 5
+TABLE_PACKS = [os.path.join("portal", "retail", "rr2.tlczip")]
+TABLES_ENTRY = "data/tables.json"
 
 
 def run_git(arguments, repo_root):
@@ -76,7 +81,42 @@ def longest_cvc_run(content):
     return longest
 
 
-def check_path(path, content):
+def table_sequences(value):
+    if isinstance(value, str):
+        return [value] if value else []
+    if isinstance(value, dict):
+        value = list(value.values())
+    if isinstance(value, list):
+        collected = []
+        for item in value:
+            collected.extend(table_sequences(item))
+        return collected
+    return []
+
+
+def table_runs_from_tables(tables):
+    runs = set()
+    for value in tables.values():
+        entries = [entry.lower().encode("ascii") for entry in table_sequences(value)]
+        for start in range(len(entries) - TABLE_RUN_LIMIT + 1):
+            runs.add(tuple(entries[start:start + TABLE_RUN_LIMIT]))
+    return runs
+
+
+def load_table_runs(pack_path):
+    with zipfile.ZipFile(pack_path) as archive:
+        tables = json.loads(archive.read(TABLES_ENTRY).decode("utf-8"))
+    return table_runs_from_tables(tables)
+
+
+def has_table_run(content, table_runs):
+    if not table_runs:
+        return False
+    words = [match.group(0).lower() for match in WORD_PATTERN.finditer(content)]
+    return any(tuple(words[start:start + TABLE_RUN_LIMIT]) in table_runs for start in range(len(words) - TABLE_RUN_LIMIT + 1))
+
+
+def check_path(path, content, table_runs=None):
     problems = []
     for prefix in FORBIDDEN_PREFIXES:
         if path.startswith(prefix):
@@ -95,6 +135,8 @@ def check_path(path, content):
     run_length = longest_cvc_run(content)
     if run_length >= CVC_RUN_LIMIT:
         problems.append(f"run of {run_length} CVC words")
+    if has_table_run(content, table_runs):
+        problems.append(f"run of {TABLE_RUN_LIMIT} consecutive retail word or name table entries")
     return problems
 
 
@@ -105,12 +147,19 @@ def main():
     repo_root = run_git(["rev-parse", "--show-toplevel"], os.getcwd()).decode("utf-8").strip()
     paths = list_paths(repo_root, arguments.staged)
     blobs = read_index_blobs(repo_root, paths)
+    table_runs = set()
+    for relative_pack in TABLE_PACKS:
+        pack_path = os.path.join(repo_root, relative_pack)
+        if os.path.isfile(pack_path):
+            table_runs |= load_table_runs(pack_path)
+        else:
+            print(f"Note: {relative_pack} not built; skipping its word table check")
     total = len(paths)
     failures = []
     for index, path in enumerate(paths, start=1):
         if sys.stdout.isatty() or index == total or index % max(1, total // 10) == 0:
             print(f"Checking {index}/{total}: {path}")
-        for problem in check_path(path, blobs[path]):
+        for problem in check_path(path, blobs[path], table_runs):
             failures.append(f"{path}: {problem}")
     if failures:
         for failure in failures:

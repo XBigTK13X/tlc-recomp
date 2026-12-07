@@ -24,13 +24,13 @@ done
 
 SCREENS=(
 	"title|Title|RR2DLL,TITLESND,RR2SOUND,RR2_256|shell_title.c"
-	"sign_in|Sign In|SIGNIN|shell_sign_in.c"
-	"main_menu|Main Menu|MAINMENU|shell_main_menu.c"
+	"sign_in|Sign In|SIGNIN,RR2_256|shell_sign_in.c"
+	"main_menu|Main Menu|MAINMENU,RR2SOUND|shell_main_menu.c"
 	"popup|Popup|RR2POP,POPRR2,POPUP|overlay_popup.c"
 	"word_mine|Word Mine|WM,WMSOUND1,WMSOUND2|activity_word_mine.c"
 	"vowel_pond|Vowel Pond|VP,VPSOUND|activity_vp.c"
-	"match|Match|MATCH,MATCHSFX,MATCHSND|activity_match.c"
-	"dance|Dance|DANCE,DANCESFX,DANCESND|activity_dance.c"
+	"match|Match Patch|MATCH,MATCHSFX,MATCHSND|activity_match.c"
+	"dance|Alphabet Dance|DANCE,DANCESFX,DANCESND|activity_dance.c"
 )
 AREAS=(screen title sign_in main_menu popup word_mine vowel_pond match dance)
 STEP_TOTAL=$((1 + ${#AREAS[@]} + ${#SCREENS[@]}))
