@@ -64,6 +64,7 @@ func _menu(runner: Node, tour_heard: bool = false, visited: bool = false, speech
 	var session = Rr2Session.load_from(SAVE_DIRECTORY)
 	session.create_profile(PROFILE_NAME)
 	session.set_speech_enabled(PROFILE_NAME, speech)
+	session.mark_control_panel_opened(PROFILE_NAME)
 	session.save()
 	var harness = Harness.new()
 	harness.attach(runner, "rr2", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)

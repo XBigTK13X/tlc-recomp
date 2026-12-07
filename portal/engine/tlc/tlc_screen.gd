@@ -73,6 +73,13 @@ func release_actor(actor: TlcActor) -> void:
 	stage.remove_actor(actor)
 	actor.free()
 
+func release_text_label(label: TlcTextLabel) -> void:
+	if label == null or not _text_labels.has(label):
+		return
+	_text_labels.erase(label)
+	stage.remove_text_label(label)
+	label.free()
+
 func release_owned_nodes() -> void:
 	for actor in _actors:
 		stage.remove_actor(actor)

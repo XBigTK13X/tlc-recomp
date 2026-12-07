@@ -10,6 +10,7 @@ const MainMenuScreen = preload("res://game/rr2/screen/rr2_main_menu_screen.gd")
 const TrainRideScreen = preload("res://game/rr2/screen/rr2_train_ride_screen.gd")
 const MessageDialog = preload("res://game/rr2/overlay/rr2_message_dialog.gd")
 const QuitDialog = preload("res://game/rr2/overlay/rr2_quit_dialog.gd")
+const ControlPanel = preload("res://game/rr2/overlay/rr2_control_panel.gd")
 const COPYRIGHT_TABLE = "title_copyright_lines"
 
 var session: Rr2Session = null
@@ -71,11 +72,21 @@ func show_train_ride(activity: String) -> void:
 		ride.activity = activity
 		flow.goto(ride))
 
-func open_control_panel() -> void:
-	var panel = _placeholder("", close_overlay)
-	panel.shows_scene = false
-	panel.freezes_screens_below = true
+func open_control_panel(context: String = Rr2PanelBook.HUB_CONTEXT) -> void:
+	var panel = ControlPanel.new()
+	panel.module = self
+	panel.context = context
 	flow.push_overlay(panel)
+
+func play_help_on_base_screen() -> void:
+	var screen = flow.base_screen()
+	if screen != null and screen.has_method("play_help"):
+		screen.play_help()
+
+func restart_level_on_base_screen() -> void:
+	var screen = flow.base_screen()
+	if screen != null and screen.has_method("restart_at_level"):
+		screen.restart_at_level()
 
 func show_activity(activity: String) -> void:
 	if not Rr2Session.ACTIVITIES.has(activity):
