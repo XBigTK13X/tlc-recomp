@@ -2,7 +2,8 @@ from pipeline.tlc.research import decomp_source
 
 
 class ResourceIndex:
-    def __init__(self, resources):
+    def __init__(self, resources, search_order=None):
+        self.search_order = search_order
         self.by_type = {}
         self.by_id = {}
         for type_name, entries in resources.items():
@@ -24,10 +25,30 @@ class ResourceIndex:
         containers = self.by_type.get(type_name, {}).get(number)
         if not containers:
             return f"{type_name} {number} (not in pack)"
+        if self.search_order is not None and len(containers) > 1:
+            return self._resolved(containers, number)
         return " / ".join(f"{container}:{number}" for container in containers)
 
     def describe_any(self, number):
-        return ", ".join(f"{type_name} {container}:{number}" for type_name, container in self.by_id.get(number, []))
+        if self.search_order is None:
+            return ", ".join(f"{type_name} {container}:{number}" for type_name, container in self.by_id.get(number, []))
+        parts = []
+        for type_name in sorted({type_name for type_name, _container in self.by_id.get(number, [])}):
+            parts.append(f"{type_name} {self.describe(type_name, number)}")
+        return ", ".join(parts)
+
+    def resolve(self, type_name, number):
+        containers = self.by_type.get(type_name, {}).get(number)
+        if not containers:
+            return None
+        if self.search_order is None:
+            return containers[0]
+        return min(containers, key=self.search_order.index)
+
+    def _resolved(self, containers, number):
+        ordered = sorted(containers, key=self.search_order.index)
+        shadowed = ", ".join(f"{container}:{number}" for container in ordered[1:])
+        return f"{ordered[0]}:{number} (resolves here; shadows {shadowed})"
 
 
 def find_loaders(source, image, layout):

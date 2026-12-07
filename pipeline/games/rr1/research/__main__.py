@@ -24,7 +24,7 @@ OUTPUT_FILES = (
 def run(retail_path, decomp_dir, output_dir):
     loaded = extract.load(retail_path)
     image = PeImage(loaded["file_bytes"][fingerprint.EXECUTABLE])
-    index = resource_index.ResourceIndex(loaded["resources"])
+    index = resource_index.ResourceIndex(loaded["resources"], retail_layout.CONTAINER_SEARCH_ORDER)
     source = decomp_source.DecompSource(decomp_dir, retail_layout.DECOMP_PREFIX)
     loaders = resource_index.find_loaders(source, image, retail_layout)
     os.makedirs(output_dir, exist_ok=True)

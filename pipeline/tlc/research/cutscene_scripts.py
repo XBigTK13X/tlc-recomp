@@ -40,6 +40,18 @@ OPERATIONS = {
     27: lambda index, words: "stop sound",
 }
 
+TIMED_WAIT_OPERATIONS = {
+    code: operation for code, operation in OPERATIONS.items() if code not in (2, 18, 19, 20, 21, 22, 23, 24, 27)
+}
+TIMED_WAIT_OPERATIONS[27] = lambda index, words: f"block for {words[1] * 500} ms ({words[1]} x 500 ms)"
+TIMED_WAIT_OPERATIONS[28] = OPERATIONS[27]
+
+OPERATION_SETS = {"match_doors": OPERATIONS, "timed_wait": TIMED_WAIT_OPERATIONS}
+
+
+def operations_for(layout):
+    return OPERATION_SETS[layout.CUTSCENE_DIALECT]
+
 
 def find_program_counter_targets(source, image, layout):
     counter_name = f"DAT_{layout.CUTSCENE_PROGRAM_COUNTER_VA:08x}"
@@ -78,7 +90,7 @@ def decode(image, layout, start_address):
         words = struct.unpack("<4h", image.read_bytes(address, layout.CUTSCENE_TUPLE_SIZE))
         tuples.append((address, words))
         address += layout.CUTSCENE_TUPLE_SIZE
-        if words[0] in END_OPERATIONS or words[0] not in OPERATIONS:
+        if words[0] in END_OPERATIONS or words[0] not in operations_for(layout):
             break
     return tuples
 
@@ -96,8 +108,8 @@ def resource_uses(image, layout, targets):
     return uses
 
 
-def describe(index, words):
-    operation = OPERATIONS.get(words[0])
+def describe(index, words, operations=OPERATIONS):
+    operation = operations.get(words[0])
     if operation is None:
         return f"unknown operation {words[0]}"
     return operation(index, words)
@@ -126,7 +138,7 @@ def write(path, source, image, layout, index):
         lines.append("| ---: | :--- | :--- | :--- |")
         for step, (address, words) in enumerate(decode(image, layout, start_address), start=1):
             raw = ", ".join(str(word) for word in words)
-            lines.append(f"| {step} | {address:08x} | `{raw}` | {describe(index, words)} |")
+            lines.append(f"| {step} | {address:08x} | `{raw}` | {describe(index, words, operations_for(layout))} |")
         lines.append("")
     with open(path, "w", encoding="utf-8") as file_handle:
         file_handle.write("\n".join(lines))
