@@ -1,5 +1,7 @@
 extends Control
 
+signal virtual_keyboard_requested(shown: bool)
+
 const GameViewportContainer = preload("res://script/scene/host/game_viewport_container.gd")
 const HINT_MARGIN_MINIMUM = 48.0
 const HINT_BUTTON_MAXIMUM = 72.0
@@ -15,6 +17,7 @@ var viewport_container: SubViewportContainer
 var stage: SubViewport
 var hint_button: Button
 var touch_hint_enabled = false
+var virtual_keyboard_shown = false
 var game_rect = Rect2()
 var _pack: TlcPack
 var _torn_down = false
@@ -92,6 +95,7 @@ func _start_game() -> bool:
 	_build_viewport(module.native_size())
 	game_host = TlcGameHost.new(game_id, _pack, stage, module.native_size())
 	add_child(game_host)
+	game_host.text_entry_requested.connect(_on_text_entry_requested)
 	_build_hint_button()
 	resized.connect(_update_layout)
 	_update_layout()
@@ -103,6 +107,18 @@ func _start_game() -> bool:
 		DisplayServer.screen_set_keep_on(true)
 	module.start(game_host)
 	return true
+
+func _on_text_entry_requested(active: bool) -> void:
+	if not touch_hint_enabled:
+		return
+	virtual_keyboard_shown = active
+	virtual_keyboard_requested.emit(active)
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		return
+	if active:
+		DisplayServer.virtual_keyboard_show("")
+	else:
+		DisplayServer.virtual_keyboard_hide()
 
 func _build_viewport(native_size: Vector2i) -> void:
 	viewport_container = GameViewportContainer.new()

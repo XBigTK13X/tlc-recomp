@@ -2,6 +2,7 @@ class_name TlcGameHost
 extends Node
 
 signal exit_requested
+signal text_entry_requested(active: bool)
 
 var game_id = ""
 var pack: TlcPack
@@ -10,6 +11,7 @@ var clock: TlcClock
 var sound: TlcSoundChannel
 var save_directory = ""
 var native_size = TlcGameModule.DEFAULT_NATIVE_SIZE
+var text_entry_active = false
 
 func _init(host_game_id: String, host_pack: TlcPack, host_stage: SubViewport, host_native_size: Vector2i) -> void:
 	name = "TlcGameHost"
@@ -30,6 +32,16 @@ func _init(host_game_id: String, host_pack: TlcPack, host_stage: SubViewport, ho
 func request_exit() -> void:
 	exit_requested.emit()
 
+func set_text_entry(active: bool) -> void:
+	if active == text_entry_active:
+		return
+	text_entry_active = active
+	text_entry_requested.emit(active)
+
+func request_text_entry() -> void:
+	if text_entry_active:
+		text_entry_requested.emit(true)
+
 func pause() -> void:
 	clock.pause()
 	sound.pause()
@@ -37,7 +49,9 @@ func pause() -> void:
 func resume() -> void:
 	clock.resume()
 	sound.resume()
+	request_text_entry()
 
 func stop() -> void:
+	set_text_entry(false)
 	clock.stop()
 	sound.stop()

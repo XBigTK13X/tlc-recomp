@@ -88,9 +88,14 @@ func handle_input(event: InputEvent) -> bool:
 	if screen.hotspots.handle_input(event):
 		return true
 	if event is InputEventKey and event.pressed and not event.echo:
-		screen.on_key(event.keycode)
+		screen.on_key(_keycode_of(event))
 		return true
 	return false
+
+static func _keycode_of(event: InputEventKey) -> Key:
+	if (event.keycode != KEY_NONE and event.keycode != KEY_UNKNOWN) or event.unicode == 0:
+		return event.keycode
+	return String.chr(event.unicode).to_upper().unicode_at(0) as Key
 
 func _unhandled_input(event: InputEvent) -> void:
 	if handle_input(event):

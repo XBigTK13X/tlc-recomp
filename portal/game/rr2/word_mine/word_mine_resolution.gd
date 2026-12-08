@@ -1,8 +1,7 @@
 class_name Rr2WordMineResolution
 extends RefCounted
 
-const PICK_HEAD_TRACK = 1
-const ANSWER_HEAD_TRACK = 2
+const FAMILY_PICK_HEAD_TRACK = 1
 const WRONG_BODY_TRACK = 0
 const PICK_BODY_TRACKS = [3, 1]
 const CHEER_BODY_TRACKS = [0, 3, 1]
@@ -32,7 +31,7 @@ func _send_cart(tile_index: int, correct: bool) -> bool:
 	board.set_selection(-1)
 	board.set_body(_any(PICK_BODY_TRACKS) if correct else WRONG_BODY_TRACK)
 	if screen.rules.level != Rr2WordMineRules.TYPING_LEVEL:
-		board.set_head(PICK_HEAD_TRACK)
+		board.set_head(_pick_head_track(tile_index))
 		screen.play_speech(screen.pick_line(screen.rules.current.tiles[tile_index]))
 	if not await screen.sequence.until_sound_idle():
 		return false
@@ -62,22 +61,19 @@ func _resolve_wrong(tile_index: int, remembered_tile: int) -> void:
 
 func _resolve_correct(tile_index: int) -> void:
 	var board = screen.board
-	board.answer_cart.play(Rr2Assets.SheetTrack.FIRST)
-	screen.play_effect(Rr2Assets.WORD_MINE_ANSWER_CART_SOUND)
-	board.set_body(ANSWER_CART_BODY_TRACK)
-	if not await screen.sequence.until_finished(board.answer_cart):
-		return
-	if not await screen.sequence.until_sound_idle():
+	if not await send_answer_cart():
 		return
 	var tile = screen.rules.current.tiles[tile_index]
 	screen.word_sign.show_filled(screen.rules.current, tile.text)
 	if screen.rules.level != Rr2WordMineRules.TYPING_LEVEL:
-		board.set_head(ANSWER_HEAD_TRACK)
+		screen.head_list.start(_answer_head_list())
 		screen.play_speech(screen.answer_line(tile))
 	if not await screen.sequence.until_sound_idle():
 		return
+	if not await screen.sequence.until(func(): return not screen.head_list.running):
+		return
 	if screen.rules.reward_due():
-		await _praise_and_reward()
+		await _praise_and_reward(tile_index)
 	else:
 		await _small_reaction(tile_index)
 
@@ -94,9 +90,9 @@ func _small_reaction(tile_index: int) -> void:
 		return
 	screen.finish_correct_answer()
 
-func _praise_and_reward() -> void:
+func _praise_and_reward(tile_index: int) -> void:
 	screen.board.set_body(_any(CHEER_BODY_TRACKS))
-	if not await screen.sequence.until_sound_idle():
+	if not await screen.praise.run(tile_index):
 		return
 	var gem_index = screen.rules.gem_count
 	var item_index = screen.rules.item_count
@@ -113,7 +109,7 @@ func _praise_and_reward() -> void:
 		if level_finished:
 			await _finish_level()
 			return
-	if await _wipe():
+	if await wipe(WIPE_TICKS):
 		screen.finish_correct_answer()
 
 func _turn_gold_into_gem(gem_index: int) -> bool:
@@ -139,14 +135,33 @@ func _finish_level() -> void:
 			return
 	screen.advance_level()
 
-func _wipe() -> bool:
+func send_answer_cart() -> bool:
+	screen.board.answer_cart.play(Rr2Assets.SheetTrack.FIRST)
+	screen.play_effect(Rr2Assets.WORD_MINE_ANSWER_CART_SOUND)
+	screen.board.set_body(ANSWER_CART_BODY_TRACK)
+	if not await screen.sequence.until_finished(screen.board.answer_cart):
+		return false
+	return await screen.sequence.until_sound_idle()
+
+func wipe(ticks: int) -> bool:
 	screen.board.set_scene_visible(false)
 	screen.word_sign.set_visible(false)
-	if not await screen.sequence.wait_ticks(WIPE_TICKS):
+	if not await screen.sequence.wait_ticks(ticks):
 		return false
 	screen.board.set_scene_visible(true)
 	screen.word_sign.set_visible(true)
 	return true
+
+func _pick_head_track(tile_index: int) -> int:
+	if screen.rules.level != Rr2WordMineRules.COMPOUND_LEVEL:
+		return FAMILY_PICK_HEAD_TRACK
+	var string_index = screen.rules.current.tiles[tile_index].source_record
+	return Rr2WordMineScripts.PAIR_MOUTHS[string_index / 2][string_index % 2]
+
+func _answer_head_list() -> Array:
+	if screen.rules.level != Rr2WordMineRules.COMPOUND_LEVEL:
+		return Rr2WordMineScripts.FAMILY_ANSWER_LIST
+	return Rr2WordMineScripts.PAIR_MOUTHS[screen.rules.current.target_index].slice(2)
 
 func _say(line: String) -> bool:
 	screen.play_speech(line)

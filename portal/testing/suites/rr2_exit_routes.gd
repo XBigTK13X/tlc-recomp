@@ -10,6 +10,9 @@ const ROUTES = [
 	"train_ride",
 	"activity",
 	"word_mine",
+	"word_mine_intro",
+	"word_mine_lesson",
+	"word_mine_help",
 	"control_panel",
 	"panel_exit",
 	"activity_panel_exit",
@@ -20,6 +23,8 @@ const ROUTES = [
 	"forced_train_ride",
 	"forced_activity",
 	"forced_word_mine",
+	"forced_word_mine_intro",
+	"forced_word_mine_lesson",
 	"forced_control_panel",
 	"forced_quit_question",
 	"forced_goodbye",
@@ -96,6 +101,17 @@ func _leave_signed_in(route: String) -> bool:
 		"word_mine":
 			_enter_word_mine()
 			return _base_is(Rr2Module.WordMineScreen) and _back_to_menu() and _back_and_confirm()
+		"word_mine_intro":
+			_enter_word_mine_intro()
+			return _word_mine_is(Rr2WordMineScreen.Phase.TITLE) and _back_to_menu() and _back_and_confirm()
+		"word_mine_lesson":
+			_enter_word_mine_lesson()
+			return _word_mine_is(Rr2WordMineScreen.Phase.LESSON) and _back_to_menu() and _back_and_confirm()
+		"word_mine_help":
+			_enter_word_mine()
+			module.flow.base_screen().play_help()
+			_hold(MID_SEQUENCE_TICKS)
+			return _word_mine_is(Rr2WordMineScreen.Phase.LESSON) and _back_to_menu() and _back_and_confirm()
 		"control_panel":
 			if not _enter_control_panel():
 				return false
@@ -137,7 +153,13 @@ func _leave_signed_in(route: String) -> bool:
 			module.flow.handle_input(EngineTestSupport.key_press(KEY_RIGHT))
 			module.flow.handle_input(EngineTestSupport.key_press(KEY_ENTER))
 			_hold(MID_SEQUENCE_TICKS)
-			return module.flow.base_screen().phase == Rr2WordMineScreen.Phase.RESOLVING and _force()
+			return _word_mine_is(Rr2WordMineScreen.Phase.RESOLVING) and _force()
+		"forced_word_mine_intro":
+			_enter_word_mine_intro()
+			return _word_mine_is(Rr2WordMineScreen.Phase.TITLE) and _force()
+		"forced_word_mine_lesson":
+			_enter_word_mine_lesson()
+			return _word_mine_is(Rr2WordMineScreen.Phase.LESSON) and _force()
 		"forced_control_panel":
 			return _enter_control_panel() and _force()
 		"forced_quit_question":
@@ -177,8 +199,26 @@ func _enter_train_ride() -> void:
 func _enter_activity() -> void:
 	_go(func(): module.show_activity(ACTIVITY))
 
-func _enter_word_mine() -> void:
+func _enter_word_mine_intro() -> void:
 	_go(func(): module.show_activity(WORD_MINE_ACTIVITY))
+
+func _enter_word_mine_lesson() -> void:
+	_set_word_mine_flags(0)
+	_enter_word_mine_intro()
+	module.flow.handle_input(EngineTestSupport.key_press(KEY_ENTER))
+	_hold(MID_SEQUENCE_TICKS)
+
+func _enter_word_mine() -> void:
+	_set_word_mine_flags(Rr2WordMineScreen.LESSON_HEARD_FLAG)
+	_enter_word_mine_intro()
+	module.flow.handle_input(EngineTestSupport.key_press(KEY_ENTER))
+	_hold(1)
+
+func _set_word_mine_flags(flags: int) -> void:
+	module.session.set_activity_flags(PROFILE_NAME, WORD_MINE_ACTIVITY, module.level(WORD_MINE_ACTIVITY), flags)
+
+func _word_mine_is(phase: Rr2WordMineScreen.Phase) -> bool:
+	return _base_is(Rr2Module.WordMineScreen) and module.flow.base_screen().phase == phase
 
 func _enter_control_panel() -> bool:
 	module.menu_tour_heard = true

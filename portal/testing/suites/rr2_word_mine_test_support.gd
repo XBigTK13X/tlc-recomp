@@ -24,11 +24,21 @@ class Harness:
 		played.append(key)
 
 func _start(runner: Node, level: int, items: int = 0, gems: int = 0) -> Harness:
+	var harness = _enter(runner, level, items, gems, true)
+	harness.press(KEY_ENTER)
+	harness.step()
+	return harness
+
+func _enter(runner: Node, level: int, items: int, gems: int, lessons_heard: bool, speech: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 	var session = Rr2Session.load_from(SAVE_DIRECTORY)
 	session.create_profile(PROFILE_NAME)
 	session.mark_control_panel_opened(PROFILE_NAME)
 	session.set_level(PROFILE_NAME, ACTIVITY, level)
+	if lessons_heard:
+		for ii in Rr2Assets.ACTIVITY_LEVEL_COUNT:
+			session.set_activity_flags(PROFILE_NAME, ACTIVITY, ii, Rr2WordMineScreen.LESSON_HEARD_FLAG)
+	session.set_speech_enabled(PROFILE_NAME, speech)
 	session.set_item_count(PROFILE_NAME, ACTIVITY, level, items)
 	session.set_gem_count(PROFILE_NAME, ACTIVITY, level, gems)
 	session.save()
@@ -40,7 +50,7 @@ func _start(runner: Node, level: int, items: int = 0, gems: int = 0) -> Harness:
 	harness.module.sign_in(PROFILE_NAME)
 	harness.host.sound.finished.connect(harness.record)
 	harness.module.show_activity(ACTIVITY)
-	harness.step(2)
+	harness.host.clock.step_ticks(1)
 	return harness
 
 func _wait(harness: Harness, condition: Callable) -> bool:

@@ -179,7 +179,7 @@ func _test_activities(runner: Node) -> void:
 		runner.assert_true(ride.riding and ride.cover == null and harness.module.stage.background_key == Rr2Assets.TRAIN_RIDE_BACKGROUND and ride.actors().size() == 13 and ride.destination.track_index == activity_index and _playing(harness) == Rr2Assets.TRAIN_RIDE_SOUND, label + " shows the ride with its destination")
 		var destination = WORD_MINE_SCREEN if activity == "word_mine" else PLACEHOLDER_SCREEN
 		var ride_ticks = harness.step_until(func(): return harness.base_script() == destination, TICK_LIMIT)
-		runner.assert_true(ride_ticks >= RIDE_TICK_RANGE.x and ride_ticks <= RIDE_TICK_RANGE.y and (destination == WORD_MINE_SCREEN or _screen(harness).activity == activity) and _playing(harness) == "", label + " enters its activity when the ride ends " + str(ride_ticks))
+		runner.assert_true(ride_ticks >= RIDE_TICK_RANGE.x and ride_ticks <= RIDE_TICK_RANGE.y and (destination == WORD_MINE_SCREEN or _screen(harness).activity == activity) and _playing(harness) == (Rr2Assets.WORD_MINE_TITLE_SOUNDS[0] if destination == WORD_MINE_SCREEN else ""), label + " enters its activity when the ride ends " + str(ride_ticks))
 	harness.module.show_main_menu()
 	harness.step()
 	harness.click(SHARED_EDGE_POINT)

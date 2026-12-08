@@ -276,16 +276,14 @@ func _test_mat_and_level_change(runner: Node) -> void:
 	harness.step(2)
 	runner.assert_true(screen.phase == Rr2WordMineScreen.Phase.IDLE and screen.board.mat.state == TlcActor.ActorState.IDLE and screen.board.mat.layer == 1, "closing the panel returns the mat to its first cel")
 	var session = harness.module.session
-	session.set_activity_flags(PROFILE_NAME, ACTIVITY, 0, Rr2WordMineScreen.LESSON_HEARD_FLAG)
-	session.set_activity_flags(PROFILE_NAME, ACTIVITY, 2, Rr2WordMineScreen.LESSON_HEARD_FLAG)
 	_click_tile(harness, _tile_where(harness, false))
 	_idle(harness)
 	session.set_level(PROFILE_NAME, ACTIVITY, 2)
 	harness.module.restart_level_on_base_screen()
 	harness.step()
 	var rebuilt = screen.rules.level == 2 and screen.word_sign.level_digit.text == "3" and screen.board.tiles[0].sheet.key == "WM:11160" and screen.rules.try_count == 0
-	var cleared = session.activity_flags(PROFILE_NAME, ACTIVITY, 0) == 0 and session.activity_flags(PROFILE_NAME, ACTIVITY, 2) == 0
-	runner.assert_true(rebuilt and cleared and session.try_count(PROFILE_NAME, ACTIVITY, 0) == 1, "a level change saves the old level, clears both lesson flags, and rebuilds")
+	var cleared = session.activity_flags(PROFILE_NAME, ACTIVITY, 0) == 0 and screen.phase == Rr2WordMineScreen.Phase.LESSON
+	runner.assert_true(rebuilt and cleared and session.try_count(PROFILE_NAME, ACTIVITY, 0) == 1, "a level change saves the old level, clears the lesson flags, rebuilds, and replays the lesson")
 	harness.stop()
 
 func _test_leaving_and_sign(runner: Node) -> void:
@@ -297,10 +295,10 @@ func _test_leaving_and_sign(runner: Node) -> void:
 	harness.click(_point(Rr2Assets.WORD_MINE_SIGN_SPOT))
 	var half = harness.host.sound.current_key() == Rr2Assets.word_mine_sound(pair_sounds[1 if current.blank_first else 0])
 	harness.host.sound.notify_playback_finished()
-	harness.step()
-	runner.assert_true(half and harness.host.sound.current_key() == Rr2Assets.word_mine_sound(pair_sounds[2]), "the L0 sign says the given half then the compound")
-	harness.host.sound.stop()
+	var compound = _wait(harness, func(): return harness.host.sound.current_key() == Rr2Assets.word_mine_sound(pair_sounds[2]))
+	runner.assert_true(half and compound, "the L0 sign says the given half then the compound")
 	harness.finishes_sounds = true
+	_idle(harness)
 	_answer_times(harness, 1)
 	_click_tile(harness, _tile_where(harness, false))
 	_idle(harness)
@@ -308,7 +306,8 @@ func _test_leaving_and_sign(runner: Node) -> void:
 	harness.step()
 	runner.assert_true(harness.base_script() == MAIN_MENU_SCREEN, "Escape returns to the main menu")
 	harness.module.show_activity(ACTIVITY)
-	harness.step(2)
+	harness.step()
+	harness.press(KEY_ENTER)
 	screen = harness.screen()
 	var kept = screen.rules.correct_count == 1 and screen.rules.try_count == 2 and screen.rules.item_count == 3 and screen.rules.gem_count == 1
 	runner.assert_true(kept and _shown(screen.board.gold) == 3 and _shown(screen.board.gems) == 1, "counters, gold, and gems persist across a re-entry")

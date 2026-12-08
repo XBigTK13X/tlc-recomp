@@ -21,6 +21,7 @@ func run(runner: Node) -> void:
 	_test_pause_resume(runner, host)
 	await _test_back_button(runner, host)
 	await _test_hint_button(runner)
+	await _test_virtual_keyboard(runner)
 	await _resize_window(runner, WINDOW_SIZES[0])
 	TestSupport.clear_scene()
 
@@ -120,4 +121,25 @@ func _test_hint_button(runner: Node) -> void:
 	runner.assert_true(plain_host != null and not plain_host.hint_button.visible, "no hint button without a touch screen")
 	if plain_host != null:
 		plain_host.exit_game()
+		await TestSupport.wait_for_scene(runner, TestSupport.GAME_PICKER_SCRIPT)
+
+func _test_virtual_keyboard(runner: Node) -> void:
+	for touch in [true, false]:
+		var host = await TestSupport.enter_game(runner, {"game_id": TestSupport.FIXTURE_GAME_ID, "force_touch_hint": touch})
+		if host == null:
+			runner.assert_true(false, "GameHost starts for the virtual keyboard test")
+			return
+		var requests: Array = []
+		host.virtual_keyboard_requested.connect(func(shown): requests.append(shown))
+		host.game_host.request_text_entry()
+		host.game_host.set_text_entry(false)
+		runner.assert_true(requests.is_empty() and not host.virtual_keyboard_shown, "no virtual keyboard request while entry is inactive, touch " + str(touch))
+		host.game_host.set_text_entry(true)
+		host.game_host.set_text_entry(true)
+		host.game_host.request_text_entry()
+		var wanted = [true, true] if touch else []
+		runner.assert_true(requests == wanted and host.virtual_keyboard_shown == touch, "entry asks for the virtual keyboard only on touch devices, touch " + str(touch) + " " + str(requests))
+		requests.clear()
+		host.exit_game()
+		runner.assert_true(requests == ([false] if touch else []) and not host.virtual_keyboard_shown, "leaving the game hides the virtual keyboard, touch " + str(touch) + " " + str(requests))
 		await TestSupport.wait_for_scene(runner, TestSupport.GAME_PICKER_SCRIPT)

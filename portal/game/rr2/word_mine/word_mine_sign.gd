@@ -38,6 +38,7 @@ func show_round(word_round: Rr2WordMineRound) -> void:
 	show_prompt(word_round, "")
 
 func show_prompt(word_round: Rr2WordMineRound, typed: String) -> void:
+	_set_ink(Rr2Assets.WORD_MINE_INK)
 	if not board_actor.is_active() or board_actor.state == TlcActor.ActorState.IDLE:
 		board_actor.play(Rr2Assets.SheetTrack.FIRST)
 	if level == Rr2WordMineRules.TYPING_LEVEL:
@@ -46,11 +47,19 @@ func show_prompt(word_round: Rr2WordMineRound, typed: String) -> void:
 		_arrange(word_round, Rr2Assets.WORD_MINE_BLANK)
 
 func show_filled(word_round: Rr2WordMineRound, chosen: String) -> void:
+	_set_ink(Rr2Assets.WORD_MINE_INK)
 	board_actor.show_still(Rr2Assets.SheetTrack.FIRST)
 	if level == Rr2WordMineRules.TYPING_LEVEL:
 		_show_typed(word_round, chosen)
 	else:
 		_arrange(word_round, chosen)
+
+func highlight() -> void:
+	_set_ink(Rr2Assets.WORD_MINE_HIGHLIGHT_INK)
+
+func _set_ink(ink: int) -> void:
+	for label in [shown_label, blank_label, rest_label]:
+		label.set_ink(ink)
 
 func show_built(word_round: Rr2WordMineRound, parts: Array) -> void:
 	for ii in list_labels.size():

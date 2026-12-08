@@ -20,6 +20,8 @@ var gold_convert: TlcActor = null
 var gold: Array[TlcActor] = []
 var pick_puff: TlcActor = null
 var tile_burst: TlcActor = null
+var praise_critter: TlcActor = null
+var praise_variants: Array[TlcActor] = []
 var tile_labels: Array[TlcTextLabel] = []
 var outline_label: TlcTextLabel = null
 var rectangles: Array[TlcInkRect] = []
@@ -46,6 +48,9 @@ func _build() -> void:
 	_build_rewards()
 	pick_puff = _actor(Rr2Assets.WORD_MINE_PICK_PUFF, Rr2Assets.WORD_MINE_EFFECT_LAYER, Vector2i.ZERO)
 	tile_burst = _actor(Rr2Assets.WORD_MINE_TILE_BURST, Rr2Assets.WORD_MINE_EFFECT_LAYER, Vector2i.ZERO)
+	praise_critter = _actor(Rr2Assets.WORD_MINE_PRAISE_CRITTER, Rr2Assets.WORD_MINE_EFFECT_LAYER, Vector2i.ZERO)
+	for sheet_key in Rr2Assets.WORD_MINE_PRAISE_VARIANTS:
+		praise_variants.append(_actor(sheet_key, Rr2Assets.WORD_MINE_EFFECT_LAYER, Vector2i.ZERO))
 
 func _build_rabbit() -> void:
 	body = _actor(Rr2Assets.WORD_MINE_BODY, Rr2Assets.WORD_MINE_BODY_LAYER, Rr2Assets.WORD_MINE_BODY_POSITION)
@@ -201,6 +206,31 @@ func play_tile_burst(tile_index: int) -> void:
 	tile_burst.set_base_position(tile_position(tile_index) + Rr2Assets.WORD_MINE_BURST_OFFSET)
 	tile_burst.play(Rr2Assets.SheetTrack.FIRST)
 
+func show_praise(tile_index: int, value: int) -> TlcActor:
+	var actor = praise_critter
+	var track = value
+	if value == Rr2WordMineScripts.PRAISE_BURST:
+		actor = tile_burst
+		track = Rr2Assets.SheetTrack.FIRST
+	elif value == Rr2WordMineScripts.PRAISE_VARIANT:
+		actor = praise_variants[_roll(praise_variants.size())]
+		track = Rr2Assets.SheetTrack.FIRST
+	for other in [praise_critter, tile_burst] + praise_variants:
+		if other != actor:
+			other.hide_actor()
+	actor.set_base_position(tile_position(tile_index) + Rr2Assets.WORD_MINE_BURST_OFFSET)
+	actor.play(track)
+	return actor
+
+func hide_praise() -> void:
+	for actor in [praise_critter, tile_burst] + praise_variants:
+		actor.hide_actor()
+
+func clear_effects() -> void:
+	hide_praise()
+	for actor in [level_cover, answer_cart, wrong_cart, gold_convert, pick_puff]:
+		actor.hide_actor()
+
 func add_gold(item_index: int) -> void:
 	gold[item_index].layer = Rr2Assets.WORD_MINE_NEW_GOLD_ITEM_LAYER
 	_still(gold[item_index])
@@ -218,7 +248,7 @@ func add_gem(gem_index: int) -> void:
 	burst_around(gems[gem_index], Rr2Assets.WORD_MINE_GEM_SPARKLE_LAYER)
 
 func set_body(track: int) -> void:
-	if _is_posing():
+	if is_posing():
 		set_head(Rr2Assets.SheetTrack.FIRST)
 	body.play(track)
 
@@ -238,11 +268,11 @@ func show_pose(pose_index: int) -> TlcActor:
 	poses[pose_index].play(Rr2Assets.SheetTrack.FIRST)
 	return poses[pose_index]
 
-func _is_posing() -> bool:
+func is_posing() -> bool:
 	return poses.any(func(pose): return pose.is_active())
 
 func _restore_body() -> void:
-	if not _is_posing():
+	if not is_posing():
 		return
 	for pose in poses:
 		pose.hide_actor()
@@ -255,7 +285,7 @@ func set_scene_visible(shown: bool) -> void:
 func hide_board() -> void:
 	set_selection(-1)
 	set_scene_visible(false)
-	for actor in [level_cover, answer_cart, wrong_cart, gold_convert, pick_puff, tile_burst] + tiles:
+	for actor in [level_cover, answer_cart, wrong_cart, gold_convert, pick_puff, tile_burst, praise_critter] + praise_variants + tiles:
 		actor.visible = false
 
 func _roll(count: int) -> int:
