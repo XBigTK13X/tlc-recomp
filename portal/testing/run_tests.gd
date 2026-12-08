@@ -29,6 +29,7 @@ const Rr2WordMineTests = preload("res://testing/suites/rr2_word_mine_tests.gd")
 const Rr2WordMineLessonTests = preload("res://testing/suites/rr2_word_mine_lesson_tests.gd")
 const Rr2VowelPondRulesTests = preload("res://testing/suites/rr2_vowel_pond_rules_tests.gd")
 const Rr2VowelPondTests = preload("res://testing/suites/rr2_vowel_pond_tests.gd")
+const Rr2VowelPondLessonTests = preload("res://testing/suites/rr2_vowel_pond_lesson_tests.gd")
 const Rr1SessionTests = preload("res://testing/suites/rr1_session_tests.gd")
 const Rr1SignInRosterTests = preload("res://testing/suites/rr1_sign_in_roster_tests.gd")
 const Rr1ShellTests = preload("res://testing/suites/rr1_shell_tests.gd")
@@ -102,6 +103,7 @@ func _run_all() -> void:
 		Rr2WordMineLessonTests.new(),
 		Rr2VowelPondRulesTests.new(),
 		Rr2VowelPondTests.new(),
+		Rr2VowelPondLessonTests.new(),
 	]
 	for suite in suites:
 		await suite.run(self)

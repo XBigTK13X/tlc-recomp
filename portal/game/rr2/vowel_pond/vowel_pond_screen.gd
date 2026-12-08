@@ -1,7 +1,7 @@
 class_name Rr2VowelPondScreen
 extends Rr2Screen
 
-enum Phase { IDLE, RESOLVING, ANNOUNCING, OPENING_PANEL, PANEL, LEAVING }
+enum Phase { IDLE, RESOLVING, ANNOUNCING, OPENING_PANEL, PANEL, LEAVING, TITLE, TEACHING }
 
 const ACTIVITY = "vowel_pond"
 const LESSON_HEARD_FLAG = 1
@@ -15,6 +15,7 @@ const FISH_SPOT = "fish"
 const SIGN_SPOT = "sign"
 const MOUSE_SPOT = "mouse"
 const SKIP_SPOT = "skip"
+const RABBIT_SPOT = "rabbit"
 
 var phase = Phase.IDLE
 var rules: Rr2VowelPondRules = null
@@ -22,17 +23,29 @@ var board: Rr2VowelPondBoard = null
 var swimmers: Rr2VowelPondSwimmers = null
 var raccoon: Rr2VowelPondRaccoon = null
 var resolution: Rr2VowelPondResolution = null
+var lessons: Rr2VowelPondLessons = null
+var long_praise_due = false
 
 func enter() -> void:
 	resolution = Rr2VowelPondResolution.create(self)
-	_build_play()
+	phase = Phase.TITLE
+	hotspots.add_rect(SKIP_SPOT, FULL_SCREEN)
+	if await Rr2VowelPondTitle.run(self):
+		_start_play()
 
 func exit() -> void:
 	stop_sound()
 	if rules == null:
 		return
+	lessons.release()
 	raccoon.release()
 	save_progress()
+
+func play_help() -> void:
+	if phase == Phase.PANEL:
+		_close_mouse()
+	if phase == Phase.IDLE:
+		lessons.panel_help()
 
 func restart_at_level() -> void:
 	reset_sequence()
@@ -47,18 +60,25 @@ func reset_sequence() -> void:
 	sequence.cancel()
 	sequence = TlcSequence.create(flow.clock, stage.sound_channel)
 
-func start_round() -> void:
+func start_round(repeat_group: bool = false) -> void:
 	phase = Phase.RESOLVING
+	if await lay_out_round(rules.new_round.bind(repeat_group)):
+		begin_round()
+
+func lay_out_round(build: Callable) -> bool:
 	raccoon.stop()
 	swimmers.clear()
 	board.wipe()
-	if not rules.new_round():
+	if not build.call():
 		push_error("Rr2VowelPondScreen: the word tables cannot fill a round at level " + str(rules.level))
 		_leave()
-		return
+		return false
 	if not await sequence.wait_ticks(WIPE_TICKS):
-		return
+		return false
 	board.show_all()
+	return true
+
+func begin_round() -> void:
 	if rules.level == Rr2VowelPondRules.PAIR_LEVEL:
 		swimmers.spawn()
 		phase = Phase.IDLE
@@ -68,7 +88,7 @@ func start_round() -> void:
 func announce() -> void:
 	phase = Phase.ANNOUNCING
 	hotspots.add_rect(SKIP_SPOT, FULL_SCREEN)
-	var steps = Rr2VowelPondScripts.ANNOUNCEMENT if _speaks() else Rr2VowelPondScripts.SILENT_ANNOUNCEMENT
+	var steps = Rr2VowelPondScripts.ANNOUNCEMENT if speaks() else Rr2VowelPondScripts.SILENT_ANNOUNCEMENT
 	if await raccoon.run(steps, sound_lines(1)):
 		_finish_announcement()
 
@@ -134,6 +154,7 @@ func on_tick() -> void:
 	swimmers.tick(phase == Phase.IDLE and is_top_screen())
 	raccoon.tick()
 	board.tick()
+	lessons.tick()
 
 func on_hotspot(spot_name: String) -> void:
 	if spot_name == SKIP_SPOT:
@@ -141,14 +162,19 @@ func on_hotspot(spot_name: String) -> void:
 		return
 	if phase != Phase.IDLE:
 		return
+	if spot_name == RABBIT_SPOT:
+		lessons.repeat_instructions()
+		return
 	var pair_level = rules.level == Rr2VowelPondRules.PAIR_LEVEL
 	if spot_name == MOUSE_SPOT:
 		_open_control_panel()
 	elif spot_name == SIGN_SPOT:
-		if not pair_level and _speaks():
+		if not pair_level and speaks():
 			announce()
 	elif spot_name == FISH_SPOT:
-		if not pair_level:
+		if pair_level:
+			lessons.explain_fish_click()
+		else:
 			_net(1)
 	elif spot_name.begins_with(BUCKET_SPOT_PREFIX):
 		_net(spot_name.trim_prefix(BUCKET_SPOT_PREFIX).to_int())
@@ -161,7 +187,7 @@ func on_hotspot(spot_name: String) -> void:
 
 func on_key(keycode: Key) -> void:
 	var enter_key = keycode == KEY_ENTER or keycode == KEY_KP_ENTER
-	if phase == Phase.ANNOUNCING:
+	if phase == Phase.ANNOUNCING or phase == Phase.TEACHING or phase == Phase.TITLE:
 		if keycode == KEY_ESCAPE:
 			_leave()
 		elif enter_key:
@@ -178,6 +204,15 @@ func on_key(keycode: Key) -> void:
 		_net(2)
 	elif enter_key and not pair_level:
 		_net(1)
+	elif keycode == KEY_R:
+		lessons.repeat_instructions()
+
+func _start_play() -> void:
+	reset_sequence()
+	stop_sound()
+	release_owned_nodes()
+	hotspots.clear()
+	_build_play()
 
 func _build_play() -> void:
 	var session = module.session
@@ -190,10 +225,19 @@ func _build_play() -> void:
 	board = Rr2VowelPondBoard.create(self, level)
 	swimmers = Rr2VowelPondSwimmers.create(self)
 	raccoon = Rr2VowelPondRaccoon.create(self)
+	lessons = Rr2VowelPondLessons.create(self)
+	long_praise_due = false
 	_add_hotspots()
-	start_round()
+	if flags & LESSON_HEARD_FLAG != 0 or not speaks():
+		start_round()
+		return
+	session.set_activity_flags(profile_name, ACTIVITY, level, flags | LESSON_HEARD_FLAG)
+	session.save()
+	long_praise_due = true
+	lessons.run_lesson()
 
 func _rebuild() -> void:
+	lessons.release()
 	raccoon.release()
 	release_owned_nodes()
 	hotspots.clear()
@@ -209,6 +253,7 @@ func _add_hotspots() -> void:
 		hotspots.add_rect(STRIP_SPOT_PREFIX + str(ii), Rr2Assets.VOWEL_POND_STRIP_SPOTS[ii])
 		hotspots.add_rect(SIDE_SPOT_PREFIX + str(ii), Rr2Assets.VOWEL_POND_SIDE_SPOTS[ii])
 	hotspots.add_rect(SIGN_SPOT, Rr2Assets.VOWEL_POND_SIGN_SPOT)
+	hotspots.add_rect(RABBIT_SPOT, Rr2Assets.VOWEL_POND_RABBIT_SPOT)
 	hotspots.add_rect(MOUSE_SPOT, Rr2Assets.PANEL_ACTIVITY_OPEN_SPOTS[Rr2Assets.Activity.VOWEL_POND])
 
 func _touch_strip(strip_index: int) -> void:
@@ -231,10 +276,16 @@ func _net(side: int) -> void:
 	resolution.run(side, outcome)
 
 func _name_sound(side: int) -> void:
-	if _speaks():
+	if speaks():
 		raccoon.run(Rr2VowelPondScripts.LABEL_NAMING, sound_lines(side))
 
 func _skip() -> void:
+	if phase == Phase.TITLE:
+		_start_play()
+		return
+	if phase == Phase.TEACHING:
+		lessons.skip()
+		return
 	if phase != Phase.ANNOUNCING:
 		return
 	raccoon.rest()
@@ -246,7 +297,7 @@ func _finish_announcement() -> void:
 	swimmers.ensure_fish()
 	phase = Phase.IDLE
 
-func _speaks() -> bool:
+func speaks() -> bool:
 	var channel: TlcSoundChannel = sound_channel()
 	return not channel.is_category_muted(TlcSoundChannel.Category.SPEECH)
 

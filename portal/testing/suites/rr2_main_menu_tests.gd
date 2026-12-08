@@ -10,6 +10,7 @@ const PLACEHOLDER_SCREEN = "res://game/rr2/screen/rr2_placeholder_screen.gd"
 const WORD_MINE_SCREEN = "res://game/rr2/word_mine/word_mine_screen.gd"
 const VOWEL_POND_SCREEN = "res://game/rr2/vowel_pond/vowel_pond_screen.gd"
 const ACTIVITY_SCREENS = {"word_mine": WORD_MINE_SCREEN, "vowel_pond": VOWEL_POND_SCREEN}
+const ACTIVITY_TITLE_SOUNDS = {"word_mine": Rr2Assets.WORD_MINE_TITLE_SOUNDS[0], "vowel_pond": Rr2Assets.VOWEL_POND_TITLE_SOUND}
 const QUIT_DIALOG = "res://game/rr2/overlay/rr2_quit_dialog.gd"
 const SIGN_IN_SCREEN = "res://game/rr2/screen/sign_in_screen.gd"
 const PROFILE_NAME = "Amy"
@@ -181,7 +182,7 @@ func _test_activities(runner: Node) -> void:
 		runner.assert_true(ride.riding and ride.cover == null and harness.module.stage.background_key == Rr2Assets.TRAIN_RIDE_BACKGROUND and ride.actors().size() == 13 and ride.destination.track_index == activity_index and _playing(harness) == Rr2Assets.TRAIN_RIDE_SOUND, label + " shows the ride with its destination")
 		var destination = ACTIVITY_SCREENS.get(activity, PLACEHOLDER_SCREEN)
 		var ride_ticks = harness.step_until(func(): return harness.base_script() == destination, TICK_LIMIT)
-		runner.assert_true(ride_ticks >= RIDE_TICK_RANGE.x and ride_ticks <= RIDE_TICK_RANGE.y and (destination != PLACEHOLDER_SCREEN or _screen(harness).activity == activity) and _playing(harness) == (Rr2Assets.WORD_MINE_TITLE_SOUNDS[0] if destination == WORD_MINE_SCREEN else ""), label + " enters its activity when the ride ends " + str(ride_ticks))
+		runner.assert_true(ride_ticks >= RIDE_TICK_RANGE.x and ride_ticks <= RIDE_TICK_RANGE.y and (destination != PLACEHOLDER_SCREEN or _screen(harness).activity == activity) and _playing(harness) == ACTIVITY_TITLE_SOUNDS.get(activity, ""), label + " enters its activity when the ride ends " + str(ride_ticks))
 	harness.module.show_main_menu()
 	harness.step()
 	harness.click(SHARED_EDGE_POINT)

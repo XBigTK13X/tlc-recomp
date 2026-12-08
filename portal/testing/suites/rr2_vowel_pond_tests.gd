@@ -379,7 +379,7 @@ func _test_mouse_and_level_change(runner: Node) -> void:
 	harness.module.restart_level_on_base_screen()
 	harness.step()
 	var rebuilt = screen.rules.level == 2 and screen.board.level_digit.text == "3" and harness.module.stage.palette_key == "VP:9102" and screen.rules.try_count == 0
-	var cleared = session.activity_flags(PROFILE_NAME, ACTIVITY, 0) == 0 and session.activity_flags(PROFILE_NAME, ACTIVITY, 2) == 0
+	var cleared = session.activity_flags(PROFILE_NAME, ACTIVITY, 0) == 0 and session.activity_flags(PROFILE_NAME, ACTIVITY, 2) == Rr2VowelPondScreen.LESSON_HEARD_FLAG and screen.phase == Rr2VowelPondScreen.Phase.TEACHING
 	runner.assert_true(rebuilt and cleared and session.try_count(PROFILE_NAME, ACTIVITY, 0) == 1, "a level change saves the old level, clears the lesson flags, and rebuilds")
 	harness.stop()
 

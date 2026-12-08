@@ -13,6 +13,7 @@ var actor: TlcActor = null
 var word_label: TlcTextLabel = null
 var sign_up = false
 var sequence: TlcSequence = null
+var script_running = false
 
 static func create(owner_screen: Rr2VowelPondScreen) -> Rr2VowelPondRaccoon:
 	var raccoon = Rr2VowelPondRaccoon.new()
@@ -23,14 +24,17 @@ static func create(owner_screen: Rr2VowelPondScreen) -> Rr2VowelPondRaccoon:
 	raccoon.word_label.visible = false
 	return raccoon
 
-func run(steps: Array, lines: Dictionary) -> bool:
+func run(steps: Array, lines: Variant) -> bool:
 	_cancel()
 	sequence = TlcSequence.create(screen.flow.clock, screen.stage.sound_channel)
 	var running = sequence
+	script_running = true
 	if not await running.until(func(): return actor.state != TlcActor.ActorState.PLAYING):
 		return false
 	for step in steps:
-		if step is Array:
+		if step is int:
+			screen.play_speech(lines[step])
+		elif step is Array:
 			for track in step:
 				talk(track)
 				if not await running.until_held(actor):
@@ -43,7 +47,11 @@ func run(steps: Array, lines: Dictionary) -> bool:
 			screen.swimmers.ensure_fish()
 		else:
 			screen.play_speech(lines[step])
+	script_running = false
 	return true
+
+func is_running() -> bool:
+	return script_running
 
 func enter() -> void:
 	var pair_level = screen.rules.level == Rr2VowelPondRules.PAIR_LEVEL
@@ -86,6 +94,7 @@ func tick() -> void:
 	word_label.visible = true
 
 func _cancel() -> void:
+	script_running = false
 	if sequence != null:
 		sequence.cancel()
 

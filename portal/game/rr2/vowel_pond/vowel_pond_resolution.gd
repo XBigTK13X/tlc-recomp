@@ -88,7 +88,7 @@ func _reward() -> void:
 	var sequence = screen.sequence
 	var rules = screen.rules
 	var board = screen.board
-	if not await sequence.until_sound_idle():
+	if not await _praise():
 		return
 	var stored = rules.item_count
 	var full = rules.add_items()
@@ -99,9 +99,9 @@ func _reward() -> void:
 	if not full:
 		screen.start_round()
 		return
-	if not await _say(Rr2Assets.VOWEL_POND_FULL_SHORE_SPEECH):
+	if not await screen.lessons.say_reward_line(Rr2VowelPondScripts.FULL_SHORE_LINE, Rr2Assets.VOWEL_POND_FULL_SHORE_SPEECH):
 		return
-	if rules.gem_count < SPOKEN_GEM_LIMIT and not await _say(Rr2Assets.VOWEL_POND_NEXT_GEM_SPEECH):
+	if rules.gem_count < SPOKEN_GEM_LIMIT and not await screen.lessons.say_reward_line(Rr2VowelPondScripts.NEXT_GEM_LINE, Rr2Assets.VOWEL_POND_NEXT_GEM_SPEECH):
 		return
 	var gem_index = rules.gem_count
 	var level_done = rules.convert_items_to_gem()
@@ -122,6 +122,20 @@ func _reward() -> void:
 		if not await _say(line):
 			return
 	screen.advance_level()
+
+func _praise() -> bool:
+	if not screen.speaks():
+		return await screen.sequence.until_sound_idle()
+	var pair_level = screen.rules.level == Rr2VowelPondRules.PAIR_LEVEL
+	if screen.long_praise_due:
+		screen.long_praise_due = false
+		if pair_level:
+			return await screen.raccoon.run(Rr2VowelPondScripts.FIRST_PAIR_PRAISE, Rr2Assets.VOWEL_POND_FIRST_PAIR_PRAISE_SPEECH)
+		return await screen.raccoon.run(Rr2VowelPondScripts.FIRST_PRAISE, Rr2Assets.VOWEL_POND_FIRST_PRAISE_SPEECH)
+	var choice = screen.stage.random.randi() % Rr2VowelPondScripts.PRAISES.size()
+	if pair_level and choice == 0:
+		return await screen.raccoon.run(Rr2VowelPondScripts.PAIR_OPENING_PRAISE, [Rr2Assets.VOWEL_POND_PAIR_PRAISE_SPEECH])
+	return await screen.raccoon.run(Rr2VowelPondScripts.PRAISES[choice], [Rr2Assets.VOWEL_POND_PRAISE_SPEECH[choice]])
 
 func _say(key: String) -> bool:
 	screen.play_speech(key)

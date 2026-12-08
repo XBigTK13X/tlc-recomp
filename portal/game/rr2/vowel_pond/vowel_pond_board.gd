@@ -14,6 +14,7 @@ var faces: Array[TlcActor] = []
 var ears: TlcActor = null
 var list_boards: Array[TlcActor] = []
 var labels: Array[TlcActor] = []
+var blink_labels: Array[TlcActor] = []
 var list_words: Array = []
 var level_digit: TlcTextLabel = null
 var toss: TlcActor = null
@@ -49,7 +50,7 @@ func play_side_actor(actor: TlcActor, positions: Array, side: int, track: int) -
 	return actor
 
 func wipe() -> void:
-	for actor in faces + list_boards + labels + shore_fish + gems + [ears, net, mouse]:
+	for actor in faces + list_boards + labels + blink_labels + shore_fish + gems + [ears, net, mouse]:
 		actor.hide_actor()
 	for words in list_words:
 		for label in words:
@@ -81,6 +82,13 @@ func show_lists() -> void:
 			if label.visible:
 				label.set_text(lists[ii][jj])
 
+func show_label_blink(count: int, lit: bool) -> void:
+	for ii in mini(count, side_count):
+		var shown = blink_labels[ii] if lit else labels[ii]
+		var hidden = labels[ii] if lit else blink_labels[ii]
+		hidden.hide_actor()
+		shown.show_still(screen.rules.label_track(ii + 1))
+
 func add_shore_fish(first: int, count: int) -> void:
 	for ii in range(first, mini(count, shore_fish.size())):
 		shore_fish[ii].play(Rr2Assets.SheetTrack.FIRST)
@@ -107,6 +115,7 @@ func _build(level: int) -> void:
 	for ii in side_count:
 		list_boards.append(_actor(Rr2Assets.VOWEL_POND_LIST_BOARDS[ii], Rr2Assets.VOWEL_POND_LIST_BOARD_LAYER, Rr2Assets.VOWEL_POND_LIST_BOARD_POSITIONS[ii]))
 		labels.append(_actor(Rr2Assets.VOWEL_POND_LABELS[ii], Rr2Assets.VOWEL_POND_LABEL_LAYER, Rr2Assets.VOWEL_POND_LABEL_POSITIONS[ii]))
+		blink_labels.append(_actor(Rr2Assets.VOWEL_POND_LABEL_BLINKS[ii], Rr2Assets.VOWEL_POND_LABEL_LAYER, Rr2Assets.VOWEL_POND_LABEL_POSITIONS[ii]))
 		list_words.append(_build_list(ii))
 	level_digit = screen.create_text_label(Rr2Assets.VOWEL_POND_FONT, str(level + 1), Rr2Assets.VOWEL_POND_INK, Rr2Assets.VOWEL_POND_LEVEL_DIGIT_POSITION)
 	toss = _effect_actor(Rr2Assets.VOWEL_POND_TOSS, Rr2Assets.VOWEL_POND_TOSS_LAYER, Rr2Assets.VOWEL_POND_TOSS_POSITIONS[0])

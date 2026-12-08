@@ -23,7 +23,7 @@ class Harness:
 	func record(key: String) -> void:
 		played.append(key)
 
-func _enter(runner: Node, level: int, items: int = 0, gems: int = 0, speech: bool = true) -> Harness:
+func _enter(runner: Node, level: int, items: int = 0, gems: int = 0, speech: bool = true, lesson_heard: bool = true, skip_title: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 	var session = Rr2Session.load_from(SAVE_DIRECTORY)
 	session.create_profile(PROFILE_NAME)
@@ -32,6 +32,8 @@ func _enter(runner: Node, level: int, items: int = 0, gems: int = 0, speech: boo
 	session.set_speech_enabled(PROFILE_NAME, speech)
 	session.set_item_count(PROFILE_NAME, ACTIVITY, level, items)
 	session.set_gem_count(PROFILE_NAME, ACTIVITY, level, gems)
+	if lesson_heard:
+		session.set_activity_flags(PROFILE_NAME, ACTIVITY, level, Rr2VowelPondScreen.LESSON_HEARD_FLAG)
 	session.save()
 	var harness = Harness.new()
 	harness.attach(runner, "rr2", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
@@ -42,6 +44,9 @@ func _enter(runner: Node, level: int, items: int = 0, gems: int = 0, speech: boo
 	harness.host.sound.finished.connect(harness.record)
 	harness.module.show_activity(ACTIVITY)
 	harness.host.clock.step_ticks(1)
+	if skip_title:
+		harness.press(KEY_ENTER)
+		harness.host.clock.step_ticks(1)
 	return harness
 
 func _start(runner: Node, level: int, items: int = 0, gems: int = 0, speech: bool = true) -> Harness:
@@ -53,9 +58,12 @@ func _wait(harness: Harness, condition: Callable) -> bool:
 	return harness.step_until(condition, STEP_LIMIT) >= 0
 
 func _ready(harness: Harness) -> bool:
-	if not _wait(harness, func(): return harness.screen().phase != Rr2VowelPondScreen.Phase.RESOLVING):
-		return false
-	if harness.screen().phase == Rr2VowelPondScreen.Phase.ANNOUNCING:
+	var skippable = [Rr2VowelPondScreen.Phase.TITLE, Rr2VowelPondScreen.Phase.TEACHING, Rr2VowelPondScreen.Phase.ANNOUNCING]
+	for ii in skippable.size() + 1:
+		if not _wait(harness, func(): return harness.screen().phase != Rr2VowelPondScreen.Phase.RESOLVING):
+			return false
+		if not skippable.has(harness.screen().phase):
+			break
 		harness.press(KEY_ENTER)
 	return _wait(harness, func(): return harness.screen().phase == Rr2VowelPondScreen.Phase.IDLE and harness.screen().swimmers.is_waiting())
 
