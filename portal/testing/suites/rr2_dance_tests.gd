@@ -54,9 +54,9 @@ func _test_intro(runner: Node) -> void:
 	var harness = _launch(runner)
 	var screen = harness.module.flow.base_screen()
 	var stage = harness.module.stage
-	var shown = harness.base_script() == INTRO_SCREEN and stage.background_key == "DANCE:4000" and stage.palette_key == "DANCE:4000"
-	runner.assert_true(shown and _placed(screen.rabbit, "DANCE:4000", Vector2i(456, 159), 10), "the intro shows its background and rabbit")
-	runner.assert_true(harness.host.sound.is_playing_key("DANCESFX:4000") and stage.actor_step_milliseconds == 125, "the intro requests its sound and steps at 125 ms")
+	var shown = harness.base_script() == INTRO_SCREEN and stage.background_key == Rr2Assets.DANCE_INTRO_BACKGROUND and stage.palette_key == Rr2Assets.DANCE_INTRO_PALETTE
+	runner.assert_true(shown and _placed(screen.rabbit, Rr2Assets.DANCE_INTRO_RABBIT, Vector2i(456, 159), 10), "the intro shows its background and rabbit")
+	runner.assert_true(harness.host.sound.is_playing_key(Rr2Assets.DANCE_INTRO_SOUND) and stage.actor_step_milliseconds == 125, "the intro requests its sound and steps at 125 ms")
 	harness.finishes_sounds = false
 	harness.step(100)
 	runner.assert_true(harness.base_script() == INTRO_SCREEN, "the intro waits for its sound")
@@ -97,10 +97,10 @@ func _test_layout(runner: Node) -> void:
 			highlights = highlights and name_sign.face.ink == (245 if ii == 0 else 3)
 			var inks = [name_sign.parts[0].ink, name_sign.parts[1].ink, name_sign.parts[2].ink]
 			highlights = highlights and inks == [[6, 1, 1], [6, 1, 1], [1, 6, 1], [1, 1, 1]][level]
-		runner.assert_true(stage.background_key == "DANCE:4001" and stage.palette_key == "DANCE:4001" and dancers_placed, "level %d shows four dancers on their bales with dancer 0 raised" % level)
+		runner.assert_true(stage.background_key == Rr2Assets.DANCE_PLAY_BACKGROUND and stage.palette_key == Rr2Assets.DANCE_PLAY_PALETTE and dancers_placed, "level %d shows four dancers on their bales with dancer 0 raised" % level)
 		runner.assert_true(signs_placed and screen.board.level_digit.text == str(level + 1), "level %d shows four signs and its digit" % level)
 		runner.assert_true(highlights, "level %d highlights its sign letters and the selected sign" % level)
-		var fixed = screen.board.hen.sheet.key == "DANCE:4500" and screen.board.hen.is_active() and screen.board.mouse.sheet.key == "DANCE:4300" and screen.board.mouse.is_active() and screen.rabbit.idler.is_active()
+		var fixed = screen.board.hen.sheet.key == Rr2Assets.DANCE_HEN and screen.board.hen.is_active() and screen.board.mouse.sheet.key == Rr2Assets.DANCE_MOUSE and screen.board.mouse.is_active() and screen.rabbit.idler.is_active()
 		runner.assert_true(fixed and _shown(screen.board.eggs) == 0 and not screen.board.basket.is_active(), "level %d shows the hen, mouse, and rabbit with no eggs" % level)
 		var small = level >= 2
 		var wanted_letters = rules.board_letters().map(func(letter): return letter.to_lower())
@@ -263,7 +263,7 @@ func _test_hen_panel_and_exit(runner: Node) -> void:
 	var harness = _start(runner, 0)
 	var screen = harness.screen()
 	harness.click(Vector2(Rr2Assets.DANCE_HEN_HOTSPOT.get_center()))
-	runner.assert_true(_requested(harness, "DANCESFX:4025"), "a hen click requests its call")
+	runner.assert_true(_requested(harness, Rr2Assets.DANCE_HEN_EFFECT), "a hen click requests its call")
 	harness.click(Vector2(Rr2Assets.DANCE_MOUSE_HOTSPOT.get_center()))
 	var opening = screen.rabbit.idler.track_index == 7 and screen.board.mouse.track_index == 1
 	var opened = _wait(harness, func(): return harness.top_script() == PANEL_SCRIPT)

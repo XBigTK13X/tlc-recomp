@@ -16,7 +16,12 @@ For Reader Rabbit 1 Deluxe (`rr1`), `retail_path` can be any of:
 
 The pipeline needs `RR32.EXE` plus the asset containers next to it in `RR1CDWIN`: `RR1_256.DLL`, `RR1_SND.DLL`, `FONT.DAT`, and the `MATCH`, `TRAIN`, `SORT`, `LABEL`, and `POPUP` DLLs in both their plain and `256` variants. File name case does not matter.
 
-Reader Rabbit 2 (`rr2`, retail folder `RR2CDWIN`) is in progress and is skipped by the build until its pipeline module exists.
+For Reader Rabbit 2 (`rr2`), `retail_path` can be any of:
+- the disc root copied as-is, for example `airef/games/rr2/` containing `RR2CDWIN/`
+- the `RR2CDWIN` folder itself
+- the disc image, for example `airef/games/rr2.iso`
+
+The pipeline needs `RR2_32.EXE` plus these files next to it in `RR2CDWIN`: `FONT.DAT` and the `RR2_256`, `RR2_SND`, `TITLESND`, `RR2DLL`, `RR2SOUND`, `SIGNIN`, `MAINMENU`, `RR2POP`, `POPRR2`, `POPUP`, `WM`, `WMSOUND1`, `WMSOUND2`, `VP`, `VPSOUND`, `MATCH`, `MATCHSFX`, `MATCHSND`, `DANCE`, `DANCESFX`, and `DANCESND` DLLs. File name case does not matter.
 
 ### 2. Configure `build.json`
 Copy `example-build.json` to `build.json` (gitignored). For each game, set `retail_path` (relative to the repo root or absolute) and `enabled`. Games that are disabled, or that have no retail path, are skipped and stay disabled in the launcher.
@@ -31,6 +36,7 @@ This fingerprints each enabled retail copy and writes `portal/retail/<game_id>.t
 To extract a single game by hand, and also write a readable catalog of everything extracted:
 ```
 uv run python -m pipeline.games.rr1.extract <retail_path> portal/retail/rr1.tlczip work/catalog/rr1
+uv run python -m pipeline.games.rr2.extract <retail_path> portal/retail/rr2.tlczip work/catalog/rr2
 ```
 If you build a pack this way, also run `pipeline.build_portal` so `registry.json` lists it.
 
@@ -62,4 +68,5 @@ Extracted assets and exports never leave your machine through this repository: `
 ## Development
 - `uv sync`
 - `uv run python -m pytest pipeline/tests -q`
+- `tools/check_all.sh` runs the clean-room check, repository validation, pipeline tests, and Godot suites in one command; it works with or without retail files and packs
 - `tools/install_hooks.sh` to install the clean-room pre-commit hook

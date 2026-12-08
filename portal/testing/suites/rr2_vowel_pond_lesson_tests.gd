@@ -39,7 +39,7 @@ func _test_title(runner: Node) -> void:
 	var shown = screen.phase == Rr2VowelPondScreen.Phase.TITLE and harness.module.stage.background_key == Rr2Assets.VOWEL_POND_INTRO_BACKGROUND and harness.module.stage.palette_key == Rr2Assets.VOWEL_POND_INTRO_PALETTE
 	runner.assert_true(shown and _requested(harness, Rr2Assets.VOWEL_POND_TITLE_SOUND), "entry shows the title intro with its sound")
 	var advanced = _wait(harness, func(): return screen.phase != Rr2VowelPondScreen.Phase.TITLE)
-	runner.assert_true(advanced and harness.module.stage.background_key == "VP:9003", "the title intro leads to the play screen")
+	runner.assert_true(advanced and harness.module.stage.background_key == Rr2Assets.VOWEL_POND_PLAY_BACKGROUNDS[0], "the title intro leads to the play screen")
 	harness.stop()
 	for use_key in [true, false]:
 		harness = _enter(runner, 0, 0, 0, true, true, false)

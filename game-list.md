@@ -7,8 +7,8 @@
 - **Tablet UX:** Great. 100% point-and-click hub and drag-and-drop/tile mini-games; typing only needed at initial player sign-in.
 
 ### Reader Rabbit 2 (`./Reader Rabbit/RR 2`)
-- **Pipeline Reuse:** Tier 1 (~85–95% reuse). Shares the `PMAP`/`ASEQ`/`RRGB` rendering and audio pipeline; adds multi-room map state and minor header version checks.
-- **Tablet UX:** Great. Mostly mouse-driven scenes and tile mini-games; Word Mine accepts typed letters, easily covered by an optional on-screen letter bank.
+- **Pipeline Reuse:** Tier 1. The RR1 `ASEQ`/`PMAP`/`RRGB`/`SND`/`NFNT` readers parse RR2 unchanged at the same 512x384 size, and the `RR2_256`, `RR2_SND`, and `POPUP` containers are byte-identical to RR1's. New readers are needed for the data types `SSTR`, `STRN`, `WMGW`, `WMBW`, and `WMLF`; `LIPS` is present but never loaded, `FONT.DAT` adds `TEXT`, and the title sounds are bare `RIFF` without the TLC sound header. The structure is a main menu with four activities.
+- **Tablet UX:** Great. Taps cover navigation and activities with no dragging, and sign-in has on-screen letter keys. The last Word Mine level needs typed letters, Backspace, and Enter, which uses the system keyboard. Activities have no on-screen leave control, so leaving relies on Escape or Android back.
 
 ### Reader Rabbit 3 (`./Reader Rabbit/RR 3`)
 - **Pipeline Reuse:** Tier 1 (~85–95% reuse). Uses the same `ASEQ`/`WAVE` runtime with expanded story/sentence state tables in `.data`.

@@ -57,19 +57,19 @@ func _test_layout(runner: Node) -> void:
 		var screen = harness.screen()
 		var board = screen.board
 		var stage = harness.module.stage
-		var scene = stage.background_key == ("VP:9004" if level == 3 else "VP:9003") and stage.palette_key == "VP:" + str(9100 + level) and board.level_digit.text == str(level + 1)
+		var scene = stage.background_key == (Rr2Assets.VOWEL_POND_PLAY_BACKGROUNDS[3] if level == 3 else Rr2Assets.VOWEL_POND_PLAY_BACKGROUNDS[0]) and stage.palette_key == "VP:" + str(9100 + level) and board.level_digit.text == str(level + 1)
 		runner.assert_true(scene, "level %d shows its background, palette, and digit" % level)
-		var placed = _placed(board.mouse, "VP:9002", Vector2i(15, 310), 1) and _placed(board.net, "VP:9100", Vector2i(194, 113), 7)
-		placed = placed and _placed(board.faces[0], "VP:9101", Vector2i(210, 75), 1) and _placed(board.faces[1], "VP:9103", Vector2i(210, 75), 0) and _placed(board.faces[2], "VP:9104", Vector2i(210, 75), 1) and _placed(board.faces[3], "VP:9105", Vector2i(210, 75), 1)
-		placed = placed and _placed(board.ears, "VP:9102", Vector2i(215, 37), 1) and _placed(screen.raccoon.actor, "VP:9300", Vector2i(446, 0), 0)
-		placed = placed and _placed(board.list_boards[0], "VP:9004", Vector2i(147, 91), 0) and _placed(board.labels[0], "VP:9012", Vector2i(145, 141), 1)
-		placed = placed and _placed(board.shore_fish[9], "VP:9302", Vector2i(355, 326), 0) and _placed(board.gems[2], "VP:9303", Vector2i(462, 305), 5) and _placed(board.convert, "VP:9301", Vector2i(118, 326), 3)
-		placed = placed and screen.swimmers.pools[0].size() == 3 and screen.swimmers.pools[1].size() == 3 and screen.swimmers.pools[0][2].actor.sheet.key == "VP:9200" and screen.swimmers.pools[1][2].actor.base_position == Vector2i(0, 215)
+		var placed = _placed(board.mouse, Rr2Assets.VOWEL_POND_MOUSE, Vector2i(15, 310), 1) and _placed(board.net, Rr2Assets.VOWEL_POND_NET, Vector2i(194, 113), 7)
+		placed = placed and _placed(board.faces[0], Rr2Assets.VOWEL_POND_FACE_BLINK, Vector2i(210, 75), 1) and _placed(board.faces[1], Rr2Assets.VOWEL_POND_FACE_TALK, Vector2i(210, 75), 0) and _placed(board.faces[2], Rr2Assets.VOWEL_POND_FACE_HAPPY, Vector2i(210, 75), 1) and _placed(board.faces[3], Rr2Assets.VOWEL_POND_FACE_SAD, Vector2i(210, 75), 1)
+		placed = placed and _placed(board.ears, Rr2Assets.VOWEL_POND_EARS, Vector2i(215, 37), 1) and _placed(screen.raccoon.actor, Rr2Assets.VOWEL_POND_RACCOON, Vector2i(446, 0), 0)
+		placed = placed and _placed(board.list_boards[0], Rr2Assets.VOWEL_POND_LIST_BOARDS[0], Vector2i(147, 91), 0) and _placed(board.labels[0], Rr2Assets.VOWEL_POND_LABELS[0], Vector2i(145, 141), 1)
+		placed = placed and _placed(board.shore_fish[9], Rr2Assets.VOWEL_POND_SHORE_FISH, Vector2i(355, 326), 0) and _placed(board.gems[2], Rr2Assets.VOWEL_POND_GEM, Vector2i(462, 305), 5) and _placed(board.convert, Rr2Assets.VOWEL_POND_CONVERT, Vector2i(118, 326), 3)
+		placed = placed and screen.swimmers.pools[0].size() == 3 and screen.swimmers.pools[1].size() == 3 and screen.swimmers.pools[0][2].actor.sheet.key == Rr2Assets.VOWEL_POND_FISH[0] and screen.swimmers.pools[1][2].actor.base_position == Vector2i(0, 215)
 		runner.assert_true(placed and _shown(board.faces) == 1 and board.faces[0].is_active(), "level %d places the play actors" % level)
 		var sides = 2 if level == 3 else 1
 		var pair = board.labels.size() == sides and board.list_boards.size() == sides and board.list_words.size() == sides
 		if level == 3:
-			pair = pair and _placed(board.list_boards[1], "VP:9005", Vector2i(274, 98), 0) and _placed(board.labels[1], "VP:9010", Vector2i(277, 140), 1)
+			pair = pair and _placed(board.list_boards[1], Rr2Assets.VOWEL_POND_LIST_BOARDS[1], Vector2i(274, 98), 0) and _placed(board.labels[1], Rr2Assets.VOWEL_POND_LABELS[1], Vector2i(277, 140), 1)
 		runner.assert_true(pair, "level %d has %d bucket lists and labels" % [level, sides])
 		var rules = screen.rules
 		var expected = [rules.group + 5 if level == 1 else rules.group]
@@ -92,7 +92,7 @@ func _test_announcement(runner: Node) -> void:
 		var announcing = _wait(harness, func(): return screen.phase == Rr2VowelPondScreen.Phase.ANNOUNCING)
 		var lines = screen.sound_lines(1)
 		var vowel = screen.rules.vowel()
-		var kind = "VPSOUND:9629" if level == 1 else "VPSOUND:9500"
+		var kind = Rr2Assets.VOWEL_POND_LONG_SPEECH if level == 1 else Rr2Assets.VOWEL_POND_SHORT_SPEECH
 		var sound = "VPSOUND:" + str((9503 if level == 1 else 9506) + 6 * vowel)
 		var target = lines[Rr2VowelPondScripts.TARGET]
 		var fish_before_target = [false]
@@ -101,7 +101,7 @@ func _test_announcement(runner: Node) -> void:
 				fish_before_target[0] = screen.swimmers.state != Rr2VowelPondSwimmers.State.GONE)
 		var no_fish_at_start = screen.swimmers.state == Rr2VowelPondSwimmers.State.GONE
 		var done = _wait(harness, func(): return screen.phase == Rr2VowelPondScreen.Phase.IDLE)
-		var ordered = _in_order(harness.played, [kind, "VPSOUND:" + str(9503 + 6 * vowel), sound, "VPSOUND:9533", target])
+		var ordered = _in_order(harness.played, [kind, "VPSOUND:" + str(9503 + 6 * vowel), sound, Rr2Assets.VOWEL_POND_PHRASE_SPEECH, target])
 		runner.assert_true(announcing and done and ordered, "level %d announces the sound in order %s" % [level, str(harness.played)])
 		runner.assert_true(no_fish_at_start and fish_before_target[0], "the first fish appears before the target word")
 		harness.stop()
@@ -120,7 +120,7 @@ func _test_announcement(runner: Node) -> void:
 		harness.stop()
 	var silent = _enter(runner, 0, 0, 0, false)
 	var arrived = _wait(silent, func(): return silent.screen().swimmers.is_waiting())
-	var no_speech = silent.played.all(func(key): return not key.begins_with("VPSOUND:95") and not key.begins_with("VPSOUND:96"))
+	var no_speech = silent.played.all(func(key): return not key.begins_with(Rr2Assets.VOWEL_POND_SHORT_SPEECH.left(-2)) and not key.begins_with(Rr2Assets.VOWEL_POND_LONG_SPEECH.left(-2)))
 	runner.assert_true(arrived and no_speech, "with speech off the fish still arrives")
 	silent.stop()
 
@@ -267,7 +267,7 @@ func _test_wrong_catch(runner: Node) -> void:
 	harness.played = []
 	_catch(harness, false)
 	_wait(harness, func(): return screen.phase != Rr2VowelPondScreen.Phase.RESOLVING)
-	var complained = _in_order(harness.played, [Rr2Assets.vowel_pond_sound(fish.sound_id), "VPSOUND:9809", "VPSOUND:9812"])
+	var complained = _in_order(harness.played, [Rr2Assets.vowel_pond_sound(fish.sound_id), Rr2Assets.vowel_pond_sound(9809), Rr2Assets.vowel_pond_sound(9812)])
 	runner.assert_true(complained and screen.phase == Rr2VowelPondScreen.Phase.IDLE and screen.rules.correct_count == 0 and screen.rules.try_count == 1, "a wrong catch says the word and complains %s" % str(harness.played))
 	_catch(harness, false)
 	var replayed = _wait(harness, func(): return screen.phase != Rr2VowelPondScreen.Phase.RESOLVING) and screen.phase == Rr2VowelPondScreen.Phase.ANNOUNCING
@@ -307,7 +307,7 @@ func _test_gem(runner: Node) -> void:
 	var screen = harness.screen()
 	harness.played = []
 	var finished = _catch_round(harness)
-	var ordered = _in_order(harness.played, ["VPSOUND:9027", "VPSOUND:9030", "VP:9204", "VP:9316"])
+	var ordered = _in_order(harness.played, [Rr2Assets.VOWEL_POND_FULL_SHORE_SPEECH, Rr2Assets.VOWEL_POND_NEXT_GEM_SPEECH, Rr2Assets.VOWEL_POND_CONVERT_SOUND, Rr2Assets.VOWEL_POND_GEM_SOUND])
 	runner.assert_true(finished and ordered, "the 10th fish speaks and turns into a frog %s" % str(harness.played))
 	runner.assert_true(screen.rules.item_count == 0 and screen.rules.gem_count == 1 and _shown(screen.board.shore_fish) == 0 and _shown(screen.board.gems) == 1, "the shore empties and one frog is shown")
 	harness.stop()
@@ -320,7 +320,7 @@ func _test_level_up(runner: Node) -> void:
 		var finished = _catch_round(harness)
 		var next_level = mini(level + 1, 3)
 		var lines = Rr2Assets.VOWEL_POND_LEVEL_FINISHED_SPEECH[level]
-		runner.assert_true(finished and _in_order(harness.played, ["VPSOUND:9027", "VP:9316", lines[0], lines[1]]) and not harness.played.has("VPSOUND:9030"), "the third frog says the level lines %s" % str(harness.played))
+		runner.assert_true(finished and _in_order(harness.played, [Rr2Assets.VOWEL_POND_FULL_SHORE_SPEECH, Rr2Assets.VOWEL_POND_GEM_SOUND, lines[0], lines[1]]) and not harness.played.has(Rr2Assets.VOWEL_POND_NEXT_GEM_SPEECH), "the third frog says the level lines %s" % str(harness.played))
 		var rebuilt = screen.rules.level == next_level and screen.board.level_digit.text == str(next_level + 1) and _shown(screen.board.gems) == 0
 		var saved = Rr2Session.load_from(SAVE_DIRECTORY)
 		runner.assert_true(rebuilt and saved.level(PROFILE_NAME, ACTIVITY) == next_level, "level %d rebuilds at level %d and saves it" % [level, next_level])
@@ -335,7 +335,7 @@ func _test_callback_and_label(runner: Node) -> void:
 	for ii in 40:
 		screen.on_sheet_callback(Rr2Assets.VOWEL_POND_EFFECT_CALLBACK, TlcAnimationEvent.create(9304, 23, Rr2Assets.VOWEL_POND_EFFECT_CALLBACK, 0))
 		choices[harness.host.sound.current_key()] = true
-	runner.assert_true(choices.size() == 2 and choices.has("VP:9304") and choices.has("VP:9305"), "callback 9304 plays 9304 or 9305")
+	runner.assert_true(choices.size() == 2 and choices.has(Rr2Assets.vowel_pond_sound(9304)) and choices.has(Rr2Assets.vowel_pond_sound(9305)), "callback 9304 plays 9304 or 9305")
 	harness.finishes_sounds = true
 	harness.step()
 	_ready(harness)
@@ -350,14 +350,14 @@ func _test_callback_and_label(runner: Node) -> void:
 	var vowel = screen.rules.vowel()
 	harness.played = []
 	harness.click(_point(Rr2Assets.VOWEL_POND_LABEL_SPOTS[1]))
-	var short_named = _wait(harness, func(): return _in_order(harness.played, ["VPSOUND:9500", "VPSOUND:" + str(9503 + 6 * vowel), "VPSOUND:" + str(9506 + 6 * vowel)]))
+	var short_named = _wait(harness, func(): return _in_order(harness.played, [Rr2Assets.VOWEL_POND_SHORT_SPEECH, "VPSOUND:" + str(9503 + 6 * vowel), "VPSOUND:" + str(9506 + 6 * vowel)]))
 	runner.assert_true(short_named, "the right label at level 4 names the short sound")
 	harness.stop()
 	harness = _start(runner, 0)
 	harness.played = []
 	harness.click(_point(Rr2Assets.VOWEL_POND_SIGN_SPOT))
 	var repeated = _wait(harness, func(): return harness.screen().phase == Rr2VowelPondScreen.Phase.IDLE)
-	runner.assert_true(repeated and _in_order(harness.played, ["VPSOUND:9533", Rr2Assets.vowel_pond_sound(harness.screen().rules.target_sound_id())]), "a sign click requests the announcement speech")
+	runner.assert_true(repeated and _in_order(harness.played, [Rr2Assets.VOWEL_POND_PHRASE_SPEECH, Rr2Assets.vowel_pond_sound(harness.screen().rules.target_sound_id())]), "a sign click requests the announcement speech")
 	harness.stop()
 
 func _test_mouse_and_level_change(runner: Node) -> void:
@@ -378,7 +378,7 @@ func _test_mouse_and_level_change(runner: Node) -> void:
 	session.set_level(PROFILE_NAME, ACTIVITY, 2)
 	harness.module.restart_level_on_base_screen()
 	harness.step()
-	var rebuilt = screen.rules.level == 2 and screen.board.level_digit.text == "3" and harness.module.stage.palette_key == "VP:9102" and screen.rules.try_count == 0
+	var rebuilt = screen.rules.level == 2 and screen.board.level_digit.text == "3" and harness.module.stage.palette_key == Rr2Assets.VOWEL_POND_PLAY_PALETTES[2] and screen.rules.try_count == 0
 	var cleared = session.activity_flags(PROFILE_NAME, ACTIVITY, 0) == 0 and session.activity_flags(PROFILE_NAME, ACTIVITY, 2) == Rr2VowelPondScreen.LESSON_HEARD_FLAG and screen.phase == Rr2VowelPondScreen.Phase.TEACHING
 	runner.assert_true(rebuilt and cleared and session.try_count(PROFILE_NAME, ACTIVITY, 0) == 1, "a level change saves the old level, clears the lesson flags, and rebuilds")
 	harness.stop()

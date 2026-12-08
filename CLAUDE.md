@@ -22,6 +22,7 @@ pyproject.toml / uv.lock     single uv project for pipeline and tools
 build_portal.sh              build.json -> extraction -> Godot export
 debug.sh                     extraction if missing -> launch portal in editor/run
 pipeline/                    Python extraction pipeline
+  build_portal.py            build.json -> packs and registry.json
   tlc/                       shared TLC format readers and pack writer
   games/rr1/                 RR1 fingerprint, extraction, data tables, research dumps
   games/rr2/                 RR2 fingerprint, extraction, data tables, research dumps
@@ -31,12 +32,16 @@ tools/
   GhidraExport.java
   split_decomp.py
   check_clean_room.py
+  check_all.sh               clean-room check, validation, pipeline tests, Godot suites
   install_hooks.sh
   validate_repo.py
   api_digest.py              public GDScript API digest -> work/digest/
   rr1_context.sh             regenerate RR1 digests and per-activity research briefs
   rr2_context.sh             regenerate RR2 digests and per-area research briefs
 portal/                      Godot 4.7 project
+  engine/tlc/                shared TLC runtime for all games
+  script/                    launcher, game host, and portal singletons
+  testing/                   headless Godot suites (run_tests.py)
   game/rr1/                  Reader Rabbit 1 module (complete)
   game/rr2/                  Reader Rabbit 2 module
   retail/                    gitignored build output: registry.json + <game_id>.tlczip
@@ -44,7 +49,6 @@ work/                        gitignored scratch: decomp, catalogs, reference cap
 dist/                        gitignored exports
 airef/                       gitignored retail inputs and research docs
 ```
-Paths in this tree that do not exist yet are created by later checklist items.
 
 ## Key Commands
 - Sync the Python environment: `uv sync`

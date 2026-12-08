@@ -3,11 +3,11 @@ extends "res://testing/suites/rr2_word_mine_test_support.gd"
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const MAIN_MENU_SCREEN = "res://game/rr2/screen/rr2_main_menu_screen.gd"
 const KNOWN_LIST_TRACKS = [1, 1, 5, 1, 3, 1, 1, 2, 2, 0, 0, 0, 0]
-const LESSON_LINES = [
-	["WMSOUND2:11000", "WMSOUND2:11003", "WM:11200", "WMSOUND2:12146", "WM:11201", "WMSOUND2:11015", "WMSOUND2:11806", "WM:11300", "WMSOUND2:11018", "WMSOUND2:11021", "WMSOUND2:11024", "WM:11210"],
-	["WMSOUND2:11048", "WMSOUND2:11051", "WMSOUND2:11054", "", "WMSOUND2:11060", "WMSOUND2:11063", "WMSOUND2:11806", "WM:11300", "WMSOUND2:11066", "WMSOUND2:11069", "WM:11210"],
-	["WMSOUND2:11087", "WMSOUND2:11051", "WMSOUND2:11090", "", "WMSOUND2:11096", "WMSOUND2:11099", "WMSOUND2:11806", "WM:11300", "WMSOUND2:11102", "WMSOUND2:11105", "WM:11210"],
-	["WMSOUND2:11117", "WMSOUND2:11120", "WMSOUND2:11123", "WMSOUND1:12400", "WM:11203", "WMSOUND2:11824", "WMSOUND2:11824", "WMSOUND2:11824", "WMSOUND2:11132", "WMSOUND2:11806", "WM:11300", "WMSOUND2:11135", "WMSOUND2:11024", "WM:11210"],
+var lesson_lines = [
+	[Rr2Assets.WORD_MINE_LESSON_SPEECH[0][0], Rr2Assets.WORD_MINE_LESSON_SPEECH[0][1], Rr2Assets.WORD_MINE_LESSON_SPEECH[0][2], Rr2Assets.word_mine_sound(12146), Rr2Assets.WORD_MINE_LESSON_SPEECH[0][3], Rr2Assets.WORD_MINE_LESSON_SPEECH[0][4], Rr2Assets.WORD_MINE_CART_LEAVES_SOUND, Rr2Assets.WORD_MINE_ANSWER_CART_SOUND, Rr2Assets.WORD_MINE_LESSON_SPEECH[0][5], Rr2Assets.WORD_MINE_LESSON_SPEECH[0][6], Rr2Assets.WORD_MINE_LESSON_SPEECH[0][7], Rr2Assets.WORD_MINE_LESSON_OUTRO_SPEECH],
+	[Rr2Assets.WORD_MINE_LESSON_SPEECH[1][0], Rr2Assets.WORD_MINE_LESSON_SPEECH[1][1], Rr2Assets.WORD_MINE_LESSON_SPEECH[1][2], "", Rr2Assets.WORD_MINE_LESSON_SPEECH[1][3], Rr2Assets.WORD_MINE_LESSON_SPEECH[1][4], Rr2Assets.WORD_MINE_CART_LEAVES_SOUND, Rr2Assets.WORD_MINE_ANSWER_CART_SOUND, Rr2Assets.WORD_MINE_LESSON_SPEECH[1][5], Rr2Assets.WORD_MINE_LESSON_SPEECH[1][6], Rr2Assets.WORD_MINE_LESSON_OUTRO_SPEECH],
+	[Rr2Assets.WORD_MINE_LESSON_SPEECH[2][0], Rr2Assets.WORD_MINE_LESSON_SPEECH[2][1], Rr2Assets.WORD_MINE_LESSON_SPEECH[2][2], "", Rr2Assets.WORD_MINE_LESSON_SPEECH[2][3], Rr2Assets.WORD_MINE_LESSON_SPEECH[2][4], Rr2Assets.WORD_MINE_CART_LEAVES_SOUND, Rr2Assets.WORD_MINE_ANSWER_CART_SOUND, Rr2Assets.WORD_MINE_LESSON_SPEECH[2][5], Rr2Assets.WORD_MINE_LESSON_SPEECH[2][6], Rr2Assets.WORD_MINE_LESSON_OUTRO_SPEECH],
+	[Rr2Assets.WORD_MINE_LESSON_SPEECH[3][0], Rr2Assets.WORD_MINE_LESSON_SPEECH[3][1], Rr2Assets.WORD_MINE_LESSON_SPEECH[3][2], Rr2Assets.WORD_MINE_LESSON_SPEECH[3][3], Rr2Assets.WORD_MINE_LESSON_SPEECH[3][4], Rr2Assets.WORD_MINE_TYPING_SOUND, Rr2Assets.WORD_MINE_TYPING_SOUND, Rr2Assets.WORD_MINE_TYPING_SOUND, Rr2Assets.WORD_MINE_LESSON_SPEECH[3][5], Rr2Assets.WORD_MINE_CART_LEAVES_SOUND, Rr2Assets.WORD_MINE_ANSWER_CART_SOUND, Rr2Assets.WORD_MINE_LESSON_SPEECH[3][6], Rr2Assets.WORD_MINE_LESSON_SPEECH[3][7], Rr2Assets.WORD_MINE_LESSON_OUTRO_SPEECH],
 ]
 
 func run(runner: Node) -> void:
@@ -31,7 +31,7 @@ func run(runner: Node) -> void:
 	runner.assert_true(errors.is_empty(), "Word Mine lessons log no errors " + str(errors))
 
 func _heard(harness: Harness) -> Array:
-	return harness.played.filter(func(key): return key != "WMSOUND2:11809")
+	return harness.played.filter(func(key): return key != Rr2Assets.word_mine_sound(11809))
 
 func _test_keys(runner: Node) -> void:
 	var pack = TlcPack.open_path(PACK_PATH)
@@ -48,10 +48,10 @@ func _test_keys(runner: Node) -> void:
 func _test_title(runner: Node) -> void:
 	var harness = _enter(runner, 0, 0, 0, true)
 	var screen = harness.screen()
-	var shown = harness.module.stage.background_key == Rr2Assets.WORD_MINE_INTRO_BACKGROUND and screen.title.sheet.key == "WM:11000" and screen.title.base_position == Vector2i(250, 163)
-	runner.assert_true(shown and screen.phase == Rr2WordMineScreen.Phase.TITLE and harness.host.sound.current_key() == "WMSOUND2:11800", "entry shows the title intro")
+	var shown = harness.module.stage.background_key == Rr2Assets.WORD_MINE_INTRO_BACKGROUND and screen.title.sheet.key == Rr2Assets.WORD_MINE_TITLE and screen.title.base_position == Vector2i(250, 163)
+	runner.assert_true(shown and screen.phase == Rr2WordMineScreen.Phase.TITLE and harness.host.sound.current_key() == Rr2Assets.WORD_MINE_TITLE_SOUNDS[0], "entry shows the title intro")
 	var played_through = _wait(harness, func(): return screen.phase == Rr2WordMineScreen.Phase.IDLE)
-	runner.assert_true(played_through and _in_order(harness.played, ["WMSOUND2:11800", "WMSOUND2:11803"]) and harness.module.stage.background_key == Rr2Assets.WORD_MINE_PLAY_BACKGROUND, "the title leads to the play screen")
+	runner.assert_true(played_through and _in_order(harness.played, [Rr2Assets.WORD_MINE_TITLE_SOUNDS[0], Rr2Assets.WORD_MINE_TITLE_SOUNDS[1]]) and harness.module.stage.background_key == Rr2Assets.WORD_MINE_PLAY_BACKGROUND, "the title leads to the play screen")
 	harness.stop()
 	for skip in ["click", "enter", "escape"]:
 		harness = _enter(runner, 0, 0, 0, true)
@@ -73,7 +73,7 @@ func _test_lessons(runner: Node) -> void:
 		harness.press(KEY_ENTER)
 		var screen = harness.screen()
 		var demo = screen.rules.current
-		var wanted: Array = LESSON_LINES[level].duplicate()
+		var wanted: Array = lesson_lines[level].duplicate()
 		if level == 1 or level == 2:
 			wanted[3] = screen.sign_line()
 		var typed: Array = []
@@ -81,7 +81,7 @@ func _test_lessons(runner: Node) -> void:
 			if level == 3 and screen.rules.current == demo and not typed.has(screen.word_sign.blank_label.text):
 				typed.append(screen.word_sign.blank_label.text)
 			return screen.phase == Rr2WordMineScreen.Phase.IDLE)
-		var heard = _heard(harness).filter(func(key): return not key.begins_with("WMSOUND2:118") or key == "WMSOUND2:11806" or key == "WMSOUND2:11824")
+		var heard = _heard(harness).filter(func(key): return not key.begins_with(Rr2Assets.WORD_MINE_TITLE_SOUNDS[0].left(-2)) or key == Rr2Assets.WORD_MINE_CART_LEAVES_SOUND or key == Rr2Assets.WORD_MINE_TYPING_SOUND)
 		runner.assert_true(done and _in_order(heard, wanted), "L%d lesson requests its sounds in order %s" % [level, str(heard)])
 		var normal = screen.rules.current != demo and _shown(screen.board.tiles) == screen.board.tiles.size() and screen.rules.try_count == 0 and screen.rules.correct_count == 0 and screen.board.body.track_index == 6
 		runner.assert_true(normal and screen.word_sign.shown_label.ink == Rr2Assets.WORD_MINE_INK and not screen.hotspots.has_spot(Rr2WordMineScreen.SKIP_SPOT), "L%d lesson ends in a normal round with nothing counted" % level)
@@ -154,12 +154,12 @@ func _test_praise(runner: Node) -> void:
 	var screen = harness.screen()
 	harness.played = []
 	var answered = _answer_times(harness, 3)
-	runner.assert_true(answered and _in_order(harness.played, ["WMSOUND2:11500", "WMSOUND2:11503", "WMSOUND2:11821"]), "the first praise after a lesson says both halves %s" % str(harness.played))
+	runner.assert_true(answered and _in_order(harness.played, [Rr2Assets.WORD_MINE_FIRST_PRAISE_SPEECH[0], Rr2Assets.WORD_MINE_FIRST_PRAISE_SPEECH[1], Rr2Assets.WORD_MINE_GOLD_SOUND]), "the first praise after a lesson says both halves %s" % str(harness.played))
 	harness.played = []
 	answered = _answer_times(harness, 3)
 	var praised = harness.played.filter(func(key): return Rr2Assets.WORD_MINE_PRAISE_SPEECH.has(key))
 	var hidden = _shown([screen.board.praise_critter] + screen.board.praise_variants) == 0
-	runner.assert_true(answered and praised.size() == 1 and not harness.played.has("WMSOUND2:11500") and hidden, "later praise says one of the praise lines %s" % str(harness.played))
+	runner.assert_true(answered and praised.size() == 1 and not harness.played.has(Rr2Assets.WORD_MINE_FIRST_PRAISE_SPEECH[0]) and hidden, "later praise says one of the praise lines %s" % str(harness.played))
 	var used: Dictionary = {}
 	screen.praise = Rr2WordMinePraise.create(screen)
 	for ii in Rr2Assets.WORD_MINE_PRAISE_SPEECH.size():
@@ -195,7 +195,7 @@ func _test_help(runner: Node) -> void:
 	keyed.finishes_sounds = false
 	keyed.press(KEY_RIGHT)
 	keyed.press(KEY_R)
-	var running = screen.phase == Rr2WordMineScreen.Phase.LESSON and keyed.host.sound.current_key() == "WM:11200"
+	var running = screen.phase == Rr2WordMineScreen.Phase.LESSON and keyed.host.sound.current_key() == Rr2Assets.WORD_MINE_LESSON_SPEECH[0][2]
 	keyed.press(KEY_ENTER)
 	runner.assert_true(running and screen.phase == Rr2WordMineScreen.Phase.IDLE and not keyed.host.sound.is_playing() and screen.board.outline.is_active() and screen.rules.try_count == 0, "R runs help and Enter ends it without picking")
 	keyed.module.open_control_panel(ACTIVITY)

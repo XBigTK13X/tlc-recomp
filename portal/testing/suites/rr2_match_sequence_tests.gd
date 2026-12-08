@@ -77,7 +77,7 @@ func _test_demo_skips(runner: Node) -> void:
 			runner.assert_true(harness.screen() == null and harness.module.flow.overlays().is_empty(), "Escape leaves the demo")
 		else:
 			var ended = screen.phase == Rr2MatchScreen.Phase.PLAY and screen.rules.cards[0] != dealt and screen.rabbit.talker.is_active() and screen.rabbit.talker.track_index == 2
-			runner.assert_true(ended and _playing(harness, "MATCHSND:6012"), "%s ends the demo with a play board and its line" % route)
+			runner.assert_true(ended and _playing(harness, Rr2Assets.MATCH_AFTER_DEMO_SPEECH), "%s ends the demo with a play board and its line" % route)
 			harness.host.sound.notify_playback_finished()
 			harness.step()
 			runner.assert_true(screen.rabbit.idler.is_active() and not screen.rabbit.talker.is_active(), "%s: the rabbit goes idle after the line" % route)
@@ -132,11 +132,11 @@ func _test_help_input(runner: Node) -> void:
 		runner.assert_true(ended and screen.rules.first_card < 0 and screen.phase == Rr2MatchScreen.Phase.PLAY, "a click only ends the help script")
 	screen.play_help()
 	harness.press(KEY_R)
-	runner.assert_true(screen.rabbit.help == Rr2MatchRabbit.Help.RABBIT and _playing(harness, "MATCHSND:6015"), "R restarts a panel script as the rabbit form")
+	runner.assert_true(screen.rabbit.help == Rr2MatchRabbit.Help.RABBIT and _playing(harness, Rr2Assets.match_speech(6015)), "R restarts a panel script as the rabbit form")
 	harness.host.sound.notify_playback_finished()
 	harness.step()
 	harness.press(KEY_R)
-	runner.assert_true(_playing(harness, "MATCHSND:6018"), "R does nothing during the rabbit form")
+	runner.assert_true(_playing(harness, Rr2Assets.match_speech(6018)), "R does nothing during the rabbit form")
 	harness.press(KEY_RIGHT)
 	harness.press(KEY_ENTER)
 	runner.assert_true(screen.rules.first_card == 1 and screen.rabbit.is_helping(), "arrows and Enter work while the script runs")
@@ -159,13 +159,13 @@ func _test_silent_resolve(runner: Node) -> void:
 		harness.click(Vector2(Rr2Assets.MATCH_RABBIT_HOTSPOT.get_center()))
 		var track = 8 if found else 7
 		var resolved = screen.rules.first_card < 0 and chosen.all(func(card_index): return screen.moles.actors[card_index].track_index == track and screen.rules.cards[card_index].claimed == found)
-		runner.assert_true(resolved and _shown(screen.moles.sparkles) == 0 and _playing(harness, "MATCHSND:6015"), "a rabbit click resolves a %s silently" % ("pair" if found else "miss"))
+		runner.assert_true(resolved and _shown(screen.moles.sparkles) == 0 and _playing(harness, Rr2Assets.match_speech(6015)), "a rabbit click resolves a %s silently" % ("pair" if found else "miss"))
 		harness.stop()
 	var harness = _start(runner, 0)
 	_find_pairs(harness, Rr2MatchRules.PAIR_COUNT)
 	harness.press(KEY_R)
 	var screen = harness.screen()
-	runner.assert_true(screen.phase == Rr2MatchScreen.Phase.CLEARED and not screen.rabbit.is_helping() and _playing(harness, "MATCHSFX:6806"), "R with the last pair up clears the board with its effect")
+	runner.assert_true(screen.phase == Rr2MatchScreen.Phase.CLEARED and not screen.rabbit.is_helping() and _playing(harness, Rr2Assets.MATCH_PAIR_EFFECTS[0]), "R with the last pair up clears the board with its effect")
 	harness.stop()
 
 func _test_heads_and_praise(runner: Node) -> void:
@@ -177,13 +177,13 @@ func _test_heads_and_praise(runner: Node) -> void:
 	for ii in heads.size():
 		var card_index = 5 + ii
 		var shift = Vector2i(4, 0) if screen.rules.cards[card_index].sheet_row == 0 else Vector2i.ZERO
-		placed = placed and _placed(heads[ii], "MATCH:6111", Vector2i(56 + 125 * (card_index % 4) + 4, 94 + 74 + 6) + shift, 3) and heads[ii].track_index == 0
+		placed = placed and _placed(heads[ii], Rr2Assets.MATCH_MOLE_HEAD, Vector2i(56 + 125 * (card_index % 4) + 4, 94 + 74 + 6) + shift, 3) and heads[ii].track_index == 0
 	runner.assert_true(placed and _shown(screen.board.snails) == 0, "heads rise on cards 5 and 6")
 	var requests: Array = []
 	var shown = _record(harness, requests, func(): return _shown(screen.board.snails) == 1)
-	var praised = requests.any(func(key): return key in ["MATCHSND:6500", "MATCHSND:6506", "MATCHSND:6512"])
+	var praised = requests.any(func(key): return key in [Rr2Assets.MATCH_PRAISE_SPEECH[0], Rr2Assets.MATCH_PRAISE_SPEECH[1], Rr2Assets.MATCH_PRAISE_SPEECH[2]])
 	harness.step()
-	runner.assert_true(shown and praised and screen.celebration.heads.is_empty() and harness.sounds.has("MATCHSFX:6824"), "heads praise, sink, and the snails appear with their effect " + str(requests))
+	runner.assert_true(shown and praised and screen.celebration.heads.is_empty() and harness.sounds.has(Rr2Assets.MATCH_SNAILS_EFFECT), "heads praise, sink, and the snails appear with their effect " + str(requests))
 	runner.assert_true(_wait(harness, func(): return screen.phase == Rr2MatchScreen.Phase.PLAY) and screen.celebration == null, "the next board follows the celebration")
 	harness.stop()
 	harness = _start(runner, 0, 0, 0, true, true, false)
@@ -192,11 +192,11 @@ func _test_heads_and_praise(runner: Node) -> void:
 	_clear_board(harness)
 	requests = []
 	var done = _record(harness, requests, func(): return screen.phase == Rr2MatchScreen.Phase.PLAY)
-	runner.assert_true(done and _in_order(requests, ["MATCHSND:6500", "MATCHSND:6503"]), "the first board after a demo says both praise lines " + str(requests))
+	runner.assert_true(done and _in_order(requests, [Rr2Assets.MATCH_AFTER_DEMO_PRAISE_SPEECH[0], Rr2Assets.MATCH_AFTER_DEMO_PRAISE_SPEECH[1]]), "the first board after a demo says both praise lines " + str(requests))
 	_clear_board(harness)
 	requests = []
 	_record(harness, requests, func(): return screen.phase == Rr2MatchScreen.Phase.PLAY)
-	runner.assert_true(not requests.has("MATCHSND:6503"), "later boards say one praise line")
+	runner.assert_true(not requests.has(Rr2Assets.MATCH_AFTER_DEMO_PRAISE_SPEECH[1]), "later boards say one praise line")
 	harness.stop()
 	for route in ["click", "enter"]:
 		harness = _start(runner, 0, 8, 2)
@@ -222,10 +222,10 @@ func _test_ten_snails(runner: Node) -> void:
 		var crawler = screen.celebration.crawler if screen.celebration != null else null
 		if crawler != null and not sheets.has(crawler.sheet.key):
 			sheets.append(crawler.sheet.key)
-		return requests.has("MATCHSFX:6839"))
+		return requests.has(Rr2Assets.MATCH_GEM_EFFECTS[0]))
 	var wheelbarrow = screen.board.wheelbarrow
-	runner.assert_true(loaded and sheets == ["MATCH:6903", "MATCH:6904"] and _shown(screen.board.snails) == 0, "10 snails crawl off to the wheelbarrow")
-	runner.assert_true(_in_order(requests, ["MATCHSND:6042", "MATCHSND:6045", "MATCHSFX:6833", "MATCHSFX:6834", "MATCHSFX:6839"]), "ten snails request their lines, crawl, and helping effects " + str(requests))
+	runner.assert_true(loaded and sheets == [Rr2Assets.MATCH_CRAWL[0], Rr2Assets.MATCH_CRAWL[1]] and _shown(screen.board.snails) == 0, "10 snails crawl off to the wheelbarrow")
+	runner.assert_true(_in_order(requests, [Rr2Assets.MATCH_TEN_SNAILS_SPEECH[0], Rr2Assets.MATCH_TEN_SNAILS_SPEECH[1], Rr2Assets.MATCH_CRAWL_EFFECT, Rr2Assets.MATCH_CRAWL_LOOP_EFFECT, Rr2Assets.MATCH_GEM_EFFECTS[0]]), "ten snails request their lines, crawl, and helping effects " + str(requests))
 	runner.assert_true(wheelbarrow.is_active() and wheelbarrow.track_index == 0, "the wheelbarrow gains a helping")
 	runner.assert_true(_wait(harness, func(): return screen.phase == Rr2MatchScreen.Phase.PLAY) and screen.rules.item_count == 0 and screen.rules.gem_count == 1, "the next board starts after the helping")
 	harness.stop()
@@ -238,9 +238,9 @@ func _test_level_finished(runner: Node) -> void:
 	var requests: Array = []
 	var still: Array = []
 	var done = _record(harness, requests, func():
-		if not requests.is_empty() and requests.back() == "MATCHSND:6111":
+		if not requests.is_empty() and requests.back() == Rr2Assets.MATCH_LEVEL_FINISHED_SPEECH[2][1]:
 			still.append(screen.board.wheelbarrow.frozen)
 		return screen.rules.level == 3)
-	runner.assert_true(done and _in_order(requests, ["MATCHSND:6042", "MATCHSFX:6845", "MATCHSND:6108", "MATCHSND:6111"]) and not requests.has("MATCHSND:6045"), "a finished level says its lines instead of the second snail line " + str(requests))
+	runner.assert_true(done and _in_order(requests, [Rr2Assets.MATCH_TEN_SNAILS_SPEECH[0], Rr2Assets.MATCH_GEM_EFFECTS[2], Rr2Assets.MATCH_LEVEL_FINISHED_SPEECH[2][0], Rr2Assets.MATCH_LEVEL_FINISHED_SPEECH[2][1]]) and not requests.has(Rr2Assets.MATCH_TEN_SNAILS_SPEECH[1]), "a finished level says its lines instead of the second snail line " + str(requests))
 	runner.assert_true(still.has(true) and not screen.board.wheelbarrow.frozen and screen.phase == Rr2MatchScreen.Phase.DEMO, "the screen holds still for the lines, then the next level's demo starts")
 	harness.stop()

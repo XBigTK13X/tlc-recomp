@@ -65,9 +65,9 @@ func _test_intro(runner: Node) -> void:
 	var harness = _launch(runner)
 	var screen = harness.module.flow.base_screen()
 	var stage = harness.module.stage
-	var shown = harness.base_script() == INTRO_SCREEN and stage.background_key == "MATCH:6800" and stage.palette_key == "MATCH:6800"
-	runner.assert_true(shown and _placed(screen.rabbit, "MATCH:6800", Vector2i(350, 204), 10), "the intro shows its background and rabbit")
-	runner.assert_true(_playing(harness, "MATCHSFX:6800") and stage.actor_step_milliseconds == 125, "the intro requests its sound and steps at 125 ms")
+	var shown = harness.base_script() == INTRO_SCREEN and stage.background_key == Rr2Assets.MATCH_INTRO_BACKGROUND and stage.palette_key == Rr2Assets.MATCH_INTRO_PALETTE
+	runner.assert_true(shown and _placed(screen.rabbit, Rr2Assets.MATCH_INTRO_RABBIT, Vector2i(350, 204), 10), "the intro shows its background and rabbit")
+	runner.assert_true(_playing(harness, Rr2Assets.MATCH_INTRO_SOUND) and stage.actor_step_milliseconds == 125, "the intro requests its sound and steps at 125 ms")
 	harness.finishes_sounds = false
 	harness.step(100)
 	runner.assert_true(harness.base_script() == INTRO_SCREEN, "the intro waits for its sound")
@@ -92,15 +92,15 @@ func _test_layout(runner: Node) -> void:
 		var screen = harness.screen()
 		var board = screen.board
 		var stage = harness.module.stage
-		runner.assert_true(stage.background_key == "MATCH:6801" and stage.palette_key == "MATCH:6801", "level %d shows the play background" % level)
+		runner.assert_true(stage.background_key == Rr2Assets.MATCH_PLAY_BACKGROUND and stage.palette_key == Rr2Assets.MATCH_PLAY_PALETTE, "level %d shows the play background" % level)
 		var grid = true
 		for ii in Rr2MatchRules.CARD_COUNT:
 			var row_sheet = 6100 + 4 * screen.rules.cards[ii].sheet_row + level
 			var expected = Vector2i(32 + 125 * (ii % 4) + (11 if level == 0 else 0), 76 + 74 * (ii / 4))
 			grid = grid and _placed(screen.moles.actors[ii], "MATCH:" + str(row_sheet), expected, ii / 4 + 1) and screen.moles.actors[ii].track_index == 0 and not screen.moles.labels[ii].visible
 		runner.assert_true(grid, "level %d places 12 closed moles with the level's sheets" % level)
-		var fixtures = board.kind_sign.track_index == level and board.level_digit.text == str(level + 1) and _placed(board.cursor, "MATCH:6108", Vector2i(2, 92), 2)
-		fixtures = fixtures and _placed(board.kind_sign, "MATCH:6110", Vector2i(338, 24), 0) and _placed(board.mouse, "MATCH:6900", Vector2i(15, 310), 5) and _placed(screen.rabbit.idler, "MATCH:6112", Vector2i(110, 16), 0)
+		var fixtures = board.kind_sign.track_index == level and board.level_digit.text == str(level + 1) and _placed(board.cursor, Rr2Assets.MATCH_CURSOR, Vector2i(2, 92), 2)
+		fixtures = fixtures and _placed(board.kind_sign, Rr2Assets.MATCH_SIGN, Vector2i(338, 24), 0) and _placed(board.mouse, Rr2Assets.MATCH_MOUSE, Vector2i(15, 310), 5) and _placed(screen.rabbit.idler, Rr2Assets.MATCH_RABBIT_IDLE, Vector2i(110, 16), 0)
 		runner.assert_true(fixtures and _shown(board.snails) == 0 and not board.wheelbarrow.is_active(), "level %d shows the sign, digit, cursor, mouse, and rabbit" % level)
 		harness.stop()
 
@@ -136,7 +136,7 @@ func _test_miss(runner: Node) -> void:
 	var resolved = _wait(harness, func(): return screen.rules.second_card < 0)
 	runner.assert_true(resolved and screen.moles.showing_counts[chosen[1]] == 4, "a miss resolves after the second card's 4th showing")
 	var released = chosen.all(func(card_index): return not screen.rules.cards[card_index].claimed and screen.moles.actors[card_index].track_index == 7 and not screen.moles.labels[card_index].visible)
-	runner.assert_true(released and _playing(harness, "MATCHSFX:6809"), "a miss sinks both moles, plays the miss effect, and releases them")
+	runner.assert_true(released and _playing(harness, Rr2Assets.MATCH_MISS_EFFECT), "a miss sinks both moles, plays the miss effect, and releases them")
 	_click_card(harness, chosen[0])
 	runner.assert_true(screen.rules.first_card == chosen[0], "a released card can be picked again at once")
 	harness.stop()
@@ -185,9 +185,9 @@ func _test_inputs(runner: Node) -> void:
 		harness.press(keycode)
 	runner.assert_true(screen.rules.first_card < 0 and harness.base_script() == PLAY_SCREEN, "Space, F1, and digits do nothing")
 	harness.press(KEY_ENTER)
-	runner.assert_true(screen.rules.first_card == 11 and _playing(harness, "MATCHSFX:6804"), "Enter picks the card under the cursor")
+	runner.assert_true(screen.rules.first_card == 11 and _playing(harness, Rr2Assets.MATCH_PICK_EFFECTS[2]), "Enter picks the card under the cursor")
 	harness.click(Vector2(Rr2Assets.MATCH_SIGN_HOTSPOT.get_center()))
-	runner.assert_true(_playing(harness, "MATCHSND:6090"), "a sign click speaks the kind line")
+	runner.assert_true(_playing(harness, Rr2Assets.MATCH_SIGN_SPEECH[2]), "a sign click speaks the kind line")
 	harness.press(KEY_ESCAPE)
 	harness.step()
 	runner.assert_true(harness.base_script() == MAIN_MENU_SCREEN and harness.exit_count == 0, "Escape in play returns to the main menu")
@@ -305,7 +305,7 @@ func _test_panel(runner: Node) -> void:
 	runner.assert_true(opening and opened and harness.module.flow.top_screen().context == ACTIVITY, "the mouse opens the panel with context match")
 	harness.module.session.set_level(PROFILE_NAME, ACTIVITY, 3)
 	harness.module.restart_level_on_base_screen()
-	var rebuilt = screen.rules.level == 3 and screen.board.kind_sign.track_index == 3 and screen.board.level_digit.text == "4" and screen.moles.actors[0].sheet.key in ["MATCH:6103", "MATCH:6107"] and screen.moles.labels[0].ink == 3
+	var rebuilt = screen.rules.level == 3 and screen.board.kind_sign.track_index == 3 and screen.board.level_digit.text == "4" and screen.moles.actors[0].sheet.key in [Rr2Assets.MATCH_MOLES[0][3], Rr2Assets.MATCH_MOLES[1][3]] and screen.moles.labels[0].ink == 3
 	runner.assert_true(rebuilt and screen.phase == Rr2MatchScreen.Phase.DEMO, "a level change rebuilds for the new level and replays the demo")
 	harness.module.close_overlay()
 	runner.assert_true(_wait(harness, func(): return harness.module.flow.overlays().is_empty() and screen.phase == Rr2MatchScreen.Phase.PLAY) and screen.board.mouse.track_index == 0, "closing the panel resumes the screen")
