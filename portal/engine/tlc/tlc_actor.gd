@@ -22,8 +22,7 @@ const MAX_COMMANDS_PER_TICK = 1000
 const ATTACHED_SOUND_PRIORITY = 10
 const FLAG_SET_BY_OPCODE = 2
 const UNUSED_RETAIL_CODES = [
-	AnimationCode.ADD_BASE_X, AnimationCode.ADD_BASE_Y, AnimationCode.RESUME_LINKED,
-	AnimationCode.HIDE_LINKED, AnimationCode.NO_OPERATION, AnimationCode.RESET_LINKED,
+	AnimationCode.RESUME_LINKED, AnimationCode.HIDE_LINKED, AnimationCode.NO_OPERATION, AnimationCode.RESET_LINKED,
 	AnimationCode.MOVE_LINKED, AnimationCode.SET_FLAG,
 ]
 

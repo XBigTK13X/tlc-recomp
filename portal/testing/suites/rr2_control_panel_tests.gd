@@ -10,6 +10,7 @@ const QUIT_DIALOG = "res://game/rr2/overlay/rr2_quit_dialog.gd"
 const MAIN_MENU_SCREEN = "res://game/rr2/screen/rr2_main_menu_screen.gd"
 const SIGN_IN_SCREEN = "res://game/rr2/screen/sign_in_screen.gd"
 const PROFILE_NAME = "Amy"
+const DANCE_CONTEXT = "dance"
 const MOUSE_POINT = Vector2(60, 270)
 const OUTSIDE_POINT = Vector2(10, 10)
 const EYES_POINT = Vector2(440, 20)
@@ -20,7 +21,6 @@ const QUIT_YES_POINT = Vector2(150, 190)
 const QUIT_NO_POINT = Vector2(320, 190)
 const FIRST_BLINK_TICKS = 50
 const TICK_LIMIT = 200
-const PLACEHOLDER_ACTIVITIES = ["dance"]
 
 class Harness:
 	extends ShellTestSupport.ShellHarness
@@ -114,6 +114,9 @@ func _start(runner: Node, context: String = Rr2PanelBook.HUB_CONTEXT, opened_bef
 	else:
 		harness.module.show_activity(context)
 	harness.step(2)
+	if context == DANCE_CONTEXT:
+		harness.press(KEY_ENTER)
+		harness.step(2)
 	return harness
 
 func _open(runner: Node, context: String = Rr2PanelBook.HUB_CONTEXT) -> Harness:
@@ -235,11 +238,6 @@ func _test_help(runner: Node) -> void:
 	harness.step()
 	runner.assert_true(harness.panel() == null and harness.sounds.has(Rr2Assets.MAIN_MENU_HELP_SPEECH[0]), "help with speech closes the panel and starts the menu help")
 	harness.stop()
-	for activity in PLACEHOLDER_ACTIVITIES:
-		var activity_harness = _open(runner, activity)
-		activity_harness.press_and_leave(Rr2Assets.PANEL_HELP_BUTTON)
-		runner.assert_true(activity_harness.panel() == null and activity_harness.module.flow.base_screen().help_request_count == 1, activity + " is asked for its help")
-		activity_harness.stop()
 
 func _test_education(runner: Node) -> void:
 	var harness = _open(runner)
@@ -283,22 +281,22 @@ func _test_levels(runner: Node) -> void:
 		runner.assert_true(harness.reloaded().level(PROFILE_NAME, activity) == Rr2Session.MAX_LEVEL, activity + " is stored on leaving its page")
 	runner.assert_true(harness.panel().pages.size() == 1, "DONE on the hub levels returns to the main page")
 	harness.stop()
-	for ii in Rr2Session.ACTIVITIES.size():
-		var activity = Rr2Session.ACTIVITIES[ii]
-		if not PLACEHOLDER_ACTIVITIES.has(activity):
-			continue
-		var activity_harness = _open(runner, activity)
-		var screen = activity_harness.module.flow.base_screen()
-		activity_harness.press_button(Rr2Assets.PANEL_LEVELS_BUTTON)
-		var single = activity_harness.panel().pages.size() == 1 and activity_harness.button(Rr2Assets.PANEL_NEXT_PAGE_BUTTON) == null
-		activity_harness.press_and_leave(Rr2Assets.PANEL_DONE_BUTTON)
-		runner.assert_true(single and activity_harness.panel() == null and screen.level_restart_count == 0, activity + " shows one levels page and an unchanged level does not restart")
-		_reopen(activity_harness, activity)
-		activity_harness.press_button(Rr2Assets.PANEL_LEVELS_BUTTON)
-		activity_harness.press_button(Rr2Assets.PANEL_LEVEL_ROWS[ii][Rr2Session.MAX_LEVEL])
-		activity_harness.press_and_leave(Rr2Assets.PANEL_DONE_BUTTON)
-		runner.assert_true(activity_harness.reloaded().level(PROFILE_NAME, activity) == Rr2Session.MAX_LEVEL and screen.level_restart_count == 1, activity + " stores level 4 and restarts")
-		activity_harness.stop()
+	_test_activity_levels(runner)
+
+func _test_activity_levels(runner: Node) -> void:
+	var harness = _open(runner, DANCE_CONTEXT)
+	var screen = harness.module.flow.base_screen()
+	var first_dancer = screen.rules.dancers[0]
+	harness.press_button(Rr2Assets.PANEL_LEVELS_BUTTON)
+	var single = harness.panel().pages.size() == 1 and harness.button(Rr2Assets.PANEL_NEXT_PAGE_BUTTON) == null
+	harness.press_and_leave(Rr2Assets.PANEL_DONE_BUTTON)
+	runner.assert_true(single and harness.panel() == null and screen.rules.dancers[0] == first_dancer, "an activity shows one levels page and an unchanged level does not restart")
+	_reopen(harness, DANCE_CONTEXT)
+	harness.press_button(Rr2Assets.PANEL_LEVELS_BUTTON)
+	harness.press_button(Rr2Assets.PANEL_LEVEL_ROWS[Rr2Assets.Activity.DANCE][Rr2Session.MAX_LEVEL])
+	harness.press_and_leave(Rr2Assets.PANEL_DONE_BUTTON)
+	runner.assert_true(harness.reloaded().level(PROFILE_NAME, DANCE_CONTEXT) == Rr2Session.MAX_LEVEL and screen.rules.level == Rr2Session.MAX_LEVEL, "an activity stores level 4 and restarts")
+	harness.stop()
 
 func _test_level_cancel(runner: Node) -> void:
 	var harness = _open(runner)

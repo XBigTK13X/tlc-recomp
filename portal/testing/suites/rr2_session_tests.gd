@@ -6,7 +6,6 @@ const SAVE_DIRECTORY = "user://test_rr2_session/"
 const MAIN_MENU_SCREEN = "res://game/rr2/screen/rr2_main_menu_screen.gd"
 const QUIT_YES_POINT = Vector2(150, 190)
 const PACK_PATH = "res://retail/rr2.tlczip"
-const PLACEHOLDER_ACTIVITIES = ["dance"]
 
 class Harness:
 	extends ShellTestSupport.ShellHarness
@@ -126,15 +125,6 @@ func _test_module(runner: Node) -> void:
 	var module = harness.module
 	runner.assert_true(not module.back_exits_game() and not harness.host.sound.is_category_muted(TlcSoundChannel.Category.SPEECH), "the RR2 module starts unmuted and handles back itself")
 	runner.assert_true(module.sign_in("Amy") and harness.host.sound.is_category_muted(TlcSoundChannel.Category.SPEECH) and not harness.host.sound.is_category_muted(TlcSoundChannel.Category.EFFECT), "sign-in applies the profile's toggles")
-	for activity in PLACEHOLDER_ACTIVITIES:
-		var before = module.flow.base_screen()
-		module.show_activity(activity)
-		var unchanged_before_tick = module.flow.base_screen() == before
-		harness.step()
-		runner.assert_true(unchanged_before_tick and module.flow.base_screen().activity == activity, activity + " opens its placeholder on the next tick")
-		harness.press(KEY_ESCAPE)
-		harness.step()
-		runner.assert_true(harness.base_script() == MAIN_MENU_SCREEN and harness.exit_count == 0, activity + " placeholder returns to the main menu")
 	runner.assert_true(module.words().family_group_count(1) == 16 and module.words().vowel_group_count(2) == 10 and module.words().match_step_count(0) == 5, "the pack tables load through the module")
 	module.session.set_level("Amy", "match", 2)
 	harness.press(KEY_ESCAPE)

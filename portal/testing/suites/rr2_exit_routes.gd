@@ -8,7 +8,9 @@ const ROUTES = [
 	"main_menu",
 	"activity_naming",
 	"train_ride",
-	"activity",
+	"dance",
+	"dance_intro",
+	"dance_round_end",
 	"word_mine",
 	"word_mine_intro",
 	"word_mine_lesson",
@@ -31,7 +33,9 @@ const ROUTES = [
 	"forced_main_menu",
 	"forced_activity_naming",
 	"forced_train_ride",
-	"forced_activity",
+	"forced_dance",
+	"forced_dance_intro",
+	"forced_dance_round_end",
 	"forced_word_mine",
 	"forced_word_mine_intro",
 	"forced_word_mine_lesson",
@@ -114,9 +118,13 @@ func _leave_signed_in(route: String) -> bool:
 		"train_ride":
 			_enter_train_ride()
 			return _back_to_menu() and _back_and_confirm()
-		"activity":
-			_enter_activity()
-			return _back_to_menu() and _back_and_confirm()
+		"dance":
+			return _enter_dance() and _back_to_menu() and _back_and_confirm()
+		"dance_intro":
+			_enter_dance_intro()
+			return _base_is(Rr2Module.DanceIntroScreen) and _back_to_menu() and _back_and_confirm()
+		"dance_round_end":
+			return _enter_dance_round_end() and _back_to_menu() and _back_and_confirm()
 		"word_mine":
 			_enter_word_mine()
 			return _base_is(Rr2Module.WordMineScreen) and _back_to_menu() and _back_and_confirm()
@@ -175,7 +183,8 @@ func _leave_signed_in(route: String) -> bool:
 				return false
 			_press_panel_exit()
 		"activity_panel_exit":
-			_enter_activity()
+			if not _enter_dance():
+				return false
 			module.open_control_panel(ACTIVITY)
 			if not _wait_for_panel():
 				return false
@@ -196,9 +205,17 @@ func _leave_signed_in(route: String) -> bool:
 		"forced_train_ride":
 			_enter_train_ride()
 			return module.flow.base_screen().riding and _force()
-		"forced_activity":
-			_enter_activity()
+		"forced_dance":
+			if not _enter_dance():
+				return false
+			module.flow.handle_input(EngineTestSupport.key_press(KEY_RIGHT))
+			_hold(MID_SEQUENCE_TICKS)
 			return _force()
+		"forced_dance_intro":
+			_enter_dance_intro()
+			return _base_is(Rr2Module.DanceIntroScreen) and _force()
+		"forced_dance_round_end":
+			return _enter_dance_round_end() and _force()
 		"forced_word_mine":
 			_enter_word_mine()
 			module.flow.handle_input(EngineTestSupport.key_press(KEY_RIGHT))
@@ -272,8 +289,24 @@ func _enter_train_ride() -> void:
 	_go(func(): module.show_train_ride(ACTIVITY))
 	_step_until(func(): return _base_is(Rr2Module.TrainRideScreen) and module.flow.base_screen().riding)
 
-func _enter_activity() -> void:
+func _enter_dance_intro() -> void:
 	_go(func(): module.show_activity(ACTIVITY))
+	_hold(1)
+
+func _enter_dance() -> bool:
+	_enter_dance_intro()
+	module.flow.handle_input(EngineTestSupport.key_press(KEY_ENTER))
+	return _step_until(func(): return _base_is(Rr2Module.DanceScreen))
+
+func _enter_dance_round_end() -> bool:
+	if not _enter_dance():
+		return false
+	var screen = module.flow.base_screen()
+	for rank in Rr2DanceRules.DANCER_COUNT:
+		var dancer = screen.rules.dancers[screen.rules.dancer_with_rank(rank)]
+		screen.on_hotspot(Rr2DanceBoard.BALE_SPOT_PREFIX + str(dancer.column))
+		screen.on_hotspot(Rr2DanceBoard.FLOOR_SPOT_PREFIX + str(rank))
+	return screen.phase == Rr2DanceScreen.Phase.PRAISING
 
 func _enter_word_mine_intro() -> void:
 	_go(func(): module.show_activity(WORD_MINE_ACTIVITY))

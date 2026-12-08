@@ -1,7 +1,6 @@
 class_name Rr2Module
 extends TlcShellModule
 
-const PlaceholderScreen = preload("res://game/rr2/screen/rr2_placeholder_screen.gd")
 const BootScreen = preload("res://game/rr2/screen/rr2_boot_screen.gd")
 const TitlePresentsScreen = preload("res://game/rr2/screen/rr2_title_presents_screen.gd")
 const TitleStationScreen = preload("res://game/rr2/screen/rr2_title_station_screen.gd")
@@ -12,6 +11,8 @@ const WordMineScreen = preload("res://game/rr2/word_mine/word_mine_screen.gd")
 const VowelPondScreen = preload("res://game/rr2/vowel_pond/vowel_pond_screen.gd")
 const MatchIntroScreen = preload("res://game/rr2/match/match_intro_screen.gd")
 const MatchScreen = preload("res://game/rr2/match/match_screen.gd")
+const DanceIntroScreen = preload("res://game/rr2/dance/dance_intro_screen.gd")
+const DanceScreen = preload("res://game/rr2/dance/dance_screen.gd")
 const MessageDialog = preload("res://game/rr2/overlay/rr2_message_dialog.gd")
 const QuitDialog = preload("res://game/rr2/overlay/rr2_quit_dialog.gd")
 const ControlPanel = preload("res://game/rr2/overlay/rr2_control_panel.gd")
@@ -104,10 +105,13 @@ func show_activity(activity: String) -> void:
 	if activity == Rr2Session.activity_name(Rr2Assets.Activity.MATCH):
 		_request(func(): flow.goto(_screen(MatchIntroScreen)))
 		return
-	_request(func(): flow.goto(_placeholder(activity, show_main_menu)))
+	_request(func(): flow.goto(_screen(DanceIntroScreen)))
 
 func show_match() -> void:
 	_request(func(): flow.goto(_screen(MatchScreen)))
+
+func show_dance() -> void:
+	_request(func(): flow.goto(_screen(DanceScreen)))
 
 func open_message_dialog(message_key: String, has_cancel: bool, on_answer: Callable) -> void:
 	var dialog = MessageDialog.new()
@@ -127,12 +131,6 @@ func open_quit_dialog(uses_sign_in_art: bool = false) -> void:
 func _screen(screen_script: GDScript) -> Rr2Screen:
 	var screen: Rr2Screen = screen_script.new()
 	screen.module = self
-	return screen
-
-func _placeholder(activity: String, on_leave: Callable) -> TlcScreen:
-	var screen = PlaceholderScreen.new()
-	screen.activity = activity
-	screen.on_leave = on_leave
 	return screen
 
 func _save_state() -> void:
