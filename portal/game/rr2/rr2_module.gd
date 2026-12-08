@@ -9,6 +9,7 @@ const SignInScreen = preload("res://game/rr2/screen/sign_in_screen.gd")
 const MainMenuScreen = preload("res://game/rr2/screen/rr2_main_menu_screen.gd")
 const TrainRideScreen = preload("res://game/rr2/screen/rr2_train_ride_screen.gd")
 const WordMineScreen = preload("res://game/rr2/word_mine/word_mine_screen.gd")
+const VowelPondScreen = preload("res://game/rr2/vowel_pond/vowel_pond_screen.gd")
 const MessageDialog = preload("res://game/rr2/overlay/rr2_message_dialog.gd")
 const QuitDialog = preload("res://game/rr2/overlay/rr2_quit_dialog.gd")
 const ControlPanel = preload("res://game/rr2/overlay/rr2_control_panel.gd")
@@ -94,6 +95,9 @@ func show_activity(activity: String) -> void:
 		return
 	if activity == Rr2Session.activity_name(Rr2Assets.Activity.WORD_MINE):
 		_request(func(): flow.goto(_screen(WordMineScreen)))
+		return
+	if activity == Rr2Session.activity_name(Rr2Assets.Activity.VOWEL_POND):
+		_request(func(): flow.goto(_screen(VowelPondScreen)))
 		return
 	_request(func(): flow.goto(_placeholder(activity, show_main_menu)))
 

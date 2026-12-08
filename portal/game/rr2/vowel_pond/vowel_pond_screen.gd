@@ -1,0 +1,289 @@
+class_name Rr2VowelPondScreen
+extends Rr2Screen
+
+enum Phase { IDLE, RESOLVING, ANNOUNCING, OPENING_PANEL, PANEL, LEAVING }
+
+const ACTIVITY = "vowel_pond"
+const LESSON_HEARD_FLAG = 1
+const LEVEL_COMPLETE_FLAG = 2
+const WIPE_TICKS = 10
+const BUCKET_SPOT_PREFIX = "bucket_"
+const LABEL_SPOT_PREFIX = "label_"
+const STRIP_SPOT_PREFIX = "strip_"
+const SIDE_SPOT_PREFIX = "side_"
+const FISH_SPOT = "fish"
+const SIGN_SPOT = "sign"
+const MOUSE_SPOT = "mouse"
+const SKIP_SPOT = "skip"
+
+var phase = Phase.IDLE
+var rules: Rr2VowelPondRules = null
+var board: Rr2VowelPondBoard = null
+var swimmers: Rr2VowelPondSwimmers = null
+var raccoon: Rr2VowelPondRaccoon = null
+var resolution: Rr2VowelPondResolution = null
+
+func enter() -> void:
+	resolution = Rr2VowelPondResolution.create(self)
+	_build_play()
+
+func exit() -> void:
+	stop_sound()
+	if rules == null:
+		return
+	raccoon.release()
+	save_progress()
+
+func restart_at_level() -> void:
+	reset_sequence()
+	stop_sound()
+	save_progress()
+	_clear_lesson_heard(rules.level)
+	_clear_lesson_heard(module.level(ACTIVITY))
+	module.session.save()
+	_rebuild()
+
+func reset_sequence() -> void:
+	sequence.cancel()
+	sequence = TlcSequence.create(flow.clock, stage.sound_channel)
+
+func start_round() -> void:
+	phase = Phase.RESOLVING
+	raccoon.stop()
+	swimmers.clear()
+	board.wipe()
+	if not rules.new_round():
+		push_error("Rr2VowelPondScreen: the word tables cannot fill a round at level " + str(rules.level))
+		_leave()
+		return
+	if not await sequence.wait_ticks(WIPE_TICKS):
+		return
+	board.show_all()
+	if rules.level == Rr2VowelPondRules.PAIR_LEVEL:
+		swimmers.spawn()
+		phase = Phase.IDLE
+	else:
+		announce()
+
+func announce() -> void:
+	phase = Phase.ANNOUNCING
+	hotspots.add_rect(SKIP_SPOT, FULL_SCREEN)
+	var steps = Rr2VowelPondScripts.ANNOUNCEMENT if _speaks() else Rr2VowelPondScripts.SILENT_ANNOUNCEMENT
+	if await raccoon.run(steps, sound_lines(1)):
+		_finish_announcement()
+
+func sound_lines(side: int) -> Dictionary:
+	var vowel = rules.vowel()
+	var long_sound = rules.is_long(side)
+	var vowel_name = Rr2Assets.VOWEL_POND_VOWEL_NAME_SPEECH[vowel]
+	var lines = {
+		Rr2VowelPondScripts.KIND: Rr2Assets.VOWEL_POND_LONG_SPEECH if long_sound else Rr2Assets.VOWEL_POND_SHORT_SPEECH,
+		Rr2VowelPondScripts.NAME: vowel_name,
+		Rr2VowelPondScripts.SOUND: vowel_name if long_sound else Rr2Assets.VOWEL_POND_SHORT_VOWEL_SPEECH[vowel],
+		Rr2VowelPondScripts.PHRASE: Rr2Assets.VOWEL_POND_PHRASE_SPEECH,
+	}
+	if rules.target_sound_id() >= 0:
+		lines[Rr2VowelPondScripts.TARGET] = Rr2Assets.vowel_pond_sound(rules.target_sound_id())
+	return lines
+
+func finish_resolution() -> void:
+	phase = Phase.IDLE
+
+func advance_level() -> void:
+	save_progress()
+	module.session.set_level(module.session.active_profile, ACTIVITY, rules.next_level())
+	module.session.save()
+	_rebuild()
+
+func save_progress() -> void:
+	var session = module.session
+	var profile_name = session.active_profile
+	session.set_score(profile_name, ACTIVITY, rules.level, rules.correct_count, rules.try_count)
+	session.set_item_count(profile_name, ACTIVITY, rules.level, rules.item_count)
+	session.set_gem_count(profile_name, ACTIVITY, rules.level, rules.gem_count)
+	var flags = session.activity_flags(profile_name, ACTIVITY, rules.level) & ~LEVEL_COMPLETE_FLAG
+	if rules.level_complete:
+		flags |= LEVEL_COMPLETE_FLAG
+	session.set_activity_flags(profile_name, ACTIVITY, rules.level, flags)
+	session.save()
+
+func play_effect(key: String) -> void:
+	_play(key, TlcSoundChannel.Category.EFFECT)
+
+func play_effect_if_idle(key: String) -> void:
+	if not sound_channel().is_playing():
+		play_effect(key)
+
+func play_speech(key: String) -> void:
+	_play(key, TlcSoundChannel.Category.SPEECH)
+
+func on_sheet_callback(code: int, event: TlcAnimationEvent) -> void:
+	if code != Rr2Assets.VOWEL_POND_EFFECT_CALLBACK:
+		return
+	var sound_id = event.offset_x
+	var choices = Rr2Assets.VOWEL_POND_RANDOM_CALLBACK_SOUNDS
+	if sound_id == choices[0]:
+		sound_id = choices[stage.random.randi() % choices.size()]
+	play_effect(Rr2Assets.vowel_pond_sound(sound_id))
+
+func on_tick() -> void:
+	if board == null:
+		return
+	if phase == Phase.PANEL and is_top_screen():
+		_close_mouse()
+	swimmers.tick(phase == Phase.IDLE and is_top_screen())
+	raccoon.tick()
+	board.tick()
+
+func on_hotspot(spot_name: String) -> void:
+	if spot_name == SKIP_SPOT:
+		_skip()
+		return
+	if phase != Phase.IDLE:
+		return
+	var pair_level = rules.level == Rr2VowelPondRules.PAIR_LEVEL
+	if spot_name == MOUSE_SPOT:
+		_open_control_panel()
+	elif spot_name == SIGN_SPOT:
+		if not pair_level and _speaks():
+			announce()
+	elif spot_name == FISH_SPOT:
+		if not pair_level:
+			_net(1)
+	elif spot_name.begins_with(BUCKET_SPOT_PREFIX):
+		_net(spot_name.trim_prefix(BUCKET_SPOT_PREFIX).to_int())
+	elif spot_name.begins_with(LABEL_SPOT_PREFIX):
+		_name_sound(spot_name.trim_prefix(LABEL_SPOT_PREFIX).to_int())
+	elif spot_name.begins_with(STRIP_SPOT_PREFIX):
+		_touch_strip(spot_name.trim_prefix(STRIP_SPOT_PREFIX).to_int())
+	elif spot_name.begins_with(SIDE_SPOT_PREFIX):
+		swimmers.let_go()
+
+func on_key(keycode: Key) -> void:
+	var enter_key = keycode == KEY_ENTER or keycode == KEY_KP_ENTER
+	if phase == Phase.ANNOUNCING:
+		if keycode == KEY_ESCAPE:
+			_leave()
+		elif enter_key:
+			_skip()
+		return
+	if phase != Phase.IDLE:
+		return
+	var pair_level = rules.level == Rr2VowelPondRules.PAIR_LEVEL
+	if keycode == KEY_ESCAPE:
+		_leave()
+	elif keycode == KEY_LEFT:
+		_net(1)
+	elif keycode == KEY_RIGHT:
+		_net(2)
+	elif enter_key and not pair_level:
+		_net(1)
+
+func _build_play() -> void:
+	var session = module.session
+	var profile_name = session.active_profile
+	var level = module.level(ACTIVITY)
+	var flags = session.activity_flags(profile_name, ACTIVITY, level)
+	rules = Rr2VowelPondRules.create(level, module.words(), stage.random)
+	rules.load_progress(session.correct_count(profile_name, ACTIVITY, level), session.try_count(profile_name, ACTIVITY, level), session.item_count(profile_name, ACTIVITY, level), session.gem_count(profile_name, ACTIVITY, level), flags & LEVEL_COMPLETE_FLAG != 0)
+	show_scene(Rr2Assets.VOWEL_POND_PLAY_PALETTES[level], Rr2Assets.VOWEL_POND_PLAY_BACKGROUNDS[level])
+	board = Rr2VowelPondBoard.create(self, level)
+	swimmers = Rr2VowelPondSwimmers.create(self)
+	raccoon = Rr2VowelPondRaccoon.create(self)
+	_add_hotspots()
+	start_round()
+
+func _rebuild() -> void:
+	raccoon.release()
+	release_owned_nodes()
+	hotspots.clear()
+	_build_play()
+
+func _add_hotspots() -> void:
+	var side_count = board.side_count
+	for ii in side_count:
+		hotspots.add_rect(BUCKET_SPOT_PREFIX + str(ii + 1), Rr2Assets.VOWEL_POND_BUCKET_SPOTS[ii])
+		hotspots.add_rect(LABEL_SPOT_PREFIX + str(ii + 1), Rr2Assets.VOWEL_POND_LABEL_SPOTS[ii])
+	hotspots.add_rect(FISH_SPOT, Rr2Assets.VOWEL_POND_FISH_SPOT)
+	for ii in Rr2Assets.VOWEL_POND_STRIP_SPOTS.size():
+		hotspots.add_rect(STRIP_SPOT_PREFIX + str(ii), Rr2Assets.VOWEL_POND_STRIP_SPOTS[ii])
+		hotspots.add_rect(SIDE_SPOT_PREFIX + str(ii), Rr2Assets.VOWEL_POND_SIDE_SPOTS[ii])
+	hotspots.add_rect(SIGN_SPOT, Rr2Assets.VOWEL_POND_SIGN_SPOT)
+	hotspots.add_rect(MOUSE_SPOT, Rr2Assets.PANEL_ACTIVITY_OPEN_SPOTS[Rr2Assets.Activity.VOWEL_POND])
+
+func _touch_strip(strip_index: int) -> void:
+	if swimmers.fish == null:
+		return
+	var tail_strip = 0 if swimmers.fish.from_left else 1
+	if strip_index != tail_strip:
+		swimmers.let_go()
+	elif rules.level != Rr2VowelPondRules.PAIR_LEVEL:
+		_net(1)
+
+func _net(side: int) -> void:
+	if not swimmers.is_waiting():
+		return
+	var outcome = rules.catch_fish(side)
+	if outcome == Rr2VowelPondRules.Outcome.IGNORED:
+		return
+	phase = Phase.RESOLVING
+	save_progress()
+	resolution.run(side, outcome)
+
+func _name_sound(side: int) -> void:
+	if _speaks():
+		raccoon.run(Rr2VowelPondScripts.LABEL_NAMING, sound_lines(side))
+
+func _skip() -> void:
+	if phase != Phase.ANNOUNCING:
+		return
+	raccoon.rest()
+	stop_sound()
+	_finish_announcement()
+
+func _finish_announcement() -> void:
+	hotspots.remove(SKIP_SPOT)
+	swimmers.ensure_fish()
+	phase = Phase.IDLE
+
+func _speaks() -> bool:
+	var channel: TlcSoundChannel = sound_channel()
+	return not channel.is_category_muted(TlcSoundChannel.Category.SPEECH)
+
+func _open_control_panel() -> void:
+	phase = Phase.OPENING_PANEL
+	raccoon.rest()
+	stop_sound()
+	_set_mouse_layer(Rr2Assets.VOWEL_POND_MOUSE_PLAYING_LAYER)
+	board.mouse.play(Rr2Assets.SheetTrack.FIRST)
+	if not await sequence.until_held(board.mouse):
+		return
+	save_progress()
+	phase = Phase.PANEL
+	module.open_control_panel(ACTIVITY)
+
+func _close_mouse() -> void:
+	_set_mouse_layer(Rr2Assets.VOWEL_POND_MOUSE_LAYER)
+	board.mouse.show_still(Rr2Assets.SheetTrack.FIRST)
+	phase = Phase.IDLE
+
+func _set_mouse_layer(layer: int) -> void:
+	board.mouse.layer = layer
+	stage.change_actor_layer(board.mouse)
+
+func _leave() -> void:
+	phase = Phase.LEAVING
+	stop_sound()
+	module.show_main_menu()
+
+func _clear_lesson_heard(level: int) -> void:
+	var session = module.session
+	var flags = session.activity_flags(session.active_profile, ACTIVITY, level)
+	session.set_activity_flags(session.active_profile, ACTIVITY, level, flags & ~LESSON_HEARD_FLAG)
+
+func _play(key: String, category: TlcSoundChannel.Category) -> void:
+	var channel: TlcSoundChannel = sound_channel()
+	if channel == null or channel.is_category_muted(category):
+		return
+	channel.stop()
+	channel.play(key, LINE_PRIORITY, category)

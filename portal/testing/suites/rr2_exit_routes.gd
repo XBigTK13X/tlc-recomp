@@ -13,6 +13,8 @@ const ROUTES = [
 	"word_mine_intro",
 	"word_mine_lesson",
 	"word_mine_help",
+	"vowel_pond",
+	"vowel_pond_announcement",
 	"control_panel",
 	"panel_exit",
 	"activity_panel_exit",
@@ -25,6 +27,7 @@ const ROUTES = [
 	"forced_word_mine",
 	"forced_word_mine_intro",
 	"forced_word_mine_lesson",
+	"forced_vowel_pond",
 	"forced_control_panel",
 	"forced_quit_question",
 	"forced_goodbye",
@@ -34,6 +37,7 @@ const MID_SEQUENCE_TICKS = 12
 const PROFILE_NAME = "Stress"
 const ACTIVITY = "match"
 const WORD_MINE_ACTIVITY = "word_mine"
+const VOWEL_POND_ACTIVITY = "vowel_pond"
 const MARKER_ACTIVITY = "dance"
 const MARKER_LEVEL = 2
 
@@ -112,6 +116,11 @@ func _leave_signed_in(route: String) -> bool:
 			module.flow.base_screen().play_help()
 			_hold(MID_SEQUENCE_TICKS)
 			return _word_mine_is(Rr2WordMineScreen.Phase.LESSON) and _back_to_menu() and _back_and_confirm()
+		"vowel_pond":
+			return _enter_vowel_pond() and _back_to_menu() and _back_and_confirm()
+		"vowel_pond_announcement":
+			_enter_vowel_pond_announcement()
+			return _vowel_pond_is(Rr2VowelPondScreen.Phase.ANNOUNCING) and _back_to_menu() and _back_and_confirm()
 		"control_panel":
 			if not _enter_control_panel():
 				return false
@@ -160,6 +169,12 @@ func _leave_signed_in(route: String) -> bool:
 		"forced_word_mine_lesson":
 			_enter_word_mine_lesson()
 			return _word_mine_is(Rr2WordMineScreen.Phase.LESSON) and _force()
+		"forced_vowel_pond":
+			if not _enter_vowel_pond():
+				return false
+			module.flow.handle_input(EngineTestSupport.key_press(KEY_LEFT))
+			_hold(MID_SEQUENCE_TICKS)
+			return _vowel_pond_is(Rr2VowelPondScreen.Phase.RESOLVING) and _force()
 		"forced_control_panel":
 			return _enter_control_panel() and _force()
 		"forced_quit_question":
@@ -219,6 +234,18 @@ func _set_word_mine_flags(flags: int) -> void:
 
 func _word_mine_is(phase: Rr2WordMineScreen.Phase) -> bool:
 	return _base_is(Rr2Module.WordMineScreen) and module.flow.base_screen().phase == phase
+
+func _enter_vowel_pond_announcement() -> void:
+	_go(func(): module.show_activity(VOWEL_POND_ACTIVITY))
+	_hold(MID_SEQUENCE_TICKS)
+
+func _enter_vowel_pond() -> bool:
+	_enter_vowel_pond_announcement()
+	module.flow.handle_input(EngineTestSupport.key_press(KEY_ENTER))
+	return _step_until(func(): return _vowel_pond_is(Rr2VowelPondScreen.Phase.IDLE) and module.flow.base_screen().swimmers.is_waiting())
+
+func _vowel_pond_is(phase: Rr2VowelPondScreen.Phase) -> bool:
+	return _base_is(Rr2Module.VowelPondScreen) and module.flow.base_screen().phase == phase
 
 func _enter_control_panel() -> bool:
 	module.menu_tour_heard = true
