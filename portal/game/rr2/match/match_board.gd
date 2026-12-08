@@ -3,6 +3,7 @@ extends RefCounted
 
 const CARD_SPOT_PREFIX = "card_"
 const SIGN_SPOT = "sign"
+const RABBIT_SPOT = "rabbit"
 const MOUSE_SPOT = "mouse"
 const CURSOR_ROW_LAYER = 2
 const SNAILS_PER_PAIR = 2
@@ -27,6 +28,7 @@ static func card_rect(card_index: int) -> Rect2i:
 func add_hotspots() -> void:
 	for ii in Rr2MatchRules.CARD_COUNT:
 		screen.hotspots.add_rect(CARD_SPOT_PREFIX + str(ii), card_rect(ii))
+	screen.hotspots.add_rect(RABBIT_SPOT, Rr2Assets.MATCH_RABBIT_HOTSPOT)
 	screen.hotspots.add_rect(SIGN_SPOT, Rr2Assets.MATCH_SIGN_HOTSPOT)
 	screen.hotspots.add_rect(MOUSE_SPOT, Rr2Assets.MATCH_MOUSE_HOTSPOT)
 
@@ -50,6 +52,14 @@ func show_rewards(item_count: int, gem_count: int) -> void:
 		wheelbarrow.hide_actor()
 	else:
 		wheelbarrow.show_still(track)
+
+func animate_snails(item_count: int) -> void:
+	for ii in item_count / SNAILS_PER_PAIR:
+		snails[ii].play(Rr2Assets.SheetTrack.FIRST)
+
+func hide_snails() -> void:
+	for snail in snails:
+		snail.hide_actor()
 
 func _build() -> void:
 	cursor = screen.create_placed_actor(Rr2Assets.MATCH_CURSOR, CURSOR_ROW_LAYER, Rr2Assets.MATCH_CURSOR_ORIGIN)

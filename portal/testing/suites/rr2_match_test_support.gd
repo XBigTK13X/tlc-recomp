@@ -31,23 +31,30 @@ func _prepare(level: int, items: int = 0, gems: int = 0, speech: bool = true, so
 	session.set_gem_count(PROFILE_NAME, ACTIVITY, level, gems)
 	session.save()
 
-func _launch(runner: Node) -> Harness:
+func _launch(runner: Node, demo_heard: bool = true) -> Harness:
 	var harness = Harness.new()
 	harness.attach(runner, "rr2", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr2Module.new()
 	harness.start_module()
 	harness.module.stage.random.seed = SEED
 	harness.module.sign_in(PROFILE_NAME)
+	if demo_heard:
+		_mark_demo_heard(harness.module)
 	harness.module.show_activity(ACTIVITY)
 	harness.host.clock.step_ticks(1)
 	return harness
 
-func _start(runner: Node, level: int, items: int = 0, gems: int = 0, speech: bool = true, sound: bool = true) -> Harness:
+func _start(runner: Node, level: int, items: int = 0, gems: int = 0, speech: bool = true, sound: bool = true, demo_heard: bool = true) -> Harness:
 	_prepare(level, items, gems, speech, sound)
-	var harness = _launch(runner)
+	var harness = _launch(runner, demo_heard)
 	harness.press(KEY_ENTER)
 	harness.host.clock.step_ticks(1)
 	return harness
+
+func _mark_demo_heard(module: Rr2Module) -> void:
+	var level = module.level(ACTIVITY)
+	var flags = module.session.activity_flags(PROFILE_NAME, ACTIVITY, level)
+	module.session.set_activity_flags(PROFILE_NAME, ACTIVITY, level, flags | Rr2MatchScreen.DEMO_HEARD_FLAG)
 
 func _wait(harness: Harness, condition: Callable) -> bool:
 	return harness.step_until(condition, STEP_LIMIT) >= 0

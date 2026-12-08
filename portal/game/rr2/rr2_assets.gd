@@ -517,6 +517,11 @@ const MATCH_SIGN = "MATCH:6110"
 const MATCH_SIGN_POSITION = Vector2i(338, 24)
 const MATCH_SIGN_LAYER = 0
 const MATCH_MOLE_HEAD = "MATCH:6111"
+const MATCH_HEAD_CARDS = [5, 6]
+const MATCH_HEAD_ROW_LAYER = 2
+const MATCH_HEAD_RISE = 0
+const MATCH_HEAD_CHEER = 1
+const MATCH_HEAD_SINK = 3
 const MATCH_MOUSE = "MATCH:6900"
 const MATCH_MOUSE_POSITION = Vector2i(15, 310)
 const MATCH_MOUSE_LAYER = 5
@@ -580,15 +585,16 @@ const MATCH_SCRIPT_WORD = -1
 const MATCH_SCRIPT_PARTNER = -2
 const MATCH_RABBIT_HELP_SCRIPTS = [[6015, 6018, 6021, -1, 6024, -2], [6072, 6075, 6021, -1, 6024, -2], [6144, 6147, 6021, -1, 6024, -2], [6129, 6132, 6021, -1, 6024, -2]]
 const MATCH_PANEL_HELP_SCRIPTS = [[6027, 6021, -1, 6024, -2], [6078, 6021, -1, 6024, -2], [6105, 6021, -1, 6024, -2], [6135, 6021, -1, 6024, -2]]
+enum MatchDemoWait { TRACK, SOUND, SPEECH, WORD }
 const MATCH_DEMO_STEPS = [
-	{"sheet": "MATCH:6000", "track": 1, "lines": [6000, 6057, 6087, 6114]},
-	{"sheet": "MATCH:6000", "track": 1, "lines": [6003, 6060, 6090, 6117]},
-	{"sheet": "MATCH:6001", "track": 2, "lines": [6015, 6063, 6093, 6120]},
-	{"sheet": "MATCH:6001", "track": 1, "lines": [6021, 6021, 6022, 6021]},
-	{"sheet": "MATCH:6000", "track": 3, "lines": [-1, -1, -1, -1]},
-	{"sheet": "MATCH:6001", "track": 0, "lines": [6024, 6024, 6024, 6024]},
-	{"sheet": "MATCH:6000", "track": 4, "lines": [-2, -2, -2, -2]},
-	{"sheet": "MATCH:6000", "track": 5, "lines": [6009, 6069, 6096, 6126]},
+	{"sheet": "MATCH:6000", "track": 1, "wait": MatchDemoWait.TRACK, "lines": [6000, 6057, 6087, 6114]},
+	{"sheet": "MATCH:6000", "track": 1, "wait": MatchDemoWait.TRACK, "lines": [6003, 6060, 6090, 6117]},
+	{"sheet": "MATCH:6001", "track": 2, "wait": MatchDemoWait.SPEECH, "lines": [6015, 6063, 6093, 6120]},
+	{"sheet": "MATCH:6001", "track": 1, "wait": MatchDemoWait.SPEECH, "lines": [6021, 6021, 6022, 6021]},
+	{"sheet": "MATCH:6000", "track": 3, "wait": MatchDemoWait.WORD, "lines": [-1, -1, -1, -1]},
+	{"sheet": "MATCH:6001", "track": 0, "wait": MatchDemoWait.SPEECH, "lines": [6024, 6024, 6024, 6024]},
+	{"sheet": "MATCH:6000", "track": 4, "wait": MatchDemoWait.WORD, "lines": [-2, -2, -2, -2]},
+	{"sheet": "MATCH:6000", "track": 5, "wait": MatchDemoWait.SOUND, "lines": [6009, 6069, 6096, 6126]},
 ]
 
 const DANCE_INTRO_BACKGROUND = "DANCE:4000"
@@ -616,6 +622,9 @@ static func word_mine_tile_sheet(level: int, offset: int) -> String:
 
 static func word_mine_picture(pair_index: int) -> String:
 	return resource_key("WM", WORD_MINE_PICTURE_FIRST + WORD_MINE_PICTURE_STRIDE * pair_index)
+
+static func match_effect(sound_id: int) -> String:
+	return resource_key("MATCHSFX", sound_id)
 
 static func match_speech(sound_id: int) -> String:
 	return resource_key("MATCHSND", sound_id)

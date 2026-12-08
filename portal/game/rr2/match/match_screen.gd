@@ -1,12 +1,13 @@
 class_name Rr2MatchScreen
 extends Rr2Screen
 
-enum Phase { IDLE, PLAY, CLEARED, OPENING_PANEL, PANEL, LEAVING }
+enum Phase { IDLE, DEMO, PLAY, CLEARED, OPENING_PANEL, PANEL, LEAVING }
 
 const ACTIVITY = "match"
 const DEMO_HEARD_FLAG = 1
 const LEVEL_COMPLETE_FLAG = 2
 const SKIP_SPOT = "skip"
+const END_HELP_SPOT = "end_help"
 const CURSOR_STEPS = {KEY_LEFT: Vector2i.LEFT, KEY_RIGHT: Vector2i.RIGHT, KEY_UP: Vector2i.UP, KEY_DOWN: Vector2i.DOWN}
 
 var phase = Phase.IDLE
@@ -14,6 +15,9 @@ var rules: Rr2MatchRules = null
 var board: Rr2MatchBoard = null
 var moles: Rr2MatchMoles = null
 var rabbit: Rr2MatchRabbit = null
+var demo: Rr2MatchDemo = null
+var celebration: Rr2MatchCelebration = null
+var _praise_after_demo = false
 
 func enter() -> void:
 	show_scene(Rr2Assets.MATCH_PLAY_PALETTE, Rr2Assets.MATCH_PLAY_BACKGROUND)
@@ -23,7 +27,6 @@ func enter() -> void:
 	rabbit = Rr2MatchRabbit.create(self)
 	moles = Rr2MatchMoles.create(self)
 	board = Rr2MatchBoard.create(self)
-	rabbit.rest()
 	start_board()
 
 func exit() -> void:
@@ -36,6 +39,8 @@ func exit() -> void:
 func play_help() -> void:
 	if phase == Phase.PANEL:
 		_close_mouse()
+	if phase == Phase.PLAY:
+		_start_help(Rr2MatchRabbit.Help.PANEL)
 
 func restart_at_level() -> void:
 	stop_sound()
@@ -45,22 +50,27 @@ func restart_at_level() -> void:
 	rules.level = module.level(ACTIVITY)
 	_clear_demo_heard(rules.level)
 	_load_progress()
-	rabbit.rest()
 	start_board()
 
 func start_board() -> void:
+	_dismiss_sequences()
 	var previous_level = rules.level
 	if rules.prepare_board():
 		_move_up_from(previous_level)
-	rules.deal()
+	var demo_due = _is_demo_due(rules.level)
+	rules.deal(not demo_due)
 	moles.deal()
 	board.show_level(rules.level)
 	board.show_rewards(rules.item_count, rules.gem_count)
 	board.set_cursor(rules.cursor)
-	hotspots.clear()
-	board.add_hotspots()
-	phase = Phase.PLAY
+	_mark_demo_heard(rules.level)
 	save_progress()
+	if demo_due:
+		_start_demo()
+	else:
+		rabbit.rest()
+		_add_play_hotspots()
+		phase = Phase.PLAY
 
 func save_progress() -> void:
 	_save_record(rules.level)
@@ -68,7 +78,8 @@ func save_progress() -> void:
 func say_word(card_index: int) -> void:
 	var key = Rr2Assets.match_speech(rules.cards[card_index].sound_id)
 	play_speech(key)
-	rabbit.talk(Rr2Assets.MATCH_RABBIT_WORD_TRACK, key)
+	if phase != Phase.DEMO:
+		rabbit.talk(Rr2Assets.MATCH_RABBIT_WORD_TRACK, key)
 
 func play_effect(key: String) -> void:
 	_play(key, TlcSoundChannel.Category.EFFECT)
@@ -78,14 +89,18 @@ func play_speech(key: String) -> void:
 
 func on_tick() -> void:
 	match phase:
+		Phase.DEMO:
+			if demo.tick():
+				_end_demo()
 		Phase.PLAY:
 			if moles.tick():
 				_resolve()
-			rabbit.tick()
+			_tick_rabbit()
 		Phase.CLEARED:
-			rabbit.tick()
-			if not sound_channel().is_playing():
-				start_board()
+			if celebration.tick():
+				_skip_celebration()
+			else:
+				rabbit.tick()
 		Phase.OPENING_PANEL:
 			if board.mouse.state == TlcActor.ActorState.HELD or rabbit.idler.state == TlcActor.ActorState.HELD:
 				save_progress()
@@ -96,12 +111,16 @@ func on_tick() -> void:
 				_close_mouse()
 
 func on_hotspot(spot_name: String) -> void:
-	if phase == Phase.CLEARED and spot_name == SKIP_SPOT:
-		start_board()
+	if spot_name == SKIP_SPOT:
+		_skip()
 		return
 	if phase != Phase.PLAY:
 		return
-	if spot_name == Rr2MatchBoard.SIGN_SPOT:
+	if spot_name == END_HELP_SPOT:
+		_end_help()
+	elif spot_name == Rr2MatchBoard.RABBIT_SPOT:
+		_repeat_instructions()
+	elif spot_name == Rr2MatchBoard.SIGN_SPOT:
 		play_speech(Rr2Assets.MATCH_SIGN_SPEECH[rules.level])
 	elif spot_name == Rr2MatchBoard.MOUSE_SPOT:
 		_open_control_panel()
@@ -114,12 +133,14 @@ func on_key(keycode: Key) -> void:
 	var enter_key = keycode == KEY_ENTER or keycode == KEY_KP_ENTER
 	if keycode == KEY_ESCAPE:
 		_leave()
-	elif phase == Phase.CLEARED and enter_key:
-		start_board()
+	elif enter_key and (phase == Phase.CLEARED or phase == Phase.DEMO):
+		_skip()
 	elif phase != Phase.PLAY:
 		return
 	elif enter_key:
 		_pick(rules.cursor)
+	elif keycode == KEY_R and rabbit.help != Rr2MatchRabbit.Help.RABBIT:
+		_repeat_instructions()
 	elif CURSOR_STEPS.has(keycode):
 		var step: Vector2i = CURSOR_STEPS[keycode]
 		if rules.move_cursor(step.x, step.y):
@@ -151,10 +172,72 @@ func _clear_board() -> void:
 	phase = Phase.CLEARED
 	rules.clear_board()
 	save_progress()
-	board.show_rewards(rules.item_count, rules.gem_count)
-	play_effect(Rr2Assets.MATCH_SNAILS_EFFECT)
+	rabbit.rest()
+	celebration = Rr2MatchCelebration.create(self, _praise_after_demo)
+	_praise_after_demo = false
+	_cover_screen(SKIP_SPOT)
+
+func _skip() -> void:
+	if phase == Phase.DEMO:
+		_end_demo()
+	elif phase == Phase.CLEARED:
+		_skip_celebration()
+
+func _skip_celebration() -> void:
+	stop_sound()
+	start_board()
+
+func _start_demo() -> void:
+	phase = Phase.DEMO
+	_praise_after_demo = true
+	rabbit.hide()
+	_cover_screen(SKIP_SPOT)
+	demo = Rr2MatchDemo.create(self)
+
+func _end_demo() -> void:
+	stop_sound()
+	start_board()
+	play_speech(Rr2Assets.MATCH_AFTER_DEMO_SPEECH)
+	rabbit.talk(Rr2Assets.MATCH_RABBIT_SCRIPT_TRACK, Rr2Assets.MATCH_AFTER_DEMO_SPEECH)
+
+func _dismiss_sequences() -> void:
+	if demo != null:
+		demo.finish()
+		demo = null
+	if celebration != null:
+		celebration.finish()
+		celebration = null
+
+func _repeat_instructions() -> void:
+	if rules.has_two_up():
+		if rules.all_claimed():
+			_resolve()
+			return
+		moles.resolve(false)
+	_start_help(Rr2MatchRabbit.Help.RABBIT)
+
+func _start_help(kind: Rr2MatchRabbit.Help) -> void:
+	_cover_screen(END_HELP_SPOT)
+	rabbit.start_help(kind)
+
+func _end_help() -> void:
+	stop_sound()
+	rabbit.rest()
+	_add_play_hotspots()
+
+func _tick_rabbit() -> void:
+	var helping = rabbit.is_helping()
+	rabbit.tick()
+	if helping and not rabbit.is_helping():
+		_add_play_hotspots()
+
+func _add_play_hotspots() -> void:
 	hotspots.clear()
-	hotspots.add_rect(SKIP_SPOT, FULL_SCREEN)
+	board.add_hotspots()
+
+func _cover_screen(spot_name: String) -> void:
+	hotspots.clear()
+	hotspots.add_rect(spot_name, FULL_SCREEN)
 
 func _open_control_panel() -> void:
 	phase = Phase.OPENING_PANEL
@@ -202,6 +285,16 @@ func _save_record(level_index: int) -> void:
 		flags |= LEVEL_COMPLETE_FLAG
 	session.set_activity_flags(profile_name, ACTIVITY, level_index, flags)
 	session.save()
+
+func _is_demo_due(level_index: int) -> bool:
+	var session = module.session
+	var heard = session.activity_flags(session.active_profile, ACTIVITY, level_index) & DEMO_HEARD_FLAG != 0
+	return session.speech_enabled(session.active_profile) and not heard
+
+func _mark_demo_heard(level_index: int) -> void:
+	var session = module.session
+	var flags = session.activity_flags(session.active_profile, ACTIVITY, level_index)
+	session.set_activity_flags(session.active_profile, ACTIVITY, level_index, flags | DEMO_HEARD_FLAG)
 
 func _clear_demo_heard(level_index: int) -> void:
 	var session = module.session

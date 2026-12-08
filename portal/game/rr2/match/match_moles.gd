@@ -51,7 +51,7 @@ func tick() -> bool:
 			_show(card_index, _roll_showing_track())
 	return resolve_due
 
-func resolve() -> Rr2MatchRules.Outcome:
+func resolve(audible: bool = true) -> Rr2MatchRules.Outcome:
 	var cards_up = [screen.rules.first_card, screen.rules.second_card]
 	var outcome = screen.rules.resolve()
 	if outcome == Rr2MatchRules.Outcome.NONE:
@@ -59,10 +59,11 @@ func resolve() -> Rr2MatchRules.Outcome:
 	var found = outcome == Rr2MatchRules.Outcome.PAIR
 	for ii in cards_up.size():
 		actors[cards_up[ii]].play(Rr2Assets.MATCH_MOLE_EMPTY if found else Rr2Assets.MATCH_MOLE_SINK)
-		if found:
+		if found and audible:
 			_sparkle(sparkles[ii], cards_up[ii])
 	sync_labels()
-	screen.play_effect(Rr2Assets.MATCH_PAIR_EFFECTS[screen.rules.level] if found else Rr2Assets.MATCH_MISS_EFFECT)
+	if audible:
+		screen.play_effect(Rr2Assets.MATCH_PAIR_EFFECTS[screen.rules.level] if found else Rr2Assets.MATCH_MISS_EFFECT)
 	return outcome
 
 func sync_labels() -> void:

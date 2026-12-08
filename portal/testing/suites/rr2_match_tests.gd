@@ -1,6 +1,7 @@
 extends "res://testing/suites/rr2_match_test_support.gd"
 
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
+const SequenceTests = preload("res://testing/suites/rr2_match_sequence_tests.gd")
 const MAIN_MENU_SCREEN = "res://game/rr2/screen/rr2_main_menu_screen.gd"
 const INTRO_SCREEN = "res://game/rr2/match/match_intro_screen.gd"
 const PLAY_SCREEN = "res://game/rr2/match/match_screen.gd"
@@ -27,6 +28,7 @@ func run(runner: Node) -> void:
 	_test_completed_level_click(runner)
 	_test_panel(runner)
 	_test_muted(runner)
+	SequenceTests.new().run_cases(runner)
 	await runner.get_tree().process_frame
 	OS.remove_logger(counter)
 	var errors = counter.messages.filter(func(message): return not message.begins_with("FAIL: "))
@@ -192,7 +194,7 @@ func _test_inputs(runner: Node) -> void:
 	harness.stop()
 
 func _test_cleared(runner: Node) -> void:
-	for route in ["sound", "click", "enter", "escape"]:
+	for route in ["finish", "click", "enter", "escape"]:
 		var harness = _start(runner, 0)
 		var screen = harness.screen()
 		var dealt = screen.rules.cards.duplicate()
@@ -200,14 +202,14 @@ func _test_cleared(runner: Node) -> void:
 		_find_pairs(harness, Rr2MatchRules.PAIR_COUNT)
 		var pending = screen.phase == Rr2MatchScreen.Phase.PLAY and screen.rules.all_claimed() and screen.rules.correct_count == 0
 		harness.step_until(func(): return screen.phase == Rr2MatchScreen.Phase.CLEARED, STEP_LIMIT)
-		var counted = pending and screen.rules.correct_count == 1 and screen.rules.item_count == 2 and _shown(screen.board.snails) == 1
-		runner.assert_true(counted and _playing(harness, "MATCHSFX:6824"), "%s: a cleared board adds 1 correct and 2 snails with their effect" % route)
+		var counted = pending and screen.rules.correct_count == 1 and screen.rules.item_count == 2
+		runner.assert_true(counted and screen.celebration.heads.size() == 2, "%s: a cleared board adds 1 correct and 2 snails and raises the heads" % route)
 		harness.step(5)
-		runner.assert_true(screen.phase == Rr2MatchScreen.Phase.CLEARED, "%s: the board waits for the snail effect" % route)
+		runner.assert_true(screen.phase == Rr2MatchScreen.Phase.CLEARED, "%s: the board waits for the celebration" % route)
 		match route:
-			"sound":
+			"finish":
 				harness.finishes_sounds = true
-				harness.step(2)
+				_wait(harness, func(): return screen.phase == Rr2MatchScreen.Phase.PLAY)
 			"click":
 				harness.click(Vector2(250, 200))
 			"enter":
@@ -242,7 +244,7 @@ func _test_rewards_and_level_up(runner: Node) -> void:
 	var screen = harness.screen()
 	harness.finishes_sounds = false
 	_clear_board(harness)
-	runner.assert_true(screen.rules.gem_count == 1 and _shown(screen.board.snails) == 5 and screen.board.wheelbarrow.track_index == 0 and screen.board.wheelbarrow.is_active(), "10 snails add a wheelbarrow helping")
+	runner.assert_true(screen.rules.gem_count == 1 and screen.rules.item_count == 10, "10 snails add a wheelbarrow helping")
 	harness.press(KEY_ENTER)
 	runner.assert_true(screen.rules.item_count == 0 and screen.rules.gem_count == 1 and _shown(screen.board.snails) == 0, "the next board starts the snails again")
 	harness.stop()
@@ -304,9 +306,9 @@ func _test_panel(runner: Node) -> void:
 	harness.module.session.set_level(PROFILE_NAME, ACTIVITY, 3)
 	harness.module.restart_level_on_base_screen()
 	var rebuilt = screen.rules.level == 3 and screen.board.kind_sign.track_index == 3 and screen.board.level_digit.text == "4" and screen.moles.actors[0].sheet.key in ["MATCH:6103", "MATCH:6107"] and screen.moles.labels[0].ink == 3
-	runner.assert_true(rebuilt, "a level change rebuilds for the new level")
+	runner.assert_true(rebuilt and screen.phase == Rr2MatchScreen.Phase.DEMO, "a level change rebuilds for the new level and replays the demo")
 	harness.module.close_overlay()
-	runner.assert_true(_wait(harness, func(): return harness.module.flow.overlays().is_empty() and screen.phase == Rr2MatchScreen.Phase.PLAY) and screen.board.mouse.track_index == 0, "closing the panel resumes play")
+	runner.assert_true(_wait(harness, func(): return harness.module.flow.overlays().is_empty() and screen.phase == Rr2MatchScreen.Phase.PLAY) and screen.board.mouse.track_index == 0, "closing the panel resumes the screen")
 	harness.click(Vector2(Rr2Assets.MATCH_MOUSE_HOTSPOT.get_center()))
 	_wait(harness, func(): return harness.top_script() == PANEL_SCRIPT)
 	harness.module.close_overlay()
@@ -323,6 +325,6 @@ func _test_muted(runner: Node) -> void:
 	harness = _start(runner, 0, 0, 0, true, false)
 	screen = harness.screen()
 	_clear_board(harness)
-	harness.host.clock.step_ticks(1)
-	runner.assert_true(screen.phase == Rr2MatchScreen.Phase.PLAY and not harness.host.sound.is_playing(), "with sound off the next board starts at once")
+	advanced = _wait(harness, func(): return screen.phase == Rr2MatchScreen.Phase.PLAY)
+	runner.assert_true(advanced and screen.rules.item_count == 2, "with sound off the cleared board still advances")
 	harness.stop()

@@ -21,6 +21,8 @@ const ROUTES = [
 	"match",
 	"match_intro",
 	"match_cleared",
+	"match_demo",
+	"match_help",
 	"control_panel",
 	"panel_exit",
 	"activity_panel_exit",
@@ -38,6 +40,8 @@ const ROUTES = [
 	"forced_vowel_pond_lesson",
 	"forced_match",
 	"forced_match_intro",
+	"forced_match_demo",
+	"forced_match_cleared",
 	"forced_control_panel",
 	"forced_quit_question",
 	"forced_goodbye",
@@ -151,6 +155,14 @@ func _leave_signed_in(route: String) -> bool:
 			return _base_is(Rr2Module.MatchIntroScreen) and _back_to_menu() and _back_and_confirm()
 		"match_cleared":
 			return _enter_match_cleared() and _back_to_menu() and _back_and_confirm()
+		"match_demo":
+			return _enter_match_demo() and _back_to_menu() and _back_and_confirm()
+		"match_help":
+			if not _enter_match():
+				return false
+			module.flow.base_screen().play_help()
+			_hold(MID_SEQUENCE_TICKS)
+			return module.flow.base_screen().rabbit.is_helping() and _back_to_menu() and _back_and_confirm()
 		"control_panel":
 			if not _enter_control_panel():
 				return false
@@ -220,6 +232,10 @@ func _leave_signed_in(route: String) -> bool:
 		"forced_match_intro":
 			_enter_match_intro()
 			return _base_is(Rr2Module.MatchIntroScreen) and _force()
+		"forced_match_demo":
+			return _enter_match_demo() and _force()
+		"forced_match_cleared":
+			return _enter_match_cleared() and _force()
 		"forced_control_panel":
 			return _enter_control_panel() and _force()
 		"forced_quit_question":
@@ -307,14 +323,22 @@ func _enter_vowel_pond() -> bool:
 func _vowel_pond_is(phase: Rr2VowelPondScreen.Phase) -> bool:
 	return _base_is(Rr2Module.VowelPondScreen) and module.flow.base_screen().phase == phase
 
-func _enter_match_intro() -> void:
+func _enter_match_intro(demo_heard: bool = true) -> void:
+	var flags = Rr2MatchScreen.DEMO_HEARD_FLAG if demo_heard else 0
+	module.session.set_activity_flags(PROFILE_NAME, MATCH_ACTIVITY, module.level(MATCH_ACTIVITY), flags)
 	_go(func(): module.show_activity(MATCH_ACTIVITY))
 	_hold(1)
 
-func _enter_match() -> bool:
-	_enter_match_intro()
+func _enter_match(demo_heard: bool = true) -> bool:
+	_enter_match_intro(demo_heard)
 	module.flow.handle_input(EngineTestSupport.key_press(KEY_ENTER))
 	return _step_until(func(): return _base_is(Rr2Module.MatchScreen))
+
+func _enter_match_demo() -> bool:
+	if not _enter_match(false):
+		return false
+	_hold(MID_SEQUENCE_TICKS)
+	return module.flow.base_screen().phase == Rr2MatchScreen.Phase.DEMO
 
 func _enter_match_cleared() -> bool:
 	if not _enter_match():
