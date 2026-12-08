@@ -41,6 +41,21 @@ func reset() -> void:
 	hen.layer = Rr2Assets.DANCE_HEN_LAYER
 	hen.play(Rr2Assets.SheetTrack.FIRST)
 	mouse.show_still(Rr2Assets.SheetTrack.FIRST)
+	set_signs_shown(true)
+
+func set_signs_shown(shown: bool) -> void:
+	for name_sign in signs:
+		name_sign.node.visible = shown
+
+func play_eggs(item_count: int) -> void:
+	for ii in eggs.size():
+		if ii < item_count:
+			eggs[ii].play(Rr2Assets.SheetTrack.FIRST)
+		else:
+			eggs[ii].hide_actor()
+
+func are_eggs_settled(item_count: int) -> bool:
+	return eggs.slice(0, item_count).all(func(egg): return egg.state == TlcActor.ActorState.HELD)
 
 func show_level(level: int) -> void:
 	level_digit.set_text(str(level + 1))

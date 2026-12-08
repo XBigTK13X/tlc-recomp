@@ -757,6 +757,9 @@ static func word_mine_record_sound(level: int, sound_id: int) -> String:
 static func dance_name_sound(level: int, name_index: int) -> String:
 	return resource_key("DANCESND", DANCE_NAME_SOUND_FIRST[level] + name_index)
 
+static func dance_effect(resource_id: int) -> String:
+	return resource_key("DANCESFX", resource_id)
+
 static func dance_music(dance_number: int) -> String:
 	var dance = dance_number / DANCE_MUSIC_VARIANTS
 	var variant = dance_number % DANCE_MUSIC_VARIANTS

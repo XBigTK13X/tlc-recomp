@@ -8,6 +8,8 @@ const ACTIVITY = "dance"
 const STEP_LIMIT = 900
 const SEED = 7
 
+var _seen_demo_level = -1
+
 class Harness:
 	extends ShellTestSupport.ShellHarness
 
@@ -23,7 +25,7 @@ class Harness:
 	func record(key: String) -> void:
 		played.append(key)
 
-func _prepare(level: int, items: int = 0, gems: int = 0, speech: bool = true) -> void:
+func _prepare(level: int, items: int = 0, gems: int = 0, speech: bool = true, demo_seen: bool = true) -> void:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 	var session = Rr2Session.load_from(SAVE_DIRECTORY)
 	session.create_profile(PROFILE_NAME)
@@ -32,6 +34,7 @@ func _prepare(level: int, items: int = 0, gems: int = 0, speech: bool = true) ->
 	session.set_speech_enabled(PROFILE_NAME, speech)
 	session.set_item_count(PROFILE_NAME, ACTIVITY, level, items)
 	session.set_gem_count(PROFILE_NAME, ACTIVITY, level, gems)
+	_seen_demo_level = level if demo_seen else -1
 	session.save()
 
 func _launch(runner: Node) -> Harness:
@@ -42,6 +45,9 @@ func _launch(runner: Node) -> Harness:
 	harness.host.sound.finished.connect(harness.record)
 	harness.module.stage.random.seed = SEED
 	harness.module.sign_in(PROFILE_NAME)
+	if _seen_demo_level >= 0:
+		var flags = harness.module.session.activity_flags(PROFILE_NAME, ACTIVITY, _seen_demo_level)
+		harness.module.session.set_activity_flags(PROFILE_NAME, ACTIVITY, _seen_demo_level, flags | Rr2DanceScreen.DEMO_SEEN_FLAG)
 	harness.module.show_activity(ACTIVITY)
 	harness.host.clock.step_ticks(1)
 	return harness
@@ -52,6 +58,12 @@ func _enter_play(harness: Harness) -> void:
 
 func _start(runner: Node, level: int, items: int = 0, gems: int = 0, speech: bool = true) -> Harness:
 	_prepare(level, items, gems, speech)
+	var harness = _launch(runner)
+	_enter_play(harness)
+	return harness
+
+func _start_demo(runner: Node, level: int, items: int = 0) -> Harness:
+	_prepare(level, items, 0, true, false)
 	var harness = _launch(runner)
 	_enter_play(harness)
 	return harness
