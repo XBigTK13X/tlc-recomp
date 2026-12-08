@@ -4,6 +4,7 @@ const TestSupport = preload("res://testing/suites/test_support.gd")
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const Rr1ExitRoutes = preload("res://testing/suites/rr1_exit_routes.gd")
 const Rr2ExitRoutes = preload("res://testing/suites/rr2_exit_routes.gd")
+const BackToBackStress = preload("res://testing/suites/back_to_back_stress.gd")
 const CYCLE_COUNT = 56
 const TICKS_PER_CYCLE = 300
 const MEMORY_GROWTH_LIMIT_BYTES = 5 * 1024 * 1024
@@ -24,6 +25,10 @@ func run(runner: Node) -> void:
 		print("SKIP: no RR2 pack in " + RETAIL_REGISTRY_PATH + ", RR2 lifecycle stress not run")
 	else:
 		await _stress(runner, RR2_GAME_ID, "RR2 ")
+	if _load_retail_registry(RR1_GAME_ID) and _load_retail_registry(RR2_GAME_ID):
+		await BackToBackStress.new().run(runner)
+	else:
+		print("SKIP: RR1 and RR2 packs are both needed, back to back stress not run")
 	TestSupport.use_fixture_registry()
 	TestSupport.clear_scene()
 
@@ -47,7 +52,10 @@ func _stress(runner: Node, game_id: String, label_prefix: String) -> void:
 	var all_packs_closed = true
 	var all_returned = true
 	var failed_routes: Array = []
-	for cycle_index in CYCLE_COUNT:
+	var cycle_count = CYCLE_COUNT
+	if EXIT_ROUTES.has(game_id):
+		cycle_count = maxi(CYCLE_COUNT, EXIT_ROUTES[game_id].all_routes().size())
+	for cycle_index in cycle_count:
 		var result = await _run_cycle(runner, game_id, cycle_index)
 		if not result.left_by_game:
 			failed_routes.append(EXIT_ROUTES[game_id].route_for_cycle(cycle_index))
@@ -64,11 +72,11 @@ func _stress(runner: Node, game_id: String, label_prefix: String) -> void:
 	runner.assert_true(all_packs_closed, label_prefix + "every cycle closes the pack")
 	runner.assert_true(all_returned, label_prefix + "every cycle returns to the launcher")
 	if EXIT_ROUTES.has(game_id):
-		var route_names = EXIT_ROUTES[game_id].ROUTES
-		runner.assert_true(route_names.size() <= CYCLE_COUNT, label_prefix + "the cycles cover every exit route")
+		var route_names = EXIT_ROUTES[game_id].all_routes()
+		runner.assert_true(route_names.size() <= cycle_count, label_prefix + "the cycles cover every exit route")
 		runner.assert_true(failed_routes.is_empty(), label_prefix + "every exit route leaves the game as specified (failed: " + str(failed_routes) + ")")
 	runner.assert_true(orphans == baseline_orphans, label_prefix + "orphan node count returns to baseline (" + str(orphans) + " vs " + str(baseline_orphans) + ")")
-	runner.assert_true(memory_growth < MEMORY_GROWTH_LIMIT_BYTES, label_prefix + "memory growth over " + str(CYCLE_COUNT) + " cycles is under 5 MB (" + str(int(memory_growth / 1024)) + " KB)")
+	runner.assert_true(memory_growth < MEMORY_GROWTH_LIMIT_BYTES, label_prefix + "memory growth over " + str(cycle_count) + " cycles is under 5 MB (" + str(int(memory_growth / 1024)) + " KB)")
 	runner.assert_true(counter.error_count == 0, label_prefix + "no errors logged during the stress run (" + str(counter.error_count) + ") " + str(counter.messages.slice(0, 3)))
 	runner.assert_true(Portal.get_child_count() == PORTAL_SERVICE_COUNT, label_prefix + "Portal autoload holds only its services after leaving games")
 	runner.assert_true(runner.get_tree().root.find_child("Module", true, false) == null, label_prefix + "no game module survives in the tree")

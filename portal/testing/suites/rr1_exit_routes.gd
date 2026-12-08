@@ -7,6 +7,9 @@ const MATCH_MAT_POINT = Vector2(430, 60)
 
 var module: Rr1Module
 
+static func all_routes() -> Array:
+	return ROUTES
+
 static func route_for_cycle(cycle_index: int) -> String:
 	return ROUTES[cycle_index % ROUTES.size()]
 

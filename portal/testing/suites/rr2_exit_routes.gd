@@ -1,4 +1,4 @@
-extends "res://testing/suites/rr2_exit_route_steps.gd"
+extends "res://testing/suites/rr2_exit_route_states.gd"
 
 const ROUTES = [
 	"boot",
@@ -54,11 +54,18 @@ const ROUTES = [
 	"forced_control_panel",
 	"forced_quit_question",
 	"forced_goodbye",
+	"forced_boot",
+	"forced_title_station",
+	"forced_sign_in",
 ]
-const TITLE_ROUTES = ["boot", "title_presents", "title_station", "forced_title"]
+const TITLE_ROUTES = ["boot", "title_presents", "title_station", "forced_title", "forced_boot", "forced_title_station"]
+
+static func all_routes() -> Array:
+	return ROUTES + STATE_ROUTES
 
 static func route_for_cycle(cycle_index: int) -> String:
-	return ROUTES[cycle_index % ROUTES.size()]
+	var routes = all_routes()
+	return routes[cycle_index % routes.size()]
 
 func leave(portal_host: Node, route: String) -> bool:
 	module = portal_host.module
@@ -85,14 +92,14 @@ func _prepare_player() -> void:
 
 func _leave_title(route: String) -> bool:
 	match route:
-		"boot":
+		"boot", "forced_boot":
 			_go(func(): module.flow.goto(module._screen(Rr2Module.BootScreen)))
 		"title_presents", "forced_title":
 			_go(module.show_title_presents)
 			_hold(MID_SEQUENCE_TICKS)
-		"title_station":
+		"title_station", "forced_title_station":
 			_go(module.show_title_station)
-	if route == "forced_title":
+	if route.begins_with(FORCED_PREFIX):
 		return _force()
 	Portal.handle_back()
 	var asked = not module.flow.overlays().is_empty()
@@ -100,7 +107,12 @@ func _leave_title(route: String) -> bool:
 	return exited and not asked
 
 func _leave_signed_in(route: String) -> bool:
+	if STATE_ROUTES.has(route):
+		return _leave_state(route)
 	match route:
+		"forced_sign_in":
+			_go(module.show_sign_in)
+			return _base_is(Rr2Module.SignInScreen) and _force()
 		"sign_in":
 			_go(module.show_sign_in)
 			Portal.handle_back()
@@ -186,14 +198,14 @@ func _leave_signed_in(route: String) -> bool:
 		"panel_exit":
 			if not _enter_control_panel():
 				return false
-			_press_panel_exit()
+			_press_panel_button(Rr2Assets.PANEL_EXIT_BUTTON)
 		"activity_panel_exit":
 			if not _enter_dance():
 				return false
 			module.open_control_panel(ACTIVITY)
 			if not _wait_for_panel():
 				return false
-			_press_panel_exit()
+			_press_panel_button(Rr2Assets.PANEL_EXIT_BUTTON)
 		"forced_message_dialog":
 			_go(module.show_sign_in)
 			module.open_message_dialog(Rr2Assets.DIALOG_DELETE_NAME_MESSAGE, true, func(_accepted): pass)

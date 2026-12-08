@@ -157,9 +157,9 @@ func _wait_for_panel() -> bool:
 	_step()
 	return true
 
-func _press_panel_exit() -> void:
+func _press_panel_button(button_sheet: String) -> void:
 	var panel = module.flow.top_screen()
-	var button = panel.current_page().button_with_sheet(Rr2Assets.PANEL_EXIT_BUTTON)
+	var button = panel.current_page().button_with_sheet(button_sheet)
 	var spot_name = panel.BUTTON_SPOT_PREFIX + str(panel.current_page().buttons.find(button))
 	module.flow.handle_input(EngineTestSupport.mouse_press(Vector2(panel.hotspots.spot_rect(spot_name).get_center())))
 
