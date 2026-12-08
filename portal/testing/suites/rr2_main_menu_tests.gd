@@ -9,8 +9,9 @@ const TRAIN_RIDE_SCREEN = "res://game/rr2/screen/rr2_train_ride_screen.gd"
 const PLACEHOLDER_SCREEN = "res://game/rr2/screen/rr2_placeholder_screen.gd"
 const WORD_MINE_SCREEN = "res://game/rr2/word_mine/word_mine_screen.gd"
 const VOWEL_POND_SCREEN = "res://game/rr2/vowel_pond/vowel_pond_screen.gd"
-const ACTIVITY_SCREENS = {"word_mine": WORD_MINE_SCREEN, "vowel_pond": VOWEL_POND_SCREEN}
-const ACTIVITY_TITLE_SOUNDS = {"word_mine": Rr2Assets.WORD_MINE_TITLE_SOUNDS[0], "vowel_pond": Rr2Assets.VOWEL_POND_TITLE_SOUND}
+const MATCH_INTRO_SCREEN = "res://game/rr2/match/match_intro_screen.gd"
+const ACTIVITY_SCREENS = {"word_mine": WORD_MINE_SCREEN, "vowel_pond": VOWEL_POND_SCREEN, "match": MATCH_INTRO_SCREEN}
+const ACTIVITY_TITLE_SOUNDS = {"word_mine": Rr2Assets.WORD_MINE_TITLE_SOUNDS[0], "vowel_pond": Rr2Assets.VOWEL_POND_TITLE_SOUND, "match": Rr2Assets.MATCH_INTRO_SOUND}
 const QUIT_DIALOG = "res://game/rr2/overlay/rr2_quit_dialog.gd"
 const SIGN_IN_SCREEN = "res://game/rr2/screen/sign_in_screen.gd"
 const PROFILE_NAME = "Amy"
@@ -227,7 +228,7 @@ func _test_cancel_and_skip(runner: Node) -> void:
 	_finish_line(harness)
 	harness.click(EMPTY_POINT)
 	harness.step()
-	runner.assert_true(harness.base_script() == PLACEHOLDER_SCREEN and _screen(harness).activity == Rr2Session.ACTIVITIES[2], "a click during the ride enters the activity on the next tick")
+	runner.assert_true(harness.base_script() == MATCH_INTRO_SCREEN, "a click during the ride enters the activity on the next tick")
 	harness.stop()
 
 func _test_control_panel_and_help(runner: Node) -> void:

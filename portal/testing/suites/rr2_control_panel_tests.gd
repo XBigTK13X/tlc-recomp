@@ -20,7 +20,7 @@ const QUIT_YES_POINT = Vector2(150, 190)
 const QUIT_NO_POINT = Vector2(320, 190)
 const FIRST_BLINK_TICKS = 50
 const TICK_LIMIT = 200
-const PLACEHOLDER_ACTIVITIES = ["match", "dance"]
+const PLACEHOLDER_ACTIVITIES = ["dance"]
 
 class Harness:
 	extends ShellTestSupport.ShellHarness

@@ -10,6 +10,8 @@ const MainMenuScreen = preload("res://game/rr2/screen/rr2_main_menu_screen.gd")
 const TrainRideScreen = preload("res://game/rr2/screen/rr2_train_ride_screen.gd")
 const WordMineScreen = preload("res://game/rr2/word_mine/word_mine_screen.gd")
 const VowelPondScreen = preload("res://game/rr2/vowel_pond/vowel_pond_screen.gd")
+const MatchIntroScreen = preload("res://game/rr2/match/match_intro_screen.gd")
+const MatchScreen = preload("res://game/rr2/match/match_screen.gd")
 const MessageDialog = preload("res://game/rr2/overlay/rr2_message_dialog.gd")
 const QuitDialog = preload("res://game/rr2/overlay/rr2_quit_dialog.gd")
 const ControlPanel = preload("res://game/rr2/overlay/rr2_control_panel.gd")
@@ -99,7 +101,13 @@ func show_activity(activity: String) -> void:
 	if activity == Rr2Session.activity_name(Rr2Assets.Activity.VOWEL_POND):
 		_request(func(): flow.goto(_screen(VowelPondScreen)))
 		return
+	if activity == Rr2Session.activity_name(Rr2Assets.Activity.MATCH):
+		_request(func(): flow.goto(_screen(MatchIntroScreen)))
+		return
 	_request(func(): flow.goto(_placeholder(activity, show_main_menu)))
+
+func show_match() -> void:
+	_request(func(): flow.goto(_screen(MatchScreen)))
 
 func open_message_dialog(message_key: String, has_cancel: bool, on_answer: Callable) -> void:
 	var dialog = MessageDialog.new()

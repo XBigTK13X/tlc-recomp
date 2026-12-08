@@ -18,6 +18,9 @@ const ROUTES = [
 	"vowel_pond_title",
 	"vowel_pond_lesson",
 	"vowel_pond_help",
+	"match",
+	"match_intro",
+	"match_cleared",
 	"control_panel",
 	"panel_exit",
 	"activity_panel_exit",
@@ -33,6 +36,8 @@ const ROUTES = [
 	"forced_vowel_pond",
 	"forced_vowel_pond_title",
 	"forced_vowel_pond_lesson",
+	"forced_match",
+	"forced_match_intro",
 	"forced_control_panel",
 	"forced_quit_question",
 	"forced_goodbye",
@@ -40,7 +45,8 @@ const ROUTES = [
 const TITLE_ROUTES = ["boot", "title_presents", "title_station", "forced_title"]
 const MID_SEQUENCE_TICKS = 12
 const PROFILE_NAME = "Stress"
-const ACTIVITY = "match"
+const ACTIVITY = "dance"
+const MATCH_ACTIVITY = "match"
 const WORD_MINE_ACTIVITY = "word_mine"
 const VOWEL_POND_ACTIVITY = "vowel_pond"
 const MARKER_ACTIVITY = "dance"
@@ -138,6 +144,13 @@ func _leave_signed_in(route: String) -> bool:
 			module.flow.base_screen().play_help()
 			_hold(MID_SEQUENCE_TICKS)
 			return _vowel_pond_is(Rr2VowelPondScreen.Phase.TEACHING) and _back_to_menu() and _back_and_confirm()
+		"match":
+			return _enter_match() and _back_to_menu() and _back_and_confirm()
+		"match_intro":
+			_enter_match_intro()
+			return _base_is(Rr2Module.MatchIntroScreen) and _back_to_menu() and _back_and_confirm()
+		"match_cleared":
+			return _enter_match_cleared() and _back_to_menu() and _back_and_confirm()
 		"control_panel":
 			if not _enter_control_panel():
 				return false
@@ -198,6 +211,15 @@ func _leave_signed_in(route: String) -> bool:
 		"forced_vowel_pond_lesson":
 			_enter_vowel_pond_lesson()
 			return _vowel_pond_is(Rr2VowelPondScreen.Phase.TEACHING) and _force()
+		"forced_match":
+			if not _enter_match():
+				return false
+			module.flow.handle_input(EngineTestSupport.key_press(KEY_ENTER))
+			_hold(MID_SEQUENCE_TICKS)
+			return _force()
+		"forced_match_intro":
+			_enter_match_intro()
+			return _base_is(Rr2Module.MatchIntroScreen) and _force()
 		"forced_control_panel":
 			return _enter_control_panel() and _force()
 		"forced_quit_question":
@@ -284,6 +306,27 @@ func _enter_vowel_pond() -> bool:
 
 func _vowel_pond_is(phase: Rr2VowelPondScreen.Phase) -> bool:
 	return _base_is(Rr2Module.VowelPondScreen) and module.flow.base_screen().phase == phase
+
+func _enter_match_intro() -> void:
+	_go(func(): module.show_activity(MATCH_ACTIVITY))
+	_hold(1)
+
+func _enter_match() -> bool:
+	_enter_match_intro()
+	module.flow.handle_input(EngineTestSupport.key_press(KEY_ENTER))
+	return _step_until(func(): return _base_is(Rr2Module.MatchScreen))
+
+func _enter_match_cleared() -> bool:
+	if not _enter_match():
+		return false
+	var screen = module.flow.base_screen()
+	var cards = screen.rules.cards
+	for pair_number in Rr2MatchRules.PAIR_COUNT:
+		for card_index in cards.size():
+			if cards[card_index].pair == pair_number:
+				screen.on_hotspot(Rr2MatchBoard.CARD_SPOT_PREFIX + str(card_index))
+	screen.on_key(KEY_ENTER)
+	return screen.phase == Rr2MatchScreen.Phase.CLEARED
 
 func _enter_control_panel() -> bool:
 	module.menu_tour_heard = true

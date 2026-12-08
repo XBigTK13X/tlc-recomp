@@ -3,7 +3,7 @@ extends RefCounted
 const RETAIL_PACK_PATH = "res://retail/rr2.tlczip"
 const ASSETS_SCRIPT = "res://game/rr2/rr2_assets.gd"
 const KEY_PATTERN = "^[A-Z0-9_]+:[0-9]+$"
-const SOUND_NAME_SUFFIXES = ["_SOUND", "_SOUNDS", "_SPEECH", "_MUSIC"]
+const SOUND_NAME_SUFFIXES = ["_SOUND", "_SOUNDS", "_SPEECH", "_MUSIC", "_EFFECT", "_EFFECTS"]
 const MISSING_RESOURCE_ID = 1
 const LETTERS = "abcdefghijklmnopqrstuvwxyz"
 
