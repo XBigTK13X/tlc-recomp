@@ -27,6 +27,7 @@ const STATE_ROUTES = [
 	"forced_vowel_pond_praise",
 	"forced_vowel_pond_level_finished",
 	"forced_vowel_pond_help",
+	"forced_vowel_pond_announcement",
 	"forced_match_help",
 	"forced_dance_help",
 	"forced_word_mine_panel",
@@ -51,7 +52,7 @@ func _leave_state(route: String) -> bool:
 			_press_panel_button(Rr2Assets.PANEL_MAIN_MENU_BUTTON)
 			return _step_until(func(): return _base_is(Rr2Module.MainMenuScreen)) and _back_and_confirm()
 		"panel_sign_in":
-			if not _enter_activity_panel(Rr2Assets.Activity.DANCE):
+			if not _enter_control_panel():
 				return false
 			_press_panel_button(Rr2Assets.PANEL_SIGN_IN_BUTTON)
 			return _step_until(func(): return _base_is(Rr2Module.SignInScreen)) and _back_and_confirm()
@@ -69,21 +70,38 @@ func _leave_state(route: String) -> bool:
 	if forced:
 		return _force()
 	if _top_is(Rr2Module.MessageDialog):
-		module.flow.handle_input(EngineTestSupport.key_press(KEY_ENTER))
+		module.flow.handle_input(EngineTestSupport.mouse_press(Vector2(Rr2Assets.DIALOG_OK_HOTSPOT.get_center())))
 		if not _step_until(func(): return _top_is(Rr2Module.ControlPanel) and module.flow.top_screen().is_idle()):
 			return false
 	if not module.flow.overlays().is_empty() and not _close_overlays():
 		return false
-	return _back_to_menu() and _back_and_confirm()
+	return _step_until(_is_accepting_back) and _back_to_menu() and _back_and_confirm()
+
+func _is_accepting_back() -> bool:
+	if _base_is(Rr2Module.WordMineScreen):
+		return [Rr2WordMineScreen.Phase.IDLE, Rr2WordMineScreen.Phase.TITLE, Rr2WordMineScreen.Phase.LESSON].has(module.flow.base_screen().phase)
+	if _base_is(Rr2Module.VowelPondScreen):
+		return [Rr2VowelPondScreen.Phase.IDLE, Rr2VowelPondScreen.Phase.ANNOUNCING, Rr2VowelPondScreen.Phase.TITLE, Rr2VowelPondScreen.Phase.TEACHING].has(module.flow.base_screen().phase)
+	return true
+
+func _step_until_heard(keys: Array) -> bool:
+	for tick_number in ROUTE_TICK_LIMIT:
+		if keys.has(sound.current_key()):
+			return true
+		clock.step_ticks(1)
+		if keys.has(sound.current_key()):
+			return true
+		sound.notify_playback_finished()
+	return false
 
 func _enter_state(state: String) -> bool:
 	match state:
 		"word_mine_answer":
 			return _enter_word_mine_round(0, 0) and _answer_word_mine()
 		"word_mine_praise":
-			return _enter_word_mine_round(0, 0) and _answer_word_mine_round() and _step_until(func(): return Rr2Assets.WORD_MINE_PRAISE_SPEECH.has(sound.current_key()))
+			return _enter_word_mine_round(0, 0) and _answer_word_mine_round() and _step_until_heard(Rr2Assets.WORD_MINE_FIRST_PRAISE_SPEECH + Rr2Assets.WORD_MINE_PRAISE_SPEECH)
 		"word_mine_level_finished":
-			return _enter_word_mine_round(FULL_ITEMS, FULL_GEMS) and _answer_word_mine_round() and _step_until(func(): return Rr2Assets.WORD_MINE_LEVEL_FINISHED_SPEECH[0].has(sound.current_key()))
+			return _enter_word_mine_round(FULL_ITEMS, FULL_GEMS) and _answer_word_mine_round() and _step_until_heard(Rr2Assets.WORD_MINE_LEVEL_FINISHED_SPEECH[0])
 		"word_mine_help":
 			_enter_word_mine()
 			module.flow.base_screen().play_help()
@@ -94,13 +112,16 @@ func _enter_state(state: String) -> bool:
 		"vowel_pond_praise":
 			return _enter_vowel_pond_round(0, 0) and _catch_vowel_pond_round() and _step_until(func(): return module.flow.base_screen().raccoon.is_running())
 		"vowel_pond_level_finished":
-			return _enter_vowel_pond_round(FULL_ITEMS, FULL_GEMS) and _catch_vowel_pond_round() and _step_until(func(): return Rr2Assets.VOWEL_POND_LEVEL_FINISHED_SPEECH[0].has(sound.current_key()))
+			return _enter_vowel_pond_round(FULL_ITEMS, FULL_GEMS) and _catch_vowel_pond_round() and _step_until_heard(Rr2Assets.VOWEL_POND_LEVEL_FINISHED_SPEECH[0])
 		"vowel_pond_help":
 			if not _enter_vowel_pond():
 				return false
 			module.flow.base_screen().play_help()
 			_hold(MID_SEQUENCE_TICKS)
 			return _vowel_pond_is(Rr2VowelPondScreen.Phase.TEACHING)
+		"vowel_pond_announcement":
+			_enter_vowel_pond_announcement()
+			return _vowel_pond_is(Rr2VowelPondScreen.Phase.ANNOUNCING)
 		"match_help":
 			if not _enter_match():
 				return false
