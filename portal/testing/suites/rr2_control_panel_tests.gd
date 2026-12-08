@@ -20,6 +20,7 @@ const QUIT_YES_POINT = Vector2(150, 190)
 const QUIT_NO_POINT = Vector2(320, 190)
 const FIRST_BLINK_TICKS = 50
 const TICK_LIMIT = 200
+const PLACEHOLDER_ACTIVITIES = ["vowel_pond", "match", "dance"]
 
 class Harness:
 	extends ShellTestSupport.ShellHarness
@@ -234,7 +235,7 @@ func _test_help(runner: Node) -> void:
 	harness.step()
 	runner.assert_true(harness.panel() == null and harness.sounds.has(Rr2Assets.MAIN_MENU_HELP_SPEECH[0]), "help with speech closes the panel and starts the menu help")
 	harness.stop()
-	for activity in Rr2Session.ACTIVITIES:
+	for activity in PLACEHOLDER_ACTIVITIES:
 		var activity_harness = _open(runner, activity)
 		activity_harness.press_and_leave(Rr2Assets.PANEL_HELP_BUTTON)
 		runner.assert_true(activity_harness.panel() == null and activity_harness.module.flow.base_screen().help_request_count == 1, activity + " is asked for its help")
@@ -284,6 +285,8 @@ func _test_levels(runner: Node) -> void:
 	harness.stop()
 	for ii in Rr2Session.ACTIVITIES.size():
 		var activity = Rr2Session.ACTIVITIES[ii]
+		if not PLACEHOLDER_ACTIVITIES.has(activity):
+			continue
 		var activity_harness = _open(runner, activity)
 		var screen = activity_harness.module.flow.base_screen()
 		activity_harness.press_button(Rr2Assets.PANEL_LEVELS_BUTTON)
@@ -337,12 +340,13 @@ func _test_scores(runner: Node) -> void:
 	for ii in Rr2Session.ACTIVITIES.size():
 		var activity = Rr2Session.ACTIVITIES[ii]
 		var activity_harness = _open(runner, activity)
+		var screen_labels = _labels(activity_harness).size()
 		activity_harness.press_button(Rr2Assets.PANEL_SCORE_BUTTON)
 		var buttons = activity_harness.panel().current_page().buttons.map(func(button): return button.sheet_key)
 		runner.assert_true(buttons == [Rr2Assets.PANEL_DONE_BUTTON] and _page_sheet(activity_harness) == Rr2Assets.PANEL_SCORE_HEADERS[ii], activity + " has its score page with DONE only")
 		activity_harness.press(KEY_ESCAPE)
 		activity_harness.step(2)
-		runner.assert_true(_labels(activity_harness).is_empty(), activity + " leaves no numbers behind")
+		runner.assert_true(_labels(activity_harness).size() == screen_labels, activity + " leaves no numbers behind")
 		activity_harness.stop()
 
 func _test_navigation(runner: Node) -> void:

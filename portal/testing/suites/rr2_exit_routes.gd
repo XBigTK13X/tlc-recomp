@@ -9,6 +9,7 @@ const ROUTES = [
 	"activity_naming",
 	"train_ride",
 	"activity",
+	"word_mine",
 	"control_panel",
 	"panel_exit",
 	"activity_panel_exit",
@@ -18,6 +19,7 @@ const ROUTES = [
 	"forced_activity_naming",
 	"forced_train_ride",
 	"forced_activity",
+	"forced_word_mine",
 	"forced_control_panel",
 	"forced_quit_question",
 	"forced_goodbye",
@@ -26,6 +28,7 @@ const TITLE_ROUTES = ["boot", "title_presents", "title_station", "forced_title"]
 const MID_SEQUENCE_TICKS = 12
 const PROFILE_NAME = "Stress"
 const ACTIVITY = "match"
+const WORD_MINE_ACTIVITY = "word_mine"
 const MARKER_ACTIVITY = "dance"
 const MARKER_LEVEL = 2
 
@@ -90,6 +93,9 @@ func _leave_signed_in(route: String) -> bool:
 		"activity":
 			_enter_activity()
 			return _back_to_menu() and _back_and_confirm()
+		"word_mine":
+			_enter_word_mine()
+			return _base_is(Rr2Module.WordMineScreen) and _back_to_menu() and _back_and_confirm()
 		"control_panel":
 			if not _enter_control_panel():
 				return false
@@ -126,6 +132,12 @@ func _leave_signed_in(route: String) -> bool:
 		"forced_activity":
 			_enter_activity()
 			return _force()
+		"forced_word_mine":
+			_enter_word_mine()
+			module.flow.handle_input(EngineTestSupport.key_press(KEY_RIGHT))
+			module.flow.handle_input(EngineTestSupport.key_press(KEY_ENTER))
+			_hold(MID_SEQUENCE_TICKS)
+			return module.flow.base_screen().phase == Rr2WordMineScreen.Phase.RESOLVING and _force()
 		"forced_control_panel":
 			return _enter_control_panel() and _force()
 		"forced_quit_question":
@@ -164,6 +176,9 @@ func _enter_train_ride() -> void:
 
 func _enter_activity() -> void:
 	_go(func(): module.show_activity(ACTIVITY))
+
+func _enter_word_mine() -> void:
+	_go(func(): module.show_activity(WORD_MINE_ACTIVITY))
 
 func _enter_control_panel() -> bool:
 	module.menu_tour_heard = true

@@ -52,6 +52,18 @@ func activity_flags(profile_name: String, activity: String, level_index: int) ->
 func set_activity_flags(profile_name: String, activity: String, level_index: int, flags: int) -> void:
 	_set_table_value("flags", profile_name, activity, level_index, flags)
 
+func item_count(profile_name: String, activity: String, level_index: int) -> int:
+	return _table_value("items", profile_name, activity, level_index)
+
+func set_item_count(profile_name: String, activity: String, level_index: int, items: int) -> void:
+	_set_table_value("items", profile_name, activity, level_index, maxi(items, 0))
+
+func gem_count(profile_name: String, activity: String, level_index: int) -> int:
+	return _table_value("gems", profile_name, activity, level_index)
+
+func set_gem_count(profile_name: String, activity: String, level_index: int, gems: int) -> void:
+	_set_table_value("gems", profile_name, activity, level_index, maxi(gems, 0))
+
 func speech_enabled(profile_name: String) -> bool:
 	return _profile_toggle(profile_name, "speech", true)
 
@@ -117,6 +129,8 @@ func _activity_record(stored: Dictionary) -> Dictionary:
 		"correct": _level_table(_stored_dictionary(stored, "correct")),
 		"tries": _level_table(_stored_dictionary(stored, "tries")),
 		"flags": _level_table(_stored_dictionary(stored, "flags")),
+		"items": _level_table(_stored_dictionary(stored, "items")),
+		"gems": _level_table(_stored_dictionary(stored, "gems")),
 	}
 
 func _level_table(stored: Dictionary) -> Dictionary:
