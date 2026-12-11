@@ -5,7 +5,7 @@ import pytest
 from pipeline.games.rr2 import extract, fingerprint
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-RR2_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rr2")
+RR2_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rr2d")
 
 EXPECTED_CONTAINER_TYPES = {
     "RR2_256": {"ASEQ": 87, "PMAP": 5, "RRGB": 5},

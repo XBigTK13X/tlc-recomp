@@ -6,7 +6,7 @@ One Godot 4.7 project that ships as a single Linux binary and a single Android A
 The retail decompilation is a research source only. None of its code, function numbers, global addresses, or state-struct layout appear in the new game.
 
 ## Active Checklist
-RR1 is complete. The active work is Reader Rabbit 2 (`rr2`): checklist `airef/rr2/checklist/`, session prompts `airef/rr2/prompt/` (start from its `README.md` and `00-common.md`). Work only the single `RR2-NN` item named by the session prompt (or the earliest unchecked item if none was named), then stop. `00-overview.md` holds the goal, scope, lessons learned, and rules; `02-retail-formats.md` is the RR2 format reference (deltas from RR1); `11-research-workflow.md` explains how to turn decomp dumps into behavior specs.
+RR1 is complete. RR2 (`rr2`) is built and awaits the user's walkthrough. The active work is Reader Rabbit 3 (`rr3`): checklist `airef/rr3/checklist/`, session prompts `airef/rr3/prompt/` (start from `00-common.md`). Work only the single `RR3-NN` item named by the session prompt (or the earliest unchecked item if none was named), then stop. The RR2 checklist `airef/rr2/checklist/` and RR1 round-4 docs stay as models.
 
 The RR1 round-4 docs (`airef/rr1/round-4/`, specs in `spec/`) are reference material only: read them by section when an RR2 item cites them as the model.
 
@@ -26,6 +26,7 @@ pipeline/                    Python extraction pipeline
   tlc/                       shared TLC format readers and pack writer
   games/rr1/                 RR1 fingerprint, extraction, data tables, research dumps
   games/rr2/                 RR2 fingerprint, extraction, data tables, research dumps
+  games/rr3/                 RR3 pipeline (created by later items)
   tests/
 tools/
   decomp.sh                  research only: headless Ghidra -> work/decomp/
@@ -44,6 +45,7 @@ portal/                      Godot 4.7 project
   testing/                   headless Godot suites (run_tests.py)
   game/rr1/                  Reader Rabbit 1 module (complete)
   game/rr2/                  Reader Rabbit 2 module
+  game/rr3/                  Reader Rabbit 3 module (created by later items)
   retail/                    gitignored build output: registry.json + <game_id>.tlczip
 work/                        gitignored scratch: decomp, catalogs, reference captures
 dist/                        gitignored exports
@@ -57,7 +59,7 @@ airef/                       gitignored retail inputs and research docs
 - Clean-room check: `uv run python tools/check_clean_room.py` (add `--staged` to include staged changes)
 - Session context, RR2 (digests `work/digest/rr2_*.md`, briefs `work/research/rr2/screens/`): `tools/rr2_context.sh`. RR1 (`work/digest/core_api.md`, `work/research/rr1/screens/`): `tools/rr1_context.sh`. Read these instead of whole source or decomp files.
 - Install the pre-commit hook: `tools/install_hooks.sh`
-- Decompile the retail EXE for research: `JAVA_HOME=<jdk> tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir> <file_prefix> <game_id>` (topic rules from `pipeline/games/<game_id>/research/decomp_topics.py`). RR1: `tools/decomp.sh /opt/ghidra airef/games/rr1d/RR1CDWIN/RR32.EXE work/decomp rr32 rr1`. RR2: `tools/decomp.sh /opt/ghidra airef/games/rr2/RR2CDWIN/RR2_32.EXE work/decomp/rr2 rr2_32 rr2`. Re-split only: `uv run python tools/split_decomp.py <output_dir> <file_prefix> <game_id>`
+- Decompile the retail EXE for research: `JAVA_HOME=<jdk> tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir> <file_prefix> <game_id>` (topic rules from `pipeline/games/<game_id>/research/decomp_topics.py`). RR1: `tools/decomp.sh /opt/ghidra airef/games/rr1d/RR1CDWIN/RR32.EXE work/decomp rr32 rr1`. RR2: `tools/decomp.sh /opt/ghidra airef/games/rr2d/RR2CDWIN/RR2_32.EXE work/decomp/rr2 rr2_32 rr2`. RR3: `JAVA_HOME=$HOME/.sdkman/candidates/java/21.0.13.1+2-tem tools/decomp.sh /opt/ghidra airef/games/rr3d/RR3WIN32/RR3WIN.EXE work/decomp/rr3 rr3win rr3`. Re-split only: `uv run python tools/split_decomp.py <output_dir> <file_prefix> <game_id>`
 
 ## Rules
 1. Formats first, with assertions. No Godot gameplay code until the pipeline round-trips every resource and has tests pinned to verified facts.

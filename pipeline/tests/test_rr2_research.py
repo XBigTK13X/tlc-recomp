@@ -9,7 +9,7 @@ from pipeline.games.rr2.research import retail_layout as rr2_layout
 
 from .conftest import REPO_ROOT
 
-RR2_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rr2")
+RR2_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rr2d")
 RR2_DECOMP_DIR = os.path.join(REPO_ROOT, "work", "decomp", "rr2")
 
 

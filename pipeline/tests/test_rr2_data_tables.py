@@ -8,7 +8,7 @@ from pipeline.games.rr2 import resources as rr2_resources
 from pipeline.tlc.pe_image import PeImage
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-RR2_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rr2")
+RR2_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rr2d")
 RR2_EXE = os.path.join(RR2_RETAIL_ROOT, "RR2CDWIN", "RR2_32.EXE")
 
 IMAGE_BASE = 0x00400000

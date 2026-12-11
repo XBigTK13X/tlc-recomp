@@ -17,11 +17,13 @@ For Reader Rabbit 1 Deluxe (`rr1`), `retail_path` can be any of:
 The pipeline needs `RR32.EXE` plus the asset containers next to it in `RR1CDWIN`: `RR1_256.DLL`, `RR1_SND.DLL`, `FONT.DAT`, and the `MATCH`, `TRAIN`, `SORT`, `LABEL`, and `POPUP` DLLs in both their plain and `256` variants. File name case does not matter.
 
 For Reader Rabbit 2 (`rr2`), `retail_path` can be any of:
-- the disc root copied as-is, for example `airef/games/rr2/` containing `RR2CDWIN/`
+- the disc root copied as-is, for example `airef/games/rr2d/` containing `RR2CDWIN/`
 - the `RR2CDWIN` folder itself
-- the disc image, for example `airef/games/rr2.iso`
+- the disc image, for example `airef/games/rr2d.iso`
 
 The pipeline needs `RR2_32.EXE` plus these files next to it in `RR2CDWIN`: `FONT.DAT` and the `RR2_256`, `RR2_SND`, `TITLESND`, `RR2DLL`, `RR2SOUND`, `SIGNIN`, `MAINMENU`, `RR2POP`, `POPRR2`, `POPUP`, `WM`, `WMSOUND1`, `WMSOUND2`, `VP`, `VPSOUND`, `MATCH`, `MATCHSFX`, `MATCHSND`, `DANCE`, `DANCESFX`, and `DANCESND` DLLs. File name case does not matter.
+
+Reader Rabbit 3 (`rr3`) is in progress: `retail_path` is the disc root containing `RR3WIN32/` (for example `airef/games/rr3d/`).
 
 ### 2. Configure `build.json`
 Copy `example-build.json` to `build.json` (gitignored). For each game, set `retail_path` (relative to the repo root or absolute) and `enabled`. Games that are disabled, or that have no retail path, are skipped and stay disabled in the launcher.

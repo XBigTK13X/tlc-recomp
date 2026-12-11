@@ -8,7 +8,7 @@ import pytest
 from pipeline.games.rr2 import extract
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-RR2_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rr2")
+RR2_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rr2d")
 
 EXPECTED_COUNTS = {
     "palettes": 20,
