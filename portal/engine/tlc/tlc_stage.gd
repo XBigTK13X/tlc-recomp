@@ -128,6 +128,11 @@ func add_text_label(label: TlcTextLabel) -> TlcTextLabel:
 	text_layer.add_child(label)
 	return label
 
+func add_overlay_node(node: Node2D) -> void:
+	node.use_parent_material = true
+	node.z_index = OVERLAY_Z_INDEX + 1
+	add_child(node)
+
 func add_background_label(label: TlcTextLabel) -> TlcTextLabel:
 	label.use_parent_material = true
 	background.add_child(label)
