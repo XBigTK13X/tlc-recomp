@@ -1,24 +1,37 @@
-from pipeline.tlc.research import decomp_source
+from pipeline.tlc.research import decomp_source, hotspot_rows
 from pipeline.tlc import progress
+
+
+LEGACY_ORDER = ("x", "y", "width", "height", "id")
+
+
+def argument_shape(layout):
+    order = getattr(layout, "HOTSPOT_ARGUMENT_ORDER", LEGACY_ORDER)
+    count = getattr(layout, "HOTSPOT_ARGUMENT_COUNT", 6)
+    return order, count
 
 
 def hotspots_in(source, layout, function):
     hotspots = []
+    order, count = argument_shape(layout)
     create_names = [source.name_at(address) for address in layout.HOTSPOT_CREATE_VAS]
     if function.name in create_names:
         return hotspots
+    positions = [order.index(name) for name in LEGACY_ORDER]
     for create_name in create_names:
         for call in decomp_source.find_calls(function, create_name):
-            if len(call["arguments"]) != 6:
+            if len(call["arguments"]) != count:
                 continue
-            values = [decomp_source.constant_argument(argument) for argument in call["arguments"][:5]]
+            arguments = [call["arguments"][position] for position in positions]
+            values = [decomp_source.constant_argument(argument) for argument in arguments]
+            handler = _handler(layout, call["arguments"][5]) if count > len(order) else None
             hotspots.append(
                 {
                     "function": function,
                     "line": call["line"],
                     "values": values,
-                    "texts": [decomp_source.unwrap_argument(argument) for argument in call["arguments"]],
-                    "handler": _handler(layout, call["arguments"][5]),
+                    "texts": [decomp_source.unwrap_argument(argument) for argument in arguments],
+                    "handler": handler,
                 }
             )
     return hotspots
@@ -52,7 +65,8 @@ def format_rectangle(source, layout, hotspot):
         identifier_text = f"id `{texts[4]}`"
     else:
         identifier_text = f"id {identifier}"
-    return f"({x_text},{y_text}) size {width_text}x{height_text}{corners}, {identifier_text}, handler {hotspot['handler']}"
+    handler_text = "" if hotspot["handler"] is None else f", handler {hotspot['handler']}"
+    return f"({x_text},{y_text}) size {width_text}x{height_text}{corners}, {identifier_text}{handler_text}"
 
 
 def owner_screens(source, layout, function, routine_owners):
@@ -72,7 +86,7 @@ def owner_screens(source, layout, function, routine_owners):
     return owners
 
 
-def write(path, source, layout, tables):
+def write(path, source, layout, tables, owners_by_function=None, image=None):
     routine_owners = {}
     for table in tables.values():
         if not table.confirmed:
@@ -85,7 +99,10 @@ def write(path, source, layout, tables):
     for position, function in enumerate(source.functions, start=1):
         progress.report("hotspot scan", position, total)
         for hotspot in hotspots_in(source, layout, function):
-            owners = owner_screens(source, layout, function, routine_owners)
+            if owners_by_function is not None:
+                owners = owners_by_function.get(function.name, ())
+            else:
+                owners = owner_screens(source, layout, function, routine_owners)
             key = ", ".join(sorted(owners)) if owners else "no screen table reached through direct callers"
             grouped.setdefault(key, []).append(hotspot)
     lines = [
@@ -97,14 +114,39 @@ def write(path, source, layout, tables):
         "up to a screen state table routine (see `screen_tables.md`).",
         "",
     ]
+    if owners_by_function is not None:
+        lines[3:6] = [
+            "routines with its rectangle `(x,y) size WxH -> (right,bottom)` and id. Screens are the scene map units",
+            "of `scene_map.md`: the registering function is a member of the unit.",
+        ]
     for key in sorted(grouped):
         lines.append(f"## {key}")
         lines.append("")
         lines.append("| Registered in | Line | Rectangle |")
         lines.append("| :--- | ---: | :--- |")
-        for hotspot in sorted(grouped[key], key=lambda item: (item["function"].address, item["line"])):
+        ordered = sorted(grouped[key], key=lambda item: (item["function"].address, item["line"]))
+        for hotspot in ordered:
             lines.append(f"| {hotspot['function'].label()} | {hotspot['line']} | {format_rectangle(source, layout, hotspot)} |")
         lines.append("")
+        if image is not None:
+            lines.extend(_row_lines(source, layout, image, ordered))
     with open(path, "w", encoding="utf-8") as file_handle:
         file_handle.write("\n".join(lines))
     return grouped
+
+
+def _row_lines(source, layout, image, hotspots):
+    lines = []
+    for hotspot in hotspots:
+        expanded = hotspot_rows.expand(image, hotspot["function"], hotspot)
+        if expanded is None:
+            continue
+        lines.append(f"Data rows for {hotspot['function'].label()} line {hotspot['line']}" + (f" ({expanded['note']})" if expanded["note"] else "") + ":")
+        lines.append("")
+        if not expanded["rows"]:
+            lines.append("- no rows decoded")
+        for row_number, values in enumerate(expanded["rows"]):
+            rectangle = format_rectangle(source, layout, {"values": values, "texts": hotspot["texts"], "handler": None})
+            lines.append(f"- row {row_number}: {rectangle}")
+        lines.append("")
+    return lines
