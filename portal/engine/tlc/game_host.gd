@@ -10,6 +10,7 @@ var stage: SubViewport
 var clock: TlcClock
 var sound: TlcSoundChannel
 var sound_pool: TlcSoundPool = null
+var music_player: TlcMusicPlayer = null
 var save_directory = ""
 var native_size = TlcGameModule.DEFAULT_NATIVE_SIZE
 var text_entry_active = false
@@ -40,6 +41,16 @@ func use_sound_pool() -> TlcSoundPool:
 			sound_pool.pause()
 	return sound_pool
 
+func use_music_player() -> TlcMusicPlayer:
+	if music_player == null:
+		music_player = TlcMusicPlayer.new()
+		music_player.name = "MusicPlayer"
+		music_player.pack = pack
+		add_child(music_player)
+		if sound.is_paused():
+			music_player.pause()
+	return music_player
+
 func request_exit() -> void:
 	exit_requested.emit()
 
@@ -58,12 +69,16 @@ func pause() -> void:
 	sound.pause()
 	if sound_pool != null:
 		sound_pool.pause()
+	if music_player != null:
+		music_player.pause()
 
 func resume() -> void:
 	clock.resume()
 	sound.resume()
 	if sound_pool != null:
 		sound_pool.resume()
+	if music_player != null:
+		music_player.resume()
 	request_text_entry()
 
 func stop() -> void:
@@ -72,3 +87,5 @@ func stop() -> void:
 	sound.stop()
 	if sound_pool != null:
 		sound_pool.stop_all()
+	if music_player != null:
+		music_player.stop()
