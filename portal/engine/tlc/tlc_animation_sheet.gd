@@ -9,6 +9,7 @@ var tracks: Array = []
 var cel_regions: Array[Rect2i] = []
 var atlas_texture: Texture2D
 var uses_absolute_coordinates = false
+var persistent_cel_flags = 0
 
 static func create(sheet_key: String, event_tracks: Array, regions: Array[Rect2i], texture: Texture2D) -> TlcAnimationSheet:
 	var sheet = TlcAnimationSheet.new()
@@ -35,7 +36,11 @@ static func from_pack_data(sheet_key: String, description: Dictionary, atlas_ima
 	sheet.cel_count = int(description.cel_count)
 	sheet.meta = description.meta
 	sheet.uses_absolute_coordinates = bool(description.uses_absolute_coordinates)
+	sheet.persistent_cel_flags = int(description.get("persistent_cel_flags", 0))
 	return sheet
+
+func is_persistent(event: TlcAnimationEvent) -> bool:
+	return event.flags & persistent_cel_flags != 0
 
 func track(track_index: int) -> Array:
 	return tracks[track_index]

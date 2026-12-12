@@ -14,6 +14,7 @@ enum AnimationCode {
 	SWITCH_TRACK = -10, PLAY_ATTACHED_SOUND = -11, YIELD_TICK = -12,
 	RESUME_LINKED = -13, HIDE_LINKED = -14, NO_OPERATION = -15, RESET_LINKED = -16,
 	MOVE_LINKED = -17, SET_FLAG = -18, SET_REPEAT_COUNT = -19, REPEAT = -20, STOP_SOUND = -21,
+	DEFINE_SECOND_LABEL = -22, SET_SECOND_REPEAT_COUNT = -23, REPEAT_SECOND = -24,
 }
 enum SwitchMode { RANDOM_TRACK = 1, NO_SWITCH = 2, FIXED_TRACK = 3, RANDOM_TRACK_IN_RANGE = 4 }
 
@@ -38,6 +39,9 @@ var loop_count = 0
 var repeat_counter = 0
 var label = 0
 var label_start_index = 0
+var second_repeat_counter = 0
+var second_label = 0
+var second_label_start_index = 0
 var base_position = Vector2i.ZERO
 var linked_actor: TlcActor = null
 var attached_sound_key = ""
@@ -229,6 +233,16 @@ func step() -> void:
 			AnimationCode.REPEAT:
 				repeat_counter -= 1
 				index = index + 1 if repeat_counter == 0 else label_start_index
+			AnimationCode.DEFINE_SECOND_LABEL:
+				second_label = event.offset_x
+				second_label_start_index = index + 1
+				index += 1
+			AnimationCode.SET_SECOND_REPEAT_COUNT:
+				second_repeat_counter = event.offset_x
+				index += 1
+			AnimationCode.REPEAT_SECOND:
+				second_repeat_counter -= 1
+				index = index + 1 if second_repeat_counter == 0 else second_label_start_index
 			AnimationCode.STOP_SOUND:
 				if stage != null and stage.sound_channel != null:
 					stage.sound_channel.stop()
@@ -263,7 +277,10 @@ func _draw_cels(track: Array, first_index: int, composite_count: int) -> int:
 		var cel_position = base_position + Vector2i(event.offset_x, event.offset_y)
 		var cel_width = sheet.cel_size(event.code).x
 		if cel_position.x >= 0 and cel_position.x + cel_width <= TlcStage.NATIVE_SIZE.x:
-			_show_cel(event.code, cel_position)
+			if sheet.is_persistent(event) and stage != null:
+				stage.stamp_cel(sheet, event.code, cel_position)
+			else:
+				_show_cel(event.code, cel_position)
 		index += 1
 	return index
 
@@ -339,6 +356,7 @@ func _reset_counters() -> void:
 	resume_index = 0
 	loop_count = 0
 	repeat_counter = 0
+	second_repeat_counter = 0
 
 func _play_attached_sound() -> void:
 	if stage != null and stage.sound_channel != null and attached_sound_key != "":

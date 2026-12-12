@@ -12,6 +12,7 @@ var sound_channel = null
 var random = RandomNumberGenerator.new()
 var palette_material: ShaderMaterial
 var background: Sprite2D
+var stamp_layer: Node2D
 var actor_layer: Node2D
 var text_layer: Node2D
 var hotspot_layer: Node2D
@@ -20,6 +21,7 @@ var _milliseconds_since_step = 0
 var _clock: TlcClock = null
 var _actors: Array[TlcActor] = []
 var _active_actors: Array[TlcActor] = []
+var _stamps: Dictionary = {}
 
 static func create(stage_pack: TlcPack) -> TlcStage:
 	var stage = TlcStage.new()
@@ -37,6 +39,7 @@ func _init() -> void:
 	background.centered = false
 	background.use_parent_material = true
 	add_child(background)
+	stamp_layer = _add_layer("Stamps")
 	actor_layer = _add_layer("Actors")
 	text_layer = _add_layer("Text")
 	text_layer.z_index = OVERLAY_Z_INDEX
@@ -69,6 +72,32 @@ func set_background(key: String) -> bool:
 
 func set_background_texture(texture: Texture2D) -> void:
 	background.texture = texture
+	clear_stamped_cels()
+
+func stamp_cel(sheet: TlcAnimationSheet, cel_index: int, cel_position: Vector2i) -> void:
+	var stamp_key = [sheet.atlas_texture, sheet.cel_regions[cel_index], cel_position]
+	if _stamps.has(stamp_key):
+		stamp_layer.move_child(_stamps[stamp_key], -1)
+		return
+	var sprite = Sprite2D.new()
+	sprite.centered = false
+	sprite.region_enabled = true
+	sprite.use_parent_material = true
+	sprite.texture = sheet.atlas_texture
+	sprite.region_rect = Rect2(sheet.cel_regions[cel_index])
+	sprite.position = Vector2(cel_position)
+	_stamps[stamp_key] = sprite
+	stamp_layer.add_child(sprite)
+
+func stamped_cels() -> Array[Sprite2D]:
+	var result: Array[Sprite2D] = []
+	result.assign(stamp_layer.get_children())
+	return result
+
+func clear_stamped_cels() -> void:
+	for sprite in _stamps.values():
+		sprite.free()
+	_stamps.clear()
 
 func create_actor(sheet_key: String, layer: int) -> TlcActor:
 	var sheet = pack.sheet(sheet_key) if pack != null else null

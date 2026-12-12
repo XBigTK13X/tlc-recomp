@@ -9,6 +9,7 @@ const GameLifecycleTests = preload("res://testing/suites/game_lifecycle_tests.gd
 const EnginePackTests = preload("res://testing/suites/engine_pack_tests.gd")
 const EngineClockTests = preload("res://testing/suites/engine_clock_tests.gd")
 const EngineActorTests = preload("res://testing/suites/engine_actor_tests.gd")
+const EnginePersistentCelTests = preload("res://testing/suites/engine_persistent_cel_tests.gd")
 const EngineDrawOrderTests = preload("res://testing/suites/engine_draw_order_tests.gd")
 const EngineSoundTests = preload("res://testing/suites/engine_sound_tests.gd")
 const EngineSoundPoolTests = preload("res://testing/suites/engine_sound_pool_tests.gd")
@@ -75,6 +76,7 @@ func _run_all() -> void:
 		EnginePackTests.new(),
 		EngineClockTests.new(),
 		EngineActorTests.new(),
+		EnginePersistentCelTests.new(),
 		EngineDrawOrderTests.new(),
 		EngineSoundTests.new(),
 		EngineSoundPoolTests.new(),
