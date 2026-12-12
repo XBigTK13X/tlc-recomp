@@ -111,3 +111,28 @@ def test_rr2_numeric_track_literal_fails(tmp_path, call):
     result = run_validator(str(tmp_path))
     assert result.returncode != 0
     assert "numeric track index literal" in result.stdout
+
+
+def write_rr3_screen(repo_root, screen_text):
+    directory = os.path.join(repo_root, "portal", "game", "rr3")
+    os.makedirs(directory, exist_ok=True)
+    with open(os.path.join(directory, "rr3_assets.gd"), "w", encoding="utf-8") as handle:
+        handle.write('class_name Rr3Assets\nconst MAIN_MENU_BACKGROUND = "RR301:1026"\n')
+    with open(os.path.join(directory, "screen.gd"), "w", encoding="utf-8") as handle:
+        handle.write(screen_text)
+
+
+@pytest.mark.parametrize("raw_id", ["RR301:1026", "OPENING:1", "SCOOPWHO:2", "LEVEL4:3", "HNDSPK1:4", "SNEAK3:5", "SOUNDFX:6"])
+def test_rr3_raw_ids_outside_name_table_fail(tmp_path, raw_id):
+    write_rr3_screen(str(tmp_path), f'extends Node\nfunc enter(stage) -> void:\n\tstage.set_background("{raw_id}")\n')
+    result = run_validator(str(tmp_path))
+    assert result.returncode == 1
+    assert "raw resource id outside the game's name table" in result.stdout
+    assert "rr3_assets.gd:" not in result.stdout
+
+
+def test_rr3_class_names_need_the_prefix(tmp_path):
+    write_rr3_screen(str(tmp_path), "class_name MenuScreen\nextends Node\n")
+    result = run_validator(str(tmp_path))
+    assert result.returncode == 1
+    assert "needs the 'Rr3' prefix" in result.stdout

@@ -29,7 +29,12 @@ RR2_CONTAINERS = [
     "DANCESFX",
     "DANCESND",
 ]
-RESOURCE_CONTAINERS = sorted(set(RR1_CONTAINERS + RR2_CONTAINERS), key=lambda name: (-len(name), name))
+RR3_CONTAINERS = [f"RR30{number}" for number in range(8)] + [
+    "OPENING",
+    "SCOOPWHO",
+    "SOUNDFX",
+] + [f"LEVEL{number}" for number in range(1, 5)] + [f"HNDSPK{number}" for number in range(1, 5)] + [f"SNEAK{number}" for number in range(1, 4)]
+RESOURCE_CONTAINERS = sorted(set(RR1_CONTAINERS + RR2_CONTAINERS + RR3_CONTAINERS), key=lambda name: (-len(name), name))
 RAW_RESOURCE_ID_PATTERN = re.compile(r"\b(" + "|".join(RESOURCE_CONTAINERS) + r"):\d+")
 GDSCRIPT_SINGLE_CHARACTER_PATTERNS = [
     ("variable", re.compile(r"\b(?:var|const)\s+([A-Za-z_])\b")),
@@ -71,7 +76,17 @@ BARE_RESOURCE_ID_PATTERN = re.compile(
 TRACK_LITERAL_PATTERN = re.compile(r"\b(?:play|show_still)\s*\(\s*-?\d+\s*\)")
 CALLBACK_COMPARISON_PATTERN = re.compile(r"(?:==|!=|<=|>=|<|>)\s*-\d{3,}|-\d{3,}\s*(?:==|!=|<=|>=|<|>)")
 CALLBACK_MATCH_ARM_PATTERN = re.compile(r"^\s*-\d{3,}\s*(?:,\s*-?\d+\s*)*:")
+CLASS_NAME_PATTERN = re.compile(r"^\s*class_name\s+(\w+)")
+CLASS_NAME_PREFIXES = {"portal/game/rr3/": "Rr3"}
 STRING_LITERAL_PATTERN = re.compile(r"\"\"\".*?\"\"\"|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'")
+
+
+def check_class_prefix(relative_path, line_number, code_text):
+    for directory, prefix in CLASS_NAME_PREFIXES.items():
+        match = CLASS_NAME_PATTERN.match(code_text)
+        if match and relative_path.replace(os.sep, "/").startswith(directory) and not match.group(1).startswith(prefix):
+            return [f"{relative_path}:{line_number}: class_name '{match.group(1)}' needs the '{prefix}' prefix"]
+    return []
 
 
 def walk_files(repo_root, directory, extensions):
@@ -139,6 +154,7 @@ def check_gdscript(repo_root, relative_path):
             errors.append(f"{relative_path}:{line_number}: comment in GDScript")
         if not is_name_table and RAW_RESOURCE_ID_PATTERN.search(line_text):
             errors.append(f"{relative_path}:{line_number}: raw resource id outside the game's name table")
+        errors.extend(check_class_prefix(relative_path, line_number, code_text))
         if is_game_script:
             errors.extend(check_game_script_line(relative_path, line_number, code_text))
         for forbidden in FORBIDDEN_REFERENCES:

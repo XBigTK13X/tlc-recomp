@@ -4,6 +4,7 @@ const TestSupport = preload("res://testing/suites/test_support.gd")
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const Rr1ExitRoutes = preload("res://testing/suites/rr1_exit_routes.gd")
 const Rr2ExitRoutes = preload("res://testing/suites/rr2_exit_routes.gd")
+const Rr3ExitRoutes = preload("res://testing/suites/rr3_exit_routes.gd")
 const BackToBackStress = preload("res://testing/suites/back_to_back_stress.gd")
 const CYCLE_COUNT = 56
 const TICKS_PER_CYCLE = 300
@@ -12,7 +13,8 @@ const PORTAL_SERVICE_COUNT = 4
 const RETAIL_REGISTRY_PATH = "res://retail/registry.json"
 const RR1_GAME_ID = "rr1"
 const RR2_GAME_ID = "rr2"
-const EXIT_ROUTES = {RR1_GAME_ID: Rr1ExitRoutes, RR2_GAME_ID: Rr2ExitRoutes}
+const RR3_GAME_ID = "rr3"
+const EXIT_ROUTES = {RR1_GAME_ID: Rr1ExitRoutes, RR2_GAME_ID: Rr2ExitRoutes, RR3_GAME_ID: Rr3ExitRoutes}
 
 func run(runner: Node) -> void:
 	TestSupport.use_fixture_registry()
@@ -25,6 +27,10 @@ func run(runner: Node) -> void:
 		print("SKIP: no RR2 pack in " + RETAIL_REGISTRY_PATH + ", RR2 lifecycle stress not run")
 	else:
 		await _stress(runner, RR2_GAME_ID, "RR2 ")
+	if not _load_retail_registry(RR3_GAME_ID):
+		print("SKIP: no RR3 pack in " + RETAIL_REGISTRY_PATH + ", RR3 lifecycle stress not run")
+	else:
+		await _stress(runner, RR3_GAME_ID, "RR3 ")
 	if _load_retail_registry(RR1_GAME_ID) and _load_retail_registry(RR2_GAME_ID):
 		await BackToBackStress.new().run(runner)
 	else:

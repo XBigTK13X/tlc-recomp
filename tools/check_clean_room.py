@@ -21,6 +21,10 @@ CVC_RUN_LIMIT = 200
 TABLE_RUN_LIMIT = 5
 TABLE_PACKS = [os.path.join("portal", "retail", "rr2.tlczip")]
 TABLES_ENTRY = "data/tables.json"
+TEXT_PACKS = [os.path.join("portal", "retail", "rr3.tlczip")]
+TEXT_ENTRIES = ["data/texts.json", "data/phrases.json"]
+UI_STRINGS_TABLE = "ui_strings"
+TEXT_RUN_LIMIT = 8
 
 
 def run_git(arguments, repo_root):
@@ -116,7 +120,54 @@ def has_table_run(content, table_runs):
     return any(tuple(words[start:start + TABLE_RUN_LIMIT]) in table_runs for start in range(len(words) - TABLE_RUN_LIMIT + 1))
 
 
-def check_path(path, content, table_runs=None):
+def split_words(content):
+    return [match.group(0).lower() for match in WORD_PATTERN.finditer(content)]
+
+
+def string_words(value):
+    return [word for entry in table_sequences(value) for word in split_words(entry.encode("utf-8"))]
+
+
+def word_windows(words, length):
+    return (tuple(words[start:start + length]) for start in range(len(words) - length + 1))
+
+
+def entry_runs(value):
+    runs = set()
+    if isinstance(value, dict):
+        value = list(value.values())
+    if not isinstance(value, list):
+        return runs
+    entries = [split_words(entry.encode("utf-8")) for entry in table_sequences(value)]
+    entries = [words for words in entries if words]
+    for start in range(len(entries) - TABLE_RUN_LIMIT + 1):
+        runs.add(tuple(word for words in entries[start:start + TABLE_RUN_LIMIT] for word in words))
+    return runs
+
+
+def load_text_runs(pack_path):
+    with zipfile.ZipFile(pack_path) as archive:
+        tables = json.loads(archive.read(TABLES_ENTRY).decode("utf-8"))
+        documents = [json.loads(archive.read(entry).decode("utf-8")) for entry in TEXT_ENTRIES]
+    sources = [value for document in documents for value in document.values()]
+    sources.extend(tables.get(UI_STRINGS_TABLE, {}).values())
+    runs = set()
+    for source in sources:
+        runs.update(word_windows(string_words(source), TEXT_RUN_LIMIT))
+    for name, value in tables.items():
+        if name != UI_STRINGS_TABLE:
+            runs |= entry_runs(value)
+    return runs
+
+
+def has_text_run(content, text_runs):
+    if not text_runs:
+        return False
+    words = split_words(content)
+    return any(window in text_runs for length in {len(run) for run in text_runs} for window in word_windows(words, length))
+
+
+def check_path(path, content, table_runs=None, text_runs=None):
     problems = []
     for prefix in FORBIDDEN_PREFIXES:
         if path.startswith(prefix):
@@ -137,6 +188,8 @@ def check_path(path, content, table_runs=None):
         problems.append(f"run of {run_length} CVC words")
     if has_table_run(content, table_runs):
         problems.append(f"run of {TABLE_RUN_LIMIT} consecutive retail word or name table entries")
+    if has_text_run(content, text_runs):
+        problems.append("run of retail story, phrase, interface string or list table text")
     return problems
 
 
@@ -154,12 +207,19 @@ def main():
             table_runs |= load_table_runs(pack_path)
         else:
             print(f"Note: {relative_pack} not built; skipping its word table check")
+    text_runs = set()
+    for relative_pack in TEXT_PACKS:
+        pack_path = os.path.join(repo_root, relative_pack)
+        if os.path.isfile(pack_path):
+            text_runs |= load_text_runs(pack_path)
+        else:
+            print(f"Note: {relative_pack} not built; skipping its text check")
     total = len(paths)
     failures = []
     for index, path in enumerate(paths, start=1):
         if sys.stdout.isatty() or index == total or index % max(1, total // 10) == 0:
             print(f"Checking {index}/{total}: {path}")
-        for problem in check_path(path, blobs[path], table_runs):
+        for problem in check_path(path, blobs[path], table_runs, text_runs):
             failures.append(f"{path}: {problem}")
     if failures:
         for failure in failures:

@@ -1,7 +1,12 @@
 import importlib.util
 import json
 import os
+import shutil
+import subprocess
+import sys
 import zipfile
+
+import pytest
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CHECKER_PATH = os.path.join(REPO_ROOT, "tools", "check_clean_room.py")
@@ -57,3 +62,53 @@ def test_numbers_are_not_entries():
     checker = load_checker()
     assert checker.table_sequences(FIXTURE_TABLES["fixture_numbers"]) == []
     assert checker.table_sequences(FIXTURE_TABLES["fixture_names"]) == ["Zae", "Zaf", "Zag"]
+
+
+STORY_WORDS = "zed yak wim vat urn tog sap rig quo pod"
+FIXTURE_TEXT_ENTRIES = {
+    "data/tables.json": {"ui_strings": {"fixture_prompt": "one two three four five six seven eight"}, "fixture_list": [{"text": "red ox"}, {"text": "bee"}, {"text": "cat"}, {"text": "dog"}, {"text": "elk"}]},
+    "data/texts.json": {"FIXTURE:1": {"shape": "prose", "text": STORY_WORDS}},
+    "data/phrases.json": {"FIXTURE:2": ["ab cd", "ef gh", "ij kl", "mn op"]},
+}
+
+
+def write_text_pack(pack_path):
+    with zipfile.ZipFile(pack_path, "w") as archive:
+        for entry, document in FIXTURE_TEXT_ENTRIES.items():
+            archive.writestr(entry, json.dumps(document))
+
+
+def check_repository(tmp_path, tracked_text):
+    repo_root = str(tmp_path)
+    pack_directory = os.path.join(repo_root, "portal", "retail")
+    os.makedirs(pack_directory)
+    write_text_pack(os.path.join(pack_directory, "rr3.tlczip"))
+    shutil.copy(CHECKER_PATH, os.path.join(repo_root, "checker.py"))
+    with open(os.path.join(repo_root, "notes.md"), "w", encoding="utf-8") as handle:
+        handle.write(tracked_text)
+    subprocess.run(["git", "init", "-q"], cwd=repo_root, check=True)
+    subprocess.run(["git", "add", "notes.md"], cwd=repo_root, check=True)
+    return subprocess.run([sys.executable, "checker.py"], cwd=repo_root, capture_output=True, text=True)
+
+
+def test_eight_word_story_run_fails_the_check(tmp_path):
+    completed = check_repository(tmp_path, "Yak, wim; VAT urn tog sap rig quo.\n")
+    assert completed.returncode == 1
+    assert "notes.md" in completed.stderr
+
+
+def test_seven_word_story_run_passes(tmp_path):
+    completed = check_repository(tmp_path, "yak wim vat urn tog sap rig\n")
+    assert completed.returncode == 0, completed.stderr
+
+
+@pytest.mark.parametrize("content", [
+    b"one two three four five six seven eight\n",
+    b"ab cd ef gh ij kl mn op\n",
+    b'["red ox", "bee", "cat", "dog", "elk"]\n',
+])
+def test_interface_phrase_and_list_runs_fail(tmp_path, content):
+    checker = load_checker()
+    pack_path = os.path.join(str(tmp_path), "rr3.tlczip")
+    write_text_pack(pack_path)
+    assert checker.check_path("notes.md", content, None, checker.load_text_runs(pack_path))
