@@ -9,6 +9,7 @@ var freezes_screens_below = false
 var layer_base = 0
 var _actors: Array[TlcActor] = []
 var _text_labels: Array[TlcTextLabel] = []
+var _widgets: Array[Node2D] = []
 
 func enter() -> void:
 	pass
@@ -27,6 +28,9 @@ func on_key(_keycode: Key) -> void:
 
 func on_character(_character: String) -> void:
 	pass
+
+func on_pointer(_event: InputEventMouse) -> bool:
+	return false
 
 func start_script(script: Callable) -> void:
 	if await sequence.wait_ticks(1):
@@ -65,6 +69,11 @@ func add_background_label(label: TlcTextLabel) -> TlcTextLabel:
 	_text_labels.append(label)
 	return label
 
+func add_widget(widget: Node2D) -> Node2D:
+	stage.text_layer.add_child(widget)
+	_widgets.append(widget)
+	return widget
+
 func set_frozen(frozen: bool) -> void:
 	for actor in _actors:
 		actor.frozen = frozen
@@ -92,3 +101,7 @@ func release_owned_nodes() -> void:
 		stage.remove_text_label(label)
 		label.free()
 	_text_labels.clear()
+	for widget in _widgets:
+		stage.text_layer.remove_child(widget)
+		widget.free()
+	_widgets.clear()
