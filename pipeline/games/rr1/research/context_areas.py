@@ -1,0 +1,20 @@
+CONTEXT = {
+    "research_dir": "work/research/rr1",
+    "decomp_dir": "work/decomp",
+    "decomp_prefix": "rr32",
+    "digest_dir": "work/digest",
+    "brief_dir": "work/research/rr1/screens",
+    "brief_module": "pipeline.tlc.research.screen_brief",
+    "core_digest": "core_api.md",
+    "digest_prefix": "rr1_",
+    "missing_hint": "Run tools/decomp.sh, tools/split_decomp.py, and pipeline.games.rr1.research first.",
+    "core_scopes": ["engine/", "game/rr1/rr1_", "game/rr1/screen/rr1_screen", "testing/run_tests.gd", "testing/suites/"],
+    "required": ["work/research/rr1/screen_tables.md", "work/decomp/rr32_decompiled.c", "work/decomp/by_topic"],
+    "areas": ["match", "label", "screen", "overlay"],
+    "briefs": [
+        {"name": "match", "title": "Match", "packs": ["MATCH256", "MATCH"], "topics": ["activity_match.c"], "scene": ""},
+        {"name": "label", "title": "Label", "packs": ["LABEL256", "LABEL"], "topics": ["activity_label.c"], "scene": ""},
+        {"name": "sort", "title": "Sorter", "packs": ["SORT256", "SORT"], "topics": ["activity_sort.c"], "scene": ""},
+        {"name": "train", "title": "Train", "packs": ["TRAIN256", "TRAIN"], "topics": ["activity_train.c"], "scene": ""},
+    ],
+}

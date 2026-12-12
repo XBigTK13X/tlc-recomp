@@ -39,6 +39,7 @@ tools/
   api_digest.py              public GDScript API digest -> work/digest/
   rr1_context.sh             regenerate RR1 digests and per-activity research briefs
   rr2_context.sh             regenerate RR2 digests and per-area research briefs
+  game_context.sh            generic form of the two above: tools/game_context.sh <rr1|rr2|rr3>
 portal/                      Godot 4.7 project
   engine/tlc/                shared TLC runtime for all games
   script/                    launcher, game host, and portal singletons
