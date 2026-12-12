@@ -89,6 +89,8 @@ func handle_input(event: InputEvent) -> bool:
 		return true
 	if event is InputEventKey and event.pressed and not event.echo:
 		screen.on_key(_keycode_of(event))
+		if event.unicode != 0 and is_instance_valid(screen) and screen == top_screen():
+			screen.on_character(String.chr(event.unicode))
 		return true
 	return false
 

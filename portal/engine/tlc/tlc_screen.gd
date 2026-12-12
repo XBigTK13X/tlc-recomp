@@ -25,6 +25,9 @@ func on_hotspot(_spot_name: String) -> void:
 func on_key(_keycode: Key) -> void:
 	pass
 
+func on_character(_character: String) -> void:
+	pass
+
 func start_script(script: Callable) -> void:
 	if await sequence.wait_ticks(1):
 		script.call()
