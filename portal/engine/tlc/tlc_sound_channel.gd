@@ -10,6 +10,8 @@ const SHORT_CLIP_BYTES = 2048
 
 var pack: TlcPack = null
 var player: AudioStreamPlayer
+var output_mix_rate = OUTPUT_MIX_RATE
+var short_clip_bytes = SHORT_CLIP_BYTES
 var _paused = false
 var _current_key = ""
 var _current_priority = 0
@@ -44,7 +46,7 @@ func play_stream(key: String, stream: AudioStreamWAV, priority: int, category: C
 	var interrupted_key = _current_key
 	player.stop()
 	_current_priority = priority
-	var completes_now = stream.data.size() < SHORT_CLIP_BYTES
+	var completes_now = stream.data.is_empty() or stream.data.size() < short_clip_bytes
 	if completes_now:
 		_current_key = ""
 		player.stream = null
@@ -110,10 +112,10 @@ func _interrupt_current() -> void:
 	finished.emit(key)
 
 func _output_stream(key: String, stream: AudioStreamWAV) -> AudioStreamWAV:
-	if stream.mix_rate == OUTPUT_MIX_RATE:
+	if output_mix_rate == 0 or stream.mix_rate == output_mix_rate:
 		return stream
 	if not _output_streams.has(key):
 		var resampled: AudioStreamWAV = stream.duplicate()
-		resampled.mix_rate = OUTPUT_MIX_RATE
+		resampled.mix_rate = output_mix_rate
 		_output_streams[key] = resampled
 	return _output_streams[key]

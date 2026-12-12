@@ -5,6 +5,8 @@ const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 const LONG_CLIP_BYTES = 22050 * 5
 const BRIEF_CLIP_BYTES = 2205
 const MIX_RATE = 22050
+const LOW_MIX_RATE = 11025
+const TINY_CLIP_BYTES = 100
 const NATURAL_FINISH_FRAME_LIMIT = 600
 const AUDIO_CLEANUP_FRAMES = 5
 
@@ -15,7 +17,7 @@ func run(runner: Node) -> void:
 	for test_name in [
 		"_test_six_voices_then_queue", "_test_queue_order", "_test_stop_playing", "_test_stop_queued",
 		"_test_stop_all", "_test_mute", "_test_mute_drops_queued", "_test_pause",
-		"_test_natural_finish", "_test_sequence_await", "_test_sequence_cancel", "_test_host",
+		"_test_natural_finish", "_test_native_clips", "_test_sequence_await", "_test_sequence_cancel", "_test_host",
 	]:
 		_pool = TlcSoundPool.new()
 		runner.add_child(_pool)
@@ -112,6 +114,20 @@ func _test_natural_finish(runner: Node) -> void:
 			break
 		await runner.get_tree().process_frame
 	runner.assert_true(_finished_handles == [handle] and _pool.is_idle(), "a clip that plays out frees its voice")
+
+func _test_native_clips(runner: Node) -> void:
+	var low_rate = _clip(TINY_CLIP_BYTES)
+	low_rate.mix_rate = LOW_MIX_RATE
+	var wide = _clip(LONG_CLIP_BYTES)
+	wide.format = AudioStreamWAV.FORMAT_16_BITS
+	var tiny = _pool.play_stream("low_rate", low_rate)
+	_pool.play_stream("wide", wide)
+	runner.assert_true(_pool.players[0].stream.mix_rate == LOW_MIX_RATE and _pool.players[1].stream.format == AudioStreamWAV.FORMAT_16_BITS and _pool.players[1].stream.mix_rate == MIX_RATE, "a voice keeps the rate and format of its clip")
+	for frame_index in NATURAL_FINISH_FRAME_LIMIT:
+		if not _pool.is_active(tiny):
+			break
+		await runner.get_tree().process_frame
+	runner.assert_true(_finished_handles == [tiny], "a 100 byte clip plays on a voice and finishes")
 
 func _test_sequence_await(runner: Node) -> void:
 	var sequence = TlcSequence.create(TlcClock.new(), null)
