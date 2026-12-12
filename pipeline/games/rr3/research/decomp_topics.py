@@ -59,10 +59,7 @@ TOPIC_RULES = {
             "bintro",
             "could not be found",
         ],
-        "patterns": [
-            r"\b1025\b",
-            r"\b0x401\b",
-        ],
+        "patterns": [],
     },
     "shell_sign_in": {
         "keywords": [
@@ -90,14 +87,7 @@ TOPIC_RULES = {
             "Scoop",
             "SCOOPWHO",
         ],
-        "patterns": [
-            r"\b2049\b",
-            r"\b3073\b",
-            r"\b4097\b",
-            r"\b0x801\b",
-            r"\b0xc01\b",
-            r"\b0x1001\b",
-        ],
+        "patterns": [],
     },
     "activity_clue_hounds": {
         "keywords": [

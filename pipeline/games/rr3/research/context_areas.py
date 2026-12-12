@@ -12,7 +12,7 @@ CONTEXT = {
     "required": ["work/research/rr3", "work/decomp/rr3/rr3win_decompiled.c", "work/decomp/rr3/by_topic"],
     "areas": ["opening", "sign_in", "main_menu", "help", "whats_the_scoop", "clue_hounds", "sneak_peek", "ed_words", "printing_press"],
     "briefs": [
-        {"name": "opening", "title": "Opening", "packs": [], "topics": ["shell_opening.c"], "scene": ""},
+        {"name": "opening", "title": "Opening", "packs": [], "topics": ["shell_opening.c"], "scene": "opening"},
         {"name": "sign_in", "title": "Sign In", "packs": [], "topics": ["shell_sign_in.c"], "scene": "sign_in"},
         {"name": "main_menu", "title": "Main Menu", "packs": [], "topics": ["shell_main_menu.c"], "scene": "main_menu"},
         {"name": "help", "title": "Help", "packs": [], "topics": ["shell_help.c"], "scene": ""},
