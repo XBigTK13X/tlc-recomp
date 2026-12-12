@@ -28,6 +28,8 @@ Reader Rabbit 3 (`rr3`) is in progress: `retail_path` is the disc root containin
 ### 2. Configure `build.json`
 Copy `example-build.json` to `build.json` (gitignored). For each game, set `retail_path` (relative to the repo root or absolute) and `enabled`. Games that are disabled, or that have no retail path, are skipped and stay disabled in the launcher.
 
+Reader Rabbit 3 also needs `fluidsynth` on `PATH` and a General MIDI soundfont that you supply: set `soundfont_path` on the `rr3` entry. The extraction renders the retail MIDI music with it; the soundfont itself is not shipped.
+
 ### 3. Extract resources into packs
 ```
 uv sync

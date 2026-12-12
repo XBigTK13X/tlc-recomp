@@ -69,6 +69,20 @@ def test_builds_enabled_games_skips_others_and_deletes_stale_packs(tmp_path, cap
     ]
 
 
+def test_soundfont_path_reaches_the_extractor(tmp_path):
+    portal_directory, output_directory = make_portal(tmp_path, ["alpha"])
+    received = []
+
+    def extract(retail_path, pack_path, catalog_dir, soundfont_path=""):
+        received.append(soundfont_path)
+        fixture_pack.write_fixture_pack(pack_path, "alpha", 1)
+
+    module = types.SimpleNamespace(GAME_ID="alpha", extract=extract)
+    entries = [build_config.BuildEntry("alpha", "Alpha", True, "/retail", "/general.sf2")]
+    build_portal.build(entries, output_directory, portal_directory, {"alpha": module}.get)
+    assert received == ["/general.sf2"]
+
+
 def test_no_enabled_games_writes_empty_registry(tmp_path):
     portal_directory, output_directory = make_portal(tmp_path, ["alpha"])
     with open(os.path.join(output_directory, "alpha.tlczip"), "wb") as handle:

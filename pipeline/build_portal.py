@@ -69,7 +69,10 @@ def build_one(entry, pipeline_module, output_directory):
     partial_path = pack_path + PARTIAL_SUFFIX
     remove_if_present(partial_path)
     try:
-        pipeline_module.extract(entry.retail_path, partial_path, None)
+        options = {}
+        if entry.soundfont_path:
+            options["soundfont_path"] = entry.soundfont_path
+        pipeline_module.extract(entry.retail_path, partial_path, None, **options)
         manifest = read_manifest(partial_path)
         if manifest.get("game_id") != entry.game_id:
             raise ValueError(f"pack manifest reports game_id {manifest.get('game_id')}")

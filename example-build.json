@@ -16,7 +16,8 @@
       "game_id": "rr3",
       "title": "Reader Rabbit 3",
       "enabled": true,
-      "retail_path": "airef/games/rr3d"
+      "retail_path": "airef/games/rr3d",
+      "soundfont_path": "/usr/share/soundfonts/FluidR3_GM.sf2"
     }
   ]
 }

@@ -8,6 +8,7 @@ BUILD_CONFIG_NAME = "build.json"
 EXAMPLE_CONFIG_NAME = "example-build.json"
 TOP_LEVEL_KEYS = {"games"}
 ENTRY_KEYS = {"game_id", "title", "enabled", "retail_path"}
+OPTIONAL_ENTRY_KEYS = {"soundfont_path"}
 GAME_ID_PATTERN = re.compile(r"^[a-z0-9_]+$")
 
 
@@ -21,6 +22,7 @@ class BuildEntry:
     title: str
     enabled: bool
     retail_path: str
+    soundfont_path: str = ""
 
 
 def resolve_retail_path(repo_root, path_text):
@@ -45,11 +47,11 @@ def load_document(path):
         raise BuildConfigError(f"{path}:{error.lineno}:{error.colno}: {error.msg}") from error
 
 
-def require_keys(path, location, value, expected_keys):
+def require_keys(path, location, value, expected_keys, optional_keys=frozenset()):
     if not isinstance(value, dict):
         raise BuildConfigError(f"{path}: {location} must be an object")
     missing = sorted(expected_keys - set(value))
-    unknown = sorted(set(value) - expected_keys)
+    unknown = sorted(set(value) - expected_keys - optional_keys)
     if missing:
         raise BuildConfigError(f"{path}: {location} is missing {', '.join(missing)}")
     if unknown:
@@ -58,7 +60,7 @@ def require_keys(path, location, value, expected_keys):
 
 def parse_entry(path, repo_root, index, raw_entry):
     location = f"games[{index}]"
-    require_keys(path, location, raw_entry, ENTRY_KEYS)
+    require_keys(path, location, raw_entry, ENTRY_KEYS, OPTIONAL_ENTRY_KEYS)
     for key in ["game_id", "title", "retail_path"]:
         if not isinstance(raw_entry[key], str):
             raise BuildConfigError(f"{path}: {location}.{key} must be a string")
@@ -68,11 +70,15 @@ def parse_entry(path, repo_root, index, raw_entry):
         raise BuildConfigError(f"{path}: {location}.title is empty")
     if not isinstance(raw_entry["enabled"], bool):
         raise BuildConfigError(f"{path}: {location}.enabled must be true or false")
+    soundfont_path = raw_entry.get("soundfont_path", "")
+    if not isinstance(soundfont_path, str):
+        raise BuildConfigError(f"{path}: {location}.soundfont_path must be a string")
     return BuildEntry(
         game_id=raw_entry["game_id"],
         title=raw_entry["title"],
         enabled=raw_entry["enabled"],
         retail_path=resolve_retail_path(repo_root, raw_entry["retail_path"].strip()),
+        soundfont_path=resolve_retail_path(repo_root, soundfont_path.strip()),
     )
 
 

@@ -90,3 +90,14 @@ def test_example_config_enables_rr1_rr2_and_rr3():
     path = os.path.join(REPO_ROOT, build_config.EXAMPLE_CONFIG_NAME)
     entries = build_config.parse(path)
     assert [entry.game_id for entry in build_config.enabled_entries(entries)] == ["rr1", "rr2", "rr3"]
+
+
+def test_soundfont_path_is_optional_and_resolved(tmp_path):
+    with_soundfont = game("beta")
+    with_soundfont["soundfont_path"] = "fonts/general.sf2"
+    path = os.path.join(str(tmp_path), "build.json")
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump({"games": [game("alpha"), with_soundfont]}, handle)
+    entries = build_config.parse(path, repo_root="/repo")
+    assert entries[0].soundfont_path == ""
+    assert entries[1].soundfont_path == "/repo/fonts/general.sf2"
