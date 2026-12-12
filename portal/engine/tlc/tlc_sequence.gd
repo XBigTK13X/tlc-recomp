@@ -82,6 +82,9 @@ func until_finished(actor: TlcActor) -> bool:
 func until_sound_idle() -> bool:
 	return await _wait_until(func(): return sound_channel == null or not sound_channel.is_playing())
 
+func until_voice_done(pool: TlcSoundPool, handle: int) -> bool:
+	return await _wait_until(func(): return not is_instance_valid(pool) or not pool.is_active(handle))
+
 func until(condition: Callable) -> bool:
 	return await _wait_until(condition)
 
