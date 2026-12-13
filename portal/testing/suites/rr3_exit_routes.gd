@@ -1,6 +1,7 @@
 extends "res://testing/suites/shell_exit_routes.gd"
 
 const PlaceholderScreen = preload("res://game/rr3/screen/rr3_placeholder_screen.gd")
+const ClueSynthetic = preload("res://testing/suites/rr3_clue_hounds_synthetic.gd")
 
 const PROFILE_NAME = "Stress"
 const MARKER_ACTIVITY = "whats_the_scoop"
@@ -12,6 +13,8 @@ const FORCED_PREFIX = "forced_"
 const PRESS = Rr3MainMenuRules.PRINTING_PRESS
 const ALL_INSTRUCTIONS_SEEN = 0xFFFFF
 const SCOOP_STATES = ["scoop_arrival", "scoop_waiting", "scoop_replay", "scoop_right", "scoop_points", "scoop_wrong", "scoop_dialog_voices", "scoop_dialog", "scoop_reveal", "scoop_intro_first", "scoop_intro_second", "scoop_demo", "scoop_award", "scoop_deadline"]
+const CLUE_ACTIVITY = "clue_hounds"
+const CLUE_STATES = ["clue_line", "clue_waiting", "clue_reading", "clue_points", "clue_feedback_voices", "clue_feedback", "clue_card", "clue_intro", "clue_award", "clue_reread", "clue_mystery", "clue_mystery_feedback", "clue_deadline", "clue_praise", "clue_options"]
 const OPENING_STATES = ["logo", "logo_done", "second", "titles", "continue"]
 const SHELL_STATES = ["sign_in", "main_menu", "press_animation", "dissolving"]
 const LOCKED_STATES = ["sign_in_sound_lock", "sign_in_leaving", "main_menu_picking", "main_menu_leaving"]
@@ -48,7 +51,7 @@ const COMMAND_ROUTES = [
 var module: Rr3Module
 
 static func all_routes() -> Array:
-	var states = OPENING_STATES + SHELL_STATES + LOCKED_STATES + ACTIVITY_STATES + SCOOP_STATES + OVERLAY_STATES + QUESTION_STATES
+	var states = OPENING_STATES + SHELL_STATES + LOCKED_STATES + ACTIVITY_STATES + SCOOP_STATES + CLUE_STATES + OVERLAY_STATES + QUESTION_STATES
 	return states + states.map(func(state): return FORCED_PREFIX + state) + ESCAPE_ROUTES + COMMAND_ROUTES
 
 static func route_for_cycle(cycle_index: int) -> String:
@@ -166,6 +169,8 @@ func _enter_activity(activity: String) -> bool:
 		return false
 	if activity == MARKER_ACTIVITY:
 		return _screen() is Rr3ScoopScreen
+	if activity == CLUE_ACTIVITY and _screen() is Rr3ClueHoundsScreen:
+		return true
 	return _screen() is PlaceholderScreen and _screen().activity == activity
 
 func _enter(state: String) -> bool:
@@ -173,6 +178,8 @@ func _enter(state: String) -> bool:
 		return _enter_activity(state.trim_prefix("activity_"))
 	if SCOOP_STATES.has(state):
 		return _enter_scoop(state)
+	if CLUE_STATES.has(state):
+		return _enter_clue(state)
 	var music = module.host.use_music_player()
 	match state:
 		"logo":
@@ -284,7 +291,7 @@ func _enter(state: String) -> bool:
 	return _overlaid()
 
 func _is_activity() -> bool:
-	return _screen() is PlaceholderScreen or _screen() is Rr3ScoopScreen or _screen() is Rr3ScoopMovies
+	return _screen() is PlaceholderScreen or _screen() is Rr3ScoopScreen or _screen() is Rr3ScoopMovies or _screen() is Rr3ClueHoundsScreen or _screen() is Rr3ClueHoundsMovies
 
 func _scoop_phase(phase: Rr3ScoopScreen.Phase) -> bool:
 	return _step_until(func(): return _screen().phase == phase)
@@ -355,6 +362,82 @@ func _enter_scoop(state: String) -> bool:
 	_hold(MID_SEQUENCE_TICKS)
 	return screen.phase == Rr3ScoopScreen.Phase.BUSY
 
+func _enter_clue(state: String) -> bool:
+	ClueSynthetic.install(module.words())
+	module.session.set_level(PROFILE_NAME, CLUE_ACTIVITY, 0)
+	module.session.set_round_count(PROFILE_NAME, CLUE_ACTIVITY, 0)
+	module.session.set_second_instruction_mask(PROFILE_NAME, ALL_INSTRUCTIONS_SEEN)
+	if state == "clue_intro":
+		return _show(module.show_activity.bind(CLUE_ACTIVITY)) and _screen() is Rr3ClueHoundsMovies and _step_until(func(): return _screen().actor != null)
+	if state == "clue_deadline":
+		return _show(module.show_clue_deadline.bind(0)) and _screen() is Rr3ClueHoundsMovies
+	if not _enter_activity(CLUE_ACTIVITY):
+		return false
+	var screen = _screen() as Rr3ClueHoundsScreen
+	if screen == null:
+		return false
+	if state == "clue_line":
+		return _clue_phase(Rr3ClueHoundsScreen.Phase.LINE)
+	if not _clue_phase(Rr3ClueHoundsScreen.Phase.WAITING):
+		return false
+	match state:
+		"clue_waiting":
+			return true
+		"clue_options":
+			_press_spot(Rr3ClueHoundsScreen.OPTIONS_SPOT)
+			return module.flow.top_screen() is Rr3OptionsScreen
+		"clue_reading":
+			_press_spot(Rr3ClueHoundsScreen.SPEAKER_SPOT)
+			return screen.reading_clip != ""
+		"clue_points":
+			_press_spot(Rr3ClueHoundsScreen.WORD_SPOT_PREFIX + str(screen.rules.sentence.group_words(screen.rules.target_group)[0]))
+			_press_spot(Rr3ClueHoundsScreen.DONE_SPOT)
+			return _step_until(func(): return not screen.frame.meter_pieces.is_empty()) and screen.phase == Rr3ClueHoundsScreen.Phase.BUSY
+		"clue_feedback_voices":
+			_press_spot(Rr3ClueHoundsScreen.DONE_SPOT)
+			return _step_until(func(): return screen.board.feedback_sprite != null)
+		"clue_feedback":
+			_press_spot(Rr3ClueHoundsScreen.DONE_SPOT)
+			return _clue_phase(Rr3ClueHoundsScreen.Phase.FEEDBACK)
+	if state != "clue_card":
+		return _enter_clue_mystery(screen, state)
+	for ii in Rr3ClueHoundsRules.SENTENCE_COUNT * Rr3ClueHoundsRules.TRY_LIMIT:
+		if not _clue_phase(Rr3ClueHoundsScreen.Phase.WAITING):
+			return false
+		_press_spot(Rr3ClueHoundsScreen.DONE_SPOT)
+		if not _clue_phase(Rr3ClueHoundsScreen.Phase.FEEDBACK):
+			return false
+		_key(KEY_ENTER)
+	return _step_until(func(): return screen.board.card != null)
+
+func _enter_clue_mystery(screen: Rr3ClueHoundsScreen, state: String) -> bool:
+	for ii in Rr3ClueHoundsRules.SENTENCE_COUNT:
+		if not _clue_phase(Rr3ClueHoundsScreen.Phase.WAITING):
+			return false
+		var target = screen.rules.sentence.group_words(screen.rules.target_group)
+		_press_spot(Rr3ClueHoundsScreen.WORD_SPOT_PREFIX + str(target[0]))
+		_press_spot(Rr3ClueHoundsScreen.DONE_SPOT)
+	if state == "clue_award":
+		return _step_until(func(): return screen.frame.tokens.size() > 0 and not screen.mystery.is_open())
+	if not _step_until(func(): return screen.mystery.view == Rr3ClueHoundsMystery.View.REREAD and screen.phase == Rr3ClueHoundsScreen.Phase.WAITING):
+		return false
+	if state == "clue_reread":
+		return true
+	_press_spot(Rr3ClueHoundsScreen.DONE_SPOT)
+	if not _step_until(func(): return screen.mystery.view == Rr3ClueHoundsMystery.View.PICTURES and screen.phase == Rr3ClueHoundsScreen.Phase.WAITING):
+		return false
+	if state == "clue_mystery":
+		return true
+	if state == "clue_praise":
+		_press_spot(Rr3ClueHoundsMystery.PICTURE_SPOT_PREFIX + str(screen.rules.picture_order.find(0)))
+	else:
+		_key(KEY_LEFT)
+	_press_spot(Rr3ClueHoundsScreen.DONE_SPOT)
+	return _clue_phase(Rr3ClueHoundsScreen.Phase.FEEDBACK)
+
+func _clue_phase(phase: Rr3ClueHoundsScreen.Phase) -> bool:
+	return _step_until(func(): return _screen().phase == phase)
+
 func _asked_by_back() -> bool:
 	Portal.handle_back()
 	return module.flow.top_screen() is TlcFormDialog
@@ -370,7 +453,9 @@ func _leave_by_back(state: String) -> bool:
 			if not _settle() or _overlaid() or _screen().segment != Rr3Assets.OpeningSegment.SECOND:
 				return false
 		return _back_and_confirm()
-	if ACTIVITY_STATES.has(state) or SCOOP_STATES.has(state):
+	if state == "clue_options":
+		return _close_overlay_and_leave()
+	if ACTIVITY_STATES.has(state) or SCOOP_STATES.has(state) or CLUE_STATES.has(state):
 		return _back_to_menu() and _back_and_confirm()
 	if LOCKED_STATES.has(state):
 		Portal.handle_back()

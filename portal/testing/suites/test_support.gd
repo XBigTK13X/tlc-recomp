@@ -10,10 +10,16 @@ const NO_GAMES_SCRIPT = "res://script/scene/launcher/no_games_installed.gd"
 const SETTINGS_MENU_SCRIPT = "res://script/scene/launcher/settings_menu.gd"
 
 static func fixture_registry_path() -> String:
+	return argument_value(FIXTURE_REGISTRY_PREFIX)
+
+static func argument_value(prefix: String) -> String:
 	for argument in OS.get_cmdline_user_args():
-		if argument.begins_with(FIXTURE_REGISTRY_PREFIX):
-			return argument.trim_prefix(FIXTURE_REGISTRY_PREFIX)
+		if argument.begins_with(prefix):
+			return argument.trim_prefix(prefix)
 	return ""
+
+static func argument_list(prefix: String) -> PackedStringArray:
+	return argument_value(prefix).split(",", false)
 
 static func use_fixture_registry() -> bool:
 	var path = fixture_registry_path()

@@ -31,6 +31,6 @@ echo "== 3/${STEP_TOTAL} pipeline tests"
 uv run python -m pytest pipeline/tests -q
 
 echo "== 4/${STEP_TOTAL} Godot suites"
-uv run python portal/testing/run_tests.py
+uv run python portal/testing/run_tests.py --lifecycle
 
 echo "all checks passed"

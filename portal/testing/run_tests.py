@@ -16,7 +16,7 @@ def parse_test_output(output_text):
         if line_text.startswith("PASS: "):
             passed_count += 1
             pending_logs = []
-        elif line_text.startswith("SKIP: "):
+        elif line_text.startswith("SKIP: ") or line_text.startswith("TIME: "):
             pending_logs = []
         elif line_text.startswith("FAIL: "):
             failures.append((line_text, pending_logs))
@@ -96,6 +96,28 @@ def import_project(project_root):
         raise RuntimeError("godot project import failed")
 
 
+FILTER_PREFIXES = ("--only=", "--routes=")
+FORWARDED_PREFIXES = FILTER_PREFIXES + ("--lifecycle",)
+SLOWEST_SHOWN = 10
+
+
+def forwarded_arguments():
+    return [argument for argument in sys.argv[1:] if argument.startswith(FORWARDED_PREFIXES)]
+
+
+def is_filtered():
+    return any(argument.startswith(FILTER_PREFIXES) for argument in sys.argv[1:])
+
+
+def parse_times(output_text):
+    times = []
+    for raw_line in output_text.splitlines():
+        if raw_line.startswith("TIME: "):
+            milliseconds, suite_name = raw_line.split()[1:3]
+            times.append((int(milliseconds), suite_name))
+    return sorted(times, reverse=True)
+
+
 def run_godot_tests(project_root, scratch_root):
     os.makedirs(scratch_root, exist_ok=True)
     import_project(project_root)
@@ -111,6 +133,7 @@ def run_godot_tests(project_root, scratch_root):
             "--",
             f"--fixture-registry={registry_path}",
             f"--catalog-directory={catalog_directory(project_root)}",
+            *forwarded_arguments(),
         ]
         environment = os.environ.copy()
         environment["XDG_DATA_HOME"] = data_directory
@@ -150,7 +173,10 @@ def main():
     result = run_godot_tests(project_root, scratch_root)
     passed_count, failures, suite_finished = parse_test_output(result.stdout)
     skips = parse_skips(result.stdout)
-    if suite_finished and "--no-render" not in sys.argv:
+    if "--times" in sys.argv:
+        for milliseconds, suite_name in parse_times(result.stdout)[:SLOWEST_SHOWN]:
+            print(f"{milliseconds / 1000:7.1f} s  {suite_name}")
+    if suite_finished and "--no-render" not in sys.argv and not is_filtered():
         if has_display():
             render_result = run_render_tests(project_root)
             render_passed, render_failures, render_finished = parse_test_output(render_result.stdout)

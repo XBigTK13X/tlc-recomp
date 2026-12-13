@@ -35,6 +35,19 @@ func refresh() -> void:
 	if rect.size.x <= 0 or rect.size.y <= 0:
 		texture = null
 		return
+	var solid = filled and get_script() == TlcInkRect
+	var pixels = _solid_pixels() if solid else _covered_pixels()
+	texture = ImageTexture.create_from_image(Image.create_from_data(rect.size.x, rect.size.y, false, Image.FORMAT_LA8, pixels))
+
+func _solid_pixels() -> PackedByteArray:
+	var byte_count = rect.size.x * rect.size.y * BYTES_PER_PIXEL
+	var pixels = PackedByteArray([ink, OPAQUE])
+	while pixels.size() < byte_count:
+		pixels.append_array(pixels)
+	pixels.resize(byte_count)
+	return pixels
+
+func _covered_pixels() -> PackedByteArray:
 	var pixels = PackedByteArray()
 	pixels.resize(rect.size.x * rect.size.y * BYTES_PER_PIXEL)
 	for image_y in rect.size.y:
@@ -43,4 +56,4 @@ func refresh() -> void:
 				var offset = (image_y * rect.size.x + image_x) * BYTES_PER_PIXEL
 				pixels[offset] = ink
 				pixels[offset + 1] = OPAQUE
-	texture = ImageTexture.create_from_image(Image.create_from_data(rect.size.x, rect.size.y, false, Image.FORMAT_LA8, pixels))
+	return pixels

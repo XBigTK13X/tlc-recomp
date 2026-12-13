@@ -1,5 +1,8 @@
 extends RefCounted
 
+const ROUTES_PREFIX = "--routes="
+const ONLY_PREFIX = "--only="
+const LIFECYCLE_FLAG = "--lifecycle"
 const TestSupport = preload("res://testing/suites/test_support.gd")
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const Rr1ExitRoutes = preload("res://testing/suites/rr1_exit_routes.gd")
@@ -18,7 +21,21 @@ const EXIT_ROUTES = {RR1_GAME_ID: Rr1ExitRoutes, RR2_GAME_ID: Rr2ExitRoutes, RR3
 
 func run(runner: Node) -> void:
 	TestSupport.use_fixture_registry()
-	await _stress(runner, TestSupport.FIXTURE_GAME_ID, "")
+	if TestSupport.argument_list(ROUTES_PREFIX).is_empty():
+		await _stress(runner, TestSupport.FIXTURE_GAME_ID, "")
+	if _retail_requested():
+		await _stress_retail(runner)
+	else:
+		print("SKIP: retail lifecycle stress runs only with " + LIFECYCLE_FLAG)
+	TestSupport.use_fixture_registry()
+	TestSupport.clear_scene()
+
+func _retail_requested() -> bool:
+	if OS.get_cmdline_user_args().has(LIFECYCLE_FLAG) or not TestSupport.argument_list(ROUTES_PREFIX).is_empty():
+		return true
+	return Array(TestSupport.argument_list(ONLY_PREFIX)).any(func(part): return "game_lifecycle_tests".contains(part))
+
+func _stress_retail(runner: Node) -> void:
 	if not _load_retail_registry(RR1_GAME_ID):
 		print("SKIP: no RR1 pack in " + RETAIL_REGISTRY_PATH + ", RR1 lifecycle stress not run")
 	else:
@@ -31,12 +48,12 @@ func run(runner: Node) -> void:
 		print("SKIP: no RR3 pack in " + RETAIL_REGISTRY_PATH + ", RR3 lifecycle stress not run")
 	else:
 		await _stress(runner, RR3_GAME_ID, "RR3 ")
-	if _load_retail_registry(RR1_GAME_ID) and _load_retail_registry(RR2_GAME_ID):
+	if not TestSupport.argument_list(ROUTES_PREFIX).is_empty():
+		pass
+	elif _load_retail_registry(RR1_GAME_ID) and _load_retail_registry(RR2_GAME_ID):
 		await BackToBackStress.new().run(runner)
 	else:
 		print("SKIP: RR1 and RR2 packs are both needed, back to back stress not run")
-	TestSupport.use_fixture_registry()
-	TestSupport.clear_scene()
 
 func _load_retail_registry(game_id: String) -> bool:
 	if not FileAccess.file_exists(RETAIL_REGISTRY_PATH):
@@ -44,7 +61,15 @@ func _load_retail_registry(game_id: String) -> bool:
 	Portal.Registry.load_registry(RETAIL_REGISTRY_PATH)
 	return Portal.Registry.available_games().any(func(entry): return entry.game_id == game_id)
 
+func _routes(game_id: String) -> Array:
+	var routes: Array = EXIT_ROUTES[game_id].all_routes()
+	var wanted = TestSupport.argument_list(ROUTES_PREFIX)
+	return routes if wanted.is_empty() else routes.filter(func(route): return wanted.has(route))
+
 func _stress(runner: Node, game_id: String, label_prefix: String) -> void:
+	var filtered = not TestSupport.argument_list(ROUTES_PREFIX).is_empty()
+	if filtered and _routes(game_id).is_empty():
+		return
 	Portal.Scenes.goto(Portal.Scenes.GAME_PICKER)
 	await TestSupport.wait_for_scene(runner, TestSupport.GAME_PICKER_SCRIPT)
 	await _run_cycle(runner, game_id)
@@ -60,11 +85,12 @@ func _stress(runner: Node, game_id: String, label_prefix: String) -> void:
 	var failed_routes: Array = []
 	var cycle_count = CYCLE_COUNT
 	if EXIT_ROUTES.has(game_id):
-		cycle_count = maxi(CYCLE_COUNT, EXIT_ROUTES[game_id].all_routes().size())
+		cycle_count = _routes(game_id).size() if filtered else maxi(CYCLE_COUNT, _routes(game_id).size())
 	for cycle_index in cycle_count:
-		var result = await _run_cycle(runner, game_id, cycle_index)
+		var route: String = _routes(game_id)[cycle_index % _routes(game_id).size()] if EXIT_ROUTES.has(game_id) else ""
+		var result = await _run_cycle(runner, game_id, route)
 		if not result.left_by_game:
-			failed_routes.append(EXIT_ROUTES[game_id].route_for_cycle(cycle_index))
+			failed_routes.append(route)
 		all_ticks_ran = all_ticks_ran and result.ticks_ran
 		all_shutdowns_ran = all_shutdowns_ran and result.shut_down
 		all_packs_closed = all_packs_closed and result.pack_closed
@@ -78,7 +104,7 @@ func _stress(runner: Node, game_id: String, label_prefix: String) -> void:
 	runner.assert_true(all_packs_closed, label_prefix + "every cycle closes the pack")
 	runner.assert_true(all_returned, label_prefix + "every cycle returns to the launcher")
 	if EXIT_ROUTES.has(game_id):
-		var route_names = EXIT_ROUTES[game_id].all_routes()
+		var route_names = _routes(game_id)
 		runner.assert_true(route_names.size() <= cycle_count, label_prefix + "the cycles cover every exit route")
 		runner.assert_true(failed_routes.is_empty(), label_prefix + "every exit route leaves the game as specified (failed: " + str(failed_routes) + ")")
 	runner.assert_true(orphans == baseline_orphans, label_prefix + "orphan node count returns to baseline (" + str(orphans) + " vs " + str(baseline_orphans) + ")")
@@ -87,7 +113,7 @@ func _stress(runner: Node, game_id: String, label_prefix: String) -> void:
 	runner.assert_true(Portal.get_child_count() == PORTAL_SERVICE_COUNT, label_prefix + "Portal autoload holds only its services after leaving games")
 	runner.assert_true(runner.get_tree().root.find_child("Module", true, false) == null, label_prefix + "no game module survives in the tree")
 
-func _run_cycle(runner: Node, game_id: String, cycle_index: int = 0) -> Dictionary:
+func _run_cycle(runner: Node, game_id: String, route: String = "") -> Dictionary:
 	var result = {"ticks_ran": false, "shut_down": false, "pack_closed": false, "returned": false, "left_by_game": true}
 	var host = await TestSupport.enter_game(runner, {"game_id": game_id})
 	if host == null:
@@ -104,7 +130,8 @@ func _run_cycle(runner: Node, game_id: String, cycle_index: int = 0) -> Dictiona
 		result.ticks_ran = clock.tick_count - ticks_before == TICKS_PER_CYCLE
 	if EXIT_ROUTES.has(game_id):
 		var routes = EXIT_ROUTES[game_id].new()
-		result.left_by_game = routes.leave(host, EXIT_ROUTES[game_id].route_for_cycle(cycle_index))
+		var chosen = route if route != "" else str(_routes(game_id)[0])
+		result.left_by_game = routes.leave(host, chosen)
 		if not result.left_by_game:
 			module.exit_requested.emit()
 	else:

@@ -279,6 +279,179 @@ const SCOOP_WRONG_VOICE_BASE = 2077
 const SCOOP_RIGHT_VOICE_BASE = 2078
 const SCOOP_DESK_VOICE_STEP = 5
 const SCOOP_RIGHT_VOICE_DELAY_TICKS = [10, 10, 30, 25]
+const CLUE_HOUNDS_PALETTE = "RR301:1025"
+const CLUE_HOUNDS_ROOM = "RR301:1026"
+const CLUE_HOUNDS_BUTTONS = "RR301:1027"
+const CLUE_HOUNDS_BUBBLES = "RR301:1028"
+const CLUE_HOUNDS_PRAISE_WORDS = "RR301:1029"
+const CLUE_HOUNDS_HOSTS = "RR301:1030"
+const CLUE_HOUNDS_LEFT_TALK = "RR301:1031"
+const CLUE_HOUNDS_RIGHT_TALK = "RR301:1032"
+const CLUE_HOUNDS_NEW_STORY = "RR301:1033"
+const CLUE_HOUNDS_NEW_STORY_CARD = "RR302:2053"
+const CLUE_HOUNDS_PICTURE_FIRST = 1124
+const CLUE_HOUNDS_MOVIE_BANK = "SOUNDFX:94"
+const CLUE_HOUNDS_BOARD_BANK = "SOUNDFX:73"
+const CLUE_HOUNDS_POINT_EFFECT = 5
+const CLUE_HOUNDS_TOGGLE_EFFECT = 6
+const CLUE_HOUNDS_SENTENCE_EFFECT = 7
+const CLUE_HOUNDS_PRESS_EFFECT = 8
+const CLUE_HOUNDS_BUTTON_EFFECT = 9
+const CLUE_HOUNDS_SOLVED_EFFECT = 10
+const CLUE_HOUNDS_BUBBLE_EFFECT = 11
+const CLUE_HOUNDS_HOST_EFFECT = 12
+const CLUE_HOUNDS_CARD_EFFECT = 16
+const CLUE_HOUNDS_NEW_STORY_SOUND_BASE = 14
+const CLUE_HOUNDS_ROOM_POSITION = Vector2i(13, 31)
+const CLUE_HOUNDS_PAPER_RECT = Rect2i(101, 61, 371, 196)
+const CLUE_HOUNDS_PAPER_INK = 3
+const CLUE_HOUNDS_TEXT_INK = 0
+const CLUE_HOUNDS_TEXT_ORIGIN = Vector2i(109, 156)
+const CLUE_HOUNDS_TEXT_WRAP_X = 466
+const CLUE_HOUNDS_HIGHLIGHT_REMAP = {0: 3, 3: 0}
+const CLUE_HOUNDS_HIGHLIGHT_SHIFT = 3
+const CLUE_HOUNDS_LEFT_HIDDEN_POSITION = Vector2i(-10, 33)
+const CLUE_HOUNDS_LEFT_POSITION = Vector2i(13, 33)
+const CLUE_HOUNDS_RIGHT_HIDDEN_POSITION = Vector2i(507, 123)
+const CLUE_HOUNDS_RIGHT_POSITION = Vector2i(384, 123)
+const CLUE_HOUNDS_LEFT_CEL = 0
+const CLUE_HOUNDS_RIGHT_CEL = 1
+const CLUE_HOUNDS_LEFT_APPEAR_TRACK = 0
+const CLUE_HOUNDS_LEFT_LEAVE_TRACK = 1
+const CLUE_HOUNDS_RIGHT_APPEAR_TRACK = 2
+const CLUE_HOUNDS_RIGHT_LEAVE_TRACK = 3
+const CLUE_HOUNDS_CARD_POSITION = Vector2i(110, 67)
+const CLUE_HOUNDS_CARD_RISE_TICKS = 16
+const CLUE_HOUNDS_CARD_WAIT_TICKS = 20
+const CLUE_HOUNDS_SIGN_CEL = 0
+const CLUE_HOUNDS_QUESTION_CEL = 1
+const CLUE_HOUNDS_FEEDBACK_CEL = 2
+const CLUE_HOUNDS_SIGN_POSITION = Vector2i(131, 63)
+const CLUE_HOUNDS_SIGN_REGION = Rect2i(131, 63, 339, 48)
+const CLUE_HOUNDS_SIGN_TEXT_RECT = Rect2i(147, 77, 309, 19)
+const CLUE_HOUNDS_QUESTION_POSITION = Vector2i(130, 31)
+const CLUE_HOUNDS_QUESTION_TEXT_RECT = Rect2i(154, 44, 331, 19)
+const CLUE_HOUNDS_FEEDBACK_POSITION = Vector2i(22, 190)
+const CLUE_HOUNDS_FEEDBACK_TEXT_RECT = Rect2i(59, 204, 282, 77)
+const CLUE_HOUNDS_FEEDBACK_CLOSE_RECTS = [Rect2i(0, 31, 512, 269), Rect2i(0, 300, 434, 84)]
+const CLUE_HOUNDS_DONE_BUTTON = 0
+const CLUE_HOUNDS_STORY_BUTTON = 1
+const CLUE_HOUNDS_SPEAKER_BUTTON = 2
+const CLUE_HOUNDS_BUTTON_RECTS = [Rect2i(338, 267, 78, 25), Rect2i(146, 267, 83, 25), Rect2i(242, 267, 78, 25)]
+const CLUE_HOUNDS_BUTTON_FIRST_CELS = [0, 5, 10]
+const CLUE_HOUNDS_BUTTON_APPEAR_CELS = 4
+const CLUE_HOUNDS_PRESSED_OFFSET = Vector2i(10, 2)
+const CLUE_HOUNDS_PICTURE_RECTS = [Rect2i(101, 79, 92, 131), Rect2i(193, 79, 92, 131), Rect2i(285, 79, 92, 131), Rect2i(377, 79, 92, 131)]
+const CLUE_HOUNDS_CAPTION_RECT = Rect2i(109, 210, 356, 47)
+const CLUE_HOUNDS_FOCUS_INK = 185
+const CLUE_HOUNDS_FOCUS_THICKNESS = 2
+const CLUE_HOUNDS_PROMPT_MYSTERY = 2
+const CLUE_HOUNDS_PROMPT_REREAD = 3
+const CLUE_HOUNDS_PROMPT_FIND_PHRASE = 5
+const CLUE_HOUNDS_PROMPT_FIND_WORDS = 6
+const CLUE_HOUNDS_FIND_STRING = "clue_find_part"
+const CLUE_HOUNDS_FEEDBACK_STRINGS = ["", "clue_wrong_first", "clue_wrong_second", "clue_reveal_phrase", "clue_reveal_words", "clue_no_phrase", "clue_no_word", "clue_one_word_other", "clue_one_word_others", "clue_many_words_other", "clue_many_words_others", "clue_need_many"]
+const CLUE_HOUNDS_PART_KEYS = ["who_what", "did_what", "where", "when", "how", "why", "does_what", "do_what"]
+const CLUE_HOUNDS_FIRST_OWN_LABEL_PART = 6
+const CLUE_HOUNDS_PART_LABEL_PREFIX = "clue_part_label_"
+const CLUE_HOUNDS_PART_MEANING_PREFIX = "clue_part_meaning_"
+const CLUE_HOUNDS_HOST_VOICES = "HNDSPK1"
+const CLUE_HOUNDS_FEEDBACK_VOICES = "HNDSPK2"
+const CLUE_HOUNDS_SENTENCE_VOICES = ["HNDSPK3", "HNDSPK3", "HNDSPK4", "HNDSPK4"]
+const CLUE_HOUNDS_SENTENCE_VOICE_BASES = [9217, 9307, 10241, 10371]
+const CLUE_HOUNDS_QUESTION_VOICE_BASES = [7177, 7195, 7225, 7251]
+const CLUE_HOUNDS_FIND_VOICE_IDS = [7267, 7268, 7271, 7272, 7273, 7274, 7269, 7270]
+const CLUE_HOUNDS_PART_VOICE_IDS = [8308, 8309, 8312, 8313, 8314, 8315, 8310, 8311]
+const CLUE_HOUNDS_MEANING_VOICE_IDS = [8260, 8261, 8263, 8264, 0, 0, 8262, 8262]
+const CLUE_HOUNDS_COUNT_VOICE_BASE = 8314
+const CLUE_HOUNDS_CAPTION_VOICE_BASE = 8196
+const CLUE_HOUNDS_ANSWER_VOICE_BASE = 8288
+const CLUE_HOUNDS_PRAISE_VOICE_IDS = [8279, 8277, 8278, 8280]
+const CLUE_HOUNDS_RARE_PRAISE_VOICE_BASE = 8193
+const CLUE_HOUNDS_PICTURE_CONTAINER = "RR301"
+const CLUE_HOUNDS_PICTURE_SPACING = 92
+const CLUE_HOUNDS_STORY_TEXT_POSITION = Vector2i(109, 61)
+const CLUE_HOUNDS_STORY_TEXT_WIDTH = 356
+const CLUE_HOUNDS_STORY_TEXT_INK = 255
+const CLUE_HOUNDS_CAPTION_POSITION = Vector2i(109, 212)
+const CLUE_HOUNDS_REREAD_GAP_TICKS = 3
+const CLUE_HOUNDS_SOLVED_VOICE_ID = 8279
+const CLUE_HOUNDS_TRY_AGAIN_VOICE_ID = 8275
+const CLUE_HOUNDS_ANSWER_LINE_VOICE_ID = 8276
+const CLUE_HOUNDS_NO_PICTURE_VOICE_ID = 8284
+const CLUE_HOUNDS_TRY_AGAIN_STRING = "clue_try_again"
+const CLUE_HOUNDS_ANSWER_STRING = "clue_answer"
+const CLUE_HOUNDS_NO_PICTURE_STRING = "clue_no_picture"
+const CLUE_HOUNDS_CUE_STOP = 0x8000
+const CLUE_HOUNDS_INTRO_MOVIES = [
+	{"palette": "RR305:5121", "background": "RR305:5122", "sheet": "RR305:5123", "voices": [7169, 7170], "cues": [[0, 0], [51, 0x8000], [51, 1]]},
+	{"palette": "RR305:5124", "background": "RR305:5125", "sheet": "RR305:5126", "voices": [7171, 7172], "cues": [[0, 0], [33, 0x8000], [33, 1]]},
+	{"palette": "RR304:4097", "background": "RR304:4098", "sheet": "RR304:4099", "voices": [7173, 7174], "cues": [[0, 2], [33, 0x8002], [33, 3]]},
+	{"palette": "RR304:4100", "background": "RR304:4101", "sheet": "RR304:4102", "voices": [7175, 7176], "cues": [[0, 5], [23, 0x8005], [23, 6], [25, 0x8006], [25, 7], [35, 8]]},
+]
+const CLUE_HOUNDS_DEADLINE_MOVIES = [
+	{"palette": "RR303:3073", "background": "RR303:3074", "sheet": "RR303:3075", "voices": [], "cues": [[0, 0], [23, 9], [24, 10], [27, 9], [29, 10], [31, 0x8000], [32, 13], [38, 0], [68, 0x8000]]},
+	{"palette": "RR303:3076", "background": "RR303:3077", "sheet": "RR303:3078", "voices": [], "cues": [[0, 0], [19, 9], [20, 10], [21, 9], [22, 10], [25, 9], [27, 10], [29, 0x8000], [30, 13], [38, 4], [64, 0x8004]]},
+	{"palette": "RR303:3079", "background": "RR303:3080", "sheet": "RR303:3081", "voices": [], "cues": [[0, 4], [18, 0x8004], [19, 13], [27, 9], [30, 10], [31, 9], [32, 10], [33, 9], [34, 10], [36, 9], [39, 10], [41, 11], [41, 9], [41, 12], [43, 10]]},
+]
+
+static func clue_host_voice(sound_id: int) -> String:
+	return CLUE_HOUNDS_HOST_VOICES + ":" + str(sound_id)
+
+static func clue_picture_sheet(picture: int) -> String:
+	return CLUE_HOUNDS_PICTURE_CONTAINER + ":" + str(CLUE_HOUNDS_PICTURE_FIRST + picture)
+
+static func clue_find_voice(part: int) -> String:
+	return CLUE_HOUNDS_HOST_VOICES + ":" + str(CLUE_HOUNDS_FIND_VOICE_IDS[part])
+
+static func clue_sentence_voice(level: int, story: int, sentence: int) -> String:
+	return CLUE_HOUNDS_SENTENCE_VOICES[level] + ":" + str(CLUE_HOUNDS_SENTENCE_VOICE_BASES[level] + 5 * story + sentence)
+
+static func clue_question_voice(level: int, story: int) -> String:
+	return CLUE_HOUNDS_HOST_VOICES + ":" + str(CLUE_HOUNDS_QUESTION_VOICE_BASES[level] + story)
+
+static func clue_feedback_voice(sound_id: int) -> String:
+	return CLUE_HOUNDS_FEEDBACK_VOICES + ":" + str(sound_id)
+
+static func clue_part_voice(part: int) -> String:
+	return clue_feedback_voice(CLUE_HOUNDS_PART_VOICE_IDS[part])
+
+static func clue_meaning_voice(part: int) -> String:
+	var sound_id: int = CLUE_HOUNDS_MEANING_VOICE_IDS[part]
+	return clue_feedback_voice(sound_id) if sound_id > 0 else ""
+
+static func clue_count_voice(count: int) -> String:
+	return clue_feedback_voice(CLUE_HOUNDS_COUNT_VOICE_BASE + count)
+
+static func clue_caption_voice(picture: int, variant: int) -> String:
+	return clue_feedback_voice(CLUE_HOUNDS_CAPTION_VOICE_BASE + 3 * picture + variant)
+
+static func clue_answer_voice(picture: int) -> String:
+	return clue_feedback_voice(CLUE_HOUNDS_ANSWER_VOICE_BASE + picture)
+
+static func clue_feedback_voices(feedback: Rr3ClueHoundsRules.Feedback, part: int, count: int) -> Array[String]:
+	var voices: Array[String] = []
+	match feedback:
+		Rr3ClueHoundsRules.Feedback.WRONG_FIRST:
+			voices = [clue_feedback_voice(8256), clue_part_voice(part), clue_feedback_voice(8257)]
+		Rr3ClueHoundsRules.Feedback.WRONG_SECOND:
+			voices = [clue_feedback_voice(8258), clue_part_voice(part), clue_feedback_voice(8259), clue_meaning_voice(part)]
+		Rr3ClueHoundsRules.Feedback.REVEAL_PHRASE, Rr3ClueHoundsRules.Feedback.REVEAL_WORDS:
+			voices = [clue_feedback_voice(8273), clue_part_voice(part), clue_feedback_voice(8274)]
+		Rr3ClueHoundsRules.Feedback.NO_PHRASE:
+			voices = [clue_feedback_voice(8265)]
+		Rr3ClueHoundsRules.Feedback.NO_WORD:
+			voices = [clue_feedback_voice(8282)]
+		Rr3ClueHoundsRules.Feedback.ONE_WORD_OTHER, Rr3ClueHoundsRules.Feedback.ONE_WORD_OTHERS:
+			voices = [clue_feedback_voice(8266), clue_feedback_voice(8269)]
+		Rr3ClueHoundsRules.Feedback.MANY_WORDS_OTHER:
+			voices = [clue_feedback_voice(8267), clue_count_voice(count), clue_feedback_voice(8268), clue_feedback_voice(8269)]
+		Rr3ClueHoundsRules.Feedback.MANY_WORDS_OTHERS:
+			voices = [clue_feedback_voice(8267), clue_count_voice(count), clue_feedback_voice(8268), clue_feedback_voice(8270)]
+		Rr3ClueHoundsRules.Feedback.NEED_MANY:
+			voices = [clue_feedback_voice(8271), clue_count_voice(count), clue_feedback_voice(8272)]
+	voices = voices.filter(func(voice): return voice != "")
+	return voices
 
 static func level_instruction_sounds(activity: Activity, level: int) -> Array:
 	return LEVEL_INSTRUCTION_SOUNDS[activity * ACTIVITY_LEVEL_COUNT + level]

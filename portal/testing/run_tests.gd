@@ -1,5 +1,8 @@
 extends Node
 
+const ONLY_PREFIX = "--only="
+const ROUTES_PREFIX = "--routes="
+const TestSupport = preload("res://testing/suites/test_support.gd")
 const PlaceholderTests = preload("res://testing/suites/placeholder_tests.gd")
 const PortalServicesTests = preload("res://testing/suites/portal_services_tests.gd")
 const GameRegistryTests = preload("res://testing/suites/game_registry_tests.gd")
@@ -33,6 +36,8 @@ const Rr3SignInTests = preload("res://testing/suites/rr3_sign_in_tests.gd")
 const Rr3MainMenuTests = preload("res://testing/suites/rr3_main_menu_tests.gd")
 const Rr3OptionsTests = preload("res://testing/suites/rr3_options_tests.gd")
 const Rr3ClueHoundsRulesTests = preload("res://testing/suites/rr3_clue_hounds_rules_tests.gd")
+const Rr3ClueHoundsTests = preload("res://testing/suites/rr3_clue_hounds_tests.gd")
+const Rr3ClueHoundsPartTwoTests = preload("res://testing/suites/rr3_clue_hounds_part_two_tests.gd")
 const Rr3WhatsTheScoopRulesTests = preload("res://testing/suites/rr3_whats_the_scoop_rules_tests.gd")
 const Rr3WhatsTheScoopTests = preload("res://testing/suites/rr3_whats_the_scoop_tests.gd")
 const Rr3WhatsTheScoopPartTwoTests = preload("res://testing/suites/rr3_whats_the_scoop_part_two_tests.gd")
@@ -133,6 +138,8 @@ func _run_all() -> void:
 		Rr3WhatsTheScoopTests.new(),
 		Rr3WhatsTheScoopPartTwoTests.new(),
 		Rr3ClueHoundsRulesTests.new(),
+		Rr3ClueHoundsTests.new(),
+		Rr3ClueHoundsPartTwoTests.new(),
 		Rr2SessionTests.new(),
 		Rr2WordsTests.new(),
 		Rr2ShellTests.new(),
@@ -151,7 +158,15 @@ func _run_all() -> void:
 		Rr2DanceTests.new(),
 		Rr2DanceSequenceTests.new(),
 	]
+	var wanted = TestSupport.argument_list(ONLY_PREFIX)
+	if wanted.is_empty() and not TestSupport.argument_list(ROUTES_PREFIX).is_empty():
+		wanted = PackedStringArray(["game_lifecycle"])
 	for suite in suites:
+		var suite_name: String = suite.get_script().resource_path.get_file().get_basename()
+		if not wanted.is_empty() and not Array(wanted).any(func(part): return suite_name.contains(part)):
+			continue
+		var started = Time.get_ticks_msec()
 		await suite.run(self)
+		print("TIME: %d %s" % [Time.get_ticks_msec() - started, suite_name])
 	print("Headless suite finished with " + str(_failures) + " failure(s).")
 	get_tree().quit(1 if _failures > 0 else 0)

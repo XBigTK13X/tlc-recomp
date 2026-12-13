@@ -7,6 +7,7 @@ const TEXTS_ENTRY = "data/texts.json"
 
 var session: Rr3Session = null
 var scoop_history: Array[int] = []
+var clue_history: Array[int] = []
 var _words: Rr3Words = null
 var dissolve: Rr3Dissolve = null
 var _sound_banks: Dictionary = {}
@@ -136,12 +137,16 @@ func show_activity(activity: String) -> void:
 		return
 	if activity == Rr3Session.activity_name(Rr3Assets.Activity.SCOOP):
 		change_screen(_scoop_movies.bind(Rr3ScoopMovies.Kind.INTRO, 0))
+	elif _clue_hounds_ready(activity):
+		change_screen(_clue_movies.bind(Rr3ClueHoundsMovies.Kind.INTRO, 0))
 	else:
 		change_screen(_placeholder.bind(activity))
 
 func restart_activity(activity: String) -> void:
 	if activity == Rr3Session.activity_name(Rr3Assets.Activity.SCOOP):
 		change_screen(_scoop_screen.bind(true))
+	elif _clue_hounds_ready(activity):
+		change_screen(_clue_screen.bind(true))
 	else:
 		show_activity(activity)
 
@@ -150,6 +155,12 @@ func show_scoop_board() -> void:
 
 func show_scoop_deadline(old_level: int) -> void:
 	change_screen(_scoop_movies.bind(Rr3ScoopMovies.Kind.DEADLINE, old_level))
+
+func show_clue_board() -> void:
+	change_screen(_clue_screen.bind(false))
+
+func show_clue_deadline(old_level: int) -> void:
+	change_screen(_clue_movies.bind(Rr3ClueHoundsMovies.Kind.DEADLINE, old_level))
 
 func open_press_not_ready() -> void:
 	var screen = Rr3PressNotReadyScreen.new()
@@ -294,6 +305,22 @@ func _scoop_screen(restarted: bool) -> Rr3Screen:
 
 func _scoop_movies(kind: Rr3ScoopMovies.Kind, old_level: int) -> Rr3Screen:
 	var screen = Rr3ScoopMovies.new()
+	screen.module = self
+	screen.kind = kind
+	screen.old_level = old_level
+	return screen
+
+func _clue_hounds_ready(activity: String) -> bool:
+	return activity == Rr3Session.activity_name(Rr3Assets.Activity.CLUE_HOUNDS) and not words().clue_stories(level(activity)).is_empty()
+
+func _clue_screen(restarted: bool) -> Rr3Screen:
+	var screen = Rr3ClueHoundsScreen.new()
+	screen.module = self
+	screen.restarted = restarted
+	return screen
+
+func _clue_movies(kind: Rr3ClueHoundsMovies.Kind, old_level: int) -> Rr3Screen:
+	var screen = Rr3ClueHoundsMovies.new()
 	screen.module = self
 	screen.kind = kind
 	screen.old_level = old_level

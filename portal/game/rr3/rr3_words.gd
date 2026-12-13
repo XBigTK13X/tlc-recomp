@@ -39,6 +39,18 @@ func scoop_feedback_sound_id(kind: String, part_index: int) -> int:
 	var sound_ids: Array = tables.get("scoop_feedback_voices", {}).get(kind, [])
 	return int(sound_ids[part_index]) if part_index >= 0 and part_index < sound_ids.size() else 0
 
+func clue_part_label(part: int) -> String:
+	if part >= Rr3Assets.CLUE_HOUNDS_FIRST_OWN_LABEL_PART:
+		return ui_string(Rr3Assets.CLUE_HOUNDS_PART_LABEL_PREFIX + str(part))
+	return sentence_part_label(Rr3Assets.CLUE_HOUNDS_PART_KEYS[part])
+
+func clue_part_meaning(part: int) -> String:
+	return ui_string(Rr3Assets.CLUE_HOUNDS_PART_MEANING_PREFIX + str(part))
+
+func clue_mystery_caption(picture: int) -> String:
+	var captions: Array = tables.get("clue_mysteries", [])
+	return str(captions[picture]) if picture >= 0 and picture < captions.size() else ""
+
 func clue_stories(level: int) -> Array:
 	var levels: Array = tables.get("clue_stories", [])
 	if level < 0 or level >= levels.size():
