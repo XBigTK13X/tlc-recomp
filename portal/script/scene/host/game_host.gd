@@ -52,6 +52,8 @@ func _notification(what: int) -> void:
 func on_back_requested() -> void:
 	if module == null or _exiting:
 		return
+	if module.handle_back():
+		return
 	if module.back_exits_game():
 		exit_game()
 	else:

@@ -1,8 +1,8 @@
-from pipeline.games.rr3 import scoop_tables
+from pipeline.games.rr3 import scoop_tables, shell_tables
 from pipeline.games.rr3.table_readers import DataTableError
 from pipeline.tlc.pe_image import PeImage
 
-ACTIVITY_MODULES = (scoop_tables,)
+ACTIVITY_MODULES = (scoop_tables, shell_tables)
 
 
 def extract(exe_path, resources):

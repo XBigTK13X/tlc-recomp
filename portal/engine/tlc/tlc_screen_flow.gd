@@ -87,6 +87,8 @@ func handle_input(event: InputEvent) -> bool:
 		return false
 	if event is InputEventMouse and screen.on_pointer(event):
 		return true
+	if event is InputEventKey and event.pressed and screen.on_key_event(event):
+		return true
 	if screen.hotspots.handle_input(event):
 		return true
 	if event is InputEventKey and event.pressed and not event.echo:

@@ -15,10 +15,12 @@ func leave(portal_host: Node, route: String) -> bool:
 	match route:
 		"escape":
 			module.flow.handle_input(EngineTestSupport.key_press(KEY_ESCAPE))
-			clock.step_ticks(1)
 		"back":
 			Portal.handle_back()
+			module.flow.handle_input(EngineTestSupport.key_press(KEY_ENTER))
 		"click":
-			module.flow.handle_input(EngineTestSupport.mouse_press(Vector2(TlcStage.NATIVE_SIZE) / 2))
-			clock.step_ticks(1)
+			Portal.handle_back()
+			var yes_button = module.flow.top_screen().button_spot(Rr3QuestionDialog.YES)
+			module.flow.handle_input(EngineTestSupport.mouse_press(Vector2(module.flow.top_screen().hotspots.spot_rect(yes_button).get_center())))
+	clock.step_ticks(1)
 	return module.flow.base_screen() == null

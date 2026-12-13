@@ -11,17 +11,21 @@ var typed = ""
 var pending_index = -1
 var selected = 0
 var top = 0
+var visible_rows = VISIBLE_ROWS
 var max_names = TlcProfileStore.MAX_PROFILES
 var max_name_length = TlcProfileStore.MAX_NAME_LENGTH
 
 static func create(existing_names: Array) -> TlcSignInRoster:
 	var roster = TlcSignInRoster.new()
-	roster.names = existing_names.duplicate()
-	roster.names.sort()
+	roster.load_names(existing_names)
 	return roster
 
 static func is_letter(character: String) -> bool:
 	return character.length() == 1 and character.to_upper() >= "A" and character.to_upper() <= "Z"
+
+func load_names(existing_names: Array) -> void:
+	names = existing_names.duplicate()
+	names.sort_custom(func(first, second): return _sort_key(first) < _sort_key(second))
 
 func count() -> int:
 	return names.size()
@@ -42,13 +46,10 @@ func highlighted_row() -> int:
 	return selected - top
 
 func visible_names() -> Array:
-	return names.slice(top, top + VISIBLE_ROWS)
+	return names.slice(top, top + visible_rows)
 
 func type_character(character: String) -> TypeResult:
-	var is_space = character == SPACE
-	if not is_space and not is_letter(character):
-		return TypeResult.IGNORED
-	if is_space and typed == "":
+	if not _accepts(character):
 		return TypeResult.IGNORED
 	var candidate = typed + _cased(character)
 	if candidate.length() > max_name_length:
@@ -107,7 +108,7 @@ func delete_selected() -> String:
 	return removed
 
 func select_row(row: int) -> bool:
-	if has_pending() or row < 0 or row >= VISIBLE_ROWS or top + row >= names.size():
+	if has_pending() or row < 0 or row >= visible_rows or top + row >= names.size():
 		return false
 	selected = top + row
 	typed = ""
@@ -126,10 +127,18 @@ func scroll_down() -> bool:
 	if has_pending() or selected >= names.size() - 1:
 		return false
 	selected += 1
-	if selected >= top + VISIBLE_ROWS:
-		top = selected - VISIBLE_ROWS + 1
+	if selected >= top + visible_rows:
+		top = selected - visible_rows + 1
 	typed = ""
 	return true
+
+func _accepts(character: String) -> bool:
+	if character == SPACE:
+		return typed != ""
+	return is_letter(character)
+
+func _sort_key(profile_name: String) -> String:
+	return profile_name
 
 func _cased(character: String) -> String:
 	if character == SPACE:
@@ -140,24 +149,24 @@ func _cased(character: String) -> String:
 
 func _prefix_match(candidate: String) -> int:
 	for ii in names.size():
-		if ii != pending_index and names[ii].begins_with(candidate):
+		if ii != pending_index and _sort_key(names[ii]).begins_with(_sort_key(candidate)):
 			return ii
 	return -1
 
 func _insertion_index(candidate: String) -> int:
 	for ii in names.size():
-		if names[ii] > candidate:
+		if _sort_key(names[ii]) > _sort_key(candidate):
 			return ii
 	return names.size()
 
 func _select(index: int, jump_to_first_row: bool) -> void:
 	selected = index
-	if index >= top and index < top + VISIBLE_ROWS:
+	if index >= top and index < top + visible_rows:
 		return
 	if jump_to_first_row or index < top:
 		top = index
 	else:
-		top = index - VISIBLE_ROWS + 1
+		top = index - visible_rows + 1
 
 func _settle_after_removal() -> void:
 	if names.is_empty():

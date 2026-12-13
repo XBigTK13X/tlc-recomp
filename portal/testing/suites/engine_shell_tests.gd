@@ -57,6 +57,20 @@ class PanelScreen:
 	func _request_close(after: Callable) -> void:
 		close_requests.append(after)
 
+class KeyEventScreen:
+	extends TlcScreen
+
+	var consumes = false
+	var events: Array = []
+	var keys: Array = []
+
+	func on_key_event(event: InputEventKey) -> bool:
+		events.append([event.keycode, event.ctrl_pressed, event.echo])
+		return consumes
+
+	func on_key(keycode: Key) -> void:
+		keys.append(keycode)
+
 class SyntheticStore:
 	extends TlcProfileStore
 
@@ -67,6 +81,18 @@ class SyntheticStore:
 
 	func _apply_settings(stored: Dictionary) -> void:
 		setting = int(stored.get("setting", 0))
+
+class FreeTextRoster:
+	extends TlcSignInRoster
+
+	func _accepts(character: String) -> bool:
+		return is_letter(character) if typed == "" else character.length() == 1
+
+	func _sort_key(profile_name: String) -> String:
+		return profile_name.to_lower()
+
+	func _cased(character: String) -> String:
+		return character.to_upper() if typed == "" else character
 
 class SavingModule:
 	extends TlcShellModule
@@ -86,8 +112,11 @@ class SavingModule:
 func run(runner: Node) -> void:
 	_test_profile_store(runner)
 	_test_roster(runner)
+	_test_roster_rows(runner)
+	_test_roster_rules(runner)
 	_test_roster_view(runner)
 	_test_key_letters(runner)
+	_test_key_events(runner)
 	await _test_message_dialog(runner)
 	await _test_quit_dialog(runner)
 	await _test_control_panel(runner)
@@ -124,6 +153,25 @@ func _test_roster(runner: Node) -> void:
 	runner.assert_true(roster.pending_name() == "C" and roster.visible_names() == ["Amy", "Bob", "C"], "the shared roster inserts a typed name in order")
 	roster.delete_letter()
 	runner.assert_true(not roster.has_pending() and roster.count() == 2, "the shared roster removes an erased pending name")
+
+func _test_roster_rows(runner: Node) -> void:
+	var roster = TlcSignInRoster.new()
+	roster.visible_rows = 5
+	roster.load_names(["Fay", "Eve", "Dan", "Cat", "Bob", "Amy"])
+	for ii in 4:
+		roster.scroll_down()
+	runner.assert_true(roster.visible_names() == ["Amy", "Bob", "Cat", "Dan", "Eve"] and roster.top == 0, "the shared roster shows the requested row count")
+	roster.scroll_down()
+	runner.assert_true(roster.top == 1 and roster.highlighted_row() == 4, "the shared roster scrolls past the requested row count")
+	runner.assert_true(roster.select_row(0) and roster.selected_name() == "Bob" and not roster.select_row(5), "the shared roster selects only shown rows")
+
+func _test_roster_rules(runner: Node) -> void:
+	var roster = FreeTextRoster.new()
+	roster.load_names(["bea", "Cal", "Abe"])
+	runner.assert_true(roster.names == ["Abe", "bea", "Cal"], "a roster sort key orders names without regard to case")
+	roster.type_character("b")
+	runner.assert_true(not roster.has_pending() and roster.selected_name() == "bea", "a roster sort key matches prefixes without regard to case")
+	runner.assert_true(roster.type_character("7") == TlcSignInRoster.TypeResult.ACCEPTED and roster.pending_name() == "B7" and roster.names == ["Abe", "B7", "bea", "Cal"], "a roster character rule admits more characters and inserts by sort key")
 
 func _test_roster_view(runner: Node) -> void:
 	var style = TlcRosterView.Style.new()
@@ -178,6 +226,19 @@ func _free_flow(runner: Node, parts: Dictionary) -> void:
 	for part in [parts.stage, parts.clock]:
 		runner.remove_child(part)
 		part.free()
+
+func _test_key_events(runner: Node) -> void:
+	var parts = _flow(runner)
+	var screen = KeyEventScreen.new()
+	parts.flow.goto(screen)
+	var event = EngineTestSupport.key_press(KEY_R)
+	event.ctrl_pressed = true
+	parts.flow.handle_input(event)
+	screen.consumes = true
+	event.echo = true
+	parts.flow.handle_input(event)
+	runner.assert_true(screen.events == [[KEY_R, true, false], [KEY_R, true, true]] and screen.keys == [KEY_R], "a screen sees modifiers and repeats, and may consume a key")
+	_free_flow(runner, parts)
 
 func _test_message_dialog(runner: Node) -> void:
 	var parts = _flow(runner)

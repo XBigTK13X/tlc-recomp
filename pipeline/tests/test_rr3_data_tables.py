@@ -5,7 +5,7 @@ import struct
 
 import pytest
 
-from pipeline.games.rr3 import data_tables, extract, scoop_tables, table_readers
+from pipeline.games.rr3 import data_tables, extract, scoop_tables, shell_tables, table_readers
 from pipeline.games.rr3.table_readers import SENTENCE_PART_KEYS, DataTableError
 from pipeline.tlc.pe_image import PeImage
 
@@ -84,6 +84,8 @@ def build_writes():
         writes[address] = u32s([500 + index * 10 + part for part in range(6)])
     for name, address in scoop_tables.TEMPLATE_VAS.items():
         writes[address] = f"{name} %s %s".encode("latin-1") + b"\x00"
+    for name, address in shell_tables.UI_STRING_VAS.items():
+        writes[address] = name.encode("latin-1") + b"\x00"
     writes[STRING_POOL_VA] = bytes(pool)
     return writes
 
@@ -118,7 +120,7 @@ def test_build_tables_from_synthetic_inputs():
     assert tables["scoop_feedback_voices"]["belongs_to_part"] == [510, 511, 512, 513, 514, 515]
     assert tables["ui_strings"]["sentence_part_do_what"] == "label 7"
     assert tables["ui_strings"]["scoop_clause_is_why"] == "is 5"
-    assert len(tables["ui_strings"]) == 8 + 12 + 3
+    assert len(tables["ui_strings"]) == 8 + 12 + 3 + len(shell_tables.UI_STRING_VAS)
 
 
 def test_validation_reports_missing_sound():
@@ -154,5 +156,5 @@ def test_retail_counts_and_structure():
     assert phrase_counts == [[83, 33, 36, 26], [84, 73, 55, 38], [100, 88, 51, 39, 44], [135, 100, 71, 38, 47, 64]]
     assert [len(level) for level in tables["scoop_stories"]] == [11, 13, 11, 8]
     assert all(len(sound_ids) == 6 for sound_ids in tables["scoop_feedback_voices"].values())
-    assert len(tables["ui_strings"]) == 23
+    assert len(tables["ui_strings"]) == 23 + len(shell_tables.UI_STRING_VAS)
     assert all(tables["ui_strings"].values())

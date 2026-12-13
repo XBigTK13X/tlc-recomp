@@ -11,6 +11,9 @@ static func launcher_art(_pack: TlcPack) -> Texture2D:
 func native_size() -> Vector2i:
 	return DEFAULT_NATIVE_SIZE
 
+func handle_back() -> bool:
+	return false
+
 func back_exits_game() -> bool:
 	return false
 

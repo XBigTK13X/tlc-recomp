@@ -25,6 +25,11 @@ const EngineShellTests = preload("res://testing/suites/engine_shell_tests.gd")
 const PackBrowserTests = preload("res://testing/suites/pack_browser_tests.gd")
 const Rr1AssetsTests = preload("res://testing/suites/rr1_assets_tests.gd")
 const Rr2AssetsTests = preload("res://testing/suites/rr2_assets_tests.gd")
+const Rr3AssetsTests = preload("res://testing/suites/rr3_assets_tests.gd")
+const Rr3SessionTests = preload("res://testing/suites/rr3_session_tests.gd")
+const Rr3WordsTests = preload("res://testing/suites/rr3_words_tests.gd")
+const Rr3ShellTests = preload("res://testing/suites/rr3_shell_tests.gd")
+const Rr3SignInTests = preload("res://testing/suites/rr3_sign_in_tests.gd")
 const Rr2SessionTests = preload("res://testing/suites/rr2_session_tests.gd")
 const Rr2WordsTests = preload("res://testing/suites/rr2_words_tests.gd")
 const Rr2ShellTests = preload("res://testing/suites/rr2_shell_tests.gd")
@@ -111,6 +116,11 @@ func _run_all() -> void:
 		Rr1TrainRulesTests.new(),
 		Rr1TrainTests.new(),
 		Rr2AssetsTests.new(),
+		Rr3AssetsTests.new(),
+		Rr3SessionTests.new(),
+		Rr3WordsTests.new(),
+		Rr3ShellTests.new(),
+		Rr3SignInTests.new(),
 		Rr2SessionTests.new(),
 		Rr2WordsTests.new(),
 		Rr2ShellTests.new(),

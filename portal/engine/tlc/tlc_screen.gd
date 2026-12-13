@@ -29,6 +29,9 @@ func on_key(_keycode: Key) -> void:
 func on_character(_character: String) -> void:
 	pass
 
+func on_key_event(_event: InputEventKey) -> bool:
+	return false
+
 func on_pointer(_event: InputEventMouse) -> bool:
 	return false
 
