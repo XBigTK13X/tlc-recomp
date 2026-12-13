@@ -7,9 +7,11 @@ const PACK_PATH = "res://retail/rr3.tlczip"
 const SAVE_DIRECTORY = "user://test_rr3_options/"
 const PROFILE_NAME = "Amy"
 const PLACEHOLDER_SCREEN = "res://game/rr3/screen/rr3_placeholder_screen.gd"
+const SCOOP_SCREEN = "res://game/rr3/whats_the_scoop/scoop_screen.gd"
 const SETTLE_TICKS = 14
 const FROZEN_TICKS = 10
 const SEED_ROUNDS = 3
+const ALL_INSTRUCTIONS_SEEN = 0xFFFFF
 
 class Harness:
 	extends ShellTestSupport.ShellHarness
@@ -37,7 +39,7 @@ class Harness:
 		press_spot((top() as TlcFormDialog).button_spot(button_name))
 
 	func open_options() -> Rr3OptionsScreen:
-		click(Vector2(Rr3Assets.OPTIONS_BUTTON_RECT.get_center()))
+		click(Vector2((base() as Rr3Screen).options_button_rect().get_center()))
 		step(2)
 		return top() as Rr3OptionsScreen
 
@@ -113,8 +115,12 @@ func _go(harness: Harness, screen_name: String) -> void:
 	elif screen_name == Rr3OptionsRules.MAIN_MENU:
 		harness.module.show_main_menu()
 	else:
-		harness.module.show_activity(screen_name)
+		harness.module.restart_activity(screen_name)
+	var session = harness.module.session
+	var mask = session.level_instruction_mask(PROFILE_NAME)
+	session.set_level_instruction_mask(PROFILE_NAME, ALL_INSTRUCTIONS_SEEN)
 	harness.step(SETTLE_TICKS)
+	session.set_level_instruction_mask(PROFILE_NAME, mask)
 
 func _test_commands(runner: Node) -> void:
 	var harness = _start(runner)
@@ -200,7 +206,7 @@ func _test_level_picker(runner: Node) -> void:
 		harness.key(KEY_ENTER)
 		harness.step(SETTLE_TICKS)
 		runner.assert_true(Rr3Session.load_from(SAVE_DIRECTORY).level(PROFILE_NAME, activity) == Rr3Session.MAX_LEVEL, activity + " saves its maximum level")
-		runner.assert_true(harness.base() != before and harness.base_script() == PLACEHOLDER_SCREEN and harness.base().activity == activity, activity + " restarts after a level change")
+		runner.assert_true(harness.base() != before and harness.base_script() in [PLACEHOLDER_SCREEN, SCOOP_SCREEN] and harness.base().options_screen_name() == activity, activity + " restarts after a level change")
 		harness.stop()
 
 func _test_help(runner: Node) -> void:

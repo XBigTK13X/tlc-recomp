@@ -10,6 +10,8 @@ const LOGO_TICK_LIMIT = 600
 const MID_SEQUENCE_TICKS = 5
 const FORCED_PREFIX = "forced_"
 const PRESS = Rr3MainMenuRules.PRINTING_PRESS
+const ALL_INSTRUCTIONS_SEEN = 0xFFFFF
+const SCOOP_STATES = ["scoop_arrival", "scoop_waiting", "scoop_replay", "scoop_right", "scoop_points", "scoop_wrong", "scoop_dialog_voices", "scoop_dialog", "scoop_reveal", "scoop_intro_first", "scoop_intro_second", "scoop_demo", "scoop_award", "scoop_deadline"]
 const OPENING_STATES = ["logo", "logo_done", "second", "titles", "continue"]
 const SHELL_STATES = ["sign_in", "main_menu", "press_animation", "dissolving"]
 const LOCKED_STATES = ["sign_in_sound_lock", "sign_in_leaving", "main_menu_picking", "main_menu_leaving"]
@@ -46,7 +48,7 @@ const COMMAND_ROUTES = [
 var module: Rr3Module
 
 static func all_routes() -> Array:
-	var states = OPENING_STATES + SHELL_STATES + LOCKED_STATES + ACTIVITY_STATES + OVERLAY_STATES + QUESTION_STATES
+	var states = OPENING_STATES + SHELL_STATES + LOCKED_STATES + ACTIVITY_STATES + SCOOP_STATES + OVERLAY_STATES + QUESTION_STATES
 	return states + states.map(func(state): return FORCED_PREFIX + state) + ESCAPE_ROUTES + COMMAND_ROUTES
 
 static func route_for_cycle(cycle_index: int) -> String:
@@ -83,6 +85,7 @@ func _prepare_player() -> void:
 	module.apply_sound_settings()
 	for activity in Rr3Session.ACTIVITIES:
 		session.set_finished(PROFILE_NAME, activity, false)
+	session.set_level_instruction_mask(PROFILE_NAME, ALL_INSTRUCTIONS_SEEN)
 	session.set_level(PROFILE_NAME, MARKER_ACTIVITY, MARKER_LEVEL - 1)
 	session.save()
 	session.set_level(PROFILE_NAME, MARKER_ACTIVITY, MARKER_LEVEL)
@@ -159,11 +162,17 @@ func _enter_main_menu() -> bool:
 	return _show(module.show_main_menu) and _screen() is Rr3MainMenuScreen
 
 func _enter_activity(activity: String) -> bool:
-	return _show(module.show_activity.bind(activity)) and _screen() is PlaceholderScreen and _screen().activity == activity
+	if not _show(module.restart_activity.bind(activity)):
+		return false
+	if activity == MARKER_ACTIVITY:
+		return _screen() is Rr3ScoopScreen
+	return _screen() is PlaceholderScreen and _screen().activity == activity
 
 func _enter(state: String) -> bool:
 	if ACTIVITY_STATES.has(state):
 		return _enter_activity(state.trim_prefix("activity_"))
+	if SCOOP_STATES.has(state):
+		return _enter_scoop(state)
 	var music = module.host.use_music_player()
 	match state:
 		"logo":
@@ -274,6 +283,78 @@ func _enter(state: String) -> bool:
 			return false
 	return _overlaid()
 
+func _is_activity() -> bool:
+	return _screen() is PlaceholderScreen or _screen() is Rr3ScoopScreen or _screen() is Rr3ScoopMovies
+
+func _scoop_phase(phase: Rr3ScoopScreen.Phase) -> bool:
+	return _step_until(func(): return _screen().phase == phase)
+
+func _enter_scoop_movie(state: String) -> bool:
+	if state == "scoop_deadline":
+		if not _show(module.show_scoop_deadline.bind(MARKER_LEVEL - 1)):
+			return false
+	elif not _show(module.show_activity.bind(MARKER_ACTIVITY)):
+		return false
+	var movies = _screen() as Rr3ScoopMovies
+	if movies == null:
+		return false
+	if state == "scoop_intro_second":
+		_key(KEY_ENTER)
+		if not _hold_until(func(): return module.host.use_music_player().current_key() == Rr3Assets.SCOOP_MUSIC):
+			return false
+	_hold(MID_SEQUENCE_TICKS)
+	return _screen() == movies
+
+func _enter_scoop(state: String) -> bool:
+	if state.begins_with("scoop_intro") or state == "scoop_deadline":
+		return _enter_scoop_movie(state)
+	if state == "scoop_demo":
+		if not _show(module.show_scoop_board):
+			return false
+		_hold(MID_SEQUENCE_TICKS)
+		return _screen() is Rr3ScoopScreen and _screen().demo != null
+	if not _enter_activity(MARKER_ACTIVITY):
+		return false
+	var screen = _screen() as Rr3ScoopScreen
+	if state == "scoop_arrival":
+		return _hold_until(func(): return screen.rules.phrase != null) and screen.phase == Rr3ScoopScreen.Phase.BUSY
+	if not _scoop_phase(Rr3ScoopScreen.Phase.WAITING):
+		return false
+	if state == "scoop_waiting":
+		return true
+	if state == "scoop_replay":
+		_press_spot(Rr3ScoopScreen.PHRASE_SPOT)
+		_hold(1)
+		return screen.phase == Rr3ScoopScreen.Phase.BUSY
+	var target = screen.rules.phrase.desk
+	if state == "scoop_award":
+		screen.rules.points = Rr3ScoopRules.ROUND_POINTS - 2
+		_press_spot(Rr3ScoopScreen.DESK_SPOT_PREFIX + str(target))
+		return _step_until(func(): return not screen.actors().filter(func(actor): return actor.sheet.key == Rr3Assets.ACTIVITY_AWARD_SHEETS[0]).is_empty())
+	if state == "scoop_right" or state == "scoop_points":
+		_press_spot(Rr3ScoopScreen.DESK_SPOT_PREFIX + str(target))
+		if state == "scoop_right":
+			_hold(MID_SEQUENCE_TICKS)
+			return screen.phase == Rr3ScoopScreen.Phase.BUSY
+		return _step_until(func(): return not screen.frame.meter_pieces.is_empty()) and screen.phase == Rr3ScoopScreen.Phase.BUSY
+	var wrong = (target + 1) % Rr3ScoopRules.DESK_COUNT
+	for attempt in Rr3ScoopRules.TRY_LIMIT if state == "scoop_reveal" else 1:
+		_press_spot(Rr3ScoopScreen.DESK_SPOT_PREFIX + str(wrong))
+		if state == "scoop_wrong":
+			_hold(MID_SEQUENCE_TICKS)
+			return screen.phase == Rr3ScoopScreen.Phase.BUSY
+		if state == "scoop_dialog_voices":
+			return _step_until(func(): return screen.dialog.text_block != null) and screen.phase == Rr3ScoopScreen.Phase.BUSY
+		if not _scoop_phase(Rr3ScoopScreen.Phase.DIALOG):
+			return false
+		if state == "scoop_dialog":
+			return true
+		_key(KEY_ENTER)
+		if attempt < Rr3ScoopRules.TRY_LIMIT - 1 and not _scoop_phase(Rr3ScoopScreen.Phase.WAITING):
+			return false
+	_hold(MID_SEQUENCE_TICKS)
+	return screen.phase == Rr3ScoopScreen.Phase.BUSY
+
 func _asked_by_back() -> bool:
 	Portal.handle_back()
 	return module.flow.top_screen() is TlcFormDialog
@@ -289,7 +370,7 @@ func _leave_by_back(state: String) -> bool:
 			if not _settle() or _overlaid() or _screen().segment != Rr3Assets.OpeningSegment.SECOND:
 				return false
 		return _back_and_confirm()
-	if ACTIVITY_STATES.has(state):
+	if ACTIVITY_STATES.has(state) or SCOOP_STATES.has(state):
 		return _back_to_menu() and _back_and_confirm()
 	if LOCKED_STATES.has(state):
 		Portal.handle_back()
@@ -314,7 +395,7 @@ func _leave_after_lock(state: String) -> bool:
 			if not _hold_until(func(): return _screen() is Rr3MainMenuScreen) or not _settle():
 				return false
 		_:
-			if not _hold_until(func(): return _screen() is PlaceholderScreen) or not _settle() or not _back_to_menu():
+			if not _hold_until(_is_activity) or not _settle() or not _back_to_menu():
 				return false
 	return _back_and_confirm()
 
@@ -323,7 +404,7 @@ func _close_overlay_and_leave() -> bool:
 	_hold(2)
 	if exited or _overlaid():
 		return false
-	if _screen() is PlaceholderScreen and not _back_to_menu():
+	if _is_activity() and not _back_to_menu():
 		return false
 	return _back_and_confirm()
 

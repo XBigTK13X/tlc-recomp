@@ -47,12 +47,14 @@ func expected_kind(constant_name: String) -> String:
 		return TlcPack.KIND_FONTS
 	if constant_name.ends_with("BACKGROUND"):
 		return TlcPack.KIND_BACKGROUNDS
-	if constant_name.ends_with("PALETTE"):
+	if constant_name.ends_with("PALETTE") or constant_name.ends_with("PALETTES"):
 		return TlcPack.KIND_PALETTES
 	if constant_name.ends_with("_BANK"):
 		return KIND_BANKS
 	if constant_name.ends_with("_TEXT"):
 		return KIND_TEXTS
+	if constant_name.begins_with("SCOOP_VOICE_"):
+		return TlcPack.KIND_SOUNDS
 	for suffix in SOUND_NAME_SUFFIXES:
 		if constant_name.ends_with(suffix):
 			return TlcPack.KIND_SOUNDS

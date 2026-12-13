@@ -6,6 +6,7 @@ const SAVE_DIRECTORY = "user://test_rr3_session/"
 const CHANGE_TICKS = 5
 const PACK_PATH = "res://retail/rr3.tlczip"
 const PLACEHOLDER_SCREEN = "res://game/rr3/screen/rr3_placeholder_screen.gd"
+const SCOOP_SCREEN = "res://game/rr3/whats_the_scoop/scoop_screen.gd"
 const MAIN_MENU_SCREEN = "res://game/rr3/screen/rr3_main_menu_screen.gd"
 
 class Harness:

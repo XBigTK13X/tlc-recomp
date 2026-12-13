@@ -12,27 +12,28 @@ var _key = ""
 var _last_handle = NO_HANDLE
 var _muted = false
 var _paused = false
+var _looping = false
 var _registered_streams: Dictionary = {}
 
 func _init() -> void:
 	player = AudioStreamPlayer.new()
 	player.name = "Track"
 	add_child(player)
-	player.finished.connect(_complete_track)
+	player.finished.connect(_on_track_ended)
 
 func register_stream(key: String, stream: AudioStreamWAV) -> void:
 	_registered_streams[key] = stream
 
-func play(key: String) -> int:
+func play(key: String, loop: bool = false) -> int:
 	var stream: AudioStreamWAV = _registered_streams.get(key)
 	if stream == null and pack != null:
 		stream = pack.sound(key)
 	if stream == null:
 		push_error("TlcMusicPlayer: track " + key + " is not in the pack")
 		return NO_HANDLE
-	return play_stream(key, stream)
+	return play_stream(key, stream, loop)
 
-func play_stream(key: String, stream: AudioStreamWAV) -> int:
+func play_stream(key: String, stream: AudioStreamWAV, loop: bool = false) -> int:
 	var replaced_handle = _handle
 	var replaced_key = _key
 	_release()
@@ -42,6 +43,7 @@ func play_stream(key: String, stream: AudioStreamWAV) -> int:
 	if not is_silent:
 		_handle = handle
 		_key = key
+		_looping = loop
 		player.stream = _without_loop(stream)
 		player.play()
 		player.stream_paused = _paused
@@ -94,8 +96,19 @@ static func _without_loop(stream: AudioStreamWAV) -> AudioStreamWAV:
 func _release() -> void:
 	_handle = NO_HANDLE
 	_key = ""
+	_looping = false
 	player.stop()
 	player.stream = null
+
+func is_looping() -> bool:
+	return _looping
+
+func _on_track_ended() -> void:
+	if _looping:
+		player.play()
+		player.stream_paused = _paused
+	else:
+		_complete_track()
 
 func _complete_track() -> void:
 	if _handle == NO_HANDLE:

@@ -17,10 +17,13 @@ func ask_to_leave() -> void:
 func options_screen_name() -> String:
 	return ""
 
+func options_button_rect() -> Rect2i:
+	return Rr3Assets.OPTIONS_BUTTON_RECT
+
 func add_options_button(palette_key: String) -> void:
 	var light = extreme_ink(stage.pack, palette_key, true)
 	var dark = extreme_ink(stage.pack, palette_key, false)
-	var box = Rr3Assets.OPTIONS_BUTTON_RECT
+	var box = options_button_rect()
 	add_widget(TlcInkRect.create(box, light, true))
 	add_widget(TlcInkRect.create(box, dark, false))
 	var font = stage.pack.font(Rr3Assets.FONT)

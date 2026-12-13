@@ -3,11 +3,14 @@ extends TlcShellModule
 
 const PlaceholderScreen = preload("res://game/rr3/screen/rr3_placeholder_screen.gd")
 const SOUND_BANKS_ENTRY = "data/sound_banks.json"
+const TEXTS_ENTRY = "data/texts.json"
 
 var session: Rr3Session = null
+var scoop_history: Array[int] = []
 var _words: Rr3Words = null
 var dissolve: Rr3Dissolve = null
 var _sound_banks: Dictionary = {}
+var _texts: Dictionary = {}
 
 static func launcher_art(pack: TlcPack) -> Texture2D:
 	var image = pack.background_in_palette_colors(Rr3Assets.MAIN_MENU_BACKGROUND, Rr3Assets.MAIN_MENU_PALETTE)
@@ -76,6 +79,12 @@ func clean_text(text: String) -> String:
 	var escapes = RegEx.create_from_string("\u00ff[^\u00ff]*\u00ff")
 	return escapes.sub(text, "", true).replace("\r\n", "\n").replace("\r", "\n").strip_edges()
 
+func text_record(key: String, index: int) -> String:
+	if _texts.is_empty():
+		_texts = JSON.parse_string(host.pack.read_entry(TEXTS_ENTRY).get_string_from_utf8())
+	var records: Array = _texts.get(key, {}).get("records", [])
+	return records[index].text if index >= 0 and index < records.size() else ""
+
 func help_pages(topic: int) -> Array:
 	return host.pack.tables().get(Rr3Assets.TABLE_HELP_TOPICS, {}).get(str(topic), [])
 
@@ -125,7 +134,22 @@ func show_main_menu() -> void:
 func show_activity(activity: String) -> void:
 	if activity != Rr3MainMenuRules.PRINTING_PRESS and not Rr3Session.ACTIVITIES.has(activity):
 		return
-	change_screen(_placeholder.bind(activity))
+	if activity == Rr3Session.activity_name(Rr3Assets.Activity.SCOOP):
+		change_screen(_scoop_movies.bind(Rr3ScoopMovies.Kind.INTRO, 0))
+	else:
+		change_screen(_placeholder.bind(activity))
+
+func restart_activity(activity: String) -> void:
+	if activity == Rr3Session.activity_name(Rr3Assets.Activity.SCOOP):
+		change_screen(_scoop_screen.bind(true))
+	else:
+		show_activity(activity)
+
+func show_scoop_board() -> void:
+	change_screen(_scoop_screen.bind(false))
+
+func show_scoop_deadline(old_level: int) -> void:
+	change_screen(_scoop_movies.bind(Rr3ScoopMovies.Kind.DEADLINE, old_level))
 
 func open_press_not_ready() -> void:
 	var screen = Rr3PressNotReadyScreen.new()
@@ -184,7 +208,7 @@ func open_level_picker(activity: String) -> void:
 			return
 		var changed = _apply_levels({activity: dialog.selected_option(Rr3LevelDialogs.LEVEL_GROUP)})
 		if Rr3OptionsRules.restart_needed(activity, changed):
-			show_activity(activity))
+			restart_activity(activity))
 
 func show_level_instruction(activity: String) -> bool:
 	var index = Rr3Session.ACTIVITIES.find(activity)
@@ -260,6 +284,19 @@ func _placeholder(activity: String) -> Rr3Screen:
 	var screen = PlaceholderScreen.new()
 	screen.module = self
 	screen.activity = activity
+	return screen
+
+func _scoop_screen(restarted: bool) -> Rr3Screen:
+	var screen = Rr3ScoopScreen.new()
+	screen.module = self
+	screen.restarted = restarted
+	return screen
+
+func _scoop_movies(kind: Rr3ScoopMovies.Kind, old_level: int) -> Rr3Screen:
+	var screen = Rr3ScoopMovies.new()
+	screen.module = self
+	screen.kind = kind
+	screen.old_level = old_level
 	return screen
 
 func _save_state() -> void:

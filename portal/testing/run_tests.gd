@@ -32,6 +32,10 @@ const Rr3ShellTests = preload("res://testing/suites/rr3_shell_tests.gd")
 const Rr3SignInTests = preload("res://testing/suites/rr3_sign_in_tests.gd")
 const Rr3MainMenuTests = preload("res://testing/suites/rr3_main_menu_tests.gd")
 const Rr3OptionsTests = preload("res://testing/suites/rr3_options_tests.gd")
+const Rr3ClueHoundsRulesTests = preload("res://testing/suites/rr3_clue_hounds_rules_tests.gd")
+const Rr3WhatsTheScoopRulesTests = preload("res://testing/suites/rr3_whats_the_scoop_rules_tests.gd")
+const Rr3WhatsTheScoopTests = preload("res://testing/suites/rr3_whats_the_scoop_tests.gd")
+const Rr3WhatsTheScoopPartTwoTests = preload("res://testing/suites/rr3_whats_the_scoop_part_two_tests.gd")
 const Rr2SessionTests = preload("res://testing/suites/rr2_session_tests.gd")
 const Rr2WordsTests = preload("res://testing/suites/rr2_words_tests.gd")
 const Rr2ShellTests = preload("res://testing/suites/rr2_shell_tests.gd")
@@ -125,6 +129,10 @@ func _run_all() -> void:
 		Rr3SignInTests.new(),
 		Rr3MainMenuTests.new(),
 		Rr3OptionsTests.new(),
+		Rr3WhatsTheScoopRulesTests.new(),
+		Rr3WhatsTheScoopTests.new(),
+		Rr3WhatsTheScoopPartTwoTests.new(),
+		Rr3ClueHoundsRulesTests.new(),
 		Rr2SessionTests.new(),
 		Rr2WordsTests.new(),
 		Rr2ShellTests.new(),

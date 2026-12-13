@@ -39,6 +39,21 @@ func scoop_feedback_sound_id(kind: String, part_index: int) -> int:
 	var sound_ids: Array = tables.get("scoop_feedback_voices", {}).get(kind, [])
 	return int(sound_ids[part_index]) if part_index >= 0 and part_index < sound_ids.size() else 0
 
+func clue_stories(level: int) -> Array:
+	var levels: Array = tables.get("clue_stories", [])
+	if level < 0 or level >= levels.size():
+		return []
+	return levels[level].map(_clue_story)
+
+func _clue_story(record: Dictionary) -> Dictionary:
+	return {
+		"text_id": int(record.text_id),
+		"sentences": record.sentences.map(func(sentence): return sentence.map(func(word): return {"text": str(word.text), "tail": str(word.tail), "part": int(word.part)})),
+		"question": str(record.question),
+		"answer_name": str(record.answer_name),
+		"pictures": record.pictures.map(func(picture): return int(picture)),
+	}
+
 func _scoop_level(level: int) -> Dictionary:
 	var levels: Array = tables.get("scoop_levels", [])
 	return levels[level] if level >= 0 and level < levels.size() else {}
