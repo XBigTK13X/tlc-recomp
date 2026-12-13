@@ -36,6 +36,7 @@ func enter() -> void:
 		hotspots.add_rect(BUTTON_SPOTS[button], Rr3SignInView.button_hit_rect(button))
 	hotspots.add_rect(EXIT_SPOT, Rr3Assets.SIGN_IN_EXIT_RECT)
 	hotspots.add_rect(SOUND_SPOT, Rr3Assets.SIGN_IN_SOUND_TOGGLE_RECT)
+	add_options_button(Rr3Assets.SIGN_IN_PALETTE)
 	if roster.is_empty():
 		roster.begin_new()
 		_open_keyboard()
@@ -48,6 +49,9 @@ func exit() -> void:
 	stop_sound()
 	module.host.use_music_player().stop()
 	module.host.set_text_entry(false)
+
+func options_screen_name() -> String:
+	return Rr3OptionsRules.SIGN_IN
 
 func asks_on_back() -> bool:
 	return not leaving
@@ -62,6 +66,7 @@ func on_tick() -> void:
 		if _leave_ticks == 0:
 			module.show_main_menu()
 	_lock_ticks = maxi(_lock_ticks - 1, 0)
+	view.show_sound(module.session.sound_enabled())
 	_step_flash()
 	scroll_bar.tick()
 	_step_long_press()
@@ -96,6 +101,9 @@ func on_hotspot(spot_name: String) -> void:
 	_end_prompt()
 	if spot_name == SOUND_SPOT:
 		_toggle_sound()
+		return
+	if spot_name == OPTIONS_SPOT:
+		module.open_options()
 		return
 	_play_key_effect()
 	if spot_name == EXIT_SPOT:

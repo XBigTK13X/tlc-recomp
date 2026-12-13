@@ -66,9 +66,9 @@ func missing_helper_keys(pack: TlcPack) -> Array:
 			for key in Rr3Assets.level_instruction_sounds(activity, level):
 				if not sounds.has(key):
 					problems.append("level_instruction_sounds " + key)
-		var second = Rr3Assets.second_instruction_sound(activity)
+	for second in Rr3Assets.SECOND_INSTRUCTION_SOUNDS:
 		if not second.is_empty() and not sounds.has(second):
-			problems.append("second_instruction_sound " + second)
+			problems.append("SECOND_INSTRUCTION_SOUNDS " + second)
 	var tables = JSON.parse_string(pack.read_entry(TlcPack.TABLES_ENTRY).get_string_from_utf8())
 	var strings: Dictionary = tables.get(Rr3Assets.TABLE_UI_STRINGS, {})
 	for part in SENTENCE_PARTS:

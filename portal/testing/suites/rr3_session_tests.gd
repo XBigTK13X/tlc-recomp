@@ -6,6 +6,7 @@ const SAVE_DIRECTORY = "user://test_rr3_session/"
 const CHANGE_TICKS = 5
 const PACK_PATH = "res://retail/rr3.tlczip"
 const PLACEHOLDER_SCREEN = "res://game/rr3/screen/rr3_placeholder_screen.gd"
+const MAIN_MENU_SCREEN = "res://game/rr3/screen/rr3_main_menu_screen.gd"
 
 class Harness:
 	extends ShellTestSupport.ShellHarness
@@ -136,9 +137,12 @@ func _test_module(runner: Node) -> void:
 	runner.assert_true(activity_screen != menu and harness.base_script() == PLACEHOLDER_SCREEN, "an activity opens its placeholder after the dissolve")
 	harness.press(KEY_ESCAPE)
 	harness.step(CHANGE_TICKS)
-	runner.assert_true(module.flow.base_screen() != activity_screen and harness.exit_count == 0, "leaving an activity placeholder returns to the main menu")
+	runner.assert_true(module.flow.base_screen() != activity_screen and harness.base_script() == MAIN_MENU_SCREEN and harness.exit_count == 0, "leaving an activity placeholder returns to the main menu")
 	module.session.set_level("Amy", "ed_words", 2)
 	harness.press(KEY_ESCAPE)
+	harness.step(2)
+	var dialog = module.flow.top_screen() as TlcFormDialog
+	harness.click(Vector2(dialog.hotspots.spot_rect(dialog.button_spot(Rr3QuestionDialog.YES)).get_center()))
 	harness.step(2)
 	runner.assert_true(harness.exit_count == 1 and Rr3Session.load_from(SAVE_DIRECTORY).level("Amy", "ed_words") == 2, "leaving from the main menu saves and asks to exit")
 	harness.stop()

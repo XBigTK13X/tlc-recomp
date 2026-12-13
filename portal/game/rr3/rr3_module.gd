@@ -2,7 +2,6 @@ class_name Rr3Module
 extends TlcShellModule
 
 const PlaceholderScreen = preload("res://game/rr3/screen/rr3_placeholder_screen.gd")
-const PRINTING_PRESS = "printing_press"
 const SOUND_BANKS_ENTRY = "data/sound_banks.json"
 
 var session: Rr3Session = null
@@ -59,15 +58,26 @@ func open_message(string_name: String) -> void:
 	open_dialog(ui_text(string_name), [Rr3QuestionDialog.OK], Rr3QuestionDialog.OK, Callable())
 
 func open_dialog(message: String, buttons: Array, cancel_button: String, on_answer: Callable) -> void:
-	var dialog = Rr3QuestionDialog.create(host.pack, stage.palette_key, message, buttons, cancel_button)
+	open_form(Rr3QuestionDialog.create(host.pack, stage.palette_key, message, buttons, cancel_button), on_answer)
+
+func open_form(dialog: TlcFormDialog, on_answer: Callable) -> void:
 	if on_answer.is_valid():
 		dialog.answered.connect(on_answer)
-	dialog.close_requested.connect(close_overlay)
+	dialog.close_requested.connect(func():
+		if not has_pending_change():
+			close_overlay())
 	flow.push_overlay(dialog)
 
 func ui_text(string_name: String) -> String:
 	var strings: Dictionary = host.pack.tables().get(Rr3Assets.TABLE_UI_STRINGS, {})
-	return strings.get(string_name, "").replace("\r\n", "\n").replace("\r", "\n").strip_edges()
+	return clean_text(strings.get(string_name, ""))
+
+func clean_text(text: String) -> String:
+	var escapes = RegEx.create_from_string("\u00ff[^\u00ff]*\u00ff")
+	return escapes.sub(text, "", true).replace("\r\n", "\n").replace("\r", "\n").strip_edges()
+
+func help_pages(topic: int) -> Array:
+	return host.pack.tables().get(Rr3Assets.TABLE_HELP_TOPICS, {}).get(str(topic), [])
 
 func bank_sound(bank_key: String, entry: int) -> String:
 	if _sound_banks.is_empty():
@@ -105,15 +115,124 @@ func level(activity: String) -> int:
 	return session.level(session.active_profile, activity)
 
 func show_sign_in() -> void:
+	_save_state()
 	change_screen(_sign_in_screen)
 
 func show_main_menu() -> void:
-	change_screen(_placeholder.bind(true))
+	_save_state()
+	change_screen(_main_menu_screen)
 
 func show_activity(activity: String) -> void:
-	if activity != PRINTING_PRESS and not Rr3Session.ACTIVITIES.has(activity):
+	if activity != Rr3MainMenuRules.PRINTING_PRESS and not Rr3Session.ACTIVITIES.has(activity):
 		return
-	change_screen(_placeholder.bind(false))
+	change_screen(_placeholder.bind(activity))
+
+func open_press_not_ready() -> void:
+	var screen = Rr3PressNotReadyScreen.new()
+	screen.module = self
+	flow.push_overlay(screen)
+
+func open_options() -> void:
+	var screen_name = (flow.base_screen() as Rr3Screen).options_screen_name()
+	if Rr3OptionsRules.commands_for(screen_name).is_empty():
+		return
+	var screen = Rr3OptionsScreen.new()
+	screen.module = self
+	screen.screen_name = screen_name
+	flow.push_overlay(screen)
+
+func run_command(command: String, screen_name: String) -> void:
+	var on_press = screen_name == Rr3MainMenuRules.PRINTING_PRESS
+	match command:
+		Rr3OptionsRules.CHALLENGE_LEVELS:
+			open_level_grid()
+		Rr3OptionsRules.CHALLENGE_LEVEL:
+			open_level_picker(screen_name)
+		Rr3OptionsRules.HELP:
+			open_help_topics(screen_name)
+		Rr3OptionsRules.RETURN_TO_MENU:
+			open_question(Rr3Assets.UI_LEAVE_PRESS if on_press else Rr3Assets.UI_RETURN_TO_MENU, show_main_menu)
+		Rr3OptionsRules.NEW_PLAYER:
+			open_question(Rr3Assets.UI_LEAVE_PRESS if on_press else Rr3Assets.UI_NEW_PLAYER, show_sign_in)
+		Rr3OptionsRules.SAVE_EXIT:
+			open_question(Rr3Assets.UI_LEAVE_PRESS if on_press else Rr3Assets.UI_SAVE_AND_EXIT, leave_game)
+
+func open_help_topics(screen_name: String) -> void:
+	var screen = Rr3HelpTopicsScreen.new()
+	screen.module = self
+	screen.screen_name = screen_name
+	flow.push_overlay(screen)
+
+func open_help(topic: int) -> void:
+	if help_pages(topic).is_empty():
+		return
+	var screen = Rr3HelpScreen.new()
+	screen.module = self
+	screen.topic = topic
+	flow.push_overlay(screen)
+
+func open_level_grid() -> void:
+	var dialog = Rr3LevelDialogs.grid(self)
+	open_form(dialog, func(button_name):
+		if button_name == Rr3LevelDialogs.DONE:
+			_apply_levels(Rr3LevelDialogs.chosen_from_grid(dialog)))
+
+func open_level_picker(activity: String) -> void:
+	var dialog = Rr3LevelDialogs.picker(self, activity)
+	open_form(dialog, func(button_name):
+		if button_name != Rr3LevelDialogs.DONE:
+			return
+		var changed = _apply_levels({activity: dialog.selected_option(Rr3LevelDialogs.LEVEL_GROUP)})
+		if Rr3OptionsRules.restart_needed(activity, changed):
+			show_activity(activity))
+
+func show_level_instruction(activity: String) -> bool:
+	var index = Rr3Session.ACTIVITIES.find(activity)
+	var profile_name = session.active_profile
+	if index < 0 or not session.has_profile(profile_name):
+		return false
+	var chosen = level(activity)
+	var mask = session.level_instruction_mask(profile_name)
+	if not Rr3DialogRules.level_instruction_due(mask, index, chosen):
+		return false
+	session.set_level_instruction_mask(profile_name, Rr3DialogRules.mark_level_instruction(mask, index, chosen))
+	session.save()
+	var body = Rr3Assets.UI_LEVEL_INSTRUCTION_PREFIX + str(Rr3DialogRules.level_instruction_index(index, chosen))
+	_push_instruction(body, Rr3Assets.level_instruction_sounds(index, chosen))
+	return true
+
+func show_second_instruction(kind: Rr3DialogRules.SecondInstruction) -> bool:
+	var profile_name = session.active_profile
+	var mask = session.second_instruction_mask(profile_name)
+	if not session.has_profile(profile_name) or not Rr3DialogRules.second_instruction_due(mask, kind):
+		return false
+	session.set_second_instruction_mask(profile_name, Rr3DialogRules.mark_second_instruction(mask, kind))
+	session.save()
+	_push_instruction(Rr3Assets.UI_SECOND_INSTRUCTIONS[kind], [Rr3Assets.SECOND_INSTRUCTION_SOUNDS[kind]])
+	return true
+
+func _push_instruction(body_name: String, sounds: Array) -> void:
+	var voiced = sounds if session.voice_enabled() else []
+	var dialog = Rr3InstructionDialog.build(host.pack, stage.palette_key, ui_text(body_name), ui_text(Rr3Assets.UI_GO_ON), voiced)
+	open_form(dialog, Callable())
+
+func set_sound(enabled: bool) -> void:
+	session.set_sound_enabled(enabled)
+	session.save()
+	apply_sound_settings()
+
+func set_voice(enabled: bool) -> void:
+	session.set_voice_enabled(enabled)
+	session.save()
+
+func _apply_levels(chosen: Dictionary) -> Array:
+	var changed = Rr3OptionsRules.apply_levels(session, session.active_profile, chosen)
+	session.save()
+	return changed
+
+func toggle_sound() -> void:
+	host.sound.stop()
+	set_sound(not session.sound_enabled())
 
 func _enter_screen(factory: Callable) -> void:
 	if _shut_down or _leaving:
@@ -132,10 +251,15 @@ func _sign_in_screen() -> Rr3Screen:
 	screen.module = self
 	return screen
 
-func _placeholder(leaves_game: bool) -> Rr3Screen:
+func _main_menu_screen() -> Rr3Screen:
+	var screen = Rr3MainMenuScreen.new()
+	screen.module = self
+	return screen
+
+func _placeholder(activity: String) -> Rr3Screen:
 	var screen = PlaceholderScreen.new()
 	screen.module = self
-	screen.leaves_game = leaves_game
+	screen.activity = activity
 	return screen
 
 func _save_state() -> void:

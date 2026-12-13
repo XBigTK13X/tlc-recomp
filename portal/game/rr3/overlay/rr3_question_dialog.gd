@@ -7,7 +7,7 @@ const CANCEL = "cancel"
 const OK = "ok"
 const LABELS = {YES: "Yes", NO: "No", CANCEL: "Cancel", OK: "OK"}
 
-static func create(pack: TlcPack, palette_key: String, message: String, buttons: Array, cancel_button: String) -> TlcFormDialog:
+static func style_for(pack: TlcPack, palette_key: String) -> TlcDialogStyle:
 	var style = TlcDialogStyle.create(pack.font(Rr3Assets.FONT))
 	var light = Rr3Screen.extreme_ink(pack, palette_key, true)
 	var dark = Rr3Screen.extreme_ink(pack, palette_key, false)
@@ -18,7 +18,11 @@ static func create(pack: TlcPack, palette_key: String, message: String, buttons:
 	style.button_border_ink = dark
 	style.button_text_ink = dark
 	style.mark_ink = dark
-	var runs: Array[TlcTextBlock.Run] = [TlcTextBlock.text_run(message, dark, false, true)]
+	return style
+
+static func create(pack: TlcPack, palette_key: String, message: String, buttons: Array, cancel_button: String) -> TlcFormDialog:
+	var style = style_for(pack, palette_key)
+	var runs: Array[TlcTextBlock.Run] = [TlcTextBlock.text_run(message, style.text_ink, false, true)]
 	var dialog = TlcFormDialog.create(style, runs)
 	for button_name in buttons:
 		dialog.add_button(button_name, LABELS[button_name])

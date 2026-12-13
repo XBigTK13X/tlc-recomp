@@ -24,6 +24,31 @@ const UI_SIGN_IN_DUPLICATE = "sign_in_duplicate"
 const UI_SIGN_IN_FULL = "sign_in_full"
 const UI_SIGN_IN_REMOVE = "sign_in_remove"
 const UI_SAVE_AND_EXIT = "save_and_exit"
+const UI_PRESS_NOT_READY_INTRO = "press_not_ready_intro"
+const UI_PRESS_NOT_READY_ACTIVITIES = ["press_not_ready_scoop", "press_not_ready_clue_hounds", "press_not_ready_sneak_peek", "press_not_ready_ed_words"]
+const UI_NEW_PLAYER = "new_player"
+const UI_RETURN_TO_MENU = "return_to_menu"
+const UI_LEAVE_PRESS = "leave_press"
+const UI_SOUND = "sound"
+const UI_VOICE = "voice"
+const UI_GO_ON = "go_on"
+const UI_HELP_NEXT = "help_next"
+const UI_HELP_BACK = "help_back"
+const UI_HELP_DONE = "help_done"
+const UI_ACTIVITY_LABELS = ["activity_scoop", "activity_clue_hounds", "activity_sneak_peek", "activity_ed_words"]
+const UI_LEVEL_DESCRIPTIONS = ["level_description_1", "level_description_2", "level_description_3", "level_description_4"]
+const UI_LEVEL_INSTRUCTION_PREFIX = "level_instruction_"
+const UI_SECOND_INSTRUCTIONS = ["", "second_instruction_story", "second_instruction_mystery", "second_instruction_cartoon"]
+const TABLE_HELP_TOPICS = "help_topics"
+const HELP_TOPICS_SIGN_IN = [10080, 10130, 10140, 10090, 10100, 10260, 10250, 10240]
+const HELP_TOPICS_MAIN_MENU = [10080, 10130, 10140, 10090, 10120, 10110, 10100]
+const HELP_TOPICS_ACTIVITIES = [
+	[10200, 10230, 10220, 10210, 10190],
+	[10050, 10230, 10070, 10060, 10040],
+	[10280, 10230, 10300, 10290, 10270],
+	[10010, 10230, 10030, 10020, 10000],
+]
+const HELP_TOPICS_PRINTING_PRESS = [10180, 10170, 10160, 10150]
 const UI_TITLE_SUFFIX = "_title"
 const UI_BODY_SUFFIX = "_body"
 const SOUND_EFFECT_CONTAINER = "SOUNDFX"
@@ -111,6 +136,18 @@ const MAIN_MENU_ACTIVITY_RECTS = [Rect2i(40, 58, 142, 75), Rect2i(99, 146, 158, 
 const MAIN_MENU_EXIT_RECT = Rect2i(346, 361, 64, 19)
 const MAIN_MENU_SOUND_TOGGLE_RECT = Rect2i(230, 326, 48, 46)
 
+const MAIN_MENU_FINISHED_CEL = 10
+const MAIN_MENU_FINISHED_POSITIONS = [Vector2i(33, 56), Vector2i(99, 208), Vector2i(186, 82), Vector2i(374, 80)]
+const MAIN_MENU_EXIT_CEL = 14
+const MAIN_MENU_EXIT_PRESSED_CEL = 15
+const MAIN_MENU_SOUND_ON_CEL = 16
+const MAIN_MENU_SOUND_OFF_CEL = 17
+const MAIN_MENU_EXIT_POSITION = Vector2i(338, 361)
+const MAIN_MENU_SOUND_POSITION = Vector2i(224, 324)
+const OPTIONS_BUTTON_RECT = Rect2i(322, 328, 120, 28)
+const MAIN_MENU_LEAVE_MILLISECONDS = 250
+const MAIN_MENU_PRESS_DELAY_MILLISECONDS = 5750
+const MAIN_MENU_PRESS_STEP_MILLISECONDS = 250
 const PRESS_NOT_READY_PALETTE = "RR300:16"
 const PRESS_NOT_READY_BACKGROUND = "RR300:17"
 const PRESS_NOT_READY_BUTTON = "RR300:18"
@@ -144,14 +181,10 @@ const LEVEL_INSTRUCTION_SOUNDS = [
 	["OPENING:1059", "OPENING:1060"],
 	["OPENING:1061", "OPENING:1062"],
 ]
-const SECOND_INSTRUCTION_SOUNDS = ["", "OPENING:1064", "OPENING:1065", "OPENING:1063"]
+const SECOND_INSTRUCTION_SOUNDS = ["", "OPENING:1063", "OPENING:1064", "OPENING:1065"]
 
 static func level_instruction_sounds(activity: Activity, level: int) -> Array:
 	return LEVEL_INSTRUCTION_SOUNDS[activity * ACTIVITY_LEVEL_COUNT + level]
-
-static func second_instruction_sound(activity: Activity) -> String:
-	var by_activity = {Activity.CLUE_HOUNDS: SECOND_INSTRUCTION_SOUNDS[1], Activity.SNEAK_PEEK: SECOND_INSTRUCTION_SOUNDS[2], Activity.ED_WORDS: SECOND_INSTRUCTION_SOUNDS[3]}
-	return by_activity.get(activity, "")
 
 static func sentence_part_string_name(part: String) -> String:
 	return TABLE_SENTENCE_PART_PREFIX + part

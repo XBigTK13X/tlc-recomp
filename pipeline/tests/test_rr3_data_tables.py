@@ -5,7 +5,7 @@ import struct
 
 import pytest
 
-from pipeline.games.rr3 import data_tables, extract, scoop_tables, shell_tables, table_readers
+from pipeline.games.rr3 import data_tables, extract, scoop_tables, shell_resources, shell_tables, table_readers
 from pipeline.games.rr3.table_readers import SENTENCE_PART_KEYS, DataTableError
 from pipeline.tlc.pe_image import PeImage
 
@@ -145,6 +145,29 @@ def test_address_outside_data_section_is_rejected():
         table_readers.read_u32_table(build_image({}), IMAGE_BASE, 1)
 
 
+def wide(text):
+    return text.encode("utf-16-le") + b"\x00\x00"
+
+
+def test_string_block_and_help_topic():
+    block = b"".join(struct.pack("<H", len(text)) + text.encode("utf-16-le") for text in ["title", "}1one", "two"] + [""] * 13)
+    strings = shell_resources.parse_string_block(block, 626)
+    assert strings == {10000: "title", 10001: "}1one", 10002: "two"}
+    assert shell_resources.help_topic(strings, 10000, "}") == ["title", "one", "two"]
+    with pytest.raises(table_readers.DataTableError):
+        shell_resources.help_topic(strings, 10010, "}")
+
+
+def test_dialog_template():
+    template = bytearray(struct.pack("<IIHhhhh", 0x40, 0, 2, 0, 0, 10, 10))
+    template += wide("") + wide("") + wide("title") + struct.pack("<H", 8) + wide("font")
+    for identifier, text in ((2, "Done"), (0xFFFF, "body")):
+        template += bytes(-len(template) % 4)
+        template += struct.pack("<IIhhhhH", 0, 0, 0, 0, 1, 1, identifier)
+        template += struct.pack("<HH", 0xFFFF, 0x80) + wide(text) + struct.pack("<H", 0)
+    assert shell_resources.parse_dialog(bytes(template)) == [(2, "Done"), (0xFFFF, "body")]
+
+
 @pytest.mark.skipif(not os.path.exists(RR3_EXE), reason="retail files not present")
 def test_retail_counts_and_structure():
     with contextlib.redirect_stdout(io.StringIO()):
@@ -156,5 +179,7 @@ def test_retail_counts_and_structure():
     assert phrase_counts == [[83, 33, 36, 26], [84, 73, 55, 38], [100, 88, 51, 39, 44], [135, 100, 71, 38, 47, 64]]
     assert [len(level) for level in tables["scoop_stories"]] == [11, 13, 11, 8]
     assert all(len(sound_ids) == 6 for sound_ids in tables["scoop_feedback_voices"].values())
-    assert len(tables["ui_strings"]) == 23 + len(shell_tables.UI_STRING_VAS)
+    assert len(tables["ui_strings"]) == 54 + len(shell_tables.UI_STRING_VAS)
     assert all(tables["ui_strings"].values())
+    assert len(tables["help_topics"]) == len(shell_resources.HELP_TOPIC_IDS) == 31
+    assert all(len(pages) >= 2 and not any(page.startswith("}") for page in pages) for pages in tables["help_topics"].values())

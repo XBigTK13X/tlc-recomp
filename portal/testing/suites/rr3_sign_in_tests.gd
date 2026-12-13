@@ -5,7 +5,7 @@ const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const PACK_PATH = "res://retail/rr3.tlczip"
 const SAVE_DIRECTORY = "user://test_rr3_sign_in/"
-const PLACEHOLDER_SCREEN = "res://game/rr3/screen/rr3_placeholder_screen.gd"
+const MAIN_MENU_SCREEN = "res://game/rr3/screen/rr3_main_menu_screen.gd"
 const SETTLE_TICKS = 6
 const DISSOLVE_TICKS = 6
 const LEAVE_TICKS = 8
@@ -134,7 +134,7 @@ func _test_typing(runner: Node) -> void:
 	runner.assert_true(not roster.has_pending() and roster.selected_name() == "Bob", "deleting back to a prefix highlights it again")
 	harness.key(KEY_ENTER)
 	harness.step(LEAVE_TICKS + DISSOLVE_TICKS)
-	runner.assert_true(harness.module.session.active_profile == "Bob" and harness.base_script() == PLACEHOLDER_SCREEN, "Enter signs in as the highlighted name")
+	runner.assert_true(harness.module.session.active_profile == "Bob" and harness.base_script() == MAIN_MENU_SCREEN, "Enter signs in as the highlighted name")
 	harness.stop()
 
 func _test_selection_and_scrolling(runner: Node) -> void:
@@ -272,6 +272,6 @@ func _test_start(runner: Node) -> void:
 	harness.step(LEAVE_TICKS + DISSOLVE_TICKS)
 	var stored = Rr3Session.load_from(SAVE_DIRECTORY)
 	var untouched = Rr3Session.ACTIVITIES.all(func(activity): return stored.level("Nia", activity) == 0 and stored.round_count("Nia", activity) == 0 and not stored.is_finished("Nia", activity) and stored.story("Nia", activity).is_empty())
-	runner.assert_true(harness.base_script() == PLACEHOLDER_SCREEN and stored.active_profile == "Nia" and untouched and stored.level_instruction_mask("Nia") == 0, "a new profile is saved with no progress before the main menu")
-	runner.assert_true(harness.host.use_music_player().current_key() == "", "leaving Sign-In stops its song")
+	runner.assert_true(harness.base_script() == MAIN_MENU_SCREEN and stored.active_profile == "Nia" and untouched and stored.level_instruction_mask("Nia") == 0, "a new profile is saved with no progress before the main menu")
+	runner.assert_true(harness.host.use_music_player().current_key() == Rr3Assets.MAIN_MENU_MUSIC, "the main menu plays the song after Sign-In")
 	harness.stop()
