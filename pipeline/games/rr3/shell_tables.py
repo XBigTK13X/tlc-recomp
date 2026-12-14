@@ -27,6 +27,18 @@ UI_STRING_VAS = {
     "press_not_ready_clue_hounds": 0x004512DF,
     "press_not_ready_sneak_peek": 0x004512EC,
     "press_not_ready_ed_words": 0x004512F8,
+    "press_byline": 0x004528D4,
+    "press_export_format": 0x004529FF,
+}
+
+RAW_STRING_VAS = {
+    "press_copyright": 0x004528DA,
+    "press_date_format": 0x00452903,
+}
+
+POINTED_STRING_VAS = {
+    "press_weekday": (0x00452734, 7),
+    "press_month": (0x00452750, 12),
 }
 
 
@@ -37,8 +49,16 @@ def read_tables(image, resources):
 
 def read_ui_strings(image):
     strings = {name: table_readers.read_ui_string(image, address) for name, address in UI_STRING_VAS.items()}
+    strings.update({name: table_readers.read_raw_string(image, address) for name, address in RAW_STRING_VAS.items()})
+    for prefix, (address, count) in POINTED_STRING_VAS.items():
+        for index, text in enumerate(table_readers.read_pointed_strings(image, address, count)):
+            strings[f"{prefix}_{index}"] = text
     strings.update(shell_resources.read_dialog_strings(image))
     return strings
+
+
+def string_key_count():
+    return len(UI_STRING_VAS) + len(RAW_STRING_VAS) + sum(count for _, count in POINTED_STRING_VAS.values())
 
 
 def sound_keys_of(tables):

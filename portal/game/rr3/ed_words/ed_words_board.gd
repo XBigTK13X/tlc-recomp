@@ -14,6 +14,8 @@ var label_block: TlcTextBlock = null
 var highlight: Sprite2D = null
 var bubble: Rr3CelSprite = null
 var bubble_block: TlcTextBlock = null
+var praise_word: Rr3CelSprite = null
+var _effect_key = ""
 var scroll_bar: TlcScrollBar = null
 var field: TlcTextField = null
 var scroll_pixels = 0
@@ -167,8 +169,38 @@ func show_bubble(text: String) -> void:
 	bubble.visible = true
 	bubble_block = _centered_block(_bubble_holder, text, Rr3Assets.ED_WORDS_BUBBLE_TEXT_RECT, Rr3Assets.ED_WORDS_BUBBLE_INK)
 
+func show_praise(word: int) -> void:
+	clear_bubble()
+	bubble.visible = true
+	var sheet = screen.stage.pack.sheet(Rr3Assets.ED_WORDS_PRAISE_WORDS)
+	var box = Rr3Assets.ED_WORDS_BUBBLE_TEXT_RECT
+	praise_word = Rr3CelSprite.create(sheet, word, box.position + (box.size - sheet.cel_size(word)) / 2)
+	_bubble_holder.add_child(praise_word)
+
+func play_sheet(sheet_key: String, sound_base: int) -> TlcActor:
+	var actor = TlcActor.new()
+	actor.load_sheet(Rr3SheetPoses.layered(screen.stage.pack.sheet(sheet_key)))
+	screen.add_actor(actor, 0)
+	actor.screen_callback.connect(_on_sheet_sound.bind(sound_base))
+	actor.play(Rr3Assets.SheetTrack.FIRST)
+	return actor
+
+func _on_sheet_sound(code: int, event: TlcAnimationEvent, sound_base: int) -> void:
+	var channel = screen.sound_channel()
+	if code == Rr3Assets.EVENT_SOUND_STOP:
+		if channel.is_playing_key(_effect_key):
+			channel.stop()
+		return
+	if code != Rr3Assets.EVENT_SOUND_START:
+		return
+	_effect_key = screen.module.bank_sound(Rr3Assets.ED_WORDS_BOARD_BANK, event.offset_x + sound_base)
+	if _effect_key != "":
+		channel.play(_effect_key, Rr3EdWordsScreen.EFFECT_PRIORITY, TlcSoundChannel.Category.EFFECT)
+
 func clear_bubble() -> void:
 	bubble.visible = false
+	_free_node(praise_word)
+	praise_word = null
 	_free_node(bubble_block)
 	bubble_block = null
 

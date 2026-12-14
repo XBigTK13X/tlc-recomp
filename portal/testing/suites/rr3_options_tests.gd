@@ -114,6 +114,8 @@ func _go(harness: Harness, screen_name: String) -> void:
 		harness.module.show_sign_in()
 	elif screen_name == Rr3OptionsRules.MAIN_MENU:
 		harness.module.show_main_menu()
+	elif screen_name == Rr3MainMenuRules.PRINTING_PRESS:
+		harness.module.show_press_board()
 	else:
 		harness.module.restart_activity(screen_name)
 	var session = harness.module.session

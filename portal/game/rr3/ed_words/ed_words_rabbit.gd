@@ -26,11 +26,30 @@ func feedback(text: String, entries: Array, prompt_index: int) -> bool:
 	screen.frame.show_prompt(prompt_index)
 	if not await _talk(Rr3Assets.ED_WORDS_FEEDBACK_TRACKS[1], entries if voiced else []):
 		return false
+	return await _dismiss(Rr3Assets.ED_WORDS_FEEDBACK_TRACKS[2])
+
+func praise(pose: int, word: int) -> bool:
+	screen.phase = Rr3EdWordsScreen.Phase.BUSY
+	_play(Rr3Assets.ED_WORDS_PRAISE_TRACK_BASES[0] + pose)
+	if not await screen.sequence.until_finished(actor):
+		return false
+	var voiced = screen.module.session.voice_enabled()
+	if not voiced:
+		screen.play_effect(Rr3Assets.ED_WORDS_EFFECT_BUBBLE)
+	screen.board.show_praise(word)
+	screen.frame.show_prompt(Rr3Assets.ED_WORDS_PROMPT_CLOSE)
+	var clip = Rr3Assets.ed_words_voice(Rr3Assets.ED_WORDS_PRAISE_VOICE_IDS[word])
+	var entries: Array = [0, clip] if voiced else []
+	if not await _talk(Rr3Assets.ED_WORDS_PRAISE_TRACK_BASES[1] + pose, entries, Rr3EdWordsScreen.Phase.PRAISE):
+		return false
+	return await _dismiss(Rr3Assets.ED_WORDS_PRAISE_TRACK_BASES[2] + pose)
+
+func _dismiss(leave_track: int) -> bool:
 	if not await screen.await_request(Rr3EdWordsScreen.Phase.FEEDBACK):
 		return false
 	screen.phase = Rr3EdWordsScreen.Phase.BUSY
 	screen.stop_sound()
-	_play(Rr3Assets.ED_WORDS_FEEDBACK_TRACKS[2])
+	_play(leave_track)
 	if not await screen.sequence.until_finished(actor):
 		return false
 	screen.release_actor(actor)
@@ -38,9 +57,9 @@ func feedback(text: String, entries: Array, prompt_index: int) -> bool:
 	screen.board.clear_bubble()
 	return true
 
-func _talk(track_index: int, entries: Array) -> bool:
+func _talk(track_index: int, entries: Array, talk_phase: Rr3EdWordsScreen.Phase = Rr3EdWordsScreen.Phase.LINE) -> bool:
 	_play(track_index)
-	if not await screen.play_lines(entries):
+	if not await screen.play_lines(entries, talk_phase):
 		return false
 	if not await screen.sequence.until(func(): return screen.was_cut() or actor.state == TlcActor.ActorState.STOPPED):
 		return false

@@ -11,6 +11,7 @@ const HELP = "help"
 const RETURN_TO_MENU = "return_to_menu"
 const NEW_PLAYER = "new_player"
 const SAVE_EXIT = "save_exit"
+const SAVE_NEWSPAPER = "save_newspaper"
 
 static func commands_for(screen_name: String) -> Array:
 	if screen_name == SIGN_IN:
@@ -18,7 +19,7 @@ static func commands_for(screen_name: String) -> Array:
 	if screen_name == MAIN_MENU:
 		return [SOUND, VOICE, CHALLENGE_LEVELS, HELP, NEW_PLAYER, SAVE_EXIT]
 	if screen_name == Rr3MainMenuRules.PRINTING_PRESS:
-		return [SOUND, VOICE, HELP, RETURN_TO_MENU, NEW_PLAYER, SAVE_EXIT]
+		return [SOUND, VOICE, HELP, SAVE_NEWSPAPER, RETURN_TO_MENU, NEW_PLAYER, SAVE_EXIT]
 	if Rr3Session.ACTIVITIES.has(screen_name):
 		return [SOUND, VOICE, CHALLENGE_LEVEL, HELP, RETURN_TO_MENU, NEW_PLAYER, SAVE_EXIT]
 	return []

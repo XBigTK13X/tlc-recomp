@@ -12,6 +12,7 @@ const PORT_LABELS = {
 	Rr3OptionsRules.CHALLENGE_LEVELS: "Challenge Levels",
 	Rr3OptionsRules.CHALLENGE_LEVEL: "Challenge Level",
 	Rr3OptionsRules.HELP: "Help",
+	Rr3OptionsRules.SAVE_NEWSPAPER: "Save Newspaper",
 }
 const RETAIL_LABELS = {
 	Rr3OptionsRules.SOUND: Rr3Assets.UI_SOUND,

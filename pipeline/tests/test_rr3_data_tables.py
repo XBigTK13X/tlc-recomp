@@ -86,6 +86,12 @@ def build_writes():
         writes[address] = f"{name} %s %s".encode("latin-1") + b"\x00"
     for name, address in shell_tables.UI_STRING_VAS.items():
         writes[address] = name.encode("latin-1") + b"\x00"
+    for name, address in shell_tables.RAW_STRING_VAS.items():
+        writes[address] = f"{name} %d".encode("latin-1") + b"\x00"
+    writes[shell_tables.UI_STRING_VAS["press_byline"]] = b"by %s\x00"
+    writes[shell_tables.RAW_STRING_VAS["press_copyright"]] = b"\xa9\x00"
+    for prefix, (address, count) in shell_tables.POINTED_STRING_VAS.items():
+        writes[address] = u32s([add_string(f"{prefix} {ii}") for ii in range(count)])
     writes[STRING_POOL_VA] = bytes(pool)
     return writes
 
@@ -120,7 +126,20 @@ def test_build_tables_from_synthetic_inputs():
     assert tables["scoop_feedback_voices"]["belongs_to_part"] == [510, 511, 512, 513, 514, 515]
     assert tables["ui_strings"]["sentence_part_do_what"] == "label 7"
     assert tables["ui_strings"]["scoop_clause_is_why"] == "is 5"
-    assert len(tables["ui_strings"]) == 8 + 12 + 3 + len(shell_tables.UI_STRING_VAS)
+    assert len(tables["ui_strings"]) == 8 + 12 + 3 + shell_tables.string_key_count()
+
+
+
+def test_press_strings_are_read():
+    tables = data_tables.build_tables(build_image(build_writes()), build_resources())
+    strings = tables["ui_strings"]
+    assert strings["press_date_format"] == "press_date_format %d"
+    assert strings["press_copyright"] == "\u00a9"
+    assert [strings[f"press_weekday_{ii}"] for ii in (0, 6)] == ["press_weekday 0", "press_weekday 6"]
+    assert strings["press_month_11"] == "press_month 11"
+    press_keys = ["press_byline", "press_export_format", "press_copyright", "press_date_format"]
+    press_keys += [f"press_weekday_{ii}" for ii in range(7)] + [f"press_month_{ii}" for ii in range(12)]
+    assert all(strings[key] for key in press_keys)
 
 
 def test_validation_reports_missing_sound():
@@ -179,7 +198,7 @@ def test_retail_counts_and_structure():
     assert phrase_counts == [[83, 33, 36, 26], [84, 73, 55, 38], [100, 88, 51, 39, 44], [135, 100, 71, 38, 47, 64]]
     assert [len(level) for level in tables["scoop_stories"]] == [11, 13, 11, 8]
     assert all(len(sound_ids) == 6 for sound_ids in tables["scoop_feedback_voices"].values())
-    assert len(tables["ui_strings"]) == 54 + len(shell_tables.UI_STRING_VAS)
+    assert len(tables["ui_strings"]) == 54 + shell_tables.string_key_count()
     assert all(tables["ui_strings"].values())
     assert len(tables["help_topics"]) == len(shell_resources.HELP_TOPIC_IDS) == 31
     assert all(len(pages) >= 2 and not any(page.startswith("}") for page in pages) for pages in tables["help_topics"].values())

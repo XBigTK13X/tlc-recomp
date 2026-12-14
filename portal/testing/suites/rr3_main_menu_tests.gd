@@ -205,7 +205,7 @@ func _test_press_ready(runner: Node) -> void:
 	runner.assert_true(shown_counts.has(0) and shown_counts.has(1) and harness.finished_keys.count(effect) > 1 and harness.finished_keys.count(harness.module.bank_sound(Rr3Assets.MAIN_MENU_BANK, 1)) > 1, "the Press animation blinks with its two effects " + str(harness.finished_keys))
 	harness.key(KEY_5)
 	harness.step(PICK_TICKS + DISSOLVE_TICKS)
-	runner.assert_true(harness.base_script() == PLACEHOLDER_SCREEN and harness.module.flow.base_screen().activity == Rr3MainMenuRules.PRINTING_PRESS, "the Press opens with every story finished")
+	runner.assert_true(harness.module.flow.base_screen() is Rr3PressMovie, "the Press opens with every story finished")
 	runner.assert_true(harness.module.stage.actor_step_milliseconds == TlcSequence.MILLISECONDS_PER_TICK, "leaving restores the actor step")
 	harness.stop()
 

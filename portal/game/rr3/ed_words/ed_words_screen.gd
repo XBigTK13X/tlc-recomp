@@ -1,7 +1,7 @@
 class_name Rr3EdWordsScreen
 extends Rr3Screen
 
-enum Phase { BUSY, PART, PHRASE, TYPING, LINE, FEEDBACK, PAGE, LEAVING }
+enum Phase { BUSY, PART, PHRASE, TYPING, LINE, FEEDBACK, PAGE, INTRO_LINE, PRAISE, LEAVING }
 enum Request { NONE, PART, ROW, TYPED, CLOSE, DONE }
 
 const PART_SPOT_PREFIX = "part"
@@ -17,6 +17,7 @@ var board: Rr3EdWordsBoard = null
 var rabbit: Rr3EdWordsRabbit = null
 var frame: Rr3ActivityFrame = null
 var speaking = false
+var line_pending = false
 var _request: Request = Request.NONE
 var _chosen = -1
 var _chosen_by_key = false
@@ -57,9 +58,9 @@ func play_effect(entry: int) -> void:
 func was_cut() -> bool:
 	return _cut
 
-func play_lines(entries: Array) -> bool:
+func play_lines(entries: Array, line_phase: Phase = Phase.LINE) -> bool:
 	_cut = false
-	phase = Phase.LINE
+	phase = line_phase
 	var cut = func(): return _cut
 	for ii in range(0, entries.size(), 2):
 		if not await sequence.wait_ticks_unless(entries[ii], cut):
@@ -114,19 +115,19 @@ func on_hotspot(spot_name: String) -> void:
 func on_pointer(event: InputEventMouse) -> bool:
 	if phase == Phase.PAGE:
 		return board.scroll_bar.handle_input(event)
-	if not [Phase.LINE, Phase.FEEDBACK, Phase.TYPING].has(phase):
+	if not [Phase.LINE, Phase.INTRO_LINE, Phase.FEEDBACK, Phase.PRAISE, Phase.TYPING].has(phase):
 		return false
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		return true
 	var point = Vector2i(event.position)
 	if Rr3Assets.ACTIVITY_BACK_RECT.has_point(point):
 		_leave()
-	elif phase == Phase.LINE:
+	elif phase == Phase.LINE or phase == Phase.INTRO_LINE:
 		_cut_lines()
 	elif phase == Phase.FEEDBACK:
 		if Rr3Assets.ED_WORDS_CLOSE_RECTS.any(func(box): return box.has_point(point)):
 			_ask_for(Request.CLOSE)
-	elif Rr3Assets.ED_WORDS_ENTRY_CONFIRM_RECT.has_point(point):
+	elif phase == Phase.TYPING and Rr3Assets.ED_WORDS_ENTRY_CONFIRM_RECT.has_point(point):
 		board.field.handle_key(KEY_ENTER)
 	return true
 
@@ -157,6 +158,8 @@ func on_key(keycode: Key) -> void:
 		Phase.LINE:
 			if is_enter:
 				_cut_lines()
+		Phase.INTRO_LINE:
+			_cut_lines()
 		Phase.FEEDBACK:
 			if is_enter:
 				_ask_for(Request.CLOSE)
@@ -197,8 +200,41 @@ func _leave() -> void:
 	module.show_main_menu()
 
 func _run() -> void:
-	while await _run_story():
-		pass
+	while not Rr3EdWordsRules.deadline_due(stored_rounds()):
+		if not await _run_story():
+			return
+	_start_deadline()
+
+func stored_rounds() -> int:
+	return module.session.round_count(module.session.active_profile, options_screen_name())
+
+func _start_deadline() -> void:
+	phase = Phase.LEAVING
+	stop_sound()
+	var session = module.session
+	var profile_name = session.active_profile
+	session.set_level(profile_name, options_screen_name(), Rr3EdWordsRules.next_level(rules.level))
+	session.set_round_count(profile_name, options_screen_name(), 0)
+	session.save()
+	module.show_ed_words_deadline(rules.level)
+
+func _finish_story() -> bool:
+	phase = Phase.BUSY
+	var session = module.session
+	var profile_name = session.active_profile
+	var activity = options_screen_name()
+	var rounds = stored_rounds() + 1
+	session.set_finished(profile_name, activity, true)
+	session.set_story(profile_name, activity, {"text": rules.plain_story()})
+	session.set_round_count(profile_name, activity, rounds)
+	session.save()
+	var award = Rr3ActivityAward.create(self, frame, Rr3Assets.ED_WORDS_BOARD_BANK, board.play_sheet)
+	if not await award.run(rounds):
+		return false
+	if module.show_second_instruction(Rr3DialogRules.SecondInstruction.STORY):
+		if not await sequence.until(is_top_screen):
+			return false
+	return await rabbit.praise(rules.praise_pose(), rules.praise_word())
 
 func _run_story() -> bool:
 	phase = Phase.BUSY
@@ -212,11 +248,22 @@ func _run_story() -> bool:
 	while rules.next_sentence():
 		if not await _run_sentence():
 			return false
-	return await _run_page()
+	if not await _run_page():
+		return false
+	if not rules.story_earned():
+		return true
+	return await _finish_story()
 
 func _run_sentence() -> bool:
 	phase = Phase.BUSY
 	board.show_story(rules.story_segments(), true)
+	if line_pending:
+		line_pending = false
+		if module.session.voice_enabled():
+			var clip = Rr3Assets.ed_words_voice(module.take_ed_words_intro_line())
+			if not await play_lines([0, clip], Phase.INTRO_LINE):
+				return false
+			phase = Phase.BUSY
 	board.show_parts(rules.choices)
 	_add_spots(PART_SPOT_PREFIX, Rr3Assets.ED_WORDS_PART_BUTTON_RECTS)
 	while rules.phase == Rr3EdWordsRules.Phase.PART:

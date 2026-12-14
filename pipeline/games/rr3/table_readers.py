@@ -33,5 +33,12 @@ def read_ui_string(image, virtual_address):
     return text
 
 
+def read_raw_string(image, virtual_address):
+    text = image.read_c_string(require_data(image, virtual_address)).decode("latin-1")
+    if not text:
+        raise DataTableError(f"string at 0x{virtual_address:08X} is empty")
+    return text
+
+
 def read_pointed_strings(image, virtual_address, count):
     return [read_ui_string(image, pointer) for pointer in read_u32_table(image, virtual_address, count)]

@@ -50,10 +50,10 @@ func _stress_retail(runner: Node) -> void:
 		await _stress(runner, RR3_GAME_ID, "RR3 ")
 	if not TestSupport.argument_list(ROUTES_PREFIX).is_empty():
 		pass
-	elif _load_retail_registry(RR1_GAME_ID) and _load_retail_registry(RR2_GAME_ID):
+	elif [RR1_GAME_ID, RR2_GAME_ID, RR3_GAME_ID].all(_load_retail_registry):
 		await BackToBackStress.new().run(runner)
 	else:
-		print("SKIP: RR1 and RR2 packs are both needed, back to back stress not run")
+		print("SKIP: RR1, RR2, and RR3 packs are all needed, back to back stress not run")
 
 func _load_retail_registry(game_id: String) -> bool:
 	if not FileAccess.file_exists(RETAIL_REGISTRY_PATH):

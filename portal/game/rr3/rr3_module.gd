@@ -10,10 +10,12 @@ var scoop_history: Array[int] = []
 var clue_history: Array[int] = []
 var peek_history: Array[int] = []
 var ed_words_history: Array[int] = []
+var ed_words_intro_line = -1
 var _words: Rr3Words = null
 var dissolve: Rr3Dissolve = null
 var _sound_banks: Dictionary = {}
 var _texts: Dictionary = {}
+var _texts_by_id: Dictionary = {}
 
 static func launcher_art(pack: TlcPack) -> Texture2D:
 	var image = pack.background_in_palette_colors(Rr3Assets.MAIN_MENU_BACKGROUND, Rr3Assets.MAIN_MENU_PALETTE)
@@ -75,18 +77,29 @@ func open_form(dialog: TlcFormDialog, on_answer: Callable) -> void:
 	flow.push_overlay(dialog)
 
 func ui_text(string_name: String) -> String:
-	var strings: Dictionary = host.pack.tables().get(Rr3Assets.TABLE_UI_STRINGS, {})
-	return clean_text(strings.get(string_name, ""))
+	return clean_text(ui_string_raw(string_name))
+
+func ui_string_raw(string_name: String) -> String:
+	return host.pack.tables().get(Rr3Assets.TABLE_UI_STRINGS, {}).get(string_name, "")
 
 func clean_text(text: String) -> String:
 	var escapes = RegEx.create_from_string("\u00ff[^\u00ff]*\u00ff")
 	return escapes.sub(text, "", true).replace("\r\n", "\n").replace("\r", "\n").strip_edges()
 
 func text_record(key: String, index: int) -> String:
+	var records: Array = _text_entries().get(key, {}).get("records", [])
+	return records[index].text if index >= 0 and index < records.size() else ""
+
+func text_by_id(text_id: int) -> Dictionary:
+	if _texts_by_id.is_empty():
+		for key in _text_entries():
+			_texts_by_id[key.get_slice(":", 1).to_int()] = _texts[key]
+	return _texts_by_id.get(text_id, {})
+
+func _text_entries() -> Dictionary:
 	if _texts.is_empty():
 		_texts = JSON.parse_string(host.pack.read_entry(TEXTS_ENTRY).get_string_from_utf8())
-	var records: Array = _texts.get(key, {}).get("records", [])
-	return records[index].text if index >= 0 and index < records.size() else ""
+	return _texts
 
 func help_pages(topic: int) -> Array:
 	return host.pack.tables().get(Rr3Assets.TABLE_HELP_TOPICS, {}).get(str(topic), [])
@@ -144,7 +157,9 @@ func show_activity(activity: String) -> void:
 	elif _sneak_peek_ready(activity):
 		change_screen(_peek_movies.bind(Rr3SneakPeekMovies.Kind.INTRO, 0))
 	elif _ed_words_ready(activity):
-		change_screen(_ed_words_screen)
+		change_screen(_ed_words_movies.bind(Rr3EdWordsMovies.Kind.INTRO, 0))
+	elif activity == Rr3MainMenuRules.PRINTING_PRESS:
+		change_screen(_press_movie)
 	else:
 		change_screen(_placeholder.bind(activity))
 
@@ -156,9 +171,12 @@ func restart_activity(activity: String) -> void:
 	elif _sneak_peek_ready(activity):
 		change_screen(_peek_screen.bind(true))
 	elif _ed_words_ready(activity):
-		change_screen(_ed_words_screen)
+		show_ed_words_board(false)
 	else:
 		show_activity(activity)
+
+func show_press_board() -> void:
+	change_screen(_press_screen)
 
 func show_scoop_board() -> void:
 	change_screen(_scoop_screen.bind(false))
@@ -177,6 +195,20 @@ func show_peek_board() -> void:
 
 func show_peek_deadline(old_level: int) -> void:
 	change_screen(_peek_movies.bind(Rr3SneakPeekMovies.Kind.DEADLINE, old_level))
+
+func show_ed_words_board(with_line: bool) -> void:
+	change_screen(_ed_words_screen.bind(with_line))
+
+func show_ed_words_deadline(old_level: int) -> void:
+	change_screen(_ed_words_movies.bind(Rr3EdWordsMovies.Kind.DEADLINE, old_level))
+
+func take_ed_words_intro_line() -> int:
+	var count = Rr3Assets.ED_WORDS_INTRO_LINE_COUNT
+	if ed_words_intro_line < 0:
+		ed_words_intro_line = stage.random.randi_range(0, count - 1)
+	var taken = ed_words_intro_line
+	ed_words_intro_line = (taken + 1) % count
+	return Rr3Assets.ED_WORDS_INTRO_LINE_FIRST + taken
 
 func open_press_not_ready() -> void:
 	var screen = Rr3PressNotReadyScreen.new()
@@ -201,6 +233,8 @@ func run_command(command: String, screen_name: String) -> void:
 			open_level_picker(screen_name)
 		Rr3OptionsRules.HELP:
 			open_help_topics(screen_name)
+		Rr3OptionsRules.SAVE_NEWSPAPER:
+			(flow.base_screen() as Rr3PressScreen).save_newspaper()
 		Rr3OptionsRules.RETURN_TO_MENU:
 			open_question(Rr3Assets.UI_LEAVE_PRESS if on_press else Rr3Assets.UI_RETURN_TO_MENU, show_main_menu)
 		Rr3OptionsRules.NEW_PLAYER:
@@ -361,8 +395,26 @@ func _peek_movies(kind: Rr3SneakPeekMovies.Kind, old_level: int) -> Rr3Screen:
 func _ed_words_ready(activity: String) -> bool:
 	return activity == Rr3Session.activity_name(Rr3Assets.Activity.ED_WORDS) and not words().ed_words_stories(level(activity)).is_empty()
 
-func _ed_words_screen() -> Rr3Screen:
+func _ed_words_screen(with_line: bool) -> Rr3Screen:
 	var screen = Rr3EdWordsScreen.new()
+	screen.module = self
+	screen.line_pending = with_line
+	return screen
+
+func _ed_words_movies(kind: Rr3EdWordsMovies.Kind, old_level: int) -> Rr3Screen:
+	var screen = Rr3EdWordsMovies.new()
+	screen.module = self
+	screen.kind = kind
+	screen.old_level = old_level
+	return screen
+
+func _press_movie() -> Rr3Screen:
+	var screen = Rr3PressMovie.new()
+	screen.module = self
+	return screen
+
+func _press_screen() -> Rr3Screen:
+	var screen = Rr3PressScreen.new()
 	screen.module = self
 	return screen
 

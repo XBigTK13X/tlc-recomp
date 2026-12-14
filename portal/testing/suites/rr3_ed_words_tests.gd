@@ -55,8 +55,12 @@ class Harness:
 		click_row(Rr3EdWordsRules.TYPED_ROW)
 		wait_phase(Rr3EdWordsScreen.Phase.TYPING)
 
-	func to_page() -> void:
+	func to_page(wrong_tries: int = 2) -> void:
 		for ii in Rr3EdWordsRules.SENTENCE_COUNT:
+			if ii == 0:
+				for jj in wrong_tries:
+					answer(false)
+					close_feedback()
 			to_phrases()
 			click_row(0)
 		wait_phase(Rr3EdWordsScreen.Phase.PAGE)
@@ -116,7 +120,7 @@ func _start(runner: Node, level: int = 0, rounds: int = 0, instructions_seen: bo
 	Synthetic.install(harness.module.words())
 	harness.module.stage.random.seed = SEED
 	harness.host.sound.finished.connect(harness.record)
-	harness.module.show_activity(ED_WORDS)
+	harness.module.show_ed_words_board(false)
 	harness.step_until(func(): return harness.screen() != null, STEP_LIMIT)
 	return harness
 

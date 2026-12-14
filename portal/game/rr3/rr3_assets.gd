@@ -29,6 +29,14 @@ const UI_PRESS_NOT_READY_ACTIVITIES = ["press_not_ready_scoop", "press_not_ready
 const UI_NEW_PLAYER = "new_player"
 const UI_RETURN_TO_MENU = "return_to_menu"
 const UI_LEAVE_PRESS = "leave_press"
+const UI_PRESS_BYLINE = "press_byline"
+const UI_PRESS_COPYRIGHT = "press_copyright"
+const UI_PRESS_DATE_FORMAT = "press_date_format"
+const UI_PRESS_EXPORT_FORMAT = "press_export_format"
+const UI_PRESS_WEEKDAY_PREFIX = "press_weekday_"
+const UI_PRESS_MONTH_PREFIX = "press_month_"
+const UI_PRESS_WEEKDAY_COUNT = 7
+const UI_PRESS_MONTH_COUNT = 12
 const UI_SOUND = "sound"
 const UI_VOICE = "voice"
 const UI_GO_ON = "go_on"
@@ -155,6 +163,48 @@ const PRESS_NOT_READY_INTRO_SOUND = "OPENING:1034"
 const PRESS_NOT_READY_MISSING_SOUNDS = ["OPENING:1035", "OPENING:1036", "OPENING:1037", "OPENING:1038"]
 const PRESS_NOT_READY_MESSAGE_RECT = Rect2i(19, 25, 475, 253)
 const PRESS_NOT_READY_BUTTON_RECT = Rect2i(59, 332, 150, 23)
+const PRESS_PALETTE = "RR300:210"
+const PRESS_BUTTONS = "RR300:211"
+const PRESS_PRINT_CEL = 0
+const PRESS_EXIT_CEL = 2
+const PRESS_LEFT_MASTHEAD = "RR300:212"
+const PRESS_RIGHT_MASTHEAD = "RR300:213"
+const PRESS_PICTURES = "RR300:214"
+const PRESS_HEADLINE_CELS = [0, 1, 2, 3]
+const PRESS_END_STRIP_CEL = 5
+const PRESS_SCREEN_RECT = Rect2i(0, 0, 512, 384)
+const PRESS_LEFT_OUTLINE_RECT = Rect2i(0, 5, 376, 379)
+const PRESS_LEFT_OUTLINE_COUNT = 4
+const PRESS_LEFT_FRAME_RECT = Rect2i(4, 9, 368, 371)
+const PRESS_RIGHT_OUTLINE_RECT = Rect2i(372, 5, 141, 379)
+const PRESS_RIGHT_OUTLINE_COUNT = 9
+const PRESS_PANEL_OUTLINE_RECT = Rect2i(381, 14, 123, 361)
+const PRESS_PANEL_RECT = Rect2i(382, 15, 121, 359)
+const PRESS_PAGE_RECT = Rect2i(5, 10, 342, 369)
+const PRESS_SCROLL_RECT = Rect2i(349, 10, 22, 369)
+const PRESS_PRINT_RECT = Rect2i(398, 132, 91, 65)
+const PRESS_EXIT_RECT = Rect2i(398, 288, 91, 65)
+const PRESS_OPTIONS_BUTTON_RECT = Rect2i(389, 229, 109, 28)
+const PRESS_SCREEN_INK = 223
+const PRESS_OUTLINE_INK = 223
+const PRESS_FRAME_INK = 142
+const PRESS_PANEL_INK = 201
+const PRESS_PAPER_INK = 2
+const PRESS_TEXT_INK = 0
+const PRESS_SCROLL_INK = 0
+const PRESS_SCROLL_TRACK_INK = 2
+const PRESS_SCROLL_DISABLED_INK = 47
+const PRESS_SCROLL_PAGE = 18
+const PRESS_TEXT_BASELINE = 16
+const PRESS_UNDERLINE_CODE = 2
+const PRESS_PREVIEW_PAGE_RECT = Rect2i(40, 10, 238, 364)
+const PRESS_PREVIEW_SAVE_RECT = Rect2i(360, 130, 109, 40)
+const PRESS_PREVIEW_CANCEL_RECT = Rect2i(360, 200, 109, 40)
+const PRESS_MOVIE_PALETTE = "RR300:215"
+const PRESS_MOVIE_BACKGROUND = "RR300:216"
+const PRESS_MOVIE_SHEETS = ["RR300:217", "RR300:218"]
+const PRESS_MOVIE_BANK = "SOUNDFX:12"
+const PRESS_MOVIE_BANK_ENTRY = 0
 
 const ACTIVITY_PROMPTS_TEXT = "RR300:35"
 const ACTIVITY_BAR = "RR300:24"
@@ -686,6 +736,33 @@ const ED_WORDS_PRAISE_VOICE_IDS = [13418, 13420, 13419]
 const ED_WORDS_HAS_PART_VOICE_IDS = [13407, 13408]
 const ED_WORDS_NEEDS_PART_VOICE_IDS = [13415, 13416]
 const ED_WORDS_FEEDBACK_VOICE_IDS = [0, 0, 13409, 13410, 13412, 13411, 13413, 13414, 0]
+const ED_WORDS_INTRO_VOICE_IDS = [13403, 13404, 13405, 13406]
+const ED_WORDS_INTRO_MOVIES = [
+	{"palette": "RR306:6145", "background": "RR306:6146", "loop": "", "groups": [["RR306:6147"], ["RR306:6149"], ["RR306:6150"]]},
+	{"palette": "RR306:6151", "background": "RR306:6152", "loop": "", "groups": [["RR306:6153"], ["RR306:6154"], ["RR306:6155"]]},
+	{"palette": "RR306:6156", "background": "RR306:6157", "loop": "", "groups": [["RR306:6158"], ["RR306:6159"]]},
+	{"palette": "RR306:6160", "background": "RR306:6161", "loop": "", "groups": [["RR306:6162", "RR306:6163", "RR306:6164", "RR306:6165"]]},
+]
+const ED_WORDS_DEADLINE_MOVIES = [
+	[
+		{"palette": "RR307:7178", "background": "RR307:7179", "loop": "RR307:7189", "groups": [["RR306:6147"], ["RR307:7180"], ["RR307:7181"], ["RR307:7182"]]},
+		{"palette": "RR306:6151", "background": "RR306:6152", "loop": "", "groups": [["RR306:6153"], ["RR306:6154"], ["RR306:6155"]]},
+	],
+	[
+		{"palette": "RR307:7178", "background": "RR307:7179", "loop": "RR307:7190", "groups": [["RR306:6153"], ["RR307:7183"], ["RR307:7184"], ["RR307:7185"]]},
+		{"palette": "RR306:6156", "background": "RR306:6157", "loop": "", "groups": [["RR306:6158"], ["RR306:6159"]]},
+	],
+	[
+		{"palette": "RR307:7178", "background": "RR307:7179", "loop": "RR307:7191", "groups": [["RR307:7186"], ["RR307:7187"], ["RR307:7188"]]},
+		{"palette": "RR306:6160", "background": "RR306:6161", "loop": "", "groups": [["RR306:6162", "RR306:6163", "RR306:6164", "RR306:6165"]]},
+	],
+	[
+		{"palette": "RR307:7178", "background": "RR307:7179", "loop": "RR307:7189", "groups": [["RR306:6147"], ["RR307:7180"], ["RR307:7181"], ["RR307:7182"]]},
+		{"palette": "RR307:7178", "background": "RR307:7179", "loop": "RR307:7190", "groups": [["RR306:6153"], ["RR307:7183"], ["RR307:7184"], ["RR307:7185"]]},
+		{"palette": "RR307:7178", "background": "RR307:7179", "loop": "RR307:7191", "groups": [["RR307:7186"], ["RR307:7187"], ["RR307:7188"]]},
+		{"palette": "RR306:6160", "background": "RR306:6161", "loop": "", "groups": [["RR306:6162", "RR306:6163", "RR306:6164", "RR306:6165"]]},
+	],
+]
 
 static func ed_words_voice(clip: int) -> String:
 	return ED_WORDS_VOICE_CONTAINER + ":" + str(clip)
