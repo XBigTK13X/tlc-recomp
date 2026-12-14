@@ -2,7 +2,9 @@ extends "res://testing/suites/shell_exit_routes.gd"
 
 const PlaceholderScreen = preload("res://game/rr3/screen/rr3_placeholder_screen.gd")
 const ClueSynthetic = preload("res://testing/suites/rr3_clue_hounds_synthetic.gd")
+const PeekSynthetic = preload("res://testing/suites/rr3_sneak_peek_synthetic.gd")
 
+const EdSynthetic = preload("res://testing/suites/rr3_ed_words_synthetic.gd")
 const PROFILE_NAME = "Stress"
 const MARKER_ACTIVITY = "whats_the_scoop"
 const MARKER_LEVEL = 2
@@ -18,6 +20,10 @@ const CLUE_STATES = ["clue_line", "clue_waiting", "clue_reading", "clue_points",
 const OPENING_STATES = ["logo", "logo_done", "second", "titles", "continue"]
 const SHELL_STATES = ["sign_in", "main_menu", "press_animation", "dissolving"]
 const LOCKED_STATES = ["sign_in_sound_lock", "sign_in_leaving", "main_menu_picking", "main_menu_leaving"]
+const PEEK_ACTIVITY = "sneak_peek"
+const PEEK_STATES = ["peek_line", "peek_waiting", "peek_reading", "peek_points", "peek_feedback_voices", "peek_feedback", "peek_card", "peek_options", "peek_intro", "peek_title", "peek_award", "peek_cartoon_screen", "peek_cartoon", "peek_deadline"]
+const ED_ACTIVITY = "ed_words"
+const ED_STATES = ["ed_part", "ed_phrase", "ed_typing", "ed_points", "ed_feedback_voices", "ed_feedback", "ed_page", "ed_options"]
 const ACTIVITY_STATES = ["activity_whats_the_scoop", "activity_clue_hounds", "activity_sneak_peek", "activity_ed_words", "activity_printing_press"]
 const OVERLAY_STATES = [
 	"sign_in_message",
@@ -51,7 +57,7 @@ const COMMAND_ROUTES = [
 var module: Rr3Module
 
 static func all_routes() -> Array:
-	var states = OPENING_STATES + SHELL_STATES + LOCKED_STATES + ACTIVITY_STATES + SCOOP_STATES + CLUE_STATES + OVERLAY_STATES + QUESTION_STATES
+	var states = OPENING_STATES + SHELL_STATES + LOCKED_STATES + ACTIVITY_STATES + SCOOP_STATES + CLUE_STATES + PEEK_STATES + ED_STATES + OVERLAY_STATES + QUESTION_STATES
 	return states + states.map(func(state): return FORCED_PREFIX + state) + ESCAPE_ROUTES + COMMAND_ROUTES
 
 static func route_for_cycle(cycle_index: int) -> String:
@@ -171,6 +177,10 @@ func _enter_activity(activity: String) -> bool:
 		return _screen() is Rr3ScoopScreen
 	if activity == CLUE_ACTIVITY and _screen() is Rr3ClueHoundsScreen:
 		return true
+	if activity == PEEK_ACTIVITY and _screen() is Rr3SneakPeekScreen:
+		return true
+	if activity == ED_ACTIVITY and _screen() is Rr3EdWordsScreen:
+		return true
 	return _screen() is PlaceholderScreen and _screen().activity == activity
 
 func _enter(state: String) -> bool:
@@ -180,6 +190,10 @@ func _enter(state: String) -> bool:
 		return _enter_scoop(state)
 	if CLUE_STATES.has(state):
 		return _enter_clue(state)
+	if PEEK_STATES.has(state):
+		return _enter_peek(state)
+	if ED_STATES.has(state):
+		return _enter_ed_words(state)
 	var music = module.host.use_music_player()
 	match state:
 		"logo":
@@ -291,7 +305,7 @@ func _enter(state: String) -> bool:
 	return _overlaid()
 
 func _is_activity() -> bool:
-	return _screen() is PlaceholderScreen or _screen() is Rr3ScoopScreen or _screen() is Rr3ScoopMovies or _screen() is Rr3ClueHoundsScreen or _screen() is Rr3ClueHoundsMovies
+	return _screen() is PlaceholderScreen or _screen() is Rr3ScoopScreen or _screen() is Rr3ScoopMovies or _screen() is Rr3ClueHoundsScreen or _screen() is Rr3SneakPeekScreen or _screen() is Rr3ClueHoundsMovies or _screen() is Rr3EdWordsScreen
 
 func _scoop_phase(phase: Rr3ScoopScreen.Phase) -> bool:
 	return _step_until(func(): return _screen().phase == phase)
@@ -438,6 +452,133 @@ func _enter_clue_mystery(screen: Rr3ClueHoundsScreen, state: String) -> bool:
 func _clue_phase(phase: Rr3ClueHoundsScreen.Phase) -> bool:
 	return _step_until(func(): return _screen().phase == phase)
 
+func _enter_peek(state: String) -> bool:
+	PeekSynthetic.install(module.words())
+	module.session.set_level(PROFILE_NAME, PEEK_ACTIVITY, 0)
+	module.session.set_round_count(PROFILE_NAME, PEEK_ACTIVITY, 0)
+	module.session.set_second_instruction_mask(PROFILE_NAME, ALL_INSTRUCTIONS_SEEN)
+	if state == "peek_deadline":
+		return _show(module.show_peek_deadline.bind(0)) and _screen() is Rr3SneakPeekMovies
+	if state == "peek_intro" or state == "peek_title":
+		return _enter_peek_movies(state)
+	if not _enter_activity(PEEK_ACTIVITY):
+		return false
+	var screen = _screen() as Rr3SneakPeekScreen
+	if screen == null:
+		return false
+	if state == "peek_line":
+		return _peek_phase(Rr3SneakPeekScreen.Phase.LINE)
+	if not _peek_phase(Rr3SneakPeekScreen.Phase.WAITING):
+		return false
+	if ["peek_award", "peek_cartoon_screen", "peek_cartoon"].has(state):
+		return _enter_peek_reward(screen, state)
+	match state:
+		"peek_waiting":
+			return true
+		"peek_options":
+			_press_spot(Rr3SneakPeekScreen.OPTIONS_SPOT)
+			return module.flow.top_screen() is Rr3OptionsScreen
+		"peek_reading":
+			_press_spot(Rr3SneakPeekScreen.PLATE_SPOT)
+			return _peek_phase(Rr3SneakPeekScreen.Phase.READING)
+		"peek_points":
+			_press_spot(Rr3SneakPeekScreen.CHOICE_SPOT_PREFIX + str(screen.rules.correct_position))
+			return _step_until(func(): return not screen.frame.meter_pieces.is_empty())
+	var wrong = Rr3SneakPeekScreen.CHOICE_SPOT_PREFIX + str((screen.rules.correct_position + 1) % Rr3SneakPeekRules.CHOICE_COUNT)
+	_press_spot(wrong)
+	if state == "peek_feedback_voices":
+		return _step_until(func(): return screen.board.bubble.visible)
+	if not _peek_phase(Rr3SneakPeekScreen.Phase.FEEDBACK):
+		return false
+	if state == "peek_feedback":
+		return true
+	_key(KEY_ENTER)
+	for ii in Rr3SneakPeekRules.QUESTION_COUNT * Rr3SneakPeekRules.TRY_LIMIT - 1:
+		if not _peek_phase(Rr3SneakPeekScreen.Phase.WAITING):
+			return false
+		_press_spot(Rr3SneakPeekScreen.CHOICE_SPOT_PREFIX + str((screen.rules.correct_position + 1) % Rr3SneakPeekRules.CHOICE_COUNT))
+		if not _peek_phase(Rr3SneakPeekScreen.Phase.FEEDBACK):
+			return false
+		_key(KEY_ENTER)
+	return _step_until(func(): return screen.board.card != null)
+
+func _enter_peek_movies(state: String) -> bool:
+	if not _show(module.show_activity.bind(PEEK_ACTIVITY)) or not _screen() is Rr3SneakPeekMovies:
+		return false
+	if not _step_until(func(): return _screen().part == Rr3SneakPeekMovies.Part.MOVIE):
+		return false
+	if state == "peek_intro":
+		return true
+	var scene: Dictionary = _screen().scene
+	_key(KEY_ENTER)
+	if not _step_until(func(): return _screen().scene != scene):
+		return false
+	_key(KEY_ENTER)
+	return _step_until(func(): return _screen().part == Rr3SneakPeekMovies.Part.TITLE)
+
+func _enter_peek_reward(screen: Rr3SneakPeekScreen, state: String) -> bool:
+	for ii in Rr3SneakPeekRules.QUESTION_COUNT:
+		if not _peek_phase(Rr3SneakPeekScreen.Phase.WAITING):
+			return false
+		_press_spot(Rr3SneakPeekScreen.CHOICE_SPOT_PREFIX + str(screen.rules.correct_position))
+	if state == "peek_award":
+		return _step_until(func(): return not screen.actors().is_empty())
+	if not _peek_phase(Rr3SneakPeekScreen.Phase.MENU):
+		return false
+	if state == "peek_cartoon_screen":
+		return true
+	_press_spot(Rr3SneakPeekCartoon.SPOT_PREFIX + str(Rr3SneakPeekCartoon.CartoonButton.CARTOON))
+	return _step_until(func(): return screen.cartoon.actor != null)
+
+func _peek_phase(phase: Rr3SneakPeekScreen.Phase) -> bool:
+	return _step_until(func(): return _screen().phase == phase)
+
+func _enter_ed_words(state: String) -> bool:
+	EdSynthetic.install(module.words())
+	module.session.set_level(PROFILE_NAME, ED_ACTIVITY, 0)
+	if not _enter_activity(ED_ACTIVITY):
+		return false
+	var screen = _screen() as Rr3EdWordsScreen
+	if screen == null or not _ed_phase(Rr3EdWordsScreen.Phase.PART):
+		return false
+	var right = Rr3EdWordsScreen.PART_SPOT_PREFIX + str(screen.rules.correct_position)
+	var wrong = Rr3EdWordsScreen.PART_SPOT_PREFIX + str((screen.rules.correct_position + 1) % Rr3EdWordsRules.CHOICE_COUNT)
+	match state:
+		"ed_part":
+			return true
+		"ed_options":
+			_press_spot(Rr3EdWordsScreen.OPTIONS_SPOT)
+			return module.flow.top_screen() is Rr3OptionsScreen
+		"ed_feedback_voices":
+			_press_spot(wrong)
+			return _step_until(func(): return screen.board.bubble.visible)
+		"ed_feedback":
+			_press_spot(wrong)
+			return _ed_phase(Rr3EdWordsScreen.Phase.FEEDBACK)
+	_press_spot(right)
+	if not _ed_phase(Rr3EdWordsScreen.Phase.PHRASE):
+		return false
+	match state:
+		"ed_phrase":
+			return true
+		"ed_typing":
+			_press_spot(Rr3EdWordsScreen.ROW_SPOT_PREFIX + str(Rr3EdWordsRules.TYPED_ROW))
+			return _ed_phase(Rr3EdWordsScreen.Phase.TYPING)
+	_press_spot(Rr3EdWordsScreen.ROW_SPOT_PREFIX + "0")
+	if state == "ed_points":
+		return _step_until(func(): return not screen.frame.meter_pieces.is_empty())
+	for ii in Rr3EdWordsRules.SENTENCE_COUNT - 1:
+		if not _ed_phase(Rr3EdWordsScreen.Phase.PART):
+			return false
+		_press_spot(Rr3EdWordsScreen.PART_SPOT_PREFIX + str(screen.rules.correct_position))
+		if not _ed_phase(Rr3EdWordsScreen.Phase.PHRASE):
+			return false
+		_press_spot(Rr3EdWordsScreen.ROW_SPOT_PREFIX + "0")
+	return _ed_phase(Rr3EdWordsScreen.Phase.PAGE)
+
+func _ed_phase(phase: Rr3EdWordsScreen.Phase) -> bool:
+	return _step_until(func(): return _screen().phase == phase)
+
 func _asked_by_back() -> bool:
 	Portal.handle_back()
 	return module.flow.top_screen() is TlcFormDialog
@@ -453,9 +594,9 @@ func _leave_by_back(state: String) -> bool:
 			if not _settle() or _overlaid() or _screen().segment != Rr3Assets.OpeningSegment.SECOND:
 				return false
 		return _back_and_confirm()
-	if state == "clue_options":
+	if state == "clue_options" or state == "peek_options" or state == "ed_options":
 		return _close_overlay_and_leave()
-	if ACTIVITY_STATES.has(state) or SCOOP_STATES.has(state) or CLUE_STATES.has(state):
+	if ACTIVITY_STATES.has(state) or SCOOP_STATES.has(state) or CLUE_STATES.has(state) or PEEK_STATES.has(state) or ED_STATES.has(state):
 		return _back_to_menu() and _back_and_confirm()
 	if LOCKED_STATES.has(state):
 		Portal.handle_back()

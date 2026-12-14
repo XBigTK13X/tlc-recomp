@@ -57,6 +57,24 @@ func clue_stories(level: int) -> Array:
 		return []
 	return levels[level].map(_clue_story)
 
+func peek_stories(level: int) -> Array:
+	var levels: Array = tables.get("peek_stories", [])
+	return levels[level] if level >= 0 and level < levels.size() else []
+
+func ed_words_stories(level: int) -> Array:
+	var levels: Array = tables.get("ed_words_stories", [])
+	return levels[level] if level >= 0 and level < levels.size() else []
+
+func ed_words_box_label(part: int) -> String:
+	return ui_string(Rr3Assets.ED_WORDS_BOX_LABEL_PREFIX + str(part))
+
+func peek_part_label(part: int) -> String:
+	return ui_string(Rr3Assets.SNEAK_PEEK_PART_LABEL_PREFIX + str(part))
+
+func peek_order_text(parts: Array) -> String:
+	var labels = parts.map(func(part): return peek_part_label(part))
+	return ui_string(Rr3Assets.SNEAK_PEEK_SEPARATOR_STRING).join(PackedStringArray(labels))
+
 func _clue_story(record: Dictionary) -> Dictionary:
 	return {
 		"text_id": int(record.text_id),

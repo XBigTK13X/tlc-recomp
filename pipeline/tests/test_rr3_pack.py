@@ -153,3 +153,17 @@ def test_pack_contents(rr3_built_packs):
     assert manifest["retail_version_text"].startswith("Copyright © ")
     assert len(music_entries) == 8
     assert music_format == (1, 2, 22050)
+
+
+def test_donor_cels_follow_the_sheets_own_cels(monkeypatch):
+    donor_cel = sequences.Cel(2, 1, 0, 0, True, b"\x02\x03", b"\x01\x00", 2, 0)
+    records = {
+        b"own": [sequences.Record(0, 0, 0, "script", None, script([place(0, 1), FRAME_END, SCRIPT_END]))],
+        b"donor": [sequences.Record(0, 0, 0, "cel", None, donor_cel)],
+    }
+    monkeypatch.setattr(sequences, "is_bare_script", lambda blob: False)
+    monkeypatch.setattr(sequences, "parse_sequence", lambda blob: sequences.Sequence(0, [], records[blob]))
+    assert sheets.from_sequence_blob(b"own")["meta"] == [0]
+    joined = sheets.from_sequence_blob(b"own", b"donor")
+    assert joined["meta"] == [1]
+    assert joined["cel_count"] == 2

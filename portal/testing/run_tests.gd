@@ -41,6 +41,11 @@ const Rr3ClueHoundsPartTwoTests = preload("res://testing/suites/rr3_clue_hounds_
 const Rr3WhatsTheScoopRulesTests = preload("res://testing/suites/rr3_whats_the_scoop_rules_tests.gd")
 const Rr3WhatsTheScoopTests = preload("res://testing/suites/rr3_whats_the_scoop_tests.gd")
 const Rr3WhatsTheScoopPartTwoTests = preload("res://testing/suites/rr3_whats_the_scoop_part_two_tests.gd")
+const Rr3EdWordsRulesTests = preload("res://testing/suites/rr3_ed_words_rules_tests.gd")
+const Rr3EdWordsTests = preload("res://testing/suites/rr3_ed_words_tests.gd")
+const Rr3SneakPeekRulesTests = preload("res://testing/suites/rr3_sneak_peek_rules_tests.gd")
+const Rr3SneakPeekTests = preload("res://testing/suites/rr3_sneak_peek_tests.gd")
+const Rr3SneakPeekPartTwoTests = preload("res://testing/suites/rr3_sneak_peek_part_two_tests.gd")
 const Rr2SessionTests = preload("res://testing/suites/rr2_session_tests.gd")
 const Rr2WordsTests = preload("res://testing/suites/rr2_words_tests.gd")
 const Rr2ShellTests = preload("res://testing/suites/rr2_shell_tests.gd")
@@ -140,6 +145,11 @@ func _run_all() -> void:
 		Rr3ClueHoundsRulesTests.new(),
 		Rr3ClueHoundsTests.new(),
 		Rr3ClueHoundsPartTwoTests.new(),
+		Rr3SneakPeekRulesTests.new(),
+		Rr3SneakPeekTests.new(),
+		Rr3EdWordsTests.new(),
+		Rr3SneakPeekPartTwoTests.new(),
+		Rr3EdWordsRulesTests.new(),
 		Rr2SessionTests.new(),
 		Rr2WordsTests.new(),
 		Rr2ShellTests.new(),

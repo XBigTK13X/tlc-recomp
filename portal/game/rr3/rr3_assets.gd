@@ -468,3 +468,239 @@ static func scoop_phrase_voice(container: String, sound_id: int) -> String:
 
 static func scoop_feedback_voice(sound_id: int) -> String:
 	return SCOOP_VOICE_CONTAINER + ":" + str(sound_id)
+
+const SNEAK_PEEK_PALETTE = "RR302:2049"
+const SNEAK_PEEK_BOARD = "RR302:2050"
+const SNEAK_PEEK_PLATES = "RR302:2051"
+const SNEAK_PEEK_NEW_STORY_CARD = "RR302:2053"
+const SNEAK_PEEK_BOARD_BANK = "SOUNDFX:139"
+const SNEAK_PEEK_EFFECT_CHOSEN = 6
+const SNEAK_PEEK_EFFECT_QUESTION = 8
+const SNEAK_PEEK_EFFECT_CARD = 9
+const SNEAK_PEEK_EFFECT_FEEDBACK = 11
+const SNEAK_PEEK_BOARD_POSITION = Vector2i(13, 31)
+const SNEAK_PEEK_STORY_RECT = Rect2i(56, 31, 383, 213)
+const SNEAK_PEEK_STORY_FILL_INK = 2
+const SNEAK_PEEK_CHOICE_ORIGIN = Vector2i(60, 32)
+const SNEAK_PEEK_CHOICE_WIDTH = 375
+const SNEAK_PEEK_CHOICE_INK = 0
+const SNEAK_PEEK_HIGHLIGHT_LEFT = 58
+const SNEAK_PEEK_HIGHLIGHT_WIDTH = 378
+const SNEAK_PEEK_HIGHLIGHT_MARGIN = 2
+const SNEAK_PEEK_HIGHLIGHT_INKS = [0, 2]
+const SNEAK_PEEK_REVEAL_FILL_INK = 181
+const SNEAK_PEEK_REVEAL_TEXT_INK = 2
+const SNEAK_PEEK_PLATE_CEL = 0
+const SNEAK_PEEK_PLATE_POSITION = Vector2i(96, 209)
+const SNEAK_PEEK_PLATE_RECT = Rect2i(96, 209, 403, 81)
+const SNEAK_PEEK_PLATE_TEXT_RECT = Rect2i(117, 217, 368, 63)
+const SNEAK_PEEK_BUBBLE_CEL = 1
+const SNEAK_PEEK_BUBBLE_POSITION = Vector2i(34, 209)
+const SNEAK_PEEK_BUBBLE_TEXT_RECT = Rect2i(54, 215, 358, 77)
+const SNEAK_PEEK_TEXT_INK = 0
+const SNEAK_PEEK_FEEDBACK_CLOSE_RECTS = [Rect2i(0, 31, 512, 269), Rect2i(0, 300, 434, 84)]
+const SNEAK_PEEK_CARD_POSITION = Vector2i(72, 42)
+const SNEAK_PEEK_CARD_RISE_TICKS = 16
+const SNEAK_PEEK_CARD_WAIT_TICKS = 20
+const SNEAK_PEEK_CHOICE_DELAY_TICKS = 3
+const SNEAK_PEEK_LEFT_REST = Vector3i(6, 13, 217)
+const SNEAK_PEEK_RIGHT_REST = Vector3i(2, 437, 280)
+const SNEAK_PEEK_RIGHT_STANDING = Vector3i(5, 437, 260)
+const SNEAK_PEEK_LEFT_APPEAR = [Vector3i(6, 13, 217), Vector3i(6, 13, 217), Vector3i(7, 13, 217), Vector3i(7, 13, 217), Vector3i(9, 13, 214)]
+const SNEAK_PEEK_LEFT_TALK = [Vector3i(8, 13, 214), Vector3i(8, 13, 214), Vector3i(9, 13, 214), Vector3i(9, 13, 214)]
+const SNEAK_PEEK_LEFT_LEAVE = [Vector3i(9, 13, 214), Vector3i(7, 13, 217), Vector3i(7, 13, 217), Vector3i(6, 13, 217), Vector3i(6, 13, 217)]
+const SNEAK_PEEK_RIGHT_APPEAR = [Vector3i(2, 437, 280), Vector3i(2, 437, 277), Vector3i(2, 437, 274), Vector3i(2, 437, 271), Vector3i(2, 437, 268), Vector3i(2, 437, 265), Vector3i(2, 437, 262), Vector3i(3, 437, 261), Vector3i(5, 437, 260)]
+const SNEAK_PEEK_RIGHT_TALK = [Vector3i(4, 437, 260), Vector3i(4, 437, 260), Vector3i(5, 437, 260), Vector3i(5, 437, 260)]
+const SNEAK_PEEK_RIGHT_LEAVE = [Vector3i(5, 437, 260), Vector3i(3, 437, 261), Vector3i(3, 437, 262), Vector3i(2, 437, 265), Vector3i(2, 437, 268), Vector3i(2, 437, 271), Vector3i(2, 437, 274), Vector3i(2, 437, 277), Vector3i(2, 437, 280)]
+const SNEAK_PEEK_PROMPT_CHOOSE = 10
+const SNEAK_PEEK_FIND_STRING = "peek_find_order"
+const SNEAK_PEEK_FINISH_STRING = "peek_finish_story"
+const SNEAK_PEEK_SEPARATOR_STRING = "peek_order_separator"
+const SNEAK_PEEK_PART_LABEL_PREFIX = "peek_part_label_"
+const SNEAK_PEEK_FEEDBACK_STRINGS = ["", "peek_chosen_order", "peek_correct_order", "peek_wrong_order", "peek_no_who", "peek_no_verb", "peek_correct_sentence"]
+const SNEAK_PEEK_LINE_CONTAINER = "SNEAK1"
+const SNEAK_PEEK_SENTENCE_VOICE_BASES = [11312, 12289, 12359, 13313]
+const SNEAK_PEEK_SENTENCE_VOICE_CONTAINERS = ["SNEAK1", "SNEAK2", "SNEAK2", "SNEAK3"]
+const SNEAK_PEEK_PROMPT_PART_VOICES = [11284, 11285, 11288, 11289, 11291, 11290, 11286, 11287]
+const SNEAK_PEEK_FEEDBACK_PART_VOICES = [11271, 11272, 11275, 11276, 11277, 11278, 11273, 11274]
+const SNEAK_PEEK_PART_VOICE_DELAY_TICKS = 2
+const SNEAK_PEEK_FIND_ORDER_VOICE = 11283
+const SNEAK_PEEK_FINISH_VOICE = 11292
+const SNEAK_PEEK_FEEDBACK_VOICES = [0, 11265, 11267, 11266, 11268, 11269, 11270]
+
+const SNEAK_PEEK_BUTTONS = "RR302:2052"
+const SNEAK_PEEK_EFFECT_BUTTON = 7
+const SNEAK_PEEK_EFFECT_BUTTON_MOVE = 10
+const SNEAK_PEEK_PROMPT_DONE = 8
+const SNEAK_PEEK_PROMPT_CARTOON = 9
+const SNEAK_PEEK_PAGE_INK = 0
+const SNEAK_PEEK_BUTTON_RECTS = [Rect2i(128, 257, 90, 36), Rect2i(301, 257, 56, 36), Rect2i(225, 257, 68, 36)]
+const SNEAK_PEEK_BUTTON_APPEAR = [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9], [12, 13, 14, 15, 16, 17]]
+const SNEAK_PEEK_BUTTON_LEAVE = [[4, 3, 2, 1, 0], [9, 8, 7, 6, 5], [16, 15, 14, 13]]
+const SNEAK_PEEK_BUTTON_UP_CELS = [4, 9, 17]
+const SNEAK_PEEK_BUTTON_PRESSED_CELS = [10, 11, 18]
+const SNEAK_PEEK_CARTOON_FILL_INK = 0
+const SNEAK_PEEK_CARTOON_SCREEN_RECT = Rect2i(69, 35, 349, 200)
+const SNEAK_PEEK_CARTOON_SCREEN_INK = 1
+const SNEAK_PEEK_CARTOON_POSITION = Vector2i(69, 35)
+const SNEAK_PEEK_CARTOON_SETS = [
+	{"bank": "SOUNDFX:199", "palette": "RR302:2118", "backgrounds": ["RR302:2119"], "offset": Vector2i(-2, 2), "sheets": [["RR302:2128"], ["RR302:2129"], ["RR302:2130"], ["RR302:2131"], ["RR302:2132"], ["RR302:2133"], ["RR302:2134"], ["RR302:2135"], ["RR302:2136"], ["RR302:2137"]]},
+	{"bank": "SOUNDFX:215", "palette": "RR302:2120", "backgrounds": ["RR302:2121"], "offset": Vector2i(-3, 3), "sheets": [["RR302:2138"], ["RR302:2139"], ["RR302:2140"], ["RR302:2141"], ["RR302:2142"], ["RR302:2143"], ["RR302:2144"], ["RR302:2145"], ["RR302:2146"], ["RR302:2147"]]},
+	{"bank": "SOUNDFX:180", "palette": "RR302:2122", "backgrounds": ["RR302:2123", "RR302:2125"], "offset": Vector2i(-3, 3), "sheets": [["RR302:2154", "RR302:2155"], ["RR302:2148", ""], ["RR302:2149", ""], ["RR302:2150", ""], ["RR302:2156", "RR302:2157"], ["", "RR302:2153"], ["RR302:2158", "RR302:2159"], ["RR302:2160", "RR302:2161"], ["RR302:2151", ""], ["RR302:2152", ""]]},
+	{"bank": "SOUNDFX:158", "palette": "RR302:2126", "backgrounds": ["RR302:2127"], "offset": Vector2i(0, 0), "sheets": [["RR302:2162"], ["RR302:2164"], ["RR302:2166"], ["RR302:2167"], [""], ["RR302:2169"], ["RR302:2171"], ["RR302:2172"], ["RR302:2173"], ["RR302:2175"]]},
+]
+const SNEAK_PEEK_MUSIC = "MUSIC:BSPTUNE"
+const SNEAK_PEEK_INTRO_MOVIES = [
+	[
+		{"palette": "RR301:1174", "background": "RR301:1175", "loop": "", "sheets": ["RR301:1176", "RR301:1178", "RR301:1179"], "voices": [[0, 11295], [0, 11296]]},
+		{"palette": "RR301:1206", "background": "RR301:1207", "loop": "RR301:1208", "sheets": ["RR301:1209"], "voices": [[20, 11297], [3, 11298]]},
+	],
+	[
+		{"palette": "RR301:1180", "background": "RR301:1181", "loop": "", "sheets": ["RR301:1182", "RR301:1183", "RR301:1184"], "voices": [[20, 11300]]},
+		{"palette": "RR301:1210", "background": "RR301:1207", "loop": "RR301:1208", "sheets": ["RR301:1211"], "voices": [[20, 11301], [5, 11302]]},
+	],
+	[
+		{"palette": "RR301:1185", "background": "RR301:1186", "loop": "", "sheets": ["RR301:1187", "RR301:1200"], "voices": [[3, 11304], [3, 11305]]},
+		{"palette": "RR301:1212", "background": "RR301:1207", "loop": "RR301:1213", "sheets": ["RR301:1214"], "voices": [[20, 11306]]},
+	],
+	[
+		{"palette": "RR301:1201", "background": "RR301:1202", "loop": "", "sheets": ["RR301:1203", "RR301:1204", "RR301:1205"], "voices": [[20, 11308], [0, 11309]]},
+		{"palette": "RR301:1215", "background": "RR301:1207", "loop": "RR301:1213", "sheets": ["RR301:1216"], "voices": [[20, 11310]]},
+	],
+]
+const SNEAK_PEEK_TITLE_PALETTE = "RR301:1217"
+const SNEAK_PEEK_TITLE_BACKGROUND = "RR301:1218"
+const SNEAK_PEEK_TITLE_VOICES = [11299, 11303, 11307, 11311]
+const SNEAK_PEEK_TITLE_VOICE_DELAY_TICKS = 3
+const SNEAK_PEEK_TITLE_WAIT_TICKS = 40
+const SNEAK_PEEK_DEADLINE_MOVIES = [
+	[
+		{"palette": "RR307:7169", "background": "RR307:7170", "loop": "", "sheets": ["RR301:1177", "RR307:7171", "RR307:7172"], "voices": []},
+		{"palette": "RR301:1180", "background": "RR301:1181", "loop": "", "sheets": ["RR301:1182", "RR301:1183", "RR301:1184"], "voices": []},
+	],
+	[
+		{"palette": "RR307:7169", "background": "RR307:7170", "loop": "", "sheets": ["RR307:7173", "RR307:7174", "RR307:7175"], "voices": []},
+		{"palette": "RR301:1185", "background": "RR301:1186", "loop": "", "sheets": ["RR301:1187", "RR301:1200"], "voices": []},
+	],
+	[
+		{"palette": "RR307:7169", "background": "RR307:7170", "loop": "", "sheets": ["RR301:1188", "RR307:7176", "RR307:7177"], "voices": []},
+		{"palette": "RR301:1201", "background": "RR301:1202", "loop": "", "sheets": ["RR301:1203", "RR301:1204", "RR301:1205"], "voices": []},
+	],
+	[
+		{"palette": "RR307:7169", "background": "RR307:7170", "loop": "", "sheets": ["RR301:1177", "RR307:7171", "RR307:7172"], "voices": []},
+		{"palette": "RR307:7169", "background": "RR307:7170", "loop": "", "sheets": ["RR307:7173", "RR307:7174", "RR307:7175"], "voices": []},
+		{"palette": "RR307:7169", "background": "RR307:7170", "loop": "", "sheets": ["RR301:1188", "RR307:7176", "RR307:7177"], "voices": []},
+		{"palette": "RR301:1201", "background": "RR301:1202", "loop": "", "sheets": ["RR301:1203", "RR301:1204", "RR301:1205"], "voices": []},
+	],
+]
+
+static func peek_line_voice(sound_id: int) -> String:
+	return SNEAK_PEEK_LINE_CONTAINER + ":" + str(sound_id)
+
+static func peek_sentence_voice(level: int, story: int, question: int) -> String:
+	var sound_id: int = SNEAK_PEEK_SENTENCE_VOICE_BASES[level] + Rr3SneakPeekRules.QUESTION_COUNT * story + question
+	return SNEAK_PEEK_SENTENCE_VOICE_CONTAINERS[level] + ":" + str(sound_id)
+
+static func peek_prompt_voices(kind: Rr3SneakPeekRules.Kind, parts: Array, with_intro: bool) -> Array:
+	if kind == Rr3SneakPeekRules.Kind.ENDING:
+		return [0, peek_line_voice(SNEAK_PEEK_FINISH_VOICE)]
+	var entries: Array = [0, peek_line_voice(SNEAK_PEEK_FIND_ORDER_VOICE)] if with_intro else []
+	entries.append_array(_peek_part_voices(SNEAK_PEEK_PROMPT_PART_VOICES, parts))
+	return entries
+
+static func peek_feedback_voices(feedback: Rr3SneakPeekRules.Feedback, parts: Array) -> Array:
+	var entries: Array = [0, peek_line_voice(SNEAK_PEEK_FEEDBACK_VOICES[feedback])]
+	if feedback == Rr3SneakPeekRules.Feedback.CHOSEN_ORDER or feedback == Rr3SneakPeekRules.Feedback.CORRECT_ORDER:
+		entries.append_array(_peek_part_voices(SNEAK_PEEK_FEEDBACK_PART_VOICES, parts))
+	return entries
+
+static func _peek_part_voices(sound_ids: Array, parts: Array) -> Array:
+	var entries: Array = []
+	for ii in parts.size():
+		entries.append_array([0 if ii == 0 else SNEAK_PEEK_PART_VOICE_DELAY_TICKS, peek_line_voice(sound_ids[parts[ii]])])
+	return entries
+const ED_WORDS_PALETTE = "RR300:140"
+const ED_WORDS_BUTTONS = "RR300:141"
+const ED_WORDS_BUBBLE = "RR300:142"
+const ED_WORDS_PRAISE_WORDS = "RR300:143"
+const ED_WORDS_RABBIT = "RR300:144"
+const ED_WORDS_BOARD_BANK = "SOUNDFX:112"
+const ED_WORDS_MOVIE_BANK = "SOUNDFX:130"
+const ED_WORDS_EFFECT_POINT = 5
+const ED_WORDS_EFFECT_KEY = 6
+const ED_WORDS_EFFECT_CHOSEN = 7
+const ED_WORDS_EFFECT_BUBBLE = 12
+const ED_WORDS_EFFECT_DONE = 13
+const ED_WORDS_STORY_RECT = Rect2i(13, 31, 486, 198)
+const ED_WORDS_STORY_TEXT_ORIGIN = Vector2i(13, 31)
+const ED_WORDS_STORY_WIDTH = 458
+const ED_WORDS_STORY_VISIBLE_HEIGHT = 192
+const ED_WORDS_BLANK_SCROLL_MARGIN = 77
+const ED_WORDS_STORY_FILL_INK = 160
+const ED_WORDS_STORY_INK = 13
+const ED_WORDS_PHRASE_INK_IN_STORY = 96
+const ED_WORDS_BLANK_FILL_INK = 22
+const ED_WORDS_DIVIDER_RECT = Rect2i(13, 228, 486, 1)
+const ED_WORDS_DIVIDER_INK = 14
+const ED_WORDS_PART_PANEL_RECT = Rect2i(13, 229, 486, 63)
+const ED_WORDS_PART_PANEL_INK = 93
+const ED_WORDS_PART_BUTTON_RECTS = [Rect2i(88, 235, 74, 52), Rect2i(221, 235, 74, 52), Rect2i(349, 235, 74, 52)]
+const ED_WORDS_DONE_RECT = Rect2i(221, 235, 74, 52)
+const ED_WORDS_DONE_CEL = 8
+const ED_WORDS_PHRASE_PANEL_INK = 160
+const ED_WORDS_LABEL_BOX_RECT = Rect2i(13, 229, 80, 63)
+const ED_WORDS_LABEL_BOX_INK = 180
+const ED_WORDS_LABEL_LINE_X = 93
+const ED_WORDS_PHRASE_ROW_RECTS = [Rect2i(95, 229, 404, 21), Rect2i(95, 250, 404, 21), Rect2i(95, 271, 404, 21)]
+const ED_WORDS_PHRASE_INK = 22
+const ED_WORDS_ENTRY_WIDTH = 365
+const ED_WORDS_ENTRY_CONFIRM_RECT = Rect2i(0, 300, 434, 84)
+const ED_WORDS_HIGHLIGHT_REMAP = {160: 22, 22: 160, 13: 180, 180: 13, 170: 32, 32: 170, 57: 201, 201: 57, 5: 108, 108: 5}
+const ED_WORDS_SCROLL_BAR_RECT = Rect2i(477, 31, 22, 197)
+const ED_WORDS_SCROLL_PAGE = 9
+const ED_WORDS_SCROLL_INK = 13
+const ED_WORDS_SCROLL_TRACK_INK = 93
+const ED_WORDS_SCROLL_DISABLED_INK = 14
+const ED_WORDS_BUBBLE_POSITION = Vector2i(160, 38)
+const ED_WORDS_BUBBLE_AREA = Rect2i(160, 38, 323, 104)
+const ED_WORDS_BUBBLE_TEXT_RECT = Rect2i(200, 54, 256, 77)
+const ED_WORDS_BUBBLE_INK = 0
+const ED_WORDS_CLOSE_RECTS = [Rect2i(0, 31, 512, 269), Rect2i(0, 300, 434, 84)]
+const ED_WORDS_FEEDBACK_TRACKS = [0, 1, 2]
+const ED_WORDS_PRAISE_TRACK_BASES = [3, 11, 19]
+const ED_WORDS_PROMPT_PART = 0
+const ED_WORDS_PROMPT_PHRASE = 11
+const ED_WORDS_PROMPT_FEEDBACK = 1
+const ED_WORDS_PROMPT_CLOSE = 7
+const ED_WORDS_PART_DELAY_TICKS = 8
+const ED_WORDS_DONE_TICKS = 5
+const ED_WORDS_PART_KEYS = CLUE_HOUNDS_PART_KEYS
+const ED_WORDS_TYPE_OWN_STRING = "ed_words_type_own"
+const ED_WORDS_BOX_LABEL_PREFIX = "ed_words_box_label_"
+const ED_WORDS_FEEDBACK_STRINGS = ["", "ed_words_has_part", "ed_words_wrong_part", "ed_words_needs_other", "ed_words_needs_place", "ed_words_needs_time", "ed_words_needs_way", "ed_words_needs_reason", "ed_words_needs_part"]
+const ED_WORDS_VOICE_CONTAINER = "SNEAK3"
+const ED_WORDS_INTRO_LINE_FIRST = 13422
+const ED_WORDS_INTRO_LINE_COUNT = 7
+const ED_WORDS_PART_VOICE_IDS = [2065, 2066, 2069, 2070, 2072, 2071, 2068, 2067]
+const ED_WORDS_PRAISE_VOICE_IDS = [13418, 13420, 13419]
+const ED_WORDS_HAS_PART_VOICE_IDS = [13407, 13408]
+const ED_WORDS_NEEDS_PART_VOICE_IDS = [13415, 13416]
+const ED_WORDS_FEEDBACK_VOICE_IDS = [0, 0, 13409, 13410, 13412, 13411, 13413, 13414, 0]
+
+static func ed_words_voice(clip: int) -> String:
+	return ED_WORDS_VOICE_CONTAINER + ":" + str(clip)
+
+static func ed_words_part_voice(part: int) -> String:
+	return SCOOP_VOICE_CONTAINER + ":" + str(ED_WORDS_PART_VOICE_IDS[part])
+
+static func ed_words_feedback_voices(feedback: Rr3EdWordsRules.Feedback, part: int) -> Array:
+	var clips: Array = []
+	if feedback == Rr3EdWordsRules.Feedback.HAS_PART or feedback == Rr3EdWordsRules.Feedback.NEEDS_PART:
+		var frame_ids: Array = ED_WORDS_HAS_PART_VOICE_IDS if feedback == Rr3EdWordsRules.Feedback.HAS_PART else ED_WORDS_NEEDS_PART_VOICE_IDS
+		clips = [ed_words_voice(frame_ids[0]), ed_words_part_voice(part), ed_words_voice(frame_ids[1])]
+	elif feedback != Rr3EdWordsRules.Feedback.NONE:
+		clips = [ed_words_voice(ED_WORDS_FEEDBACK_VOICE_IDS[feedback])]
+	var entries: Array = []
+	for clip in clips:
+		entries.append_array([0, clip])
+	return entries

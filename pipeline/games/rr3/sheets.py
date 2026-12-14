@@ -20,6 +20,15 @@ REPEAT_CODES = (
     (CODE_SET_SECOND_REPEAT_COUNT, CODE_DEFINE_SECOND_LABEL, CODE_REPEAT_SECOND),
 )
 PERSISTENT_CEL_FLAGS = 6
+CEL_DONORS = {
+    "RR301:1177": "RR301:1176",
+    "RR301:1188": "RR301:1187",
+    "RR302:2162": "RR302:2163",
+    "RR302:2164": "RR302:2165",
+    "RR302:2167": "RR302:2168",
+    "RR302:2169": "RR302:2170",
+    "RR302:2173": "RR302:2174",
+}
 
 
 class ConversionError(ValueError):
@@ -156,7 +165,7 @@ def _sheet(tracks, cels, own_count):
     }
 
 
-def from_sequence_blob(blob):
+def from_sequence_blob(blob, donor_blob=None):
     if sequences.is_bare_script(blob):
         scripts = [sequences.parse_bare_script(blob)]
         parsed_cels = []
@@ -164,6 +173,9 @@ def from_sequence_blob(blob):
         records = sequences.parse_sequence(blob).records
         scripts = [record.payload for record in records if record.kind == "script"]
         parsed_cels = [record.payload for record in records if record.kind == "cel"]
+    if donor_blob is not None:
+        donor_records = sequences.parse_sequence(donor_blob).records
+        parsed_cels += [record.payload for record in donor_records if record.kind == "cel"]
     cels = [
         cel_document(cel.width, cel.height, cel.indices, keyed_alpha(cel.indices, cel.covered), cel.packed)
         for cel in parsed_cels

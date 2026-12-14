@@ -122,6 +122,8 @@ def build(loaded):
     require_unique_palette_ids(resources["RRGB"])
     executable_bytes = loaded["file_bytes"][fingerprint.EXECUTABLE]
     graphic_entries = parse_all("graphics", resources["GGGG"], sheets.parse_graphic)
+    for key, donor in sheets.CEL_DONORS.items():
+        graphic_entries[key] = ("sheet", sheets.from_sequence_blob(resources["GGGG"][key], resources["GGGG"][donor]))
     directory = {("WAVX", int(key.split(":")[1])) for key in resources["WAVX"]}
     tables = data_tables.build_tables(PeImage(executable_bytes), resources)
     data_tables.validate_against_resources(tables, resources)
