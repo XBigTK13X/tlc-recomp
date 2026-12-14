@@ -6,7 +6,7 @@ One Godot 4.7 project that ships as a single Linux binary and a single Android A
 The retail decompilation is a research source only. None of its code, function numbers, global addresses, or state-struct layout appear in the new game.
 
 ## Active Checklist
-RR1 is complete. RR2 (`rr2`) is built and awaits the user's walkthrough. The active work is Reader Rabbit 3 (`rr3`): checklist `airef/rr3/checklist/`, session prompts `airef/rr3/prompt/` (start from `00-common.md`). Work only the single `RR3-NN` item named by the session prompt (or the earliest unchecked item if none was named), then stop. The RR2 checklist `airef/rr2/checklist/` and RR1 round-4 docs stay as models.
+RR1 is complete. RR2 (`rr2`) and Reader Rabbit 3 (`rr3`) are built and await the user's walkthroughs (`RR2-38`, `RR3-45`). The active work is `rr3` integration: checklist `airef/rr3/checklist/`, session prompts `airef/rr3/prompt/` (start from `00-common.md`). Work only the single `RR3-NN` item named by the session prompt (or the earliest unchecked item if none was named), then stop. The RR2 checklist `airef/rr2/checklist/` and RR1 round-4 docs stay as models.
 
 The RR1 round-4 docs (`airef/rr1/round-4/`, specs in `spec/`) are reference material only: read them by section when an RR2 item cites them as the model.
 
@@ -26,7 +26,7 @@ pipeline/                    Python extraction pipeline
   tlc/                       shared TLC format readers and pack writer
   games/rr1/                 RR1 fingerprint, extraction, data tables, research dumps
   games/rr2/                 RR2 fingerprint, extraction, data tables, research dumps
-  games/rr3/                 RR3 pipeline (created by later items)
+  games/rr3/                 RR3 fingerprint, extraction, data tables, research dumps
   tests/
 tools/
   decomp.sh                  research only: headless Ghidra -> work/decomp/
@@ -46,7 +46,7 @@ portal/                      Godot 4.7 project
   testing/                   headless Godot suites (run_tests.py)
   game/rr1/                  Reader Rabbit 1 module (complete)
   game/rr2/                  Reader Rabbit 2 module
-  game/rr3/                  Reader Rabbit 3 module (created by later items)
+  game/rr3/                  Reader Rabbit 3 module
   retail/                    gitignored build output: registry.json + <game_id>.tlczip
 work/                        gitignored scratch: decomp, catalogs, reference captures
 dist/                        gitignored exports

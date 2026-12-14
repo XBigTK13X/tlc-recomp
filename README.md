@@ -23,7 +23,12 @@ For Reader Rabbit 2 (`rr2`), `retail_path` can be any of:
 
 The pipeline needs `RR2_32.EXE` plus these files next to it in `RR2CDWIN`: `FONT.DAT` and the `RR2_256`, `RR2_SND`, `TITLESND`, `RR2DLL`, `RR2SOUND`, `SIGNIN`, `MAINMENU`, `RR2POP`, `POPRR2`, `POPUP`, `WM`, `WMSOUND1`, `WMSOUND2`, `VP`, `VPSOUND`, `MATCH`, `MATCHSFX`, `MATCHSND`, `DANCE`, `DANCESFX`, and `DANCESND` DLLs. File name case does not matter.
 
-Reader Rabbit 3 (`rr3`) is in progress: `retail_path` is the disc root containing `RR3WIN32/` (for example `airef/games/rr3d/`).
+For Reader Rabbit 3 (`rr3`), `retail_path` can be any of:
+- the disc root copied as-is, for example `airef/games/rr3d/` containing `RR3WIN32/`
+- the `RR3WIN32` folder itself
+- the disc image, for example `airef/games/rr3d.iso`
+
+The pipeline needs `RR3WIN.EXE` plus these files next to it in `RR3WIN32`: the `RR300` through `RR307`, `OPENING`, `SCOOPWHO`, `LEVEL1` through `LEVEL4`, `HNDSPK1` through `HNDSPK4`, `SNEAK1` through `SNEAK3`, and `SOUNDFX` DLLs, and the `BINTRO`, `BINTRO2`, `BMENU1`, `BMENU2`, `BMENU3`, `BELESONG`, `BSPTUNE`, and `BTYPING` `.MID` files. File name case does not matter. The 16-bit `RR3WIN16` folder is not used. The pack, `rr3.tlczip`, is about 94 MB.
 
 ### 2. Configure `build.json`
 Copy `example-build.json` to `build.json` (gitignored). For each game, set `retail_path` (relative to the repo root or absolute) and `enabled`. Games that are disabled, or that have no retail path, are skipped and stay disabled in the launcher.
@@ -41,8 +46,9 @@ To extract a single game by hand, and also write a readable catalog of everythin
 ```
 uv run python -m pipeline.games.rr1.extract <retail_path> portal/retail/rr1.tlczip work/catalog/rr1
 uv run python -m pipeline.games.rr2.extract <retail_path> portal/retail/rr2.tlczip work/catalog/rr2
+uv run python -m pipeline.games.rr3.extract <retail_path> portal/retail/rr3.tlczip work/catalog/rr3
 ```
-If you build a pack this way, also run `pipeline.build_portal` so `registry.json` lists it.
+The `rr3` extractor reads `soundfont_path` from `build.json`. If you build a pack this way, also run `pipeline.build_portal` so `registry.json` lists it.
 
 For development, `./debug.sh` runs the extraction if `portal/retail/registry.json` is missing, then opens the portal in Godot.
 

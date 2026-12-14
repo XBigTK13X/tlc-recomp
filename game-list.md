@@ -11,8 +11,8 @@
 - **Tablet UX:** Great. Taps cover navigation and activities with no dragging, and sign-in has on-screen letter keys. The last Word Mine level needs typed letters, Backspace, and Enter, which uses the system keyboard. Activities have no on-screen leave control, so leaving relies on Escape or Android back.
 
 ### Reader Rabbit 3 (`./Reader Rabbit/RR 3`)
-- **Pipeline Reuse:** Tier 1 (~85–95% reuse). Uses the same `ASEQ`/`WAVE` runtime with expanded story/sentence state tables in `.data`.
-- **Tablet UX:** Great. Point-and-click navigation and word-building; occasional story/word prompts benefit from a docked on-screen letter bank.
+- **Pipeline Reuse:** Tier 2. A different engine generation from RR1 and RR2 (an object-oriented runtime with its own framework, at the same 512x384 size) that shares no resource format with them: no `ASEQ`, `PMAP`, `SND`, or `NFNT`. New readers are needed for `GGGG` graphics, `RRGB` palettes in a new layout, `TTTT` text, `FFFF` phrase lists, `FNT_` fonts, `WAVX` clips, and `SNDB` clip lists, plus a resource directory embedded in the EXE. Music is General MIDI, rendered at build time with `fluidsynth`. The structure is a main menu with four story activities and a newspaper screen that prints their stories. The shared Godot runtime, pack format, and portal shell are reused.
+- **Tablet UX:** Great. Taps cover navigation and activities; the only drag is an optional scroll bar thumb. Sign-in and the typed phrase choice in Ed Words use the system keyboard. Retail printing and text export become a page image and a text file saved in the profile's save directory, which most Android users cannot reach.
 
 ### Reader Rabbit Kindergarten (`./Reader Rabbit/RR K`)
 - **Pipeline Reuse:** Tier 1 (~85–95% reuse). Direct `PMAP`/`ASEQ`/`RRGB` reuse with quest/item flags in `game_core_and_shared.c`.
