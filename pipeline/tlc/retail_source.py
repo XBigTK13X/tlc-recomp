@@ -22,12 +22,35 @@ class DirectorySource:
             return file_handle.read()
 
 
+class TreeSource(DirectorySource):
+    def __init__(self, directory, required_files):
+        self.description = directory
+        self.names = {}
+        for relative_path in required_files:
+            found = _find_relative(directory, relative_path)
+            if found is not None:
+                self.names[relative_path.upper()] = found
+
+
+def _find_relative(directory, relative_path):
+    current = directory
+    for part in relative_path.split("/"):
+        if not os.path.isdir(current):
+            return None
+        matches = [name for name in sorted(os.listdir(current)) if name.upper() == part.upper()]
+        if not matches:
+            return None
+        current = os.path.join(current, matches[0])
+    return current if os.path.isfile(current) else None
+
+
 class IsoSource:
-    def __init__(self, iso_path, game_directory, required_files):
+    def __init__(self, iso_path, game_directory, required_files, tree=False):
         self.description = iso_path
         self.iso = pycdlib.PyCdlib()
         self.iso.open(iso_path)
-        self.facade_key, self.names = self._index_game_directory(game_directory, required_files)
+        index = self._index_tree if tree else self._index_game_directory
+        self.facade_key, self.names = index(game_directory, required_files)
 
     def _facades(self):
         if self.iso.has_rock_ridge():
@@ -43,6 +66,27 @@ class IsoSource:
                 if all(name in file_map for name in required_files):
                     return facade_key, file_map
         raise RetailNotFoundError(f"{self.description}: no directory holds every required {game_directory} file")
+
+    def _index_tree(self, game_directory, required_files):
+        wanted = [name.upper() for name in required_files]
+        closest = wanted
+        for facade_key, facade in self._facades():
+            paths = {}
+            for directory, _subdirectories, files in self.iso.walk(**{facade_key: "/"}):
+                for name in files:
+                    full_path = f"{directory.rstrip('/')}/{name}"
+                    parts = full_path.strip("/").split("/")
+                    paths["/".join(_clean_iso_name(part) for part in parts)] = full_path
+            anchor = wanted[0]
+            roots = [path[: -len(anchor)] for path in sorted(paths) if path == anchor or path.endswith("/" + anchor)]
+            for root in roots:
+                missing = [name for name in wanted if root + name not in paths]
+                if not missing:
+                    return facade_key, {name: paths[root + name] for name in wanted}
+                if len(missing) < len(closest):
+                    closest = missing
+        missing_names = ", ".join(name for name in required_files if name.upper() in closest)
+        raise RetailNotFoundError(f"{self.description}: missing {missing_names} for {game_directory}")
 
     def has(self, name):
         return name.upper() in self.names
@@ -64,13 +108,16 @@ def find_case_insensitive(directory, wanted):
     return None
 
 
-def open_source(retail_path, game_directory, required_files):
+def open_source(retail_path, game_directory, required_files, tree=False):
     if os.path.isfile(retail_path) and retail_path.lower().endswith(".iso"):
-        return IsoSource(retail_path, game_directory, required_files)
+        return IsoSource(retail_path, game_directory, required_files, tree)
     if not os.path.isdir(retail_path):
         raise RetailNotFoundError(f"{retail_path}: not a directory or .iso")
-    nested = find_case_insensitive(retail_path, game_directory)
-    source = DirectorySource(nested if nested is not None else retail_path)
+    if tree:
+        source = TreeSource(retail_path, required_files)
+    else:
+        nested = find_case_insensitive(retail_path, game_directory)
+        source = DirectorySource(nested if nested is not None else retail_path)
     verify(source, required_files)
     return source
 
@@ -81,9 +128,9 @@ def verify(source, required_files):
         raise RetailNotFoundError(f"{source.description}: missing {', '.join(missing)}")
 
 
-def locate(retail_path, game_directory, required_files):
+def locate(retail_path, game_directory, required_files, tree=False):
     try:
-        source = open_source(retail_path, game_directory, required_files)
+        source = open_source(retail_path, game_directory, required_files, tree)
     except RetailNotFoundError:
         return None
     return source

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ "$#" -ne 5 ]; then
-    echo "usage: tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir> <file_prefix> <game_id>" >&2
+if [ "$#" -ne 5 ] && [ "$#" -ne 6 ]; then
+    echo "usage: tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir> <file_prefix> <game_id> [msvc]" >&2
     echo "requires JAVA_HOME pointing at a JDK supported by the Ghidra install" >&2
     exit 2
 fi
@@ -18,6 +18,14 @@ mkdir -p "$3"
 OUT_DIR="$(realpath "$3")"
 FILE_PREFIX="$4"
 GAME_ID="$5"
+POST_SCRIPTS=()
+if [ "$#" -eq 6 ]; then
+    if [ "$6" != "msvc" ]; then
+        echo "unknown option: $6" >&2
+        exit 2
+    fi
+    POST_SCRIPTS=(-postScript GhidraMsvcRecover.java)
+fi
 TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJ_DIR="${OUT_DIR}/ghidra_proj"
 
@@ -50,6 +58,7 @@ mkdir -p "$PROJ_DIR"
     "$PROJ_DIR" "${FILE_PREFIX}_decomp" \
     -import "$RETAIL_EXE" \
     -scriptPath "$TOOLS_DIR" \
+    "${POST_SCRIPTS[@]}" \
     -postScript GhidraExport.java "$OUT_DIR" "$FILE_PREFIX"
 
 uv run python "${TOOLS_DIR}/split_decomp.py" "$OUT_DIR" "$FILE_PREFIX" "$GAME_ID"

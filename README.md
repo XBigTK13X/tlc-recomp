@@ -30,6 +30,8 @@ For Reader Rabbit 3 (`rr3`), `retail_path` can be any of:
 
 The pipeline needs `RR3WIN.EXE` plus these files next to it in `RR3WIN32`: the `RR300` through `RR307`, `OPENING`, `SCOOPWHO`, `LEVEL1` through `LEVEL4`, `HNDSPK1` through `HNDSPK4`, `SNEAK1` through `SNEAK3`, and `SOUNDFX` DLLs, and the `BINTRO`, `BINTRO2`, `BMENU1`, `BMENU2`, `BMENU3`, `BELESONG`, `BSPTUNE`, and `BTYPING` `.MID` files. File name case does not matter. The 16-bit `RR3WIN16` folder is not used. The pack, `rr3.tlczip`, is about 94 MB.
 
+Reader Rabbit's Kindergarten (`rrk`) is in progress and is not built yet.
+
 ### 2. Configure `build.json`
 Copy `example-build.json` to `build.json` (gitignored). For each game, set `retail_path` (relative to the repo root or absolute) and `enabled`. Games that are disabled, or that have no retail path, are skipped and stay disabled in the launcher.
 

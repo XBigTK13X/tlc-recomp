@@ -86,10 +86,10 @@ def test_duplicate_game_id_names_both_entries(tmp_path):
         build_config.parse(path)
 
 
-def test_example_config_enables_rr1_rr2_and_rr3():
+def test_example_config_enables_rr1_rr2_rr3_and_rrk():
     path = os.path.join(REPO_ROOT, build_config.EXAMPLE_CONFIG_NAME)
     entries = build_config.parse(path)
-    assert [entry.game_id for entry in build_config.enabled_entries(entries)] == ["rr1", "rr2", "rr3"]
+    assert [entry.game_id for entry in build_config.enabled_entries(entries)] == ["rr1", "rr2", "rr3", "rrk"]
 
 
 def test_soundfont_path_is_optional_and_resolved(tmp_path):
