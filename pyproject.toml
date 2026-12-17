@@ -5,6 +5,7 @@ description = "Extraction pipeline and tools for The Learning Company Portal"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "capstone>=5.0.9",
     "olefile>=0.47",
     "pefile>=2024.8.26",
     "pillow>=13.0.0",

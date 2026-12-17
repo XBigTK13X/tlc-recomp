@@ -125,6 +125,12 @@ DELEGATE_SETTER_VAS = {
     0x00469D20: "animation_event",
     0x00473C50: "movie_event",
     0x004707B0: "sound_queue_event",
+    0x004735B0: "mouse_down",
+    0x00473600: "mouse_up",
+    0x00469F10: "sprite_event_1a0",
+    0x00469E90: "sprite_event_198",
+    0x00479550: "widget_event_208",
+    0x00479300: "widget_event_108",
 }
 INPUT_EVENT_CODES = {1: "move", 2: "down", 3: "up", 4: "double_click", 5: "key_down", 6: "key_up", 7: "character"}
 
@@ -146,3 +152,9 @@ USER_LIST_WRITER_VAS = (0x00463F20, 0x004678F0)
 USER_PROGRESS_WRITER_VA = 0x00466CA0
 PAINTING_WRITER_VA = 0x00446970
 PAINTING_READER_VA = 0x00445B50
+
+GAME_CODE_START_VA = 0x00401000
+GAME_CODE_END_VA = ACTIVITY_BASE_CONSTRUCTOR_VA
+ANIMATION_NAME_SLOT = 0x78
+POINTER_EVENTS = ("mouse_down", "mouse_up", "enter_leave")
+SECOND_CLASS_NAMES = {0x00498850: "signin_small", 0x004983B0: "JukeBox_second", 0x00499768: "path5d_second"}
