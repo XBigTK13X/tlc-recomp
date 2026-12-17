@@ -277,6 +277,25 @@ func _test_quit_dialog(runner: Node) -> void:
 	parts.channel.stop()
 	parts.clock.step_ticks(1)
 	runner.assert_true(events == ["leave"], "the goodbye line ends in a leave request")
+	parts.flow.pop_overlay()
+	events.clear()
+	var keyed = _quit_dialog(parts, events)
+	keyed.goodbye_line = ""
+	keyed.yes_track = 0
+	keyed.no_track = 0
+	keyed.yes_keys = [KEY_Y]
+	keyed.no_keys = [KEY_N]
+	keyed.on_key(KEY_ENTER)
+	runner.assert_true(events.is_empty(), "keys outside the key map do nothing")
+	keyed.on_key(KEY_Y)
+	parts.clock.step_ticks(1)
+	runner.assert_true(events == ["leave"] and keyed.yes_button.state != TlcActor.ActorState.HELD, "a mapped yes key leaves at once when there is no goodbye line")
+	parts.flow.pop_overlay()
+	events.clear()
+	var refused = _quit_dialog(parts, events)
+	refused.no_keys = [KEY_N]
+	refused.on_key(KEY_N)
+	runner.assert_true(events == ["close"], "a mapped no key declines")
 	_free_flow(runner, parts)
 
 func _test_control_panel(runner: Node) -> void:

@@ -72,6 +72,8 @@ def build_one(entry, pipeline_module, output_directory):
         options = {}
         if entry.soundfont_path:
             options["soundfont_path"] = entry.soundfont_path
+        if entry.font_path:
+            options["font_path"] = entry.font_path
         pipeline_module.extract(entry.retail_path, partial_path, None, **options)
         manifest = read_manifest(partial_path)
         if manifest.get("game_id") != entry.game_id:

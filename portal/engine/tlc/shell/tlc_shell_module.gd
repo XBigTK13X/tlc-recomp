@@ -11,6 +11,7 @@ var _leaving = false
 func start_shell(game_host: TlcGameHost) -> void:
 	host = game_host
 	stage = TlcStage.create(host.pack)
+	stage.native_size = host.native_size
 	stage.sound_channel = host.sound
 	stage.attach_clock(host.clock)
 	add_child(stage)

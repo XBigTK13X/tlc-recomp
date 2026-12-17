@@ -37,7 +37,7 @@ func _init() -> void:
 func enter() -> void:
 	frame = create_still_actor(frame_key, FRAME_LAYER, frame_position)
 	eyes = create_placed_actor(eyes_key, EYES_LAYER, eyes_position)
-	hotspots.add_rect(CLOSE_SPOT, FULL_SCREEN)
+	hotspots.add_rect(CLOSE_SPOT, full_screen())
 	for rect in body_hotspots:
 		hotspots.add_rect(BLOCK_SPOT, rect)
 	hotspots.add_rect(EARS_SPOT, eyes_hotspot)

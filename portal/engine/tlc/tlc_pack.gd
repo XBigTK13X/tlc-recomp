@@ -10,6 +10,7 @@ const KIND_BACKGROUNDS = "backgrounds"
 const KIND_SHEETS = "sheets"
 const KIND_SOUNDS = "sounds"
 const KIND_FONTS = "fonts"
+const FONT_FILE_EXTENSION = ".ttf"
 const RIFF_ALIGNMENT = 2
 const RIFF_SIZE_OFFSET = 4
 const RIFF_HEADER_SIZE = 8
@@ -24,6 +25,7 @@ var _background_textures: Dictionary = {}
 var _sheets: Dictionary = {}
 var _sounds: Dictionary = {}
 var _fonts: Dictionary = {}
+var _font_files: Dictionary = {}
 var _tables: Dictionary = {}
 
 static func open_path(pack_path: String) -> TlcPack:
@@ -63,6 +65,8 @@ func has(key: String) -> bool:
 
 func palette_bytes(key: String) -> PackedByteArray:
 	var palette_data = read_entry(palette_entry(key))
+	if palette_data.is_empty():
+		palette_data = read_entry(resource_entry(KIND_PALETTES, key, ".pal"))
 	if palette_data.size() != PALETTE_BYTE_COUNT:
 		return PackedByteArray()
 	return palette_data
@@ -142,6 +146,30 @@ func font(key: String) -> TlcBitmapFont:
 	_fonts[key] = loaded_font
 	return loaded_font
 
+func font_file(key: String) -> FontFile:
+	if _font_files.has(key):
+		return _font_files[key]
+	var loaded = font_file_from_bytes(read_entry(font_file_entry(key)))
+	if loaded != null:
+		_font_files[key] = loaded
+	return loaded
+
+static func font_file_entry(key: String) -> String:
+	return KIND_FONTS + "/" + key + FONT_FILE_EXTENSION
+
+static func font_file_from_bytes(font_bytes: PackedByteArray) -> FontFile:
+	if font_bytes.is_empty():
+		return null
+	var loaded = FontFile.new()
+	loaded.data = font_bytes
+	loaded.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	loaded.hinting = TextServer.HINTING_LIGHT
+	loaded.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	loaded.generate_mipmaps = false
+	if loaded.get_supported_chars().is_empty():
+		return null
+	return loaded
+
 func tables() -> Dictionary:
 	if _tables.is_empty():
 		var parsed = _read_json(TABLES_ENTRY)
@@ -155,6 +183,7 @@ func close() -> void:
 	_sheets.clear()
 	_sounds.clear()
 	_fonts.clear()
+	_font_files.clear()
 	_tables = {}
 	_entries.clear()
 	_keys_by_kind.clear()
@@ -223,6 +252,8 @@ func _index_keys() -> void:
 		var parts = entry.split("/")
 		if parts.size() == 2 and parts[0] == KIND_PALETTES and parts[1].get_extension() == "pal":
 			palette_ids.append(parts[1].get_basename())
+		elif parts.size() == 3 and parts[0] == KIND_PALETTES and parts[2].get_extension() == "pal":
+			_keys_by_kind[KIND_PALETTES].append(parts[1] + ":" + parts[2].get_basename())
 		elif parts.size() == 3 and extensions.has(parts[0]) and parts[2].get_extension() == extensions[parts[0]]:
 			_keys_by_kind[parts[0]].append(parts[1] + ":" + parts[2].get_basename())
 	for palette_id in palette_ids:

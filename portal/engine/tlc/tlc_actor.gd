@@ -276,13 +276,16 @@ func _draw_cels(track: Array, first_index: int, composite_count: int) -> int:
 		var event: TlcAnimationEvent = track[index]
 		var cel_position = base_position + Vector2i(event.offset_x, event.offset_y)
 		var cel_width = sheet.cel_size(event.code).x
-		if cel_position.x >= 0 and cel_position.x + cel_width <= TlcStage.NATIVE_SIZE.x:
+		if cel_position.x >= 0 and cel_position.x + cel_width <= _stage_width():
 			if sheet.is_persistent(event) and stage != null:
 				stage.stamp_cel(sheet, event.code, cel_position)
 			else:
 				_show_cel(event.code, cel_position)
 		index += 1
 	return index
+
+func _stage_width() -> int:
+	return stage.native_size.x if stage != null else TlcStage.NATIVE_SIZE.x
 
 func _show_cel(cel_index: int, cel_position: Vector2i) -> void:
 	var sprite: Sprite2D

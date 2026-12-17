@@ -43,7 +43,7 @@ def runtime_palette(palette):
     return bytes(realized)
 
 
-def parse_header(blob):
+def parse_header_prefix(blob):
     if len(blob) < HEADER_SIZE + PALETTE_BYTES + FRAME_HEADER_SIZE:
         raise GraphicsFormatError("backdrop is shorter than its header, palette, and frame header")
     if blob[:4] != TAF_MAGIC:
@@ -51,9 +51,14 @@ def parse_header(blob):
     version, frame_count = struct.unpack_from("<HI", blob, 4)
     if version != TAF_VERSION:
         raise GraphicsFormatError(f"backdrop version {version} is not {TAF_VERSION}")
+    palette = bytes(blob[HEADER_SIZE : HEADER_SIZE + PALETTE_BYTES])
+    return frame_count, palette
+
+
+def parse_header(blob):
+    frame_count, palette = parse_header_prefix(blob)
     if frame_count != 1:
         raise GraphicsFormatError(f"backdrop holds {frame_count} frames, not 1")
-    palette = bytes(blob[HEADER_SIZE : HEADER_SIZE + PALETTE_BYTES])
     return frame_count, palette
 
 
@@ -103,13 +108,13 @@ def flip_rows(pixels, width, height):
 
 def parse_backdrop(blob):
     _, palette = parse_header(blob)
-    compression, width, height, size, trailer = FRAME_HEADER.unpack_from(blob, HEADER_SIZE + PALETTE_BYTES)
+    planes, width, height, size, compression = FRAME_HEADER.unpack_from(blob, HEADER_SIZE + PALETTE_BYTES)
+    if planes != 1:
+        raise GraphicsFormatError(f"backdrop frame planes {planes} is not 1")
     if compression != COMPRESSION_RLE8:
         raise GraphicsFormatError(f"backdrop compression {compression} is not RLE8")
     if width <= 0 or height <= 0:
         raise GraphicsFormatError(f"backdrop size {width}x{height} is not positive")
-    if trailer != 1:
-        raise GraphicsFormatError(f"backdrop frame trailer {trailer} is not 1")
     start = HEADER_SIZE + PALETTE_BYTES + FRAME_HEADER_SIZE
     if len(blob) != start + size:
         raise GraphicsFormatError(f"backdrop holds {len(blob) - start} data bytes, its frame header says {size}")

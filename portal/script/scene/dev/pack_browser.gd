@@ -2,7 +2,7 @@ extends Control
 
 const TrackPlayer = preload("res://script/scene/dev/pack_browser_track_player.gd")
 const KINDS = [TlcPack.KIND_SHEETS, TlcPack.KIND_BACKGROUNDS, TlcPack.KIND_SOUNDS, TlcPack.KIND_FONTS, TlcPack.KIND_PALETTES]
-const NATIVE_SIZE = Vector2i(512, 384)
+const DEFAULT_NATIVE_SIZE = Vector2i(512, 384)
 const SIDE_PANEL_WIDTH = 300
 const DETAIL_PANEL_WIDTH = 460
 const PALETTE_SWATCH_COLUMNS = 16
@@ -24,6 +24,7 @@ var track_player
 var _pack_path_argument = ""
 var _game_ids: Array = []
 var _viewport: SubViewport
+var _native_size = DEFAULT_NATIVE_SIZE
 var _game_picker: OptionButton
 var _kind_picker: OptionButton
 var _filter: LineEdit
@@ -52,7 +53,7 @@ func _exit_tree() -> void:
 
 func _build_stage() -> void:
 	_viewport = SubViewport.new()
-	_viewport.size = NATIVE_SIZE
+	_viewport.size = _native_size
 	_viewport.transparent_bg = false
 	_viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -172,6 +173,7 @@ func open_game(game_id: String) -> bool:
 		return false
 	stage.pack = pack
 	sound.pack = pack
+	_fit_to_pack()
 	_palette_picker.clear()
 	for palette_key in pack.keys(TlcPack.KIND_PALETTES):
 		_palette_picker.add_item(palette_key)
@@ -183,6 +185,16 @@ func open_game(game_id: String) -> bool:
 		set_palette(_palette_picker.get_item_text(0))
 	show_kind(kind)
 	return true
+
+func _fit_to_pack() -> void:
+	_native_size = DEFAULT_NATIVE_SIZE
+	var background_keys = pack.keys(TlcPack.KIND_BACKGROUNDS)
+	if not background_keys.is_empty():
+		var first_size = pack.background_image(background_keys[0]).get_size()
+		if first_size.x > 0 and first_size.y > 0:
+			_native_size = Vector2i(first_size)
+	_viewport.size = _native_size
+	stage.native_size = _native_size
 
 func _close_pack() -> void:
 	if track_player != null:
@@ -283,7 +295,7 @@ func _show_font() -> void:
 	var ink = int(_ink_spin.value)
 	var baseline = FONT_PREVIEW_MARGIN + font.ascent()
 	_preview_labels.append(stage.add_text_label(TlcTextLabel.create(font, _font_text.text, ink, Vector2i(FONT_PREVIEW_MARGIN, baseline))))
-	_preview_labels.append(stage.add_text_label(TlcTextLabel.create(font, _font_text.text, ink, Vector2i(NATIVE_SIZE.x / 2, baseline + font.line_height() * 2), TlcTextLabel.Alignment.CENTER)))
+	_preview_labels.append(stage.add_text_label(TlcTextLabel.create(font, _font_text.text, ink, Vector2i(_native_size.x / 2, baseline + font.line_height() * 2), TlcTextLabel.Alignment.CENTER)))
 	_preview_labels.append(stage.add_text_label(TlcTextLabel.create(font, _font_text.text, ink, Vector2i(FONT_PREVIEW_MARGIN, baseline + font.line_height() * 4), TlcTextLabel.Alignment.LEFT, true)))
 	_status.text = selected_key + "  width " + str(font.measure(_font_text.text)) + "  ascent " + str(font.ascent()) + "  descent " + str(font.descent()) + "  kern " + str(font.kern_max())
 
@@ -294,8 +306,8 @@ func _clear_font_preview() -> void:
 	_preview_labels.clear()
 
 func _palette_swatch() -> ImageTexture:
-	var cell = Vector2i(NATIVE_SIZE.x / PALETTE_SWATCH_COLUMNS, NATIVE_SIZE.y / PALETTE_SWATCH_COLUMNS)
-	var image = Image.create_empty(NATIVE_SIZE.x, NATIVE_SIZE.y, false, Image.FORMAT_L8)
+	var cell = Vector2i(_native_size.x / PALETTE_SWATCH_COLUMNS, _native_size.y / PALETTE_SWATCH_COLUMNS)
+	var image = Image.create_empty(_native_size.x, _native_size.y, false, Image.FORMAT_L8)
 	for palette_index in 256:
 		var cell_position = Vector2i(palette_index % PALETTE_SWATCH_COLUMNS, palette_index / PALETTE_SWATCH_COLUMNS) * cell
 		image.fill_rect(Rect2i(cell_position, cell), Color8(palette_index, palette_index, palette_index))

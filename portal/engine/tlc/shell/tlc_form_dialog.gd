@@ -52,7 +52,7 @@ func enter() -> void:
 	canvas = Node2D.new()
 	canvas.name = "Dialog"
 	stage.add_overlay_node(canvas)
-	hotspots.add_rect(BACKDROP_SPOT, FULL_SCREEN)
+	hotspots.add_rect(BACKDROP_SPOT, full_screen())
 	_build()
 
 func exit() -> void:
@@ -98,7 +98,7 @@ func _build() -> void:
 	var panel_size = Vector2i(content_width + 2 * style.padding, _content_height(content_width))
 	if panel_size.y > style.maximum_size.y:
 		push_error("TlcFormDialog: the content does not fit " + str(style.maximum_size))
-	panel_rect = Rect2i((TlcStage.NATIVE_SIZE - panel_size) / 2, panel_size)
+	panel_rect = Rect2i((stage.native_size - panel_size) / 2, panel_size)
 	_add_box(panel_rect, style.panel_ink, style.border_ink, style.border)
 	var top = panel_rect.position + Vector2i(style.padding, style.padding)
 	if not message_runs.is_empty():

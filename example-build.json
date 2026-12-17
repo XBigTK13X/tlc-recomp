@@ -23,7 +23,8 @@
       "game_id": "rrk",
       "title": "Reader Rabbit's Kindergarten",
       "enabled": true,
-      "retail_path": "airef/games/rrk"
+      "retail_path": "airef/games/rrk",
+      "font_path": "/usr/share/fonts/liberation-serif-fonts/LiberationSerif-Regular.ttf"
     }
   ]
 }

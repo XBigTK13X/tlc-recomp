@@ -34,7 +34,21 @@ RR3_CONTAINERS = [f"RR30{number}" for number in range(8)] + [
     "SCOOPWHO",
     "SOUNDFX",
 ] + [f"LEVEL{number}" for number in range(1, 5)] + [f"HNDSPK{number}" for number in range(1, 5)] + [f"SNEAK{number}" for number in range(1, 4)]
-RESOURCE_CONTAINERS = sorted(set(RR1_CONTAINERS + RR2_CONTAINERS + RR3_CONTAINERS), key=lambda name: (-len(name), name))
+RRK_CONTAINERS = [f"Path{number}{letter}" for number in range(1, 6) for letter in "ABCDE"] + [
+    "path5d",
+    "Closing",
+    "Intro",
+    "BirdRide",
+    "JukeBox",
+    "Progress",
+    "Common",
+    "Items",
+    "P2DCut",
+    "Practice",
+    "mainmenu",
+    "signin",
+]
+RESOURCE_CONTAINERS = sorted(set(RR1_CONTAINERS + RR2_CONTAINERS + RR3_CONTAINERS + RRK_CONTAINERS), key=lambda name: (-len(name), name))
 RAW_RESOURCE_ID_PATTERN = re.compile(r"\b(" + "|".join(RESOURCE_CONTAINERS) + r"):\d+")
 GDSCRIPT_SINGLE_CHARACTER_PATTERNS = [
     ("variable", re.compile(r"\b(?:var|const)\s+([A-Za-z_])\b")),
@@ -77,7 +91,7 @@ TRACK_LITERAL_PATTERN = re.compile(r"\b(?:play|show_still)\s*\(\s*-?\d+\s*\)")
 CALLBACK_COMPARISON_PATTERN = re.compile(r"(?:==|!=|<=|>=|<|>)\s*-\d{3,}|-\d{3,}\s*(?:==|!=|<=|>=|<|>)")
 CALLBACK_MATCH_ARM_PATTERN = re.compile(r"^\s*-\d{3,}\s*(?:,\s*-?\d+\s*)*:")
 CLASS_NAME_PATTERN = re.compile(r"^\s*class_name\s+(\w+)")
-CLASS_NAME_PREFIXES = {"portal/game/rr3/": "Rr3"}
+CLASS_NAME_PREFIXES = {"portal/game/rr3/": "Rr3", "portal/game/rrk/": "Rrk"}
 STRING_LITERAL_PATTERN = re.compile(r"\"\"\".*?\"\"\"|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'")
 
 

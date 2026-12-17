@@ -17,6 +17,7 @@ const RETAIL_REGISTRY_PATH = "res://retail/registry.json"
 const RR1_GAME_ID = "rr1"
 const RR2_GAME_ID = "rr2"
 const RR3_GAME_ID = "rr3"
+const RRK_GAME_ID = "rrk"
 const EXIT_ROUTES = {RR1_GAME_ID: Rr1ExitRoutes, RR2_GAME_ID: Rr2ExitRoutes, RR3_GAME_ID: Rr3ExitRoutes}
 
 func run(runner: Node) -> void:
@@ -48,6 +49,10 @@ func _stress_retail(runner: Node) -> void:
 		print("SKIP: no RR3 pack in " + RETAIL_REGISTRY_PATH + ", RR3 lifecycle stress not run")
 	else:
 		await _stress(runner, RR3_GAME_ID, "RR3 ")
+	if not _load_retail_registry(RRK_GAME_ID):
+		print("SKIP: no RRK pack in " + RETAIL_REGISTRY_PATH + ", RRK lifecycle stress not run")
+	else:
+		await _stress(runner, RRK_GAME_ID, "RRK ")
 	if not TestSupport.argument_list(ROUTES_PREFIX).is_empty():
 		pass
 	elif [RR1_GAME_ID, RR2_GAME_ID, RR3_GAME_ID].all(_load_retail_registry):

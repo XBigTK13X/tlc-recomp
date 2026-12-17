@@ -101,3 +101,14 @@ def test_soundfont_path_is_optional_and_resolved(tmp_path):
     entries = build_config.parse(path, repo_root="/repo")
     assert entries[0].soundfont_path == ""
     assert entries[1].soundfont_path == "/repo/fonts/general.sf2"
+
+
+def test_font_path_is_optional_and_resolved(tmp_path):
+    with_font = game("beta")
+    with_font["font_path"] = "fonts/serif.ttf"
+    path = os.path.join(str(tmp_path), "build.json")
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump({"games": [game("alpha"), with_font]}, handle)
+    entries = build_config.parse(path, repo_root="/repo")
+    assert entries[0].font_path == ""
+    assert entries[1].font_path == "/repo/fonts/serif.ttf"

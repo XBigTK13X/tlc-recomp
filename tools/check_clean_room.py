@@ -21,7 +21,7 @@ CVC_RUN_LIMIT = 200
 TABLE_RUN_LIMIT = 5
 TABLE_PACKS = [os.path.join("portal", "retail", "rr2.tlczip")]
 TABLES_ENTRY = "data/tables.json"
-TEXT_PACKS = [os.path.join("portal", "retail", "rr3.tlczip")]
+TEXT_PACKS = [os.path.join("portal", "retail", "rr3.tlczip"), os.path.join("portal", "retail", "rrk.tlczip")]
 TEXT_ENTRIES = ["data/texts.json", "data/phrases.json"]
 UI_STRINGS_TABLE = "ui_strings"
 TEXT_RUN_LIMIT = 8
@@ -148,7 +148,8 @@ def entry_runs(value):
 def load_text_runs(pack_path):
     with zipfile.ZipFile(pack_path) as archive:
         tables = json.loads(archive.read(TABLES_ENTRY).decode("utf-8"))
-        documents = [json.loads(archive.read(entry).decode("utf-8")) for entry in TEXT_ENTRIES]
+        names = set(archive.namelist())
+        documents = [json.loads(archive.read(entry).decode("utf-8")) for entry in TEXT_ENTRIES if entry in names]
     sources = [value for document in documents for value in document.values()]
     sources.extend(tables.get(UI_STRINGS_TABLE, {}).values())
     runs = set()

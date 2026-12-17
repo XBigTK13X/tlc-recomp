@@ -8,7 +8,7 @@ BUILD_CONFIG_NAME = "build.json"
 EXAMPLE_CONFIG_NAME = "example-build.json"
 TOP_LEVEL_KEYS = {"games"}
 ENTRY_KEYS = {"game_id", "title", "enabled", "retail_path"}
-OPTIONAL_ENTRY_KEYS = {"soundfont_path"}
+OPTIONAL_ENTRY_KEYS = {"soundfont_path", "font_path"}
 GAME_ID_PATTERN = re.compile(r"^[a-z0-9_]+$")
 
 
@@ -23,6 +23,7 @@ class BuildEntry:
     enabled: bool
     retail_path: str
     soundfont_path: str = ""
+    font_path: str = ""
 
 
 def resolve_retail_path(repo_root, path_text):
@@ -73,12 +74,16 @@ def parse_entry(path, repo_root, index, raw_entry):
     soundfont_path = raw_entry.get("soundfont_path", "")
     if not isinstance(soundfont_path, str):
         raise BuildConfigError(f"{path}: {location}.soundfont_path must be a string")
+    font_path = raw_entry.get("font_path", "")
+    if not isinstance(font_path, str):
+        raise BuildConfigError(f"{path}: {location}.font_path must be a string")
     return BuildEntry(
         game_id=raw_entry["game_id"],
         title=raw_entry["title"],
         enabled=raw_entry["enabled"],
         retail_path=resolve_retail_path(repo_root, raw_entry["retail_path"].strip()),
         soundfont_path=resolve_retail_path(repo_root, soundfont_path.strip()),
+        font_path=resolve_retail_path(repo_root, font_path.strip()),
     )
 
 

@@ -6,6 +6,7 @@ const OVERLAY_Z_INDEX = 2048
 const PALETTE_SHADER = preload("res://engine/tlc/indexed_palette.gdshader")
 
 var pack: TlcPack
+var native_size = NATIVE_SIZE
 var palette_key = ""
 var background_key = ""
 var sound_channel = null

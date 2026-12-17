@@ -12,6 +12,7 @@ const GameLifecycleTests = preload("res://testing/suites/game_lifecycle_tests.gd
 const EnginePackTests = preload("res://testing/suites/engine_pack_tests.gd")
 const EngineClockTests = preload("res://testing/suites/engine_clock_tests.gd")
 const EngineActorTests = preload("res://testing/suites/engine_actor_tests.gd")
+const EngineNativeSizeTests = preload("res://testing/suites/engine_native_size_tests.gd")
 const EnginePersistentCelTests = preload("res://testing/suites/engine_persistent_cel_tests.gd")
 const EngineDrawOrderTests = preload("res://testing/suites/engine_draw_order_tests.gd")
 const EngineSoundTests = preload("res://testing/suites/engine_sound_tests.gd")
@@ -29,6 +30,10 @@ const PackBrowserTests = preload("res://testing/suites/pack_browser_tests.gd")
 const Rr1AssetsTests = preload("res://testing/suites/rr1_assets_tests.gd")
 const Rr2AssetsTests = preload("res://testing/suites/rr2_assets_tests.gd")
 const Rr3AssetsTests = preload("res://testing/suites/rr3_assets_tests.gd")
+const RrkAssetsTests = preload("res://testing/suites/rrk_assets_tests.gd")
+const RrkTextTests = preload("res://testing/suites/rrk_text_tests.gd")
+const RrkSessionTests = preload("res://testing/suites/rrk_session_tests.gd")
+const RrkModuleTests = preload("res://testing/suites/rrk_module_tests.gd")
 const Rr3SessionTests = preload("res://testing/suites/rr3_session_tests.gd")
 const Rr3WordsTests = preload("res://testing/suites/rr3_words_tests.gd")
 const Rr3ShellTests = preload("res://testing/suites/rr3_shell_tests.gd")
@@ -106,6 +111,7 @@ func _run_all() -> void:
 		EnginePackTests.new(),
 		EngineClockTests.new(),
 		EngineActorTests.new(),
+		EngineNativeSizeTests.new(),
 		EnginePersistentCelTests.new(),
 		EngineDrawOrderTests.new(),
 		EngineSoundTests.new(),
@@ -137,6 +143,10 @@ func _run_all() -> void:
 		Rr1TrainTests.new(),
 		Rr2AssetsTests.new(),
 		Rr3AssetsTests.new(),
+		RrkAssetsTests.new(),
+		RrkTextTests.new(),
+		RrkSessionTests.new(),
+		RrkModuleTests.new(),
 		Rr3SessionTests.new(),
 		Rr3WordsTests.new(),
 		Rr3ShellTests.new(),

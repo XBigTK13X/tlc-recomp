@@ -21,6 +21,10 @@ var no_button_position = Vector2i.ZERO
 var yes_hotspot = Rect2i()
 var no_hotspot = Rect2i()
 var question_line = ""
+var yes_track = -1
+var no_track = -1
+var yes_keys: Array = []
+var no_keys: Array = []
 var goodbye_line = ""
 var box: TlcActor = null
 var question: TlcActor = null
@@ -33,12 +37,18 @@ func enter() -> void:
 	box = create_still_actor(box_key, box_layer, box_position)
 	question = create_still_actor(question_key, question_layer, question_position)
 	yes_button = create_placed_actor(yes_button_key, BUTTON_LAYER, yes_button_position)
-	yes_button.resume()
+	_start_button(yes_button, yes_track)
 	no_button = create_placed_actor(no_button_key, BUTTON_LAYER, no_button_position)
-	no_button.resume()
+	_start_button(no_button, no_track)
 	hotspots.add_rect(YES_SPOT, yes_hotspot)
 	hotspots.add_rect(NO_SPOT, no_hotspot)
 	start_line(question_line)
+
+func on_key(keycode: Key) -> void:
+	if yes_keys.has(keycode):
+		on_hotspot(YES_SPOT)
+	elif no_keys.has(keycode):
+		on_hotspot(NO_SPOT)
 
 func on_hotspot(spot_name: String) -> void:
 	if _answered:
@@ -54,7 +64,15 @@ func on_hotspot(spot_name: String) -> void:
 func _decline() -> void:
 	close_requested.emit()
 
+func _start_button(button: TlcActor, track: int) -> void:
+	if track >= 0:
+		button.select_track(track)
+	button.resume()
+
 func _say_goodbye() -> void:
+	if goodbye_line == "":
+		leave_requested.emit()
+		return
 	if not await say_line(goodbye_line):
 		return
 	leave_requested.emit()

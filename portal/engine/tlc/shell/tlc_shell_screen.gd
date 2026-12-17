@@ -6,6 +6,9 @@ const FIRST_CEL = 0
 const FIRST_TRACK = 0
 const FULL_SCREEN = Rect2i(Vector2i.ZERO, TlcStage.NATIVE_SIZE)
 
+func full_screen() -> Rect2i:
+	return Rect2i(Vector2i.ZERO, stage.native_size)
+
 func show_scene(palette_key: String, background_key: String) -> void:
 	stage.set_palette(palette_key)
 	stage.set_background(background_key)

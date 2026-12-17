@@ -21,9 +21,9 @@ class PackWriter:
     def add_bytes(self, name, payload, compress=True):
         self._add(name, payload, compress)
 
-    def add_json(self, name, value):
+    def add_json(self, name, value, compress=True):
         text = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-        self._add(name, text.encode("utf-8"), True)
+        self._add(name, text.encode("utf-8"), compress)
 
     def add_png(self, name, png_bytes):
         if not png_bytes.startswith(png_writer.SIGNATURE):
