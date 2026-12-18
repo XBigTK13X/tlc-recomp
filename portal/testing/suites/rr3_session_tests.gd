@@ -121,7 +121,7 @@ func _test_module(runner: Node) -> void:
 	session.set_sound_enabled(false)
 	session.save()
 	var harness = Harness.new()
-	harness.attach(runner, "rr3", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rr3", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr3Module.new()
 	harness.start_module()
 	var module = harness.module

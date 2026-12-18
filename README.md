@@ -81,4 +81,5 @@ Extracted assets and exports never leave your machine through this repository: `
 - `uv sync`
 - `uv run python -m pytest pipeline/tests -q`
 - `tools/check_all.sh` runs the clean-room check, repository validation, pipeline tests, and Godot suites in one command; it works with or without retail files and packs
+- Long tests (full retail extractions and the lifecycle stress) are opt-in: `tools/check_all.sh --full`
 - `tools/install_hooks.sh` to install the clean-room pre-commit hook

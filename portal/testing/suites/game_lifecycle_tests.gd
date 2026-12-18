@@ -21,6 +21,7 @@ const RRK_GAME_ID = "rrk"
 const EXIT_ROUTES = {RR1_GAME_ID: Rr1ExitRoutes, RR2_GAME_ID: Rr2ExitRoutes, RR3_GAME_ID: Rr3ExitRoutes}
 
 func run(runner: Node) -> void:
+	RrkSheetLoader.decoded_cache = null
 	TestSupport.use_fixture_registry()
 	if TestSupport.argument_list(ROUTES_PREFIX).is_empty():
 		await _stress(runner, TestSupport.FIXTURE_GAME_ID, "")

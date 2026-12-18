@@ -119,7 +119,7 @@ func _test_module(runner: Node) -> void:
 	session.set_speech_enabled("Amy", false)
 	session.save()
 	var harness = Harness.new()
-	harness.attach(runner, "rr2", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rr2", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr2Module.new()
 	harness.start_module()
 	var module = harness.module

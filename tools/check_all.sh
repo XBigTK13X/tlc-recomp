@@ -1,8 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
-if [[ $# -ne 0 ]]; then
-	echo "Usage: $0" >&2
+PYTEST_ARGUMENTS=()
+GODOT_ARGUMENTS=()
+if [[ $# -eq 1 && "$1" == "--full" ]]; then
+	PYTEST_ARGUMENTS=(-m "")
+	GODOT_ARGUMENTS=(--lifecycle)
+elif [[ $# -ne 0 ]]; then
+	echo "Usage: $0 [--full]" >&2
 	exit 1
 fi
 
@@ -28,9 +33,9 @@ echo "== 2/${STEP_TOTAL} repository validation"
 uv run python tools/validate_repo.py
 
 echo "== 3/${STEP_TOTAL} pipeline tests"
-uv run python -m pytest pipeline/tests -q
+uv run python -m pytest pipeline/tests -q "${PYTEST_ARGUMENTS[@]}"
 
 echo "== 4/${STEP_TOTAL} Godot suites"
-uv run python portal/testing/run_tests.py --lifecycle
+uv run python portal/testing/run_tests.py "${GODOT_ARGUMENTS[@]}"
 
 echo "all checks passed"

@@ -183,9 +183,10 @@ func _test_loop(runner: Node) -> void:
 	runner.assert_true(stream.loop_mode == AudioStreamWAV.LOOP_FORWARD and stream.loop_end == BRIEF_CLIP_BYTES, "a loop plays the whole clip forward")
 	runner.assert_true(_pool.players[0].stream != _registered_brief(), "the registered stream is copied")
 	runner.assert_true(_pool.is_active(handle), "a looping clip stays active until stopped")
+	_pool.play("brief")
+	var plain: AudioStreamWAV = _pool.players[1].stream
 	_pool.stop(handle)
 	runner.assert_true(not _pool.is_active(handle) and _finished_handles.has(handle), "stop ends a loop")
-	var plain: AudioStreamWAV = _pool.players[1].stream
 	runner.assert_true(plain.loop_mode == AudioStreamWAV.LOOP_DISABLED, "other clips do not loop")
 
 func _test_rewritten_rate(runner: Node) -> void:

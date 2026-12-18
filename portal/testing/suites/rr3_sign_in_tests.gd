@@ -83,7 +83,7 @@ func _sign_in(runner: Node, profile_names: Array = []) -> Harness:
 		session.create_profile(profile_name)
 	session.save()
 	var harness = Harness.new()
-	harness.attach(runner, "rr3", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rr3", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr3Module.new()
 	harness.start_module()
 	harness.finishes_sounds = false

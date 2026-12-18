@@ -59,7 +59,7 @@ func run(runner: Node) -> void:
 func _open(runner: Node, start_stage: int = 0) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 	var harness = Harness.new()
-	harness.attach(runner, "rrk", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rrk", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = RrkModule.new()
 	harness.start_module()
 	if start_stage > 0:
@@ -178,21 +178,26 @@ func _test_hand_offs(runner: Node) -> void:
 	runner.assert_true(screen is RrkCampsiteScreen and screen.mode == 0 and harness.module.current_route.name == "campsite", "stage 13 routes to campsite mode 0")
 	_close(harness)
 
+func _record_stage(seen: Array, intro: RrkIntroScreen) -> void:
+	if seen.is_empty() or seen[-1] != intro.current_stage:
+		seen.append(intro.current_stage)
+
 func _test_natural_run(runner: Node) -> void:
 	var harness = _open(runner)
 	var before = harness.module.session.snapshot.duplicate(true)
 	var intro = harness.intro()
 	var seen: Array = []
 	var guard = 0
-	while guard < STAGE_LIMIT and harness.intro() == intro and intro.current_stage < RrkIntroStages.HAND_OFF_STAGE:
+	while guard < STAGE_LIMIT and is_instance_valid(intro) and harness.intro() == intro and intro.current_stage < RrkIntroStages.HAND_OFF_STAGE:
 		guard += 1
 		if intro.current_stage == RrkIntroStages.MOVIE_STAGE:
 			harness.host.movie_player.finished.emit()
 		intro.advance_animation(STEP_MILLISECONDS)
+		_record_stage(seen, intro)
 		harness.step(1)
 		harness.host.sound_pool.stop_all()
-		if seen.is_empty() or seen[-1] != intro.current_stage:
-			seen.append(intro.current_stage)
+		if is_instance_valid(intro):
+			_record_stage(seen, intro)
 	harness.step(CHANGE_TICKS)
 	runner.assert_true(seen == [1, 2, 3, 4, 5, 6, 7, 8] and _is_sign_in(harness), "the intro runs stages 1 to 8 in order and ends at sign_in")
 	runner.assert_true(harness.module.session.snapshot == before, "the intro writes no save data")

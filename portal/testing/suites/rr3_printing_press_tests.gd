@@ -67,7 +67,7 @@ func _start(runner: Node) -> Harness:
 	session.set_active_profile(PROFILE_NAME)
 	session.save()
 	var harness = Harness.new()
-	harness.attach(runner, "rr3", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rr3", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr3Module.new()
 	harness.start_module()
 	_earn_stories(harness)

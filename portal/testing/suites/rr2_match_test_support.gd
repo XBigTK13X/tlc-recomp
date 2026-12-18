@@ -33,7 +33,7 @@ func _prepare(level: int, items: int = 0, gems: int = 0, speech: bool = true, so
 
 func _launch(runner: Node, demo_heard: bool = true) -> Harness:
 	var harness = Harness.new()
-	harness.attach(runner, "rr2", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rr2", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr2Module.new()
 	harness.start_module()
 	harness.module.stage.random.seed = SEED

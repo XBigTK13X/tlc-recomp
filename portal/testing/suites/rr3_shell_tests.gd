@@ -64,7 +64,7 @@ func run(runner: Node) -> void:
 func _harness(runner: Node) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 	var harness = Harness.new()
-	harness.attach(runner, "rr3", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rr3", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr3Module.new()
 	harness.start_module()
 	harness.finishes_sounds = false

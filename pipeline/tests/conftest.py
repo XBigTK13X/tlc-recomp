@@ -7,6 +7,7 @@ from pipeline.tlc import ne_container
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RR1_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rr1d")
 RR1_GAME_DIR = os.path.join(RR1_RETAIL_ROOT, "RR1CDWIN")
+SLOW_FIXTURES = {"built_pack", "rr1_built_pack", "rr2_built_pack", "rr3_built_packs", "rrk_animations"}
 RR1_USED_CONTAINERS = [
     "RR1_256.DLL",
     "RR1_SND.DLL",
@@ -28,6 +29,12 @@ def pytest_configure(config):
     basetemp = config.option.basetemp
     if basetemp:
         os.makedirs(os.path.dirname(os.path.abspath(basetemp)), exist_ok=True)
+
+
+def pytest_collection_modifyitems(items):
+    for item in items:
+        if SLOW_FIXTURES.intersection(getattr(item, "fixturenames", ())):
+            item.add_marker(pytest.mark.slow)
 
 
 @pytest.fixture(scope="session")

@@ -102,7 +102,7 @@ func _start(runner: Node, screen_name: String = Rr3OptionsRules.MAIN_MENU, voice
 	session.set_voice_enabled(voice)
 	session.save()
 	var harness = Harness.new()
-	harness.attach(runner, "rr3", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rr3", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr3Module.new()
 	harness.start_module()
 	harness.finishes_sounds = false

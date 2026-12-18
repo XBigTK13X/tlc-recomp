@@ -43,7 +43,7 @@ func _enter(runner: Node, level: int, items: int, gems: int, lessons_heard: bool
 	session.set_gem_count(PROFILE_NAME, ACTIVITY, level, gems)
 	session.save()
 	var harness = Harness.new()
-	harness.attach(runner, "rr2", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rr2", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr2Module.new()
 	harness.start_module()
 	harness.module.stage.random.seed = SEED

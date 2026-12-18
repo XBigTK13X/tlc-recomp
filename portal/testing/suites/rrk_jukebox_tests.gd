@@ -34,7 +34,7 @@ func run(runner: Node) -> void:
 func _open(runner: Node) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 	var harness = Harness.new()
-	harness.attach(runner, "rrk", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rrk", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = RrkModule.new()
 	harness.start_module()
 	var session = harness.module.session
@@ -137,11 +137,15 @@ func _test_exits(runner: Node) -> void:
 	var harness = _open(runner)
 	var hall: RrkDanceHallScreen = harness.top()
 	hall.choose_song(1)
+	var pool = hall.pool
+	var song_handle = hall.song_handle
+	var art = hall.players
+	var played = pool.is_active(song_handle) and not art.is_empty()
 	harness.click(Vector2(hall.hotspots.spot_rect(RrkDanceHallScreen.BACK_SPOT).get_center()))
 	harness.step(CHANGE_TICKS)
 	var campsite = harness.top()
 	runner.assert_true(campsite is RrkCampsiteScreen and campsite.mode == MODE_AFTER_HALL, "Back goes to the campsite in mode 13")
-	runner.assert_true(not hall.pool.is_active(hall.song_handle) and hall.players.is_empty(), "leaving frees the song and the art")
+	runner.assert_true(played and not pool.is_active(song_handle) and art.is_empty(), "leaving frees the song and the art")
 	_close(harness)
 	var escaped = _open(runner)
 	escaped.press(KEY_ESCAPE)

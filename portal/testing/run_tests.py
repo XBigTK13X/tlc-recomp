@@ -1,3 +1,4 @@
+import concurrent.futures
 import os
 import subprocess
 import sys
@@ -6,14 +7,25 @@ import threading
 import time
 
 
+SCRIPT_ERROR_PREFIX = "SCRIPT ERROR:"
+
+
 def parse_test_output(output_text):
     passed_count = 0
     failures = []
     pending_logs = []
     suite_finished = False
+    error_context = None
     for raw_line in output_text.splitlines():
         line_text = raw_line.rstrip("\r")
-        if line_text.startswith("PASS: "):
+        if error_context is not None and line_text.startswith(" "):
+            error_context.append(line_text.strip())
+            continue
+        error_context = None
+        if line_text.startswith(SCRIPT_ERROR_PREFIX):
+            error_context = []
+            failures.append(("FAIL: " + line_text, error_context))
+        elif line_text.startswith("PASS: "):
             passed_count += 1
             pending_logs = []
         elif line_text.startswith("SKIP: ") or line_text.startswith("TIME: "):
@@ -99,6 +111,7 @@ def import_project(project_root):
 FILTER_PREFIXES = ("--only=", "--routes=")
 FORWARDED_PREFIXES = FILTER_PREFIXES + ("--lifecycle",)
 SLOWEST_SHOWN = 10
+MAXIMUM_SHARDS = 8
 
 
 def forwarded_arguments():
@@ -118,12 +131,14 @@ def parse_times(output_text):
     return sorted(times, reverse=True)
 
 
-def run_godot_tests(project_root, scratch_root):
-    os.makedirs(scratch_root, exist_ok=True)
-    import_project(project_root)
-    repo_root = os.path.dirname(project_root)
+def shard_count():
+    if is_filtered():
+        return 1
+    return max(1, min(MAXIMUM_SHARDS, os.cpu_count() // 2))
+
+
+def run_shard(project_root, scratch_root, registry_path, shard_index, shard_total):
     with tempfile.TemporaryDirectory(prefix="portal-tests-", dir=scratch_root) as data_directory:
-        registry_path = build_fixture_registry(repo_root, os.path.join(data_directory, "fixture"))
         command = [
             "godot",
             "--headless",
@@ -133,11 +148,29 @@ def run_godot_tests(project_root, scratch_root):
             "--",
             f"--fixture-registry={registry_path}",
             f"--catalog-directory={catalog_directory(project_root)}",
+            f"--shard={shard_index}/{shard_total}",
             *forwarded_arguments(),
         ]
         environment = os.environ.copy()
         environment["XDG_DATA_HOME"] = data_directory
         return run_godot(command, project_root, environment)
+
+
+def run_godot_tests(project_root, scratch_root):
+    os.makedirs(scratch_root, exist_ok=True)
+    import_project(project_root)
+    repo_root = os.path.dirname(project_root)
+    shard_total = shard_count()
+    with tempfile.TemporaryDirectory(prefix="portal-fixture-", dir=scratch_root) as fixture_directory:
+        registry_path = build_fixture_registry(repo_root, os.path.join(fixture_directory, "fixture"))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=shard_total) as executor:
+            futures = [
+                executor.submit(run_shard, project_root, scratch_root, registry_path, shard_index, shard_total)
+                for shard_index in range(shard_total)
+            ]
+            for done_count, _ in enumerate(concurrent.futures.as_completed(futures), start=1):
+                print(f"shard {done_count}/{shard_total} finished", flush=True)
+            return [future.result() for future in futures]
 
 
 def has_display():
@@ -170,11 +203,16 @@ def run_render_tests(project_root):
 def main():
     project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     scratch_root = os.path.join(os.path.dirname(project_root), "work", "scratch")
-    result = run_godot_tests(project_root, scratch_root)
-    passed_count, failures, suite_finished = parse_test_output(result.stdout)
-    skips = parse_skips(result.stdout)
+    results = run_godot_tests(project_root, scratch_root)
+    parsed = [parse_test_output(result.stdout) for result in results]
+    passed_count = sum(shard_passed for shard_passed, _, _ in parsed)
+    failures = [failure for _, shard_failures, _ in parsed for failure in shard_failures]
+    suite_finished = all(shard_finished for _, _, shard_finished in parsed)
+    output = "".join(result.stdout for result in results)
+    return_code = next((result.returncode for result in results if result.returncode != 0), 0)
+    skips = parse_skips(output)
     if "--times" in sys.argv:
-        for milliseconds, suite_name in parse_times(result.stdout)[:SLOWEST_SHOWN]:
+        for milliseconds, suite_name in parse_times(output)[:SLOWEST_SHOWN]:
             print(f"{milliseconds / 1000:7.1f} s  {suite_name}")
     if suite_finished and "--no-render" not in sys.argv and not is_filtered():
         if has_display():
@@ -191,8 +229,8 @@ def main():
     total_count = passed_count + len(failures)
     if total_count == 0 or not suite_finished:
         print(f"{passed_count}/{total_count} tests passed (test runner did not complete)")
-        print(result.stdout, file=sys.stderr)
-        return result.returncode if result.returncode != 0 else 1
+        print(output, file=sys.stderr)
+        return return_code if return_code != 0 else 1
     for skip_line in skips:
         print(skip_line)
     print(f"{passed_count}/{total_count} tests passed, {len(skips)} skipped")
@@ -202,9 +240,9 @@ def main():
             for log_line in context_logs:
                 print(f"  {log_line}", file=sys.stderr)
         return 1
-    if result.returncode != 0:
-        print(result.stdout, file=sys.stderr)
-        return result.returncode
+    if return_code != 0:
+        print(output, file=sys.stderr)
+        return return_code
     return 0
 
 

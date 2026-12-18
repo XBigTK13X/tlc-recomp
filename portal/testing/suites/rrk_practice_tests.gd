@@ -52,7 +52,7 @@ func run(runner: Node) -> void:
 func _open(runner: Node, names: Array = NAMES, complete: bool = false) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 	var harness = Harness.new()
-	harness.attach(runner, "rrk", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rrk", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = RrkModule.new()
 	harness.start_module()
 	for player_name in names:

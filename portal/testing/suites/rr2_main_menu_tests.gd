@@ -72,7 +72,7 @@ func _menu(runner: Node, tour_heard: bool = false, visited: bool = false, speech
 	session.mark_control_panel_opened(PROFILE_NAME)
 	session.save()
 	var harness = Harness.new()
-	harness.attach(runner, "rr2", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rr2", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr2Module.new()
 	harness.start_module()
 	harness.finishes_sounds = false

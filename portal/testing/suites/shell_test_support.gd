@@ -3,6 +3,7 @@ extends RefCounted
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 const MAX_DRAINED_SOUNDS_PER_TICK = 20
 const LETTER_COUNT = 26
+const SharedPacks = preload("res://testing/suites/shared_packs.gd")
 
 class ShellHarness:
 	extends RefCounted
@@ -60,7 +61,7 @@ class ShellHarness:
 		host.free()
 		runner.remove_child(viewport)
 		viewport.free()
-		pack.close()
+		SharedPacks.release(pack)
 
 	func attach(test_runner: Node, game_id: String, game_pack: TlcPack, save_directory: String) -> void:
 		runner = test_runner

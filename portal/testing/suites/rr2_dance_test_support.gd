@@ -39,7 +39,7 @@ func _prepare(level: int, items: int = 0, gems: int = 0, speech: bool = true, de
 
 func _launch(runner: Node) -> Harness:
 	var harness = Harness.new()
-	harness.attach(runner, "rr2", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rr2", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr2Module.new()
 	harness.start_module()
 	harness.host.sound.finished.connect(harness.record)

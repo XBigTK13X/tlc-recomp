@@ -57,7 +57,10 @@ airef/                       gitignored retail inputs and research docs
 
 ## Key Commands
 - Sync the Python environment: `uv sync`
-- Run pipeline tests: `uv run python -m pytest pipeline/tests -q`
+- Run pipeline tests: `uv run python -m pytest pipeline/tests -q` (skips `slow` full retail extractions; add `-m ""` for all)
+- Run Godot suites: `uv run python portal/testing/run_tests.py` (sharded; `--lifecycle` adds the retail lifecycle stress)
+- Run every check: `tools/check_all.sh`, or `tools/check_all.sh --full` with the long tests
+- Tests stay near instant. Longer checks are opt-in or left to the user's walkthrough.
 - Run a pipeline module: `uv run python -m pipeline.<module>`
 - Clean-room check: `uv run python tools/check_clean_room.py` (add `--staged` to include staged changes)
 - Session context, RR2 (digests `work/digest/rr2_*.md`, briefs `work/research/rr2/screens/`): `tools/rr2_context.sh`. RR1 (`work/digest/core_api.md`, `work/research/rr1/screens/`): `tools/rr1_context.sh`. Read these instead of whole source or decomp files.

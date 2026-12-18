@@ -17,9 +17,11 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["pipeline/tests"]
-addopts = "--basetemp=work/pytest"
+addopts = "--basetemp=work/pytest -n 8 --dist loadfile -m 'not slow'"
+markers = ["slow: full retail extraction or decode, run with -m slow"]
 
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "pytest-xdist>=3.9.0",
 ]

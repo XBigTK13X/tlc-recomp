@@ -42,7 +42,7 @@ func run(runner: Node) -> void:
 func _open(runner: Node, base: String = "campsite") -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 	var harness = Harness.new()
-	harness.attach(runner, "rrk", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rrk", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = RrkModule.new()
 	harness.start_module()
 	harness.module.session.create_profile(PROFILE)
@@ -128,9 +128,9 @@ func _test_answers(runner: Node) -> void:
 		if answer.begins_with("yes"):
 			var saved = RrkSession.load_from(SAVE_DIRECTORY)
 			saved.set_active_profile(PROFILE)
-			runner.assert_true(harness.exited and saved.counter(1) == 3, "Yes by " + answer + " saves the profile and leaves the game")
+			runner.assert_true(harness.exit_count == 1 and saved.counter(1) == 3, "Yes by " + answer + " saves the profile and leaves the game")
 		else:
-			runner.assert_true(not harness.exited and harness.module.flow.top_screen() is RrkCampsiteScreen and not harness.module.flow.top_screen().locked, "No by " + answer + " returns to the screen below")
+			runner.assert_true(harness.exit_count == 0 and harness.module.flow.top_screen() is RrkCampsiteScreen and not harness.module.flow.top_screen().locked, "No by " + answer + " returns to the screen below")
 		_close(harness)
 
 func _test_outside_and_stacking(runner: Node) -> void:
@@ -139,7 +139,7 @@ func _test_outside_and_stacking(runner: Node) -> void:
 	harness.step(CHANGE_TICKS)
 	harness.key(KEY_ENTER)
 	harness.key(KEY_SPACE)
-	runner.assert_true(harness.quit_screen() != null and not harness.exited, "clicks outside the regions and other keys do nothing")
+	runner.assert_true(harness.quit_screen() != null and harness.exit_count == 0, "clicks outside the regions and other keys do nothing")
 	harness.module.show_screen("quit_box")
 	harness.step(CHANGE_TICKS)
 	harness.module.flow.top_screen().say_no()

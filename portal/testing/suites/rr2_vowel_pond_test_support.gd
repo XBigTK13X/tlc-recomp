@@ -36,7 +36,7 @@ func _enter(runner: Node, level: int, items: int = 0, gems: int = 0, speech: boo
 		session.set_activity_flags(PROFILE_NAME, ACTIVITY, level, Rr2VowelPondScreen.LESSON_HEARD_FLAG)
 	session.save()
 	var harness = Harness.new()
-	harness.attach(runner, "rr2", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rr2", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr2Module.new()
 	harness.start_module()
 	harness.module.stage.random.seed = SEED

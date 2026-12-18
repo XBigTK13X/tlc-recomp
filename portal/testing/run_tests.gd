@@ -2,6 +2,7 @@ extends Node
 
 const ONLY_PREFIX = "--only="
 const ROUTES_PREFIX = "--routes="
+const SHARD_PREFIX = "--shard="
 const TestSupport = preload("res://testing/suites/test_support.gd")
 const PlaceholderTests = preload("res://testing/suites/placeholder_tests.gd")
 const PortalServicesTests = preload("res://testing/suites/portal_services_tests.gd")
@@ -118,6 +119,10 @@ func assert_true(condition: bool, label: String) -> void:
 		_failures += 1
 		printerr("FAIL: " + label)
 
+func assert_eq(actual: Variant, expected: Variant, label: String) -> void:
+	var matches = actual == expected
+	assert_true(matches, label if matches else label + " (got " + str(actual) + ", expected " + str(expected) + ")")
+
 func _run_all() -> void:
 	Portal.reset()
 	var suites = [
@@ -227,7 +232,11 @@ func _run_all() -> void:
 	var wanted = TestSupport.argument_list(ONLY_PREFIX)
 	if wanted.is_empty() and not TestSupport.argument_list(ROUTES_PREFIX).is_empty():
 		wanted = PackedStringArray(["game_lifecycle"])
-	for suite in suites:
+	var shard = TestSupport.argument_value(SHARD_PREFIX).split("/", false)
+	for suite_index in suites.size():
+		if not shard.is_empty() and suite_index % int(shard[1]) != int(shard[0]):
+			continue
+		var suite = suites[suite_index]
 		var suite_name: String = suite.get_script().resource_path.get_file().get_basename()
 		if not wanted.is_empty() and not Array(wanted).any(func(part): return suite_name.contains(part)):
 			continue

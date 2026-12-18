@@ -69,7 +69,7 @@ func run(runner: Node) -> void:
 func _open(runner: Node, intro_played: bool = true, arrival: Arrival = Arrival.GATEWAY, reader_present: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 	var harness = Harness.new()
-	harness.attach(runner, "rrk", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rrk", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.finishes_sounds = false
 	harness.module = RrkModule.new()
 	harness.start_module()

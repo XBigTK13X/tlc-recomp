@@ -114,7 +114,7 @@ func _start(runner: Node, level: int = 0, rounds: int = 0, instructions_seen: bo
 		session.set_level_instruction_mask(PROFILE_NAME, ALL_INSTRUCTIONS_SEEN)
 	session.save()
 	var harness = Harness.new()
-	harness.attach(runner, "rr3", TlcPack.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rr3", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr3Module.new()
 	harness.start_module()
 	Synthetic.install(harness.module.words())
