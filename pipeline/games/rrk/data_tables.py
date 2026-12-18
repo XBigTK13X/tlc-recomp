@@ -1,8 +1,8 @@
-from pipeline.games.rrk import shell_tables
+from pipeline.games.rrk import path_1_tables, shell_tables
 from pipeline.games.rrk.table_readers import DataTableError
 from pipeline.tlc.pe_image import PeImage
 
-ACTIVITY_MODULES = (shell_tables,)
+ACTIVITY_MODULES = (shell_tables, path_1_tables)
 
 
 def extract(exe_bytes, loaded):

@@ -4,6 +4,7 @@ extends RefCounted
 const SUPPORTED_FORMAT_VERSION = 1
 const MANIFEST_ENTRY = "manifest.json"
 const TABLES_ENTRY = "data/tables.json"
+const TEXTS_ENTRY = "data/texts.json"
 const PALETTE_BYTE_COUNT = 768
 const KIND_PALETTES = "palettes"
 const KIND_BACKGROUNDS = "backgrounds"
@@ -16,6 +17,7 @@ const RIFF_SIZE_OFFSET = 4
 const RIFF_HEADER_SIZE = 8
 
 var path = ""
+var cache_directory = "user://cache/"
 var _zip: ZIPReader = null
 var _manifest: Dictionary = {}
 var _entries: Dictionary = {}
@@ -27,6 +29,7 @@ var _sounds: Dictionary = {}
 var _fonts: Dictionary = {}
 var _font_files: Dictionary = {}
 var _tables: Dictionary = {}
+var _texts: Dictionary = {}
 
 static func open_path(pack_path: String) -> TlcPack:
 	var pack = TlcPack.new()
@@ -53,6 +56,21 @@ func read_entry(entry: String) -> PackedByteArray:
 	if not is_open() or not has_entry(entry):
 		return PackedByteArray()
 	return _zip.read_file(entry)
+
+func cache_entry(entry: String) -> String:
+	if not is_open() or not has_entry(entry):
+		return ""
+	var cached_path = cache_directory.path_join(game_id()).path_join(entry)
+	var entry_bytes = read_entry(entry)
+	if FileAccess.file_exists(cached_path) and FileAccess.get_file_as_bytes(cached_path) == entry_bytes:
+		return cached_path
+	DirAccess.make_dir_recursive_absolute(cached_path.get_base_dir())
+	var cached_file = FileAccess.open(cached_path, FileAccess.WRITE)
+	if cached_file == null:
+		return ""
+	cached_file.store_buffer(entry_bytes)
+	cached_file.close()
+	return cached_path
 
 func keys(kind: String) -> Array:
 	return _keys_by_kind.get(kind, [])
@@ -177,6 +195,14 @@ func tables() -> Dictionary:
 			_tables = parsed
 	return _tables
 
+func text(key: String) -> String:
+	if _texts.is_empty():
+		var parsed = _read_json(TEXTS_ENTRY)
+		if parsed is Dictionary:
+			_texts = parsed
+	var entry = _texts.get(key, {})
+	return str(entry.get("text", "")) if entry is Dictionary else ""
+
 func close() -> void:
 	_palette_textures.clear()
 	_background_textures.clear()
@@ -185,6 +211,7 @@ func close() -> void:
 	_fonts.clear()
 	_font_files.clear()
 	_tables = {}
+	_texts = {}
 	_entries.clear()
 	_keys_by_kind.clear()
 	if _zip != null:

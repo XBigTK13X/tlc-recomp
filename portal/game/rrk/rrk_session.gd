@@ -5,6 +5,8 @@ const NAME_LIMIT = 15
 const CAMPSITE_TRIVIA_LIMIT = 41
 
 var practice = false
+var pop_allowed = true
+var last_sign_path = 0
 var snapshot: Dictionary = {}
 
 static func load_from(directory: String) -> RrkSession:

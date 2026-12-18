@@ -34,6 +34,12 @@ def read_u32_table(image, virtual_address, count):
     return image.read_u32_array(require_section(image, virtual_address, DATA_SECTION), count)
 
 
+def read_int_table(image, virtual_address, count, item_format):
+    layout = struct.Struct(f"<{count}{item_format}")
+    raw = image.read_bytes(require_section(image, virtual_address, DATA_SECTION), layout.size)
+    return list(layout.unpack(raw))
+
+
 def read_string(image, virtual_address):
     raw = image.read_c_string(require_section(image, virtual_address, DATA_SECTION))
     if not raw:

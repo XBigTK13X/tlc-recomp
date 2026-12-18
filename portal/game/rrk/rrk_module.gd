@@ -2,6 +2,19 @@ class_name RrkModule
 extends TlcShellModule
 
 const PlaceholderScreen = preload("res://game/rrk/screen/rrk_placeholder_screen.gd")
+const IntroScreen = preload("res://game/rrk/screen/rrk_intro_screen.gd")
+const SignInScreen = preload("res://game/rrk/screen/rrk_sign_in_screen.gd")
+const PracticeScreen = preload("res://game/rrk/screen/rrk_practice_screen.gd")
+const SignInRemoveScreen = preload("res://game/rrk/screen/rrk_sign_in_remove_screen.gd")
+const SignInReplayScreen = preload("res://game/rrk/screen/rrk_sign_in_replay_screen.gd")
+const CampsiteScreen = preload("res://game/rrk/screen/rrk_campsite_screen.gd")
+const SuppliesListScreen = preload("res://game/rrk/camp/rrk_supplies_list_screen.gd")
+const LevelSetScreen = preload("res://game/rrk/camp/rrk_level_set_screen.gd")
+const OwlRideScreen = preload("res://game/rrk/camp/rrk_owl_ride_screen.gd")
+const PopScreen = preload("res://game/rrk/pop/rrk_pop_screen.gd")
+const ProgressScreen = preload("res://game/rrk/progress/rrk_progress_screen.gd")
+const QuitScreen = preload("res://game/rrk/screen/rrk_quit_screen.gd")
+const DanceHallScreen = preload("res://game/rrk/dance_hall/rrk_dance_hall_screen.gd")
 
 const FIRST_SCREEN = "intro"
 const BASE_SCREENS = ["intro", "sign_in", "team_screen", "practice", "campsite", "owl_ride", "progress", "dance_hall", "closing", "trail", "gateway", "entrance", "play_and_learn", "skill_site", "site_cut"]
@@ -34,6 +47,10 @@ func start(game_host: TlcGameHost) -> void:
 	_enter_route({"name": FIRST_SCREEN, "path": 0})
 
 func handle_back() -> bool:
+	var top = flow.top_screen() if flow != null else null
+	if top != null and top.has_method("handle_back"):
+		top.handle_back()
+		return true
 	go_back()
 	return true
 
@@ -56,6 +73,18 @@ func show_screen(screen_name: String, path: int = 0) -> bool:
 	_request(_enter_route.bind({"name": screen_name, "path": path}))
 	return true
 
+func replace_screen(screen_name: String, path: int = 0) -> bool:
+	if not is_known_screen(screen_name):
+		return false
+	_request(_enter_route.bind({"name": screen_name, "path": path}, false))
+	return true
+
+func show_intro(start_stage: int) -> bool:
+	if not RrkIntroStages.has_stage(start_stage):
+		return false
+	_request(_enter_route.bind({"name": "intro", "path": 0, "stage": start_stage}, false))
+	return true
+
 func go_back() -> void:
 	if not flow.overlays().is_empty():
 		close_overlay()
@@ -69,12 +98,69 @@ func _enter_route(route: Dictionary, remember: bool = true) -> void:
 	if _shut_down or _leaving:
 		return
 	if OVERLAY_SCREENS.has(route.name):
-		flow.push_overlay(_placeholder(route, true))
+		if route.name == "quit_box" and flow.top_screen() is RrkQuitScreen:
+			return
+		flow.push_overlay(_build_overlay(route))
 		return
 	if remember and not current_route.is_empty():
 		_history.append(current_route)
 	current_route = route
-	flow.goto(_placeholder(route, false))
+	flow.goto(_build_screen(route))
+
+func _build_screen(route: Dictionary) -> RrkScreen:
+	if route.name == "intro":
+		var intro: RrkIntroScreen = IntroScreen.new()
+		intro.module = self
+		intro.start_stage = route.get("stage", RrkIntroStages.FIRST_STAGE)
+		return intro
+	if route.name == "sign_in":
+		var sign_in_screen: RrkSignInScreen = SignInScreen.new()
+		sign_in_screen.module = self
+		return sign_in_screen
+	if route.name == "practice":
+		var practice_screen: RrkPracticeScreen = PracticeScreen.new()
+		practice_screen.module = self
+		return practice_screen
+	if route.name == "campsite":
+		var campsite_screen: RrkCampsiteScreen = CampsiteScreen.new()
+		campsite_screen.module = self
+		campsite_screen.mode = route.path
+		return campsite_screen
+	if route.name == "owl_ride":
+		var owl_ride: RrkOwlRideScreen = OwlRideScreen.new()
+		owl_ride.module = self
+		owl_ride.path = route.path
+		return owl_ride
+	if route.name == "progress":
+		var progress_screen: RrkProgressScreen = ProgressScreen.new()
+		progress_screen.module = self
+		return progress_screen
+	if route.name == "dance_hall":
+		var dance_hall: RrkDanceHallScreen = DanceHallScreen.new()
+		dance_hall.module = self
+		return dance_hall
+	return _placeholder(route, false)
+
+func _build_overlay(route: Dictionary) -> RrkScreen:
+	var dialog: RrkScreen = null
+	match route.name:
+		"sign_in_remove":
+			dialog = SignInRemoveScreen.new()
+		"sign_in_replay":
+			dialog = SignInReplayScreen.new()
+		"supplies_list":
+			dialog = SuppliesListScreen.new()
+		"pop":
+			dialog = PopScreen.new()
+		"quit_box":
+			dialog = QuitScreen.new()
+		"level_set":
+			dialog = LevelSetScreen.new()
+			dialog.path = route.path
+		_:
+			return _placeholder(route, true)
+	dialog.module = self
+	return dialog
 
 func _placeholder(route: Dictionary, overlay: bool) -> RrkScreen:
 	var screen: RrkPlaceholderScreen = PlaceholderScreen.new()

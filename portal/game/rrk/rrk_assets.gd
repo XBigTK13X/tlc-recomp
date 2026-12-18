@@ -72,6 +72,9 @@ const INTRO_PHONE_CLIPS = ["Intro:30", "Intro:31", "Intro:32"]
 const INTRO_PONY_CLIPS = ["Intro:33", "Intro:34", "Intro:35"]
 const INTRO_MUSIC = "Intro:100001"
 const INTRO_MOVIE_ENTRY = "movies/surf.ogv"
+const INTRO_DUMMY = "Intro:7"
+const INTRO_LOGO_BACKGROUND_ID = 200005
+const INTRO_OPENING_BACKGROUND_ID = 200008
 const INTRO_SOUND_BASE = 100001
 const INTRO_SOUND_COUNT = 51
 const INTRO_LENNY_SOUND_FIRST = 100045
@@ -86,8 +89,66 @@ const SIGN_IN_NEW = "signin:7"
 const SIGN_IN_PRACTICE = "signin:8"
 const SIGN_IN_REPLAY = "signin:9"
 const SIGN_IN_START = "signin:10"
-const SIGN_IN_PROMPT_SOUNDS = ["signin:100020", "signin:100021", "signin:100022"]
-const SIGN_IN_LETTER_SOUND = "signin:100023"
+const SIGN_IN_PROMPT_SOUNDS = ["signin:100020", "signin:100021"]
+const SIGN_IN_SPACE_SOUND = "signin:100023"
+const SIGN_IN_LETTER_SOUND_FIRST = 100001
+const SIGN_IN_LETTER_SOUND_SPLIT = 100020
+const SIGN_IN_LETTER_SOUND_RESUME = 100024
+const SIGN_IN_LETTER_COUNT = 26
+const SIGN_IN_ROW_COUNT = 3
+const SIGN_IN_ROW_TEXT_X = 95
+const SIGN_IN_ROW_TOPS = [49, 74, 98]
+const SIGN_IN_ROW_RECTS = [Rect2i(95, 49, 406, 25), Rect2i(95, 74, 406, 24), Rect2i(95, 98, 406, 24)]
+const SIGN_IN_ROW_HEIGHT = 23
+const SIGN_IN_ROW_WIDTH = 401
+const SIGN_IN_FONT = "text"
+const SIGN_IN_FONT_SIZE = 20
+const SIGN_IN_INK_WHITE = 0
+const SIGN_IN_INK_BLUE = 252
+const SIGN_IN_ARROW_UP_POSITION = Vector2i(526, 54)
+const SIGN_IN_ARROW_DOWN_POSITION = Vector2i(526, 92)
+const SIGN_IN_ARROW_UP_CEL = 0
+const SIGN_IN_ARROW_DOWN_CEL = 2
+const SIGN_IN_BUTTON_Y = 350
+const SIGN_IN_PRACTICE_POSITION = Vector2i(86, 350)
+const SIGN_IN_NEW_POSITION = Vector2i(208, 350)
+const SIGN_IN_START_POSITION = Vector2i(329, 350)
+const SIGN_IN_EXIT_POSITION = Vector2i(451, 350)
+const SIGN_IN_LETTER_X = 85
+const SIGN_IN_LETTER_X_STEP = 54
+const SIGN_IN_LETTER_ROW_LENGTH = 9
+const SIGN_IN_LETTER_ROWS = [132, 186, 238]
+const SIGN_IN_DELETE_POSITION = Vector2i(517, 238)
+const SIGN_IN_DELETE_CEL = 52
+const SIGN_IN_SPACE_POSITION = Vector2i(165, 291)
+const SIGN_IN_SPACE_CEL = 54
+const SIGN_IN_PANEL_POSITION = Vector2i(164, 87)
+const SIGN_IN_BUTTON_LAYER = 15
+
+const PRACTICE_BACKGROUND = "Practice:200001"
+const PRACTICE_PALETTE = "Practice:200001"
+const PRACTICE_BUTTONS = "Practice:1"
+const PRACTICE_SIGN_IN = "Practice:2"
+const PRACTICE_SIGNS = "Practice:3"
+const PRACTICE_PROMPT_SOUND = "Practice:100006"
+const PRACTICE_SITE_SOUNDS = ["Practice:100001", "Practice:100002", "Practice:100003", "Practice:100004", "Practice:100005"]
+const PRACTICE_BUTTON_POSITIONS = [Vector2i(86, 14), Vector2i(497, 21), Vector2i(269, 134), Vector2i(78, 262), Vector2i(411, 299)]
+const PRACTICE_BUTTON_SITES = [5, 4, 1, 2, 3]
+const PRACTICE_SIGN_POSITIONS = [Vector2i(180, 53), Vector2i(433, 27), Vector2i(208, 164), Vector2i(171, 286), Vector2i(507, 261)]
+const PRACTICE_SIGN_IN_POSITION = Vector2i(3, 391)
+const PRACTICE_SIGN_LAYER = 14
+const PRACTICE_BUTTON_LAYER = 15
+const PRACTICE_CELS_PER_BUTTON = 3
+
+static func sign_in_letter_position(letter_index: int) -> Vector2i:
+	return Vector2i(SIGN_IN_LETTER_X + SIGN_IN_LETTER_X_STEP * (letter_index % SIGN_IN_LETTER_ROW_LENGTH), SIGN_IN_LETTER_ROWS[letter_index / SIGN_IN_LETTER_ROW_LENGTH])
+
+static func sign_in_letter_sound(letter_index: int) -> String:
+	var number = SIGN_IN_LETTER_SOUND_FIRST + letter_index
+	if number >= SIGN_IN_LETTER_SOUND_SPLIT:
+		number = SIGN_IN_LETTER_SOUND_RESUME + letter_index - (SIGN_IN_LETTER_SOUND_SPLIT - SIGN_IN_LETTER_SOUND_FIRST)
+	return "signin:" + str(number)
+
 const SIGN_IN_REMOVE_DIALOG = "SigninDlg:1"
 const SIGN_IN_REMOVE_YES_RECT = Rect2i(220, 264, 70, 34)
 const SIGN_IN_REMOVE_NO_RECT = Rect2i(356, 264, 70, 34)
@@ -98,13 +159,6 @@ const TEAM_BACKGROUND = "JukeBox:200002"
 const TEAM_PALETTE = "JukeBox:200002"
 const TEAM_EXIT_RECT = Rect2i(500, 440, 139, 39)
 
-const PRACTICE_BACKGROUND = "Practice:200001"
-const PRACTICE_PALETTE = "Practice:200001"
-const PRACTICE_BUTTONS = "Practice:1"
-const PRACTICE_SIGN_IN_BUTTON = "Practice:2"
-const PRACTICE_SIGNS = "Practice:3"
-const PRACTICE_INSTRUCTION_SOUNDS = ["Practice:100001", "Practice:100002", "Practice:100003", "Practice:100004", "Practice:100005"]
-const PRACTICE_CHOOSER_SOUND = "Practice:100006"
 
 const CAMPSITE_BACKGROUND = "mainmenu:200001"
 const CAMPSITE_PALETTE = "mainmenu:200001"
@@ -114,16 +168,30 @@ const CAMPSITE_LIST = "mainmenu:12"
 const CAMPSITE_LITTLE_POP = "mainmenu:13"
 const CAMPSITE_BIRD = "mainmenu:25"
 const CAMPSITE_SPEAKER = "mainmenu:54"
-const CAMPSITE_SIGNS = ["mainmenu:49", "mainmenu:50", "mainmenu:51", "mainmenu:52", "mainmenu:53"]
-const CAMPSITE_CHARLIE_CLIPS = ["mainmenu:2", "mainmenu:3", "mainmenu:4", "mainmenu:5", "mainmenu:6", "mainmenu:7", "mainmenu:8", "mainmenu:9", "mainmenu:10"]
-const CAMPSITE_MATTIE_CLIPS = ["mainmenu:14", "mainmenu:15", "mainmenu:16", "mainmenu:17", "mainmenu:18", "mainmenu:19", "mainmenu:20", "mainmenu:21", "mainmenu:22", "mainmenu:23", "mainmenu:24"]
+const CAMPSITE_SIGN_SHEET_FIRST = 49
 const CAMPSITE_SUPPLY_STAGE_FIRST = 26
 const CAMPSITE_SUPPLY_STAGE_LAST = 47
-const CAMPSITE_CLICK_SOUND = "mainmenu:100032"
-const CAMPSITE_DANCE_HALL_INTRO_SOUND = "mainmenu:100004"
-const CAMPSITE_MUSIC = "mainmenu:100002"
-const CAMPSITE_SIGN_NARRATION_FIRST = 100049
-const CAMPSITE_SIGN_NARRATION_COUNT = 23
+const CAMPSITE_MUSIC = "mainmenu:100032"
+const CAMPSITE_RADIO_SOUND = "mainmenu:100004"
+const CAMPSITE_CHARLIE_SOUND = "mainmenu:100027"
+const CAMPSITE_MATTIE_GOAL_SOUNDS = ["mainmenu:100044", "mainmenu:100045", "mainmenu:100046"]
+const CAMPSITE_SIGN_NARRATION_FIRST = 100007
+const CAMPSITE_SIGN_NARRATION_COUNT = 5
+const CAMPSITE_SIGN_REGIONS = [Rect2i(344, 140, 133, 116), Rect2i(18, 182, 111, 141), Rect2i(94, 311, 168, 148), Rect2i(505, 225, 135, 158), Rect2i(140, 105, 111, 141)]
+const CAMPSITE_SIGN_CURSORS = ["arrow_ne", "arrow_w", "arrow_sw", "arrow_se", "arrow_nw"]
+const CAMPSITE_SIGN_Z = [40, 35, 25, 25, 40]
+const CAMPSITE_WALK_Z = [35, 34, 20, 20, 35]
+const CAMPSITE_ITEM_Z = [45, 20, 25, 25, 45]
+const CAMPSITE_PATH_FOUR_ITEM_Z = [40, 25, 25, 25, 40, 25]
+const CAMPSITE_ITEM_SHEET_FIRST = [26, 30, 34, 38, 44]
+const CAMPSITE_ITEM_COUNTS = [4, 4, 4, 6, 4]
+const CAMPSITE_MATTIE_SHEET_NUMBERS = [24, 14, 16, 17, 18, 19, 20, 21, 23, 22, 15]
+const CAMPSITE_CHARLIE_SHEET_NUMBERS = [3, 4, 5, 6, 7, 8, 9, 10, 0, 0, 2]
+const CAMPSITE_MATTIE_LAYER = 35
+const CAMPSITE_CHARLIE_LAYER = 30
+const CAMPSITE_OWL_LAYER = 30
+const CAMPSITE_FIXTURE_LAYER = 20
+const CAMPSITE_BUBBLE_LAYER = 2
 
 const CAMP_COMMON_STORY_SOUND_FIRST = 100011
 const CAMP_COMMON_STORY_SOUND_COUNT = 24
@@ -151,9 +219,39 @@ const CAMP_LEVEL_SET_SOUNDS = ["LevelSet:100001", "LevelSet:100002"]
 const CAMP_OWL = "BirdRide:1"
 const CAMP_OWL_BACKGROUNDS = ["BirdRide:200001", "BirdRide:200002"]
 const CAMP_OWL_PALETTES = ["BirdRide:200001", "BirdRide:200002"]
-const CAMP_QUIT_HEAD = "Exit:1"
-const CAMP_QUIT_BACK = "Exit:2"
-const CAMP_QUIT_SOUND = "Exit:100001"
+const ITEMS_SITE_FIRST_FRAMES = [0, 13, 26, 39, 62]
+const ITEMS_BONUS_FRAMES = [52, 56, 58, 54, 60]
+const ITEMS_COUNTER_FIRST_CEL = 5
+const ITEMS_PICTURE_LAYER = 12
+const ITEMS_COUNTER_LAYER = 9
+const ITEMS_EDGE_REGIONS = [Rect2i(0, 0, 40, 480), Rect2i(40, 0, 560, 40), Rect2i(600, 0, 40, 480), Rect2i(40, 420, 560, 60)]
+const ITEMS_EDGE_CURSORS = ["arrow_w", "arrow_n", "arrow_e", "arrow_s"]
+const LEVEL_SET_ARROW = 0
+const LEVEL_SET_DONE = 1
+const LEVEL_SET_BUTTONS = [5, 8, 6, 2]
+const LEVEL_SET_PANEL = 3
+const LEVEL_SET_TITLE = 7
+const LEVEL_SET_LINE = 4
+const LEVEL_SET_PANEL_LAYER = 1
+const LEVEL_SET_DECOR_LAYER = 2
+const LEVEL_SET_ARROW_LAYER = 3
+const LEVEL_SET_BUTTON_LAYER = 4
+const LEVEL_SET_CURSOR = "hand"
+const OWL_RIDE_START = "Start"
+const OWL_RIDE_FINISH = "Finish"
+const OWL_RIDE_CAMPSITE_OFFSET = 6
+const QUIT_BOX = "Exit:2"
+const QUIT_BOX_POSITION = Vector2i(164, 87)
+const QUIT_BOX_LAYER = 2
+const QUIT_HEADS = "Exit:1"
+const QUIT_HEAD_LAYER = 1
+const QUIT_YES_SEQUENCE = "Yes"
+const QUIT_NO_SEQUENCE = "No"
+const QUIT_YES_POSITION = Vector2i(241, 147)
+const QUIT_NO_POSITION = Vector2i(369, 137)
+const QUIT_YES_RECT = Rect2i(222, 152, 78, 158)
+const QUIT_NO_RECT = Rect2i(347, 152, 79, 158)
+const QUIT_QUESTION_SOUND = "Exit:100001"
 
 const POP_BACK = "Pop:11"
 const POP_EYES = "Pop:6"
@@ -174,6 +272,67 @@ const POP_NEXT = "Pop:10"
 const POP_SERIES = "Pop:15"
 const POP_BUTTON_SOUND_FIRST = 100001
 const POP_BUTTON_SOUND_COUNT = 10
+const POP_PAD_LAYER = 1
+const POP_BUTTON_LAYER = 2
+const POP_PAGE_ART_LAYER = 3
+const POP_PAGE_BUTTON_LAYER = 4
+const POP_BUTTON_ORDER = ["sign_in", "progress", "education", "menu", "print", "music", "stop"]
+const POP_BUTTON_SHEETS = {"sign_in": POP_SIGN_IN, "progress": POP_PROGRESS, "education": POP_EDUCATION, "menu": POP_MENU, "print": POP_PRINT, "music": POP_MUSIC_BUTTON, "stop": POP_STOP}
+const POP_BUTTON_POSITIONS = {"sign_in": Vector2i(221, 65), "progress": Vector2i(317, 65), "education": Vector2i(169, 167), "menu": Vector2i(264, 167), "print": Vector2i(169, 271), "music": Vector2i(264, 271), "stop": Vector2i(359, 271)}
+const POP_TOGGLES = ["print", "music"]
+const POP_TOGGLE_OFF_OFFSET = 2
+const POP_EYES_POSITION = Vector2i(443, 42)
+const POP_PAD_POSITION = Vector2i(126, 40)
+const POP_CLIP_EDUCATION = 0
+const POP_CLIP_MENU = 1
+const POP_CLIP_MUSIC_OFF = 2
+const POP_CLIP_MUSIC_ON = 3
+const POP_CLIP_PRINT_OFF = 4
+const POP_CLIP_PRINT_ON = 5
+const POP_CLIP_PROGRESS = 6
+const POP_CLIP_SIGN_IN = 7
+const POP_PAGE_BUTTONS = {"know": POP_KNOW, "about_school": POP_ABOUT_SCHOOL, "series": POP_SERIES, "done": POP_PAGE_DONE, "next": POP_NEXT, "back": POP_PAGE_BACK}
+const POP_PAGE_BUTTON_POSITIONS = {"know": Vector2i(150, 290), "about_school": Vector2i(230, 290), "series": Vector2i(310, 290), "done": Vector2i(390, 290), "next": Vector2i(230, 290), "back": Vector2i(150, 290)}
+const POP_TOPIC_BUTTONS = ["know", "about_school", "series"]
+const POP_BOOK_PAGES = [6, 2, 4]
+const POP_TOPICS_PAGE_FIRST_CEL = 0
+const PROGRESS_SITE_BUTTON_POSITIONS = [Vector2i(25, 110), Vector2i(25, 150), Vector2i(25, 190), Vector2i(25, 230), Vector2i(25, 270)]
+const PROGRESS_BAR_POSITIONS = [Vector2i(230, 114), Vector2i(230, 154), Vector2i(230, 194), Vector2i(230, 234), Vector2i(230, 274)]
+const PROGRESS_SMALL_BUTTON_POSITIONS = {"print": Vector2i(300, 350), "chart": Vector2i(400, 350), "back": Vector2i(500, 350)}
+const PROGRESS_SMALL_BUTTON_CELS = {"print": 10, "chart": 12, "back": 14}
+const PROGRESS_DONE_POSITION = Vector2i(560, 388)
+const PROGRESS_GO_BACK_POSITION = Vector2i(520, 350)
+const PROGRESS_BANNER_TOP = 30
+const PROGRESS_NAME_CENTER_HUB = 388
+const PROGRESS_NAME_CENTER_PAGE = 320
+const PROGRESS_NAME_TOP = 40
+const PROGRESS_NAME_HEIGHT = 19
+const PROGRESS_NAME_INK_HUB = 17
+const PROGRESS_NAME_INK_PAGE = 15
+const PROGRESS_BODY_INK = 9
+const PROGRESS_BODY_RECT = Rect2i(40, 110, 520, 190)
+const PROGRESS_HUB_LAYER = 8
+const PROGRESS_PAGE_LAYER = 10
+const PROGRESS_TEXT_LAYER = 12
+const PROGRESS_SITE_COUNT = 5
+const PROGRESS_BAR_DIVISOR = 3
+const PROGRESS_TEXT_FONT_SIZE = 20
+const PRINT_DIRECTORY = "print"
+const PRINT_IMAGE_FILES = {"hub": "progress.png", "report": "progress_report.png", "scrapbook": "scrapbook.png", "painting": "painting.png", "library": "library_page.png", "certificate": "certificate.png"}
+const PRINT_TEXT_FILES = {"report": "progress_report.txt", "library": "library_page.txt"}
+const PRINT_HUB_RECT = Rect2i(0, 0, 640, 460)
+const PRINT_PAGE_RECT = Rect2i(0, 0, 640, 480)
+const PRINT_MARGIN = 48
+const PRINT_SUBTITLE_STRING = "print_subtitle"
+const PRINT_SAVE_LABEL = "Save"
+const PRINT_CANCEL_LABEL = "Cancel"
+const PRINT_SAVED_MESSAGE = "Saved"
+const PRINT_PREVIEW_PAGE_RECT = Rect2i(120, 20, 400, 360)
+const PRINT_PREVIEW_SAVE_RECT = Rect2i(150, 410, 140, 36)
+const PRINT_PREVIEW_CANCEL_RECT = Rect2i(350, 410, 140, 36)
+const PRINT_PREVIEW_BACKDROP = Color(0.25, 0.25, 0.25)
+const PRINT_PREVIEW_BUTTON = Color(1, 1, 1)
+const PRINT_PREVIEW_BORDER = Color(0, 0, 0)
 const POP_PROGRESS_BACKGROUND = "Progress:200002"
 const POP_PROGRESS_PALETTE = "Progress:200002"
 const POP_PROGRESS_SKILLS_BACKGROUND = "Progress:200003"
@@ -205,6 +364,44 @@ const JUKEBOX_SONG_FIRST = 100001
 const JUKEBOX_SONG_COUNT = 14
 const JUKEBOX_EFFECT_FIRST = 100015
 const JUKEBOX_EFFECT_COUNT = 3
+
+const DANCE_HALL_BACKGROUND = "JukeBox:200001"
+const DANCE_HALL_PALETTE = "JukeBox:200001"
+const DANCE_HALL_DANCER = "JukeBox:2"
+const DANCE_HALL_TABLE = "JukeBox:9"
+const DANCE_HALL_BUTTONS = "JukeBox:3"
+const DANCE_HALL_BACK = "JukeBox:1"
+const DANCE_HALL_INTRO_SOUND = "JukeBox:100006"
+const DANCE_HALL_BUTTON_ORIGIN = Vector2i(226, 181)
+const DANCE_HALL_BACK_POSITION = Vector2i(527, 389)
+const DANCE_HALL_DANCER_POSITION = Vector2i(284, 69)
+const DANCE_HALL_DANCER_REST_CEL = 3
+const DANCE_HALL_TABLE_SEQUENCE = "Go"
+const DANCE_HALL_INSTRUMENT_SEQUENCE = "Dance"
+const DANCE_HALL_BUBBLE_SEQUENCES = ["RightBubble", "LeftBubble"]
+const DANCE_HALL_BUBBLES = ["JukeBox:8", "JukeBox:6"]
+const DANCE_HALL_INSTRUMENTS = ["JukeBox:7", "JukeBox:4", "JukeBox:5"]
+const DANCE_HALL_REST_DANCE = "Dance1"
+const DANCE_HALL_BUTTON_RECTS = [
+	Rect2i(226, 217, 61, 25), Rect2i(287, 221, 66, 23), Rect2i(353, 217, 61, 25), Rect2i(228, 197, 60, 23),
+	Rect2i(288, 201, 64, 21), Rect2i(352, 197, 60, 23), Rect2i(290, 181, 60, 21),
+]
+const DANCE_HALL_SONGS = [
+	{"button": 0, "clip": "JukeBox:100020", "dance": "Dance4"},
+	{"button": 1, "clip": "JukeBox:100002", "dance": "Dance2"},
+	{"button": 2, "clip": "JukeBox:100014", "dance": "Dance5"},
+	{"button": 3, "clip": "JukeBox:100001", "dance": "Dance1"},
+	{"button": 4, "clip": "JukeBox:100018", "dance": "Dance6"},
+	{"button": 5, "clip": "JukeBox:100010", "dance": "Dance3"},
+	{"button": 6, "clip": "JukeBox:100012", "dance": "Dance7"},
+]
+const DANCE_HALL_INSTRUMENT_POSITIONS = [Vector2i(510, 197), Vector2i(6, 38), Vector2i(25, 296)]
+const DANCE_HALL_BACK_LAYER = 12
+const DANCE_HALL_BUTTON_LAYER = 11
+const DANCE_HALL_INSTRUMENT_LAYER = 3
+const DANCE_HALL_BUBBLE_LAYER = 4
+const DANCE_HALL_TABLE_LAYER = 2
+const DANCE_HALL_DANCER_LAYER = 1
 
 const TRAIL_SHEET_NUMBER = 1
 const TRAIL_BACKGROUND_NUMBER = 200001
@@ -276,6 +473,19 @@ static func gateway_background(path_number: int) -> String:
 static func gateway_music(path_number: int) -> String:
 	return key(path_library(path_number, 1), GATEWAY_MUSIC_NUMBERS[path_number - 1])
 
+static func campsite_sign_sheet(path_number: int) -> String:
+	return key(LIBRARY_CAMPSITE, CAMPSITE_SIGN_SHEET_FIRST + path_number - 1)
+
+static func campsite_item_sheet(path_number: int, index: int) -> String:
+	return key(LIBRARY_CAMPSITE, CAMPSITE_ITEM_SHEET_FIRST[path_number - 1] + index)
+
+static func campsite_mattie_sheet(index: int) -> String:
+	return key(LIBRARY_CAMPSITE, CAMPSITE_MATTIE_SHEET_NUMBERS[index])
+
+static func campsite_charlie_sheet(index: int) -> String:
+	var number = CAMPSITE_CHARLIE_SHEET_NUMBERS[index]
+	return "" if number == 0 else key(LIBRARY_CAMPSITE, number)
+
 static func campsite_supply_stage(stage_index: int) -> String:
 	return key(LIBRARY_CAMPSITE, CAMPSITE_SUPPLY_STAGE_FIRST + stage_index)
 
@@ -290,6 +500,28 @@ static func reader_sound(index: int) -> String:
 
 static func common_cursor(index: int) -> String:
 	return key(LIBRARY_COMMON, CAMP_COMMON_CURSOR_FIRST + index)
+
+static func intro_background(stage: int) -> String:
+	match stage:
+		1:
+			return INTRO_LOGO_BACKGROUND
+		2:
+			return key(LIBRARY_INTRO, INTRO_OPENING_BACKGROUND_ID)
+		3:
+			return INTRO_STORY_BACKGROUNDS[0]
+		4:
+			return INTRO_SPLIT_BACKGROUND
+		5:
+			return INTRO_STORY_BACKGROUNDS[1]
+		6:
+			return INTRO_STORY_BACKGROUNDS[4]
+		7, 9:
+			return INTRO_STORY_BACKGROUNDS[3]
+		10, 12:
+			return INTRO_TOUR_BACKGROUNDS[1]
+		11:
+			return INTRO_TOUR_BACKGROUNDS[0]
+	return ""
 
 static func intro_sound(index: int) -> String:
 	return key(LIBRARY_INTRO, INTRO_SOUND_BASE + index)

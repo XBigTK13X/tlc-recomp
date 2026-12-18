@@ -14,6 +14,7 @@ var top = 0
 var visible_rows = VISIBLE_ROWS
 var max_names = TlcProfileStore.MAX_PROFILES
 var max_name_length = TlcProfileStore.MAX_NAME_LENGTH
+var replaces_last_at_limit = false
 
 static func create(existing_names: Array) -> TlcSignInRoster:
 	var roster = TlcSignInRoster.new()
@@ -51,7 +52,13 @@ func visible_names() -> Array:
 func type_character(character: String) -> TypeResult:
 	if not _accepts(character):
 		return TypeResult.IGNORED
-	var candidate = typed + _cased(character)
+	var base = typed
+	if replaces_last_at_limit and base.length() >= max_name_length:
+		base = base.left(max_name_length - 1)
+	var saved_typed = typed
+	typed = base
+	var candidate = base + _cased(character)
+	typed = saved_typed
 	if candidate.length() > max_name_length:
 		return TypeResult.IGNORED
 	if has_pending():

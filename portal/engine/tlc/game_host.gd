@@ -11,6 +11,7 @@ var clock: TlcClock
 var sound: TlcSoundChannel
 var sound_pool: TlcSoundPool = null
 var music_player: TlcMusicPlayer = null
+var movie_player: TlcMoviePlayer = null
 var save_directory = ""
 var native_size = TlcGameModule.DEFAULT_NATIVE_SIZE
 var text_entry_active = false
@@ -23,6 +24,8 @@ func _init(host_game_id: String, host_pack: TlcPack, host_stage: SubViewport, ho
 	native_size = host_native_size
 	save_directory = "user://games/" + game_id + "/"
 	DirAccess.make_dir_recursive_absolute(save_directory)
+	if pack != null:
+		pack.cache_directory = save_directory.path_join("cache")
 	clock = TlcClock.new()
 	clock.name = "Clock"
 	add_child(clock)
@@ -51,6 +54,15 @@ func use_music_player() -> TlcMusicPlayer:
 			music_player.pause()
 	return music_player
 
+func use_movie_player() -> TlcMoviePlayer:
+	if movie_player == null:
+		movie_player = TlcMoviePlayer.new()
+		movie_player.name = "MoviePlayer"
+		add_child(movie_player)
+		if sound.is_paused():
+			movie_player.pause()
+	return movie_player
+
 func request_exit() -> void:
 	exit_requested.emit()
 
@@ -71,6 +83,8 @@ func pause() -> void:
 		sound_pool.pause()
 	if music_player != null:
 		music_player.pause()
+	if movie_player != null:
+		movie_player.pause()
 
 func resume() -> void:
 	clock.resume()
@@ -79,6 +93,8 @@ func resume() -> void:
 		sound_pool.resume()
 	if music_player != null:
 		music_player.resume()
+	if movie_player != null:
+		movie_player.resume()
 	request_text_entry()
 
 func stop() -> void:
@@ -89,3 +105,5 @@ func stop() -> void:
 		sound_pool.stop_all()
 	if music_player != null:
 		music_player.stop()
+	if movie_player != null:
+		movie_player.skip()

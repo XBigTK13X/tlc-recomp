@@ -1,4 +1,4 @@
-from pipeline.games.rrk import graphics
+from pipeline.games.rrk import graphics, table_readers
 from pipeline.tlc import atlas, png_writer
 
 TRANSPARENT_INDEX = 1
@@ -50,7 +50,16 @@ def background_png(backdrop):
     return png_writer.encode_l8(backdrop.width, backdrop.height, backdrop.indices)
 
 
-def sequence_document(sequence):
+def event_sound_key(loaded, library_name, event):
+    if event.kind != 0 or loaded is None:
+        return ""
+    try:
+        return table_readers.resource_key(loaded, library_name, event.name)
+    except table_readers.DataTableError:
+        return ""
+
+
+def sequence_document(sequence, loaded=None, library_name=""):
     return {
         "name": sequence.name,
         "mode": sequence.mode,
@@ -58,11 +67,14 @@ def sequence_document(sequence):
             {"frame": placement.frame_index, "x": placement.x, "y": placement.y, "extra_delay": placement.extra_delay, "flip": placement.flip}
             for placement in sequence.placements
         ],
-        "events": [{"frame": event.frame, "kind": event.kind, "name": event.name, "value": event.value} for event in sequence.events],
+        "events": [
+            {"frame": event.frame, "kind": event.kind, "name": event.name, "value": event.value, "sound": event_sound_key(loaded, library_name, event)}
+            for event in sequence.events
+        ],
     }
 
 
-def animation_entries(animation):
+def animation_entries(animation, loaded=None, library_name=""):
     sizes = [(frame.width, frame.height) for frame in animation.frames]
     atlas_width, atlas_height, positions = atlas.pack(sizes)
     cels = [{"width": frame.width, "height": frame.height, "indices": frame.pixels, "alpha": cel_alpha(frame.pixels)} for frame in animation.frames]
@@ -84,6 +96,6 @@ def animation_entries(animation):
         "atlas_width": atlas_width,
         "atlas_height": atlas_height,
         "transparent_index": TRANSPARENT_INDEX,
-        "sequences": [sequence_document(sequence) for sequence in descriptor.sequences],
+        "sequences": [sequence_document(sequence, loaded, library_name) for sequence in descriptor.sequences],
     }
     return document, png_writer.encode_la8(atlas_width, atlas_height, values, alpha), cels

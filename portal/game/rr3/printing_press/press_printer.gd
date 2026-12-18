@@ -52,24 +52,16 @@ static func create_preview(page: Image, pack: TlcPack, save_label: String, cance
 	return preview
 
 static func directory_for(save_directory: String, profile_name: String) -> String:
-	return save_directory.path_join(DIRECTORY_NAME).path_join(profile_name.validate_filename())
+	return TlcPageExport.directory_for(save_directory, DIRECTORY_NAME, profile_name)
 
 static func write_image(page: Image, directory: String) -> bool:
-	DirAccess.make_dir_recursive_absolute(directory)
-	return page.save_png(directory.path_join(IMAGE_FILE)) == OK
+	return TlcPageExport.write_image(page, directory, IMAGE_FILE)
 
 static func write_text(text: String, directory: String) -> bool:
-	DirAccess.make_dir_recursive_absolute(directory)
-	var file = FileAccess.open(directory.path_join(TEXT_FILE), FileAccess.WRITE)
-	if file == null:
-		return false
-	file.store_string(text)
-	file.close()
-	return true
+	return TlcPageExport.write_text(text, directory, TEXT_FILE)
 
 static func open_folder(directory: String) -> void:
-	if OS.get_name() == DESKTOP_SYSTEM and DisplayServer.get_name() != HEADLESS_DISPLAY:
-		OS.shell_open(ProjectSettings.globalize_path(directory))
+	TlcPageExport.open_folder(directory)
 
 static func _stamp_text(page: PackedByteArray, size: Vector2i, font: TlcBitmapFont, text: String, position: Vector2i) -> void:
 	var pen_x = position.x

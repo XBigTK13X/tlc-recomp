@@ -5,6 +5,7 @@ signal finished(handle: int, key: String)
 
 const VOICE_COUNT = 6
 const NO_HANDLE = 0
+const SILENT_DB = -80.0
 
 class Request:
 	extends RefCounted
@@ -13,6 +14,13 @@ class Request:
 	var key = ""
 	var stream: AudioStreamWAV = null
 	var category = TlcSoundChannel.Category.EFFECT
+	var volume_db = 0.0
+
+var voice_count: int:
+	get:
+		return _voices.size()
+	set(value):
+		set_voice_count(value)
 
 var pack: TlcPack = null
 var players: Array[AudioStreamPlayer] = []
@@ -24,33 +32,68 @@ var _muted_categories: Dictionary = {}
 var _registered_streams: Dictionary = {}
 
 func _init() -> void:
-	_voices.resize(VOICE_COUNT)
-	for voice_index in VOICE_COUNT:
+	_build_voices(VOICE_COUNT)
+
+func set_voice_count(count: int) -> void:
+	if count == voice_count:
+		return
+	if count < 1 or not _voices.all(func(request): return request == null):
+		push_error("TlcSoundPool: voice count needs a positive value and an idle pool")
+		return
+	for player in players:
+		remove_child(player)
+		player.free()
+	players.clear()
+	_build_voices(count)
+
+func _build_voices(count: int) -> void:
+	_voices.clear()
+	_voices.resize(count)
+	for voice_index in count:
 		var player = AudioStreamPlayer.new()
 		player.name = "Voice" + str(voice_index)
 		add_child(player)
 		player.finished.connect(_complete_voice.bind(voice_index))
 		players.append(player)
 
+static func descriptor_volume_db(hundredths: int) -> float:
+	return clampf(hundredths / 100.0, SILENT_DB, 0.0)
+
+static func _looped_copy(stream: AudioStreamWAV) -> AudioStreamWAV:
+	var copy: AudioStreamWAV = stream.duplicate()
+	var bytes_per_sample = 1
+	match stream.format:
+		AudioStreamWAV.FORMAT_16_BITS:
+			bytes_per_sample = 2
+		AudioStreamWAV.FORMAT_IMA_ADPCM:
+			bytes_per_sample = 1
+	if stream.stereo:
+		bytes_per_sample *= 2
+	copy.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	copy.loop_begin = 0
+	copy.loop_end = stream.data.size() / bytes_per_sample
+	return copy
+
 func register_stream(key: String, stream: AudioStreamWAV) -> void:
 	_registered_streams[key] = stream
 
-func play(key: String, category: TlcSoundChannel.Category = TlcSoundChannel.Category.EFFECT) -> int:
+func play(key: String, category: TlcSoundChannel.Category = TlcSoundChannel.Category.EFFECT, volume_db: float = 0.0, loop: bool = false) -> int:
 	var stream: AudioStreamWAV = _registered_streams.get(key)
 	if stream == null and pack != null:
 		stream = pack.sound(key)
 	if stream == null:
 		push_error("TlcSoundPool: sound " + key + " is not in the pack")
 		return NO_HANDLE
-	return play_stream(key, stream, category)
+	return play_stream(key, stream, category, volume_db, loop)
 
-func play_stream(key: String, stream: AudioStreamWAV, category: TlcSoundChannel.Category = TlcSoundChannel.Category.EFFECT) -> int:
+func play_stream(key: String, stream: AudioStreamWAV, category: TlcSoundChannel.Category = TlcSoundChannel.Category.EFFECT, volume_db: float = 0.0, loop: bool = false) -> int:
 	var request = Request.new()
 	_last_handle += 1
 	request.handle = _last_handle
 	request.key = key
-	request.stream = stream
+	request.stream = _looped_copy(stream) if loop and not stream.data.is_empty() else stream
 	request.category = category
+	request.volume_db = volume_db
 	if is_category_muted(category) or stream.data.is_empty():
 		finished.emit(request.handle, key)
 		return request.handle
@@ -73,7 +116,7 @@ func stop(handle: int) -> void:
 
 func stop_all() -> void:
 	var stopped: Array[Request] = []
-	for voice_index in VOICE_COUNT:
+	for voice_index in voice_count:
 		if _voices[voice_index] != null:
 			stopped.append(_voices[voice_index])
 			_release(voice_index)
@@ -135,7 +178,7 @@ func is_paused() -> bool:
 	return _paused
 
 func _voice_of(handle: int) -> int:
-	for voice_index in VOICE_COUNT:
+	for voice_index in voice_count:
 		if _voices[voice_index] != null and _voices[voice_index].handle == handle:
 			return voice_index
 	return -1
@@ -144,6 +187,7 @@ func _start(voice_index: int, request: Request) -> void:
 	_voices[voice_index] = request
 	var player = players[voice_index]
 	player.stream = request.stream
+	player.volume_db = request.volume_db
 	player.play()
 	player.stream_paused = _paused
 
@@ -151,6 +195,7 @@ func _release(voice_index: int) -> void:
 	_voices[voice_index] = null
 	players[voice_index].stop()
 	players[voice_index].stream = null
+	players[voice_index].volume_db = 0.0
 
 func _complete_voice(voice_index: int) -> void:
 	var request = _voices[voice_index]

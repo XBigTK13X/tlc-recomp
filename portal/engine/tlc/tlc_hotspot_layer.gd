@@ -2,6 +2,11 @@ class_name TlcHotspotLayer
 extends RefCounted
 
 signal activated(name: String)
+signal released(name: String)
+signal entered(name: String)
+signal left(name: String)
+
+var any_button = false
 
 var buffers_click_while_locked = false
 var input_locked = false:
@@ -12,6 +17,9 @@ var input_locked = false:
 var _spots: Array[Dictionary] = []
 var _key_bindings: Dictionary = {}
 var _buffered_name = ""
+var _pressed_name = ""
+var _pressed_button = 0
+var _hover_name = ""
 
 func add_rect(spot_name: String, rect: Rect2i) -> void:
 	_spots.append({"name": spot_name, "rect": rect, "actor": null, "enabled": true})
@@ -26,6 +34,12 @@ func spot_rect(spot_name: String) -> Rect2i:
 		if spot.name == spot_name:
 			return spot.rect
 	return Rect2i()
+
+func add_predicate(spot_name: String, rect: Rect2i, test: Callable) -> void:
+	_spots.append({"name": spot_name, "rect": rect, "actor": null, "enabled": true, "test": test})
+
+func hover_name() -> String:
+	return _hover_name
 
 func add_actor_bounds(spot_name: String, actor: TlcActor) -> void:
 	_spots.append({"name": spot_name, "rect": Rect2i(), "actor": actor, "enabled": true})
@@ -42,6 +56,8 @@ func clear() -> void:
 	_spots.clear()
 	_key_bindings.clear()
 	_buffered_name = ""
+	_pressed_name = ""
+	_hover_name = ""
 
 func has_spot(spot_name: String) -> bool:
 	for spot in _spots:
@@ -75,18 +91,40 @@ func discard_buffered_click() -> void:
 func spot_at(point: Vector2) -> String:
 	for ii in range(_spots.size() - 1, -1, -1):
 		var spot = _spots[ii]
-		if spot.enabled and _spot_bounds(spot).has_point(Vector2i(point.floor())):
+		if spot.enabled and _spot_hit(spot, Vector2i(point.floor())):
 			return spot.name
 	return ""
 
 func handle_input(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			return click(event.position)
+		if event.pressed:
+			if _accepts_button(event.button_index):
+				_pressed_button = event.button_index
+				return click(event.position)
+			return false
+		if event.button_index == _pressed_button and _pressed_name != "":
+			var released_name = _pressed_name
+			_pressed_name = ""
+			_pressed_button = 0
+			released.emit(released_name)
+		return false
+	if event is InputEventMouseMotion:
+		update_hover(event.position)
 		return false
 	if event is InputEventKey and event.pressed and not event.echo:
 		return press_key(event.keycode)
 	return false
+
+func update_hover(point: Vector2) -> void:
+	var spot_name = spot_at(point)
+	if spot_name == _hover_name:
+		return
+	var previous = _hover_name
+	_hover_name = spot_name
+	if previous != "":
+		left.emit(previous)
+	if spot_name != "":
+		entered.emit(spot_name)
 
 func click(point: Vector2) -> bool:
 	var spot_name = spot_at(point)
@@ -96,6 +134,7 @@ func click(point: Vector2) -> bool:
 		if buffers_click_while_locked and _buffered_name == "":
 			_buffered_name = spot_name
 		return true
+	_pressed_name = spot_name
 	activated.emit(spot_name)
 	return true
 
@@ -108,6 +147,17 @@ func press_key(keycode: Key) -> bool:
 	if not has_spot(spot_name) or is_enabled(spot_name):
 		activated.emit(spot_name)
 	return true
+
+func _accepts_button(button_index: MouseButton) -> bool:
+	if button_index == MOUSE_BUTTON_LEFT:
+		return true
+	return any_button and button_index == MOUSE_BUTTON_RIGHT
+
+func _spot_hit(spot: Dictionary, point: Vector2i) -> bool:
+	if not _spot_bounds(spot).has_point(point):
+		return false
+	var test: Callable = spot.get("test", Callable())
+	return not test.is_valid() or bool(test.call(point))
 
 func _release_buffered_click() -> void:
 	if _buffered_name == "":

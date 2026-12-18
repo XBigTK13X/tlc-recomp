@@ -5,7 +5,7 @@ import struct
 
 import pytest
 
-from pipeline.games.rrk import data_tables, extract, fingerprint, shell_tables, table_readers
+from pipeline.games.rrk import data_tables, extract, fingerprint, path_1_tables, shell_tables, table_readers
 from pipeline.games.rrk.table_readers import DataTableError
 from pipeline.tests.test_rrk_animations import make_descriptor
 from pipeline.tlc.pe_image import PeImage
@@ -97,6 +97,60 @@ def string_writes():
     return {address: text.encode("cp1252") + b"\x00" for address, text in strings.items()}
 
 
+CLOCK_HOURS = [0, 7, 7, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+CLOCK_FEEDBACK = [number for index in range(15) for number in (2 * index + 2, 2 * index + 1)]
+CLOCK_STORY = [4, 1, 2, 5, 6, 7, 8, 9, 10]
+CARD_STRINGS = {
+    "lowercase_set": "abcdefghijk",
+    "lookalike_pairs": "abcdefghijklmnopqr",
+    "pair_case_set": "ABCDEFGHIJKLMN",
+}
+REVERSIBLE = [12, 21, 13, 31, 14, 41, 15, 51, 16, 61, 17, 71]
+EXCLUDED = list(range(55, 64))
+
+
+def clock_stories():
+    rows = []
+    for row_index in range(path_1_tables.STORY_ROWS):
+        answers = (4 + row_index % 4 * 3, 5 + row_index % 4 * 3, 6 + row_index % 4 * 3) if row_index else (1, 4, 5)
+        others = [(1, 4), (5, 6), (7, 8)]
+        row = []
+        for answer in answers:
+            fillers = [number for pair in others for number in pair if CLOCK_HOURS[number] != CLOCK_HOURS[answer]]
+            first = fillers[0]
+            second = next(number for number in fillers if CLOCK_HOURS[number] != CLOCK_HOURS[first])
+            row += [answer, first, second]
+        rows.append(row)
+    for set_number in (2, 3):
+        rows[set_number][0:3] = [set_number, 4, 5]
+    return rows
+
+
+def words(values):
+    return struct.pack(f"<{len(values)}I", *values)
+
+
+def path_1_writes():
+    writes = {
+        path_1_tables.STORY_VA: bytes(number for row in clock_stories() for number in row),
+        path_1_tables.HOUR_VA: bytes(CLOCK_HOURS),
+        path_1_tables.FEEDBACK_VA: bytes(CLOCK_FEEDBACK),
+        path_1_tables.FEEDBACK_SOUND_VA: b"SND_HINT%02d\x00",
+        path_1_tables.ROW_Y_VA: words([1, 2, 3, 4, 5] * 2),
+        path_1_tables.OBJECT_REMAP_VA: words(list(reversed(range(path_1_tables.OBJECT_COUNT)))),
+    }
+    for index, address in enumerate(path_1_tables.COLUMN_X_VAS.values()):
+        writes[address] = words([100 + index] * 5 + [200 + index] * 5)
+    for axes in path_1_tables.OFFSET_TABLES.values():
+        for address, count in axes.values():
+            writes[address] = words(list(range(count)))
+    for name, address in path_1_tables.STRING_VAS.items():
+        writes[address] = CARD_STRINGS[name].encode("cp1252") + b"\x00"
+    for name, values in (("reversible_numbers", REVERSIBLE), ("excluded_numbers", EXCLUDED)):
+        writes[path_1_tables.NUMBER_TABLES[name][0]] = struct.pack(f"<{len(values)}h", *values)
+    return writes
+
+
 def synthetic_image(overrides=None):
     writes = {address: code for address, code in shell_tables.DIVISOR_CODE.values()}
     writes.update(number_writes({"total": shell_tables.TOTAL_ITEMS}, {"total": 65}))
@@ -105,6 +159,7 @@ def synthetic_image(overrides=None):
     writes.update(number_writes(shell_tables.BANNER_FRAMES, BANNERS))
     writes.update(number_writes(shell_tables.LOUDSPEAKER_NUMBERS, SPEAKER))
     writes.update(string_writes())
+    writes.update(path_1_writes())
     writes.update(overrides or {})
     return build_image(writes)
 
@@ -122,6 +177,7 @@ def synthetic_contents():
         "mainmenu": {name: animation(1) for name in stages},
         "Common": {name: None for name in speaker},
         "Closing": {"SND_ENDONE": None, "SND_ENDTWO": None},
+        "Path1E": {f"SND_HINT{number:02d}": None for number in range(1, 31)},
         "Pop": {"ANI_BOOK": animation(10, PAGE_COUNTS.items())},
         "Progress": {
             "ANI_BAR": animation(5),
@@ -279,6 +335,48 @@ def test_tables_defined_twice_are_rejected():
         data_tables.merge({"camp_supplies": {}}, {"camp_supplies": {}}, shell_tables)
 
 
+def test_camp_clock(synthetic_tables):
+    loaded = synthetic_loaded()
+    clock = synthetic_tables["camp_clock"]
+    assert clock["stories"] == clock_stories()
+    assert clock["hours"] == CLOCK_HOURS
+    assert clock["right_clips"] == [key_of(loaded, "Path1E", f"SND_HINT{number:02d}") for number in range(2, 31, 2)]
+    assert clock["wrong_clips"] == [key_of(loaded, "Path1E", f"SND_HINT{number:02d}") for number in range(1, 31, 2)]
+
+
+def test_canoe_match(synthetic_tables):
+    canoe = synthetic_tables["canoe_match"]
+    assert canoe["row_y"] == [1, 2, 3, 4, 5] * 2
+    assert canoe["column_x"]["shapes_back"] == [101] * 5 + [201] * 5
+    assert canoe["offsets"]["words"]["y"] == list(range(26))
+    assert canoe["object_remap"][:2] == [19, 18]
+    assert {name: canoe[name] for name in CARD_STRINGS} == CARD_STRINGS
+    assert canoe["reversible_numbers"] == REVERSIBLE
+    assert canoe["excluded_numbers"] == EXCLUDED
+
+
+@pytest.mark.parametrize(
+    ("address", "payload"),
+    [
+        (path_1_tables.HOUR_VA, bytes([0, 8]) + bytes(CLOCK_HOURS[2:])),
+        (path_1_tables.STORY_VA, bytes([1, 2, 3])),
+        (path_1_tables.STORY_VA, bytes([16])),
+        (path_1_tables.ROW_Y_VA, struct.pack("<I", 9)),
+        (path_1_tables.COLUMN_X_VAS["words"], struct.pack("<I", 9)),
+        (path_1_tables.OBJECT_REMAP_VA, struct.pack("<I", 0)),
+        (path_1_tables.STRING_VAS["lowercase_set"], b"abc\x00"),
+        (path_1_tables.STRING_VAS["lookalike_pairs"], b"aa"),
+        (path_1_tables.NUMBER_TABLES["reversible_numbers"][0], struct.pack("<h", 19)),
+        (path_1_tables.NUMBER_TABLES["excluded_numbers"][0], struct.pack("<h", 12)),
+    ],
+)
+def test_validation_rejects_a_bad_path_1_table(address, payload):
+    loaded = synthetic_loaded()
+    tables = data_tables.build_tables(synthetic_image({address: payload}), loaded)
+    with pytest.raises(DataTableError):
+        data_tables.validate_against_resources(tables, loaded)
+
+
 def test_retail_tables():
     if not os.path.isdir(RRK_RETAIL_ROOT):
         pytest.skip("RRK retail files are not present")
@@ -307,3 +405,12 @@ def test_retail_tables():
     assert report_texts == {key for key in loaded["resources"]["STR"] if key.startswith("Progress:")}
     assert [topic["page_count"] for topic in tables["education_pages"]["topics"]] == [1, 6, 2, 4]
     assert list(tables["ui_strings"]) == ["progress_print_title"]
+    clock = tables["camp_clock"]
+    assert [len(row) for row in clock["stories"]] == [9] * 20
+    assert len(clock["hours"]) == 16
+    assert len(set(clock["right_clips"]) | set(clock["wrong_clips"])) == 30
+    canoe = tables["canoe_match"]
+    assert [len(canoe["offsets"][category]["x"]) for category in canoe["offsets"]] == [6, 52, 26, 10, 20]
+    assert [len(values) for values in canoe["column_x"].values()] == [10] * 11
+    assert [len(canoe[name]) for name in path_1_tables.STRING_VAS] == [11, 18, 14]
+    assert [len(canoe[name]) for name in path_1_tables.NUMBER_TABLES] == [12, 9]

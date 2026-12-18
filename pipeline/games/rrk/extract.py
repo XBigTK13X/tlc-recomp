@@ -86,13 +86,13 @@ def write_backdrops(writer, built):
         writer.add_png(entry_path("backgrounds", key, "png"), pack_entries.background_png(backdrop))
 
 
-def write_animations(writer, built):
+def write_animations(writer, built, loaded):
     keys = sorted_keys(built["animations"])
     built["cels"] = {}
     for index, key in enumerate(keys, start=1):
         progress.report("pack sheets", index, len(keys))
         folder = KIND_FOLDERS[key.split(":")[0]]
-        document, png_bytes, cels = pack_entries.animation_entries(built["animations"][key])
+        document, png_bytes, cels = pack_entries.animation_entries(built["animations"][key], loaded, key.split(":")[-2])
         built["cels"][key] = cels
         writer.add_json(entry_path(folder, key, "json"), document, compress=False)
         writer.add_png(entry_path(folder, key, "png"), png_bytes)
@@ -122,7 +122,7 @@ def write_sounds(writer, built):
 def write_pack(pack_path, loaded, built, font_bytes, movie_bytes, movie_header):
     writer = pack_writer.PackWriter(pack_path)
     write_backdrops(writer, built)
-    write_animations(writer, built)
+    write_animations(writer, built, loaded)
     sound_formats = write_sounds(writer, built)
     writer.add_json("data/texts.json", built["texts"], compress=False)
     writer.add_json("data/tables.json", built["tables"], compress=False)

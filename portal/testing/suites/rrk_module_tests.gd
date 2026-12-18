@@ -3,8 +3,12 @@ extends RefCounted
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 
 const SAVE_DIRECTORY = "user://test_rrk_module/"
+const CAMP_SCREENS = ["supplies_list", "level_set", "owl_ride"]
+const POP_SCREENS = ["pop", "progress", "dance_hall"]
+const SIGN_IN_SCREENS = ["sign_in", "sign_in_remove", "sign_in_replay", "practice"]
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PLACEHOLDER_SCRIPT = "res://game/rrk/screen/rrk_placeholder_screen.gd"
+const INTRO_SCRIPT = "res://game/rrk/screen/rrk_intro_screen.gd"
 const CHANGE_TICKS = 3
 
 class Harness:
@@ -25,13 +29,21 @@ func run(runner: Node) -> void:
 	harness.module = RrkModule.new()
 	harness.start_module()
 	var module = harness.module
-	runner.assert_true(module.native_size() == Vector2i(640, 480) and module.current_route.name == RrkModule.FIRST_SCREEN and harness.base_script() == PLACEHOLDER_SCRIPT, "the RRK module starts at the intro placeholder")
+	runner.assert_true(module.native_size() == Vector2i(640, 480) and module.current_route.name == RrkModule.FIRST_SCREEN and harness.base_script() == INTRO_SCRIPT, "the RRK module starts at the intro")
 	runner.assert_true(not module.show_screen("nowhere") and not module.show_screen("trail") and not module.show_screen("trail", 6), "unknown screens and path screens without a path are refused")
 	runner.assert_true(module.session.create_profile("Amy") and module.sign_in("Amy") and not module.sign_in("Nobody"), "the module signs a profile in")
 	runner.assert_true(not module.words().table("ui_strings").is_empty(), "the pack tables load through the module")
 	for screen_name in RrkModule.screen_names():
+		if screen_name == RrkModule.FIRST_SCREEN or screen_name == "campsite" or SIGN_IN_SCREENS.has(screen_name) or CAMP_SCREENS.has(screen_name) or POP_SCREENS.has(screen_name) or screen_name == "quit_box":
+			continue
 		_visit(runner, harness, screen_name)
 	harness.press(KEY_ESCAPE)
+	harness.step(CHANGE_TICKS)
+	runner.assert_true(module.current_route.name == "sign_in", "backing out of the intro skips to sign in")
+	harness.press(KEY_ESCAPE)
+	harness.step(CHANGE_TICKS)
+	runner.assert_true(module.flow.top_screen() is RrkQuitScreen, "backing out of sign in asks to quit")
+	module.leave_game()
 	harness.step(CHANGE_TICKS)
 	runner.assert_true(harness.exit_count == 1 and RrkSession.load_from(SAVE_DIRECTORY).has_profile("Amy"), "backing out of the first screen leaves the game and saves")
 	harness.stop()

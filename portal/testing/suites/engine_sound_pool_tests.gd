@@ -18,6 +18,7 @@ func run(runner: Node) -> void:
 		"_test_six_voices_then_queue", "_test_queue_order", "_test_stop_playing", "_test_stop_queued",
 		"_test_stop_all", "_test_mute", "_test_mute_drops_queued", "_test_pause",
 		"_test_natural_finish", "_test_native_clips", "_test_sequence_await", "_test_sequence_cancel", "_test_host",
+		"_test_sixteen_voices", "_test_volume", "_test_loop", "_test_rewritten_rate",
 	]:
 		_pool = TlcSoundPool.new()
 		runner.add_child(_pool)
@@ -155,6 +156,45 @@ func _test_sequence_cancel(runner: Node) -> void:
 	sequence.cancel()
 	runner.assert_true(results == [false] and _pool.is_active(handle), "cancel resumes the await with false and leaves the clip to the caller")
 	sequence.clock.free()
+
+func _test_sixteen_voices(runner: Node) -> void:
+	runner.assert_true(_pool.voice_count == 6 and _pool.players.size() == 6, "the default is six voices")
+	_pool.voice_count = 16
+	var handles = _play_many(17)
+	runner.assert_true(_pool.players.size() == 16 and _pool.playing_handles() == handles.slice(0, 16) and _busy_player_count() == 16, "sixteen clips play together")
+	runner.assert_true(_pool.queued_handles() == [handles[16]], "the seventeenth queues")
+	_pool.voice_count = 8
+	runner.assert_true(_pool.voice_count == 16, "the count cannot change while clips play")
+
+func _test_volume(runner: Node) -> void:
+	var quiet = _pool.play("long", TlcSoundChannel.Category.EFFECT, TlcSoundPool.descriptor_volume_db(-600))
+	var normal = _pool.play("long")
+	runner.assert_true(is_equal_approx(_pool.players[0].volume_db, -6.0) and is_equal_approx(_pool.players[1].volume_db, 0.0), "volume scales only its own voice")
+	runner.assert_true(TlcSoundPool.descriptor_volume_db(-9999) == TlcSoundPool.SILENT_DB and TlcSoundPool.descriptor_volume_db(0) == 0.0, "descriptor hundredths clamp to the audible range")
+	_pool.stop(quiet)
+	runner.assert_true(is_equal_approx(_pool.players[0].volume_db, 0.0) and _pool.is_active(normal), "a released voice returns to full volume")
+
+func _registered_brief() -> AudioStreamWAV:
+	return _pool._registered_streams["brief"]
+
+func _test_loop(runner: Node) -> void:
+	var handle = _pool.play("brief", TlcSoundChannel.Category.EFFECT, 0.0, true)
+	var stream: AudioStreamWAV = _pool.players[0].stream
+	runner.assert_true(stream.loop_mode == AudioStreamWAV.LOOP_FORWARD and stream.loop_end == BRIEF_CLIP_BYTES, "a loop plays the whole clip forward")
+	runner.assert_true(_pool.players[0].stream != _registered_brief(), "the registered stream is copied")
+	runner.assert_true(_pool.is_active(handle), "a looping clip stays active until stopped")
+	_pool.stop(handle)
+	runner.assert_true(not _pool.is_active(handle) and _finished_handles.has(handle), "stop ends a loop")
+	var plain: AudioStreamWAV = _pool.players[1].stream
+	runner.assert_true(plain.loop_mode == AudioStreamWAV.LOOP_DISABLED, "other clips do not loop")
+
+func _test_rewritten_rate(runner: Node) -> void:
+	var stream = _clip(22255)
+	stream.mix_rate = 22255
+	runner.assert_true(absf(stream.get_length() - 1.0) < 0.001, "a 22255 Hz clip is one second for 22255 samples")
+	_pool.register_stream("odd", stream)
+	var handle = _pool.play("odd")
+	runner.assert_true(_pool.players[0].stream.mix_rate == 22255 and _pool.is_active(handle), "the pool plays it at its own rate")
 
 func _test_host(runner: Node) -> void:
 	var host = TlcGameHost.new("engine_sound_pool_test", null, null, Vector2i(640, 480))

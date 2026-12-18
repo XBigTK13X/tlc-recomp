@@ -8,6 +8,7 @@ var path = 0
 var is_overlay = false
 
 func enter() -> void:
+	allows_pop = not is_overlay and RrkPopRules.ESTABLISHED_SCREENS.has(screen_name)
 	if not is_overlay:
 		show_scene(RrkAssets.PLACEHOLDER_PALETTE, RrkAssets.PLACEHOLDER_BACKGROUND)
 	hotspots.add_rect(LEAVE_SPOT, full_screen())

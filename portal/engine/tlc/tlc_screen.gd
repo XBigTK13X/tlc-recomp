@@ -77,6 +77,13 @@ func add_widget(widget: Node2D) -> Node2D:
 	_widgets.append(widget)
 	return widget
 
+func release_widget(widget: Node2D) -> void:
+	if widget == null or not _widgets.has(widget):
+		return
+	_widgets.erase(widget)
+	stage.text_layer.remove_child(widget)
+	widget.free()
+
 func set_frozen(frozen: bool) -> void:
 	for actor in _actors:
 		actor.frozen = frozen
