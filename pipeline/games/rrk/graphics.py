@@ -101,11 +101,6 @@ def decode_rle8(data, width, height):
             column += value
 
 
-def flip_rows(pixels, width, height):
-    rows = [pixels[row * width : (row + 1) * width] for row in range(height)]
-    return b"".join(reversed(rows))
-
-
 def parse_backdrop(blob):
     _, palette = parse_header(blob)
     planes, width, height, size, compression = FRAME_HEADER.unpack_from(blob, HEADER_SIZE + PALETTE_BYTES)
@@ -118,8 +113,7 @@ def parse_backdrop(blob):
     start = HEADER_SIZE + PALETTE_BYTES + FRAME_HEADER_SIZE
     if len(blob) != start + size:
         raise GraphicsFormatError(f"backdrop holds {len(blob) - start} data bytes, its frame header says {size}")
-    bottom_up = decode_rle8(blob[start:], width, height)
-    return Backdrop(width, height, palette, flip_rows(bottom_up, width, height))
+    return Backdrop(width, height, palette, decode_rle8(blob[start:], width, height))
 
 
 def parse_descriptor(descriptor):

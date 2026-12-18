@@ -10,18 +10,18 @@ const CHANGE_TICKS = 3
 const STAGE_LIMIT = 4000
 const STEP_MILLISECONDS = 100
 const MOVIE_FRAMES = 68
-const LOGO_SHEET = "Intro:21"
-const LOGO_BACKGROUND = "Intro:200005"
+const LOGO_SHEET = RrkAssets.INTRO_LOGO
+const LOGO_BACKGROUND = RrkAssets.INTRO_LOGO_BACKGROUND
 const LAYOUT = {
-	3: ["Intro:200003", ["Intro:22", "Intro:30"]],
-	4: ["Intro:200009", ["Intro:31", "Intro:2", "Intro:23"]],
-	5: ["Intro:200004", ["Intro:24", "Intro:32", "Intro:33"]],
-	6: ["Intro:200006", ["Intro:34"]],
-	7: ["Intro:200002", ["Intro:25", "Intro:35", "Intro:1"]],
-	9: ["Intro:200002", ["Intro:26", "Intro:3"]],
-	10: ["Intro:200007", ["Intro:4", "Intro:27", "Intro:20", "Intro:41", "Intro:8", "Intro:36", "Intro:37", "Intro:38", "Intro:39", "Intro:40"]],
-	11: ["Intro:200001", ["Intro:15", "Intro:16", "Intro:17", "Intro:18", "Intro:19", "Intro:42", "Intro:43", "Intro:44", "Intro:45", "Intro:46", "Intro:9", "Intro:10", "Intro:11", "Intro:12", "Intro:13", "Intro:7"]],
-	12: ["Intro:200007", ["Intro:5", "Intro:28", "Intro:20", "Intro:41", "Intro:14", "Intro:8", "Intro:36", "Intro:37", "Intro:38", "Intro:39", "Intro:40"]],
+	3: [RrkAssets.INTRO_STORY_BACKGROUNDS[0], [RrkAssets.INTRO_MATTIE_CLIPS[0], RrkAssets.INTRO_PHONE_CLIPS[0]]],
+	4: [RrkAssets.INTRO_SPLIT_BACKGROUND, [RrkAssets.INTRO_PHONE_CLIPS[1], RrkAssets.INTRO_CHARLIE_CLIPS[1], RrkAssets.INTRO_MATTIE_CLIPS[1]]],
+	5: [RrkAssets.INTRO_STORY_BACKGROUNDS[1], [RrkAssets.INTRO_MATTIE_CLIPS[2], RrkAssets.INTRO_PHONE_CLIPS[2], RrkAssets.INTRO_PONY_CLIPS[0]]],
+	6: [RrkAssets.INTRO_STORY_BACKGROUNDS[4], [RrkAssets.INTRO_PONY_CLIPS[1]]],
+	7: [RrkAssets.INTRO_STORY_BACKGROUNDS[3], [RrkAssets.INTRO_MATTIE_CLIPS[3], RrkAssets.INTRO_PONY_CLIPS[2], RrkAssets.INTRO_CHARLIE_CLIPS[0]]],
+	9: [RrkAssets.INTRO_STORY_BACKGROUNDS[3], [RrkAssets.INTRO_MATTIE_CLIPS[4], RrkAssets.INTRO_CHARLIE_CLIPS[2]]],
+	10: [RrkAssets.INTRO_TOUR_BACKGROUNDS[1], [RrkAssets.INTRO_CHARLIE_CLIPS[3], RrkAssets.INTRO_MATTIE_CLIPS[5], RrkAssets.INTRO_LITTLE_POP, RrkAssets.INTRO_SPEAKER, RrkAssets.INTRO_JUKEBOX, RrkAssets.INTRO_SIGNS[0], RrkAssets.INTRO_SIGNS[1], RrkAssets.INTRO_SIGNS[2], RrkAssets.INTRO_SIGNS[3], RrkAssets.INTRO_SIGNS[4]]],
+	11: [RrkAssets.INTRO_TOUR_BACKGROUNDS[0], [RrkAssets.INTRO_LIST_ENTRIES[0], RrkAssets.INTRO_LIST_ENTRIES[1], RrkAssets.INTRO_LIST_ENTRIES[2], RrkAssets.INTRO_LIST_ENTRIES[3], RrkAssets.INTRO_LIST_ENTRIES[4], RrkAssets.INTRO_SPECS[0], RrkAssets.INTRO_SPECS[1], RrkAssets.INTRO_SPECS[2], RrkAssets.INTRO_SPECS[3], RrkAssets.INTRO_SPECS[4], RrkAssets.INTRO_LABELS[0], RrkAssets.INTRO_LABELS[1], RrkAssets.INTRO_LABELS[2], RrkAssets.INTRO_LABELS[3], RrkAssets.INTRO_LABELS[4], RrkAssets.INTRO_DUMMY]],
+	12: [RrkAssets.INTRO_TOUR_BACKGROUNDS[1], [RrkAssets.INTRO_CHARLIE_CLIPS[4], RrkAssets.INTRO_MATTIE_CLIPS[6], RrkAssets.INTRO_LITTLE_POP, RrkAssets.INTRO_SPEAKER, RrkAssets.INTRO_LIST, RrkAssets.INTRO_JUKEBOX, RrkAssets.INTRO_SIGNS[0], RrkAssets.INTRO_SIGNS[1], RrkAssets.INTRO_SIGNS[2], RrkAssets.INTRO_SIGNS[3], RrkAssets.INTRO_SIGNS[4]]],
 }
 
 class Harness:
@@ -89,7 +89,7 @@ func _test_stage_two(runner: Node) -> void:
 	var frames = int(harness.pack.manifest().get("movie", {}).get("frames", 0))
 	runner.assert_true(frames == MOVIE_FRAMES and harness.pack.has_entry(RrkAssets.INTRO_MOVIE_ENTRY), "the pack holds the 68 frame intro movie")
 	intro.begin_stage(RrkIntroStages.MOVIE_STAGE)
-	runner.assert_true(intro.current_stage == 2 and intro.movie_active and intro.players.is_empty() and harness.module.stage.background_key == "Intro:200008", "stage 2 shows the opening backdrop and starts the movie")
+	runner.assert_true(intro.current_stage == 2 and intro.movie_active and intro.players.is_empty() and harness.module.stage.background_key == RrkAssets.INTRO_STORY_BACKGROUNDS[2], "stage 2 shows the opening backdrop and starts the movie")
 	harness.click(Vector2(320, 240))
 	harness.step(CHANGE_TICKS)
 	runner.assert_true(intro.current_stage == 2 and intro.movie_active, "a click does nothing to the movie")
@@ -142,7 +142,7 @@ func _test_layout(runner: Node) -> void:
 	var lit_shown = false
 	for ii in 80:
 		harness.intro().advance_animation(125)
-		if harness.module.stage.background_key == "Intro:200004":
+		if harness.module.stage.background_key == RrkAssets.INTRO_STORY_BACKGROUNDS[1]:
 			lit_shown = true
 			break
 	runner.assert_true(lit_shown, "stage 3 swaps to the lit room backdrop during Mat01")
@@ -199,8 +199,8 @@ func _test_natural_run(runner: Node) -> void:
 	var never_loaded = true
 	for stage_number in range(1, 14):
 		for entry in RrkIntroStages.actors(stage_number):
-			never_loaded = never_loaded and entry.sheet != "Intro:29"
-	runner.assert_true(never_loaded and RrkAssets.INTRO_MUSIC.begins_with("Intro:") and not _tables_play_music(harness.pack), "the opening music Intro:100001 is never played")
+			never_loaded = never_loaded and entry.sheet != RrkAssets.INTRO_UNUSED_CLIP
+	runner.assert_true(never_loaded and RrkAssets.INTRO_MUSIC.begins_with(RrkAssets.LIBRARY_INTRO) and not _tables_play_music(harness.pack), "the opening music is never played")
 	_close(harness)
 
 func _tables_play_music(pack: TlcPack) -> bool:

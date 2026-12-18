@@ -45,7 +45,7 @@ def make_descriptor(frame_count, sequences, kind=1, anchor=0, width=4, height=2,
 def encode_rle8_rows(rows):
     stride = (len(rows[0]) + 3) & ~3
     data = bytearray()
-    for row in reversed(rows):
+    for row in rows:
         padded = bytes(row) + bytes(stride - len(row))
         position = 0
         while position < len(padded):
@@ -61,7 +61,7 @@ def encode_rle8_rows(rows):
 
 def encode_raw_rows(rows):
     stride = (len(rows[0]) + 3) & ~3
-    return b"".join(bytes(row) + bytes(stride - len(row)) for row in reversed(rows))
+    return b"".join(bytes(row) + bytes(stride - len(row)) for row in rows)
 
 
 def make_taf(frames, palette=None):

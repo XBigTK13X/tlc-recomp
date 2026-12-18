@@ -7,7 +7,7 @@ const MAX_WAIT_FRAMES = 600
 var _scratch = ""
 
 func run(runner: Node) -> void:
-	_scratch = ProjectSettings.globalize_path("res://").path_join("../work/scratch/movie_test").simplify_path()
+	_scratch = ProjectSettings.globalize_path("user://movie_test")
 	DirAccess.make_dir_recursive_absolute(_scratch)
 	var clip_path = _scratch.path_join("clip.ogv")
 	var exit_code = OS.execute("ffmpeg", [

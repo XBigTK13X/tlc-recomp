@@ -15,7 +15,7 @@ DISTINCT_PALETTES = 42
 
 def encode_rle8(rows):
     data = bytearray()
-    for row in reversed(rows):
+    for row in rows:
         position = 0
         while position < len(row):
             run = 1
@@ -71,7 +71,7 @@ def test_synthetic_backdrop_round_trips_top_down():
 
 
 def test_odd_literal_run_is_padded():
-    data = bytes([5, 0]) + b"\x00\x00" + bytes([0, 3, 4, 5, 6, 0, 2, 9]) + b"\x00\x01"
+    data = bytes([0, 3, 4, 5, 6, 0, 2, 9]) + b"\x00\x00" + bytes([5, 0]) + b"\x00\x01"
     backdrop = graphics.parse_backdrop(make_taf([bytes([4, 5, 6, 9, 9]), bytes([0] * 5)], data=data))
     assert backdrop.indices[:5] == bytes([4, 5, 6, 9, 9])
 

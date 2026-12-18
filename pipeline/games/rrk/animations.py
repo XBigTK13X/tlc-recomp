@@ -221,9 +221,8 @@ class Frame:
         self.pixels = pixels
 
 
-def crop_and_flip(padded, stride, width, height):
-    rows = [padded[row * stride : row * stride + width] for row in range(height)]
-    return b"".join(reversed(rows))
+def crop_rows(padded, stride, width, height):
+    return b"".join(padded[row * stride : row * stride + width] for row in range(height))
 
 
 def parse_taf(blob):
@@ -254,7 +253,7 @@ def parse_taf(blob):
         else:
             padded, stride = decode_frame_rle8(blob[cursor : cursor + size], width, height)
         cursor += size
-        frames.append(Frame(width, height, compression, crop_and_flip(padded, stride, width, height)))
+        frames.append(Frame(width, height, compression, crop_rows(padded, stride, width, height)))
     if cursor != len(blob):
         raise AnimationFormatError(f"{len(blob) - cursor} bytes follow the last frame")
     return palette, frames

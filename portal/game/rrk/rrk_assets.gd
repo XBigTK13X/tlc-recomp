@@ -73,6 +73,7 @@ const INTRO_PONY_CLIPS = ["Intro:33", "Intro:34", "Intro:35"]
 const INTRO_MUSIC = "Intro:100001"
 const INTRO_MOVIE_ENTRY = "movies/surf.ogv"
 const INTRO_DUMMY = "Intro:7"
+const INTRO_UNUSED_CLIP = "Intro:29"
 const INTRO_LOGO_BACKGROUND_ID = 200005
 const INTRO_OPENING_BACKGROUND_ID = 200008
 const INTRO_SOUND_BASE = 100001
@@ -383,8 +384,8 @@ const DANCE_HALL_BUBBLES = ["JukeBox:8", "JukeBox:6"]
 const DANCE_HALL_INSTRUMENTS = ["JukeBox:7", "JukeBox:4", "JukeBox:5"]
 const DANCE_HALL_REST_DANCE = "Dance1"
 const DANCE_HALL_BUTTON_RECTS = [
-	Rect2i(226, 217, 61, 25), Rect2i(287, 221, 66, 23), Rect2i(353, 217, 61, 25), Rect2i(228, 197, 60, 23),
-	Rect2i(288, 201, 64, 21), Rect2i(352, 197, 60, 23), Rect2i(290, 181, 60, 21),
+	Rect2i(226, 183, 61, 25), Rect2i(287, 181, 66, 23), Rect2i(353, 183, 61, 25), Rect2i(228, 205, 60, 23),
+	Rect2i(288, 203, 64, 21), Rect2i(352, 205, 60, 23), Rect2i(290, 223, 60, 21),
 ]
 const DANCE_HALL_SONGS = [
 	{"button": 0, "clip": "JukeBox:100020", "dance": "Dance4"},
