@@ -290,6 +290,12 @@ def test_retail_transparent_index_is_one(rrk_animations):
     assert corners[1] > 5 * corners[255]
 
 
+def test_retail_key_point_picks_each_sprite_transparent_index(rrk_animations):
+    indices = {key: animation.transparent_index() for key, animation in rrk_animations.items()}
+    assert [indices[f"ANI:Path1B:{number}"] for number in (3, 6, 7, 9)] == [255, 255, 255, 1]
+    assert collections.Counter(indices.values())[1] > 480
+
+
 def test_retail_contact_sheet(rrk_animations):
     from PIL import Image
 

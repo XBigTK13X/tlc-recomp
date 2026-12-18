@@ -5,7 +5,7 @@ import zipfile
 import pytest
 
 from pipeline import build_config
-from pipeline.games.rrk import extract, fingerprint, fonts, movie, pack_entries
+from pipeline.games.rrk import animations, extract, fingerprint, fonts, movie, pack_entries
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RRK_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rrk")
@@ -38,8 +38,16 @@ def test_static_colors_fill_the_system_slots():
     assert realized[245 * 3 : 246 * 3] == bytes([255, 0, 255])
 
 
-def test_cel_alpha_clears_index_one_only():
-    assert pack_entries.cel_alpha(bytes([0, 1, 2, 1])) == bytes([255, 0, 255, 0])
+def test_cel_alpha_clears_the_key_index_only():
+    assert pack_entries.cel_alpha(bytes([0, 1, 2, 1]), 1) == bytes([255, 0, 255, 0])
+    assert pack_entries.cel_alpha(bytes([255, 1, 2, 255]), 255) == bytes([0, 255, 255, 0])
+
+
+def test_transparent_index_is_the_first_frame_pixel_at_the_key_point():
+    header = animations.Header([1, 1, 1, 0, 0, 0, 1, 1, 0, 2, 2, 8, 125, 0, 0, 0])
+    descriptor = animations.Descriptor(animations.KIND_ANIMATION, header, "", "", [])
+    frame = animations.Frame(2, 2, 0, bytes([1, 2, 3, 4]))
+    assert animations.Animation(descriptor, b"", [frame]).transparent_index() == 4
 
 
 def test_missing_font_is_named():

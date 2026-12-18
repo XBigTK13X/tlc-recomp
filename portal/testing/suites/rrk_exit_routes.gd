@@ -1,5 +1,6 @@
 extends "res://testing/suites/shell_exit_routes.gd"
 
+const CampClockRoutes = preload("res://testing/suites/rrk_exit_route_camp_clock.gd")
 const INTRO_PREFIX = "intro_stage_"
 const INTRO_STAGE_COUNT = 13
 const SIGN_IN_ROUTES = ["sign_in_leave", "sign_in_remove", "sign_in_replay"]
@@ -9,6 +10,11 @@ const CAMP_ROUTES = ["camp_supplies_list", "camp_level_set", "camp_owl_ride"]
 const POP_ROUTES = ["pop_pad", "pop_education", "pop_pending", "progress_hub", "progress_report", "progress_preview"]
 const DANCE_HALL_ROUTES = ["dance_hall_idle", "dance_hall_song"]
 const QUIT_ROUTES = ["quit_box_yes", "quit_box_no", "quit_box_pop"]
+const GATEWAY_ROUTES = ["trail_walk", "gateway_enter", "gateway_first_lines", "gateway_wrong", "gateway_solve", "gateway_back", "gateway_forward"]
+const ENTRANCE_ROUTES = ["entrance_enter", "entrance_conversation", "entrance_cut", "entrance_mattie", "entrance_west", "entrance_site"]
+const GATEWAY_FRAME_MILLISECONDS = 125
+const GATEWAY_FRAME_LIMIT = 600
+const ENTRANCE_FRAME_LIMIT = 600
 const DIALOG_PROFILE = "Zed"
 
 var module: RrkModule
@@ -24,6 +30,9 @@ static func all_routes() -> Array:
 	routes.append_array(POP_ROUTES)
 	routes.append_array(DANCE_HALL_ROUTES)
 	routes.append_array(QUIT_ROUTES)
+	routes.append_array(GATEWAY_ROUTES)
+	routes.append_array(ENTRANCE_ROUTES)
+	routes.append_array(CampClockRoutes.ROUTES)
 	return routes
 
 static func route_for_cycle(cycle_index: int) -> String:
@@ -47,6 +56,12 @@ func leave(portal_host: Node, route: String) -> bool:
 		return _leave_dance_hall_route(route)
 	if QUIT_ROUTES.has(route):
 		return _leave_quit_route(route)
+	if GATEWAY_ROUTES.has(route):
+		return _leave_gateway_route(route)
+	if ENTRANCE_ROUTES.has(route):
+		return _leave_entrance_route(route)
+	if CampClockRoutes.ROUTES.has(route):
+		return _leave_camp_clock_route(route)
 	if not route.begins_with(INTRO_PREFIX):
 		return false
 	var stage_number = int(route.trim_prefix(INTRO_PREFIX))
@@ -286,6 +301,112 @@ func _leave_quit_route(route: String) -> bool:
 		module.leave_game()
 	else:
 		quit_box.say_yes()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_gateway_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	if route != "gateway_first_lines" and route != "gateway_enter":
+		session.mark_visited(0)
+	if not _show(module.replace_screen.bind("trail" if route == "trail_walk" else "gateway", 1)):
+		return false
+	_step(2)
+	if route == "trail_walk":
+		if not module.flow.base_screen() is RrkTrailScreen:
+			return false
+	else:
+		var gateway = module.flow.base_screen()
+		if not gateway is RrkGatewayScreen or not _reach_gateway_state(gateway, route):
+			return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _reach_gateway_state(gateway: RrkGatewayScreen, route: String) -> bool:
+	if route == "gateway_enter":
+		return gateway.locked
+	if route == "gateway_first_lines":
+		return _play_gateway(gateway, func(): return gateway.cast.handle != TlcSoundPool.NO_HANDLE) and gateway.locked
+	if not _play_gateway(gateway, func(): return not gateway.locked and not gateway.cast.is_anyone_playing()):
+		return false
+	var rules = gateway.puzzle.rules
+	if route == "gateway_back":
+		gateway.handle_back()
+		return gateway.leaving
+	if route == "gateway_wrong":
+		gateway.on_hotspot(RrkKeyGate.key_spot((rules.target + 1) % rules.key_count))
+		return not gateway.puzzle.keys_enabled
+	gateway.on_hotspot(RrkKeyGate.key_spot(rules.target))
+	if route == "gateway_solve":
+		return gateway.puzzle.is_solved
+	if not _play_gateway(gateway, func(): return gateway.puzzle.gate_line_done):
+		return false
+	gateway.on_hotspot(RrkGatewayScreen.FORWARD_SPOT)
+	return gateway.leaving
+
+func _play_gateway(gateway: RrkGatewayScreen, condition: Callable) -> bool:
+	for ii in GATEWAY_FRAME_LIMIT:
+		if condition.call():
+			return true
+		gateway.advance_animation(GATEWAY_FRAME_MILLISECONDS)
+		if not condition.call() and gateway.cast.handle != TlcSoundPool.NO_HANDLE:
+			module.host.sound_pool.stop(gateway.cast.handle)
+	return condition.call()
+
+func _leave_entrance_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	if not route in ["entrance_enter", "entrance_conversation", "entrance_cut"]:
+		session.mark_visited(1)
+	if not _show(module.replace_screen.bind("entrance", 1)):
+		return false
+	_step(2)
+	var entrance = module.flow.base_screen()
+	if not entrance is RrkEntranceScreen or not _reach_entrance_state(entrance, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _reach_entrance_state(entrance: RrkEntranceScreen, route: String) -> bool:
+	var scene: RrkCampEntrance = entrance.scene
+	if route == "entrance_enter":
+		return entrance.locked
+	if route == "entrance_conversation":
+		return _play_entrance(entrance, func(): return scene.matties[1].playing)
+	if route == "entrance_cut":
+		return _play_entrance(entrance, func(): return entrance.cursor_hidden)
+	if not _play_entrance(entrance, func(): return not entrance.locked):
+		return false
+	if route == "entrance_mattie":
+		scene.click_mattie()
+		return scene.near_talker.active
+	entrance.on_hotspot(RrkEntranceScreen.WEST_SPOT if route == "entrance_west" else RrkEntranceScreen.SOUTHEAST_SPOT)
+	return entrance.leaving
+
+func _play_entrance(entrance: RrkEntranceScreen, condition: Callable) -> bool:
+	for ii in ENTRANCE_FRAME_LIMIT:
+		if condition.call():
+			return true
+		entrance.advance_animation(GATEWAY_FRAME_MILLISECONDS)
+	return condition.call()
+
+func _leave_camp_clock_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	if route != "clock_instructions":
+		session.mark_scene_e_intro_played(1)
+	if not _show(module.replace_screen.bind("play_and_learn", 1)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if not screen is RrkCampClockScreen or not CampClockRoutes.reach(screen, module.host.sound_pool, route):
+		return false
+	module.leave_game()
 	_step_until(func(): return exited)
 	return exited
 

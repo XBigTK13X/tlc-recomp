@@ -1,7 +1,6 @@
 from pipeline.games.rrk import graphics, table_readers
 from pipeline.tlc import atlas, png_writer
 
-TRANSPARENT_INDEX = 1
 OPAQUE = 255
 LOW_STATIC_COLORS = (
     (0x80, 0x00, 0x00),
@@ -42,8 +41,8 @@ def palette_colors(palette_bytes):
     return [tuple(palette_bytes[index * 3 : index * 3 + 3]) for index in range(graphics.PALETTE_SIZE)]
 
 
-def cel_alpha(indices):
-    return bytes(0 if value == TRANSPARENT_INDEX else OPAQUE for value in indices)
+def cel_alpha(indices, transparent_index):
+    return bytes(0 if value == transparent_index else OPAQUE for value in indices)
 
 
 def background_png(backdrop):
@@ -77,7 +76,8 @@ def sequence_document(sequence, loaded=None, library_name=""):
 def animation_entries(animation, loaded=None, library_name=""):
     sizes = [(frame.width, frame.height) for frame in animation.frames]
     atlas_width, atlas_height, positions = atlas.pack(sizes)
-    cels = [{"width": frame.width, "height": frame.height, "indices": frame.pixels, "alpha": cel_alpha(frame.pixels)} for frame in animation.frames]
+    transparent_index = animation.transparent_index()
+    cels = [{"width": frame.width, "height": frame.height, "indices": frame.pixels, "alpha": cel_alpha(frame.pixels, transparent_index)} for frame in animation.frames]
     values, alpha = atlas.compose(atlas_width, atlas_height, cels, positions)
     descriptor = animation.descriptor
     document = {
@@ -95,7 +95,7 @@ def animation_entries(animation, loaded=None, library_name=""):
         ],
         "atlas_width": atlas_width,
         "atlas_height": atlas_height,
-        "transparent_index": TRANSPARENT_INDEX,
+        "transparent_index": transparent_index,
         "sequences": [sequence_document(sequence, loaded, library_name) for sequence in descriptor.sequences],
     }
     return document, png_writer.encode_la8(atlas_width, atlas_height, values, alpha), cels

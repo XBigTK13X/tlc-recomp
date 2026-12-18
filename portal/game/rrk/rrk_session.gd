@@ -117,6 +117,15 @@ func scene_e_intro_played(path: int) -> bool:
 func mark_scene_e_intro_played(path: int) -> bool:
 	return _set_flag("scene_e_flags", path)
 
+func visited(index: int) -> bool:
+	return has_active() and index >= 0 and index < RrkProgress.VISITED_COUNT and record().visited[index] == 1
+
+func mark_visited(index: int) -> bool:
+	if not has_active() or index < 0 or index >= RrkProgress.VISITED_COUNT:
+		return false
+	record().visited[index] = 1
+	return _write(true)
+
 func music_enabled() -> bool:
 	return has_active() and record().music == 1
 

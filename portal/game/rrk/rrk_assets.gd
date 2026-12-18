@@ -46,6 +46,7 @@ const TABLE_CAMP_SUPPLIES = "camp_supplies"
 const TABLE_EDUCATION_PAGES = "education_pages"
 const TABLE_LOUDSPEAKER = "loudspeaker"
 const TABLE_PROGRESS_REPORT = "progress_report"
+const TABLE_CAMP_CLOCK = "camp_clock"
 const UI_PROGRESS_PRINT_TITLE = "progress_print_title"
 
 const PLACEHOLDER_BACKGROUND = "mainmenu:200001"
@@ -408,6 +409,133 @@ const TRAIL_SHEET_NUMBER = 1
 const TRAIL_BACKGROUND_NUMBER = 200001
 const TRAIL_MUSIC_NUMBER = 100001
 const GATEWAY_MUSIC_NUMBERS = [100020, 100017, 100017, 100026, 100079]
+const TRAIL_WALK_SEQUENCE = "Away"
+const TRAIL_LAYER = 1
+
+const P1_GATEWAY_CROW = "Path1B:1"
+const P1_GATEWAY_FISH = "Path1B:2"
+const P1_GATEWAY_GATE = "Path1B:3"
+const P1_GATEWAY_LOCKKEY = "Path1B:4"
+const P1_GATEWAY_MAT = "Path1B:5"
+const P1_GATEWAY_OWL = "Path1B:6"
+const P1_GATEWAY_POST = "Path1B:7"
+const P1_GATEWAY_SPEAKER = "Path1B:8"
+const P1_GATEWAY_SPIDER = "Path1B:9"
+const P1_GATEWAY_WOOD = "Path1B:10"
+const P1_GATEWAY_CROW_FIRST_A_SOUND = "Path1B:100001"
+const P1_GATEWAY_CROW_FIRST_B_SOUND = "Path1B:100002"
+const P1_GATEWAY_CROW_FOUR_KEYS_SOUND = "Path1B:100003"
+const P1_GATEWAY_CROW_RIGHT_SOUND = "Path1B:100004"
+const P1_GATEWAY_CROW_SHAPE_WRONG_SOUND = "Path1B:100005"
+const P1_GATEWAY_CROW_COLOR_WRONG_SOUND = "Path1B:100006"
+const P1_GATEWAY_CROW_BOTH_WRONG_SOUND = "Path1B:100007"
+const P1_GATEWAY_CROW_HELP_THREE_SOUND = "Path1B:100008"
+const P1_GATEWAY_CROW_HELP_FOUR_SOUND = "Path1B:100009"
+const P1_GATEWAY_MAT_GOAL_SOUND = "Path1B:100013"
+const P1_GATEWAY_MAT_GO_ON_SOUND = "Path1B:100014"
+const P1_GATEWAY_MAT_HINT_A_SOUND = "Path1B:100015"
+const P1_GATEWAY_MAT_GO_ON_B_SOUND = "Path1B:100016"
+const P1_GATEWAY_MAT_GO_ON_C_SOUND = "Path1B:100017"
+const P1_GATEWAY_MAT_HINT_B_SOUND = "Path1B:100018"
+const P1_GATEWAY_MAT_GO_ON_D_SOUND = "Path1B:100019"
+const P1_GATEWAY_MAT_BEFORE_SOUNDS = [P1_GATEWAY_MAT_HINT_A_SOUND, P1_GATEWAY_MAT_HINT_B_SOUND]
+const P1_GATEWAY_MAT_AFTER_SOUNDS = [P1_GATEWAY_MAT_GO_ON_SOUND, P1_GATEWAY_MAT_GO_ON_B_SOUND, P1_GATEWAY_MAT_GO_ON_C_SOUND, P1_GATEWAY_MAT_GO_ON_D_SOUND]
+const P1_GATEWAY_MAT_POSITION = Vector2i(0, 330)
+const P1_GATEWAY_CROW_POSITION = Vector2i(432, 103)
+const P1_GATEWAY_LENNY_POSITION = Vector2i(10, 15)
+const P1_GATEWAY_GATE_POSITION = Vector2i(245, 202)
+const P1_GATEWAY_LOCK_POSITION = Vector2i(385, 214)
+const P1_GATEWAY_KEY_POSITIONS = [Vector2i(424, 281), Vector2i(462, 283), Vector2i(500, 289), Vector2i(538, 293)]
+const P1_GATEWAY_KEY_LIFT = 75
+const P1_GATEWAY_GATE_SEQUENCE = "Open"
+const P1_GATEWAY_LOCK_SEQUENCES = ["Diamond", "Triangle", "Square", "Circle"]
+const P1_GATEWAY_KEY_CEL_FIRST = [36, 42, 48, 54]
+const P1_GATEWAY_LOCK_PALETTE_FIRST = 211
+const P1_GATEWAY_LOCK_PALETTE_COUNT = 3
+const P1_GATEWAY_LOCK_PALETTE_SOURCES = [214, 220, 217, 223, 226, 229]
+const P1_GATEWAY_BACK_REGION = Rect2i(0, 390, 230, 70)
+const P1_GATEWAY_FORWARD_REGION = Rect2i(320, 190, 170, 110)
+const P1_GATEWAY_MAT_SEQUENCES = {"enter": "Enter", "start_talk": "StartTalk", "talk": "Talk", "end_talk": "EndTalk", "rest": "Rest", "idle": "TailWag", "back": "GoPath1A", "forward": "GoPath1C"}
+const P1_GATEWAY_CROW_SEQUENCES = {"talk": "Talk", "rest": "Rest", "look": "Look", "cheer": "Excited", "leave": "FlyAway"}
+const P1_GATEWAY_PROPS = [
+	{"name": "post", "sheet": P1_GATEWAY_POST, "position": Vector2i(0, 191), "layer": 2, "sequences": ["Grow", "Shrink"], "alternates": true},
+	{"name": "owl", "sheet": P1_GATEWAY_OWL, "position": Vector2i(0, 67), "layer": 3, "sequences": ["Default"], "alternates": false},
+	{"name": "wood", "sheet": P1_GATEWAY_WOOD, "position": Vector2i(522, 69), "layer": 3, "sequences": ["One", "Two"], "alternates": false},
+	{"name": "spider", "sheet": P1_GATEWAY_SPIDER, "position": Vector2i(57, 213), "layer": 3, "sequences": ["One", "Two"], "alternates": true},
+	{"name": "fish", "sheet": P1_GATEWAY_FISH, "position": Vector2i(330, 381), "layer": 5, "sequences": ["Jump"], "alternates": false},
+]
+const P1_GATEWAY_GATE_LAYER = 1
+const P1_GATEWAY_LOCK_LAYER = 4
+const P1_GATEWAY_KEY_LAYER = 5
+const P1_GATEWAY_LENNY_LAYER = 3
+const P1_GATEWAY_CROW_LAYER = 6
+const P1_GATEWAY_MAT_LAYER = 7
+const P1_ENTRANCE_BUCKET = "Path1C:1"
+const P1_ENTRANCE_CANTEEN = "Path1C:2"
+const P1_ENTRANCE_CLOCK = "Path1C:3"
+const P1_ENTRANCE_FENCE = "Path1C:4"
+const P1_ENTRANCE_MAT = "Path1C:5"
+const P1_ENTRANCE_MAT_TALK_ONE = "Path1C:6"
+const P1_ENTRANCE_MAT_NEAR = "Path1C:7"
+const P1_ENTRANCE_MAT_CUT = "Path1C:9"
+const P1_ENTRANCE_READER_CUT_ONE = "Path1C:10"
+const P1_ENTRANCE_READER_CUT_THREE = "Path1C:11"
+const P1_ENTRANCE_READER_FIRST = "Path1C:12"
+const P1_ENTRANCE_READER_LEAVES_TALK = "Path1C:13"
+const P1_ENTRANCE_READER_RETURN = "Path1C:14"
+const P1_ENTRANCE_READER_CLICKED = "Path1C:15"
+const P1_ENTRANCE_READER_GOODBYE = "Path1C:17"
+const P1_ENTRANCE_READER_IDLE = "Path1C:18"
+const P1_ENTRANCE_ROCK = "Path1C:19"
+const P1_ENTRANCE_LENNY = "Path1C:20"
+const P1_ENTRANCE_SQUIRREL = "Path1C:21"
+const P1_ENTRANCE_TREE = "Path1C:22"
+const P1_ENTRANCE_CUT_ONE_BACKGROUND = "Path1C:200001"
+const P1_ENTRANCE_CUT_TWO_BACKGROUND = "Path1C:200002"
+const P1_ENTRANCE_CUT_THREE_BACKGROUND = "Path1C:200003"
+const P1_ENTRANCE_MAIN_BACKGROUND = "Path1C:200004"
+const P1_ENTRANCE_MUSIC_SOUND = "Path1C:100012"
+const P1_ENTRANCE_MAT_BACK_SOUND = "Path1C:100006"
+const P1_ENTRANCE_MAT_CLICK_SOUND = "Path1C:100007"
+const P1_ENTRANCE_MAT_CLICK_FULL_SOUND = "Path1C:100008"
+const P1_ENTRANCE_MAT_CLICK_SITE_SOUND = "Path1C:100010"
+const P1_ENTRANCE_MAT_CLOCK_SOUND = "Path1C:100011"
+const P1_ENTRANCE_WEST_REGION = Rect2i(0, 210, 170, 110)
+const P1_ENTRANCE_SOUTHEAST_REGION = Rect2i(250, 395, 389, 65)
+const P1_ENTRANCE_PROPS = [
+	{"name": "fence", "sheet": P1_ENTRANCE_FENCE, "layer": 11, "sequence": "Go"},
+	{"name": "tree", "sheet": P1_ENTRANCE_TREE, "layer": 15, "sequence": "Shake"},
+	{"name": "rock", "sheet": P1_ENTRANCE_ROCK, "layer": 12, "sequence": "Go"},
+	{"name": "canteen", "sheet": P1_ENTRANCE_CANTEEN, "layer": 12, "sequence": "Go"},
+	{"name": "bucket", "sheet": P1_ENTRANCE_BUCKET, "layer": 12, "sequence": "Go"},
+	{"name": "squirrel", "sheet": P1_ENTRANCE_SQUIRREL, "layer": 12, "sequence": "Go"},
+]
+const P1_ENTRANCE_IDLE_PROPS = ["rock", "fence", "squirrel", "canteen", "bucket", "tree"]
+const P1_ENTRANCE_CLOCK_LAYER = 11
+const P1_ENTRANCE_MAT_LAYER = 9
+const P1_ENTRANCE_DEFAULT_LAYER = 10
+const P1_CLOCK_LIBRARY = "Path1E"
+const P1_CLOCK_BACK = "Path1E:1"
+const P1_CLOCK_DIAL = "Path1E:2"
+const P1_CLOCK_SPEAKER = "Path1E:18"
+const P1_CLOCK_PICTURE_NUMBERS = [3, 10, 11, 12, 13, 14, 15, 16, 17, 4, 5, 6, 7, 8, 9]
+const P1_CLOCK_BACKGROUND = "Path1E:200001"
+const P1_CLOCK_INTRO_SOUND = "Path1E:100093"
+const P1_CLOCK_INTRO_AGAIN_SOUND = "Path1E:100001"
+const P1_CLOCK_HOUR_QUESTION_NUMBERS = {
+	7: [100002, 100003],
+	8: [100011, 100012],
+	10: [100016, 100017],
+	11: [100023, 100024],
+	14: [100028, 100029],
+	16: [100033, 100034],
+	18: [100040, 100041],
+	20: [100045, 100046],
+	21: [100052, 100053],
+}
+const P1_CLOCK_RECAP_START_SOUND = "Path1E:100066"
+const P1_CLOCK_RECAP_FIRST_NUMBER = 100076
+const P1_CLOCK_CHEER_SOUNDS = ["Path1E:100070", "Path1E:100071", "Path1E:100072"]
 
 const CLOSING_BACKGROUNDS = ["Closing:200001", "Closing:200002", "Closing:200016", "Closing:200017", "Closing:200018", "Closing:200019", "Closing:200020", "Closing:200021", "Closing:200022"]
 const CLOSING_CERTIFICATE_BACKGROUND = "Closing:200003"
@@ -455,6 +583,15 @@ const KIDS_SOUNDS = ["path5d:100023", "path5d:100024", "path5d:100025"]
 
 static func key(library: String, number: int) -> String:
 	return library + ":" + str(number)
+
+static func clock_picture_sheet(set_number: int) -> String:
+	return key(P1_CLOCK_LIBRARY, P1_CLOCK_PICTURE_NUMBERS[set_number - 1])
+
+static func clock_recap_sound(set_number: int) -> String:
+	return key(P1_CLOCK_LIBRARY, P1_CLOCK_RECAP_FIRST_NUMBER + set_number - 1)
+
+static func clock_hour_questions(hour_of_day: int) -> Array:
+	return P1_CLOCK_HOUR_QUESTION_NUMBERS[hour_of_day].map(func(number): return key(P1_CLOCK_LIBRARY, number))
 
 static func path_library(path_number: int, letter_index: int) -> String:
 	return PATH_LIBRARY_PREFIX + str(path_number) + PATH_LIBRARY_LETTERS[letter_index]

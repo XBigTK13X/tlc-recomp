@@ -94,6 +94,13 @@ class Animation:
         self.palette = palette
         self.frames = frames
 
+    def transparent_index(self):
+        key_x, key_y = self.descriptor.header.values[6], self.descriptor.header.values[7]
+        first = self.frames[0]
+        if not (0 <= key_x < first.width and 0 <= key_y < first.height):
+            raise AnimationFormatError(f"transparent key point {key_x},{key_y} is outside the first frame")
+        return first.pixels[key_y * first.width + key_x]
+
     def ignored_placements(self):
         ignored = []
         for sequence in self.descriptor.sequences:

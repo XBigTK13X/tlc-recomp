@@ -47,6 +47,12 @@ const RrkCampLayerTests = preload("res://testing/suites/rrk_camp_layer_tests.gd"
 const RrkPopTests = preload("res://testing/suites/rrk_pop_tests.gd")
 const RrkProgressTests = preload("res://testing/suites/rrk_progress_tests.gd")
 const RrkJukeboxTests = preload("res://testing/suites/rrk_jukebox_tests.gd")
+const RrkPath1GatewayRulesTests = preload("res://testing/suites/rrk_path_1_gateway_rules_tests.gd")
+const RrkPath1TrailGatewayTests = preload("res://testing/suites/rrk_path_1_trail_gateway_tests.gd")
+const RrkPath1EntranceRulesTests = preload("res://testing/suites/rrk_path_1_entrance_rules_tests.gd")
+const RrkPath1EntranceTests = preload("res://testing/suites/rrk_path_1_entrance_tests.gd")
+const RrkCampClockRulesTests = preload("res://testing/suites/rrk_camp_clock_rules_tests.gd")
+const RrkCampClockTests = preload("res://testing/suites/rrk_camp_clock_tests.gd")
 const Rr3SessionTests = preload("res://testing/suites/rr3_session_tests.gd")
 const Rr3WordsTests = preload("res://testing/suites/rr3_words_tests.gd")
 const Rr3ShellTests = preload("res://testing/suites/rr3_shell_tests.gd")
@@ -172,6 +178,12 @@ func _run_all() -> void:
 		RrkPopTests.new(),
 		RrkProgressTests.new(),
 		RrkJukeboxTests.new(),
+		RrkPath1GatewayRulesTests.new(),
+		RrkPath1TrailGatewayTests.new(),
+		RrkPath1EntranceRulesTests.new(),
+		RrkPath1EntranceTests.new(),
+		RrkCampClockRulesTests.new(),
+		RrkCampClockTests.new(),
 		RrkLeavingTests.new(),
 		Rr3SessionTests.new(),
 		Rr3WordsTests.new(),
