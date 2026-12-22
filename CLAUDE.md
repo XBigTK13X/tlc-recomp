@@ -23,12 +23,13 @@ build_portal.sh              build.json -> extraction -> Godot export
 debug.sh                     extraction if missing -> launch portal in editor/run
 pipeline/                    Python extraction pipeline
   build_portal.py            build.json -> packs and registry.json
+  launcher_covers.py         airef/cover/<game_id>.jpeg -> portal/retail/<game_id>.cover, optional
   tlc/                       shared TLC format readers and pack writer
   games/rr1/                 RR1 fingerprint, extraction, data tables, research dumps
   games/rr2/                 RR2 fingerprint, extraction, data tables, research dumps
   games/rr3/                 RR3 fingerprint, extraction, data tables, research dumps
   games/rrk/                 RRK fingerprint, OLE library extraction, data tables, research dumps
-  games/rrf/                 RRF research; fingerprint and extraction created by later items
+  games/rrf/                 RRF fingerprint, .DF container loader, research; extraction created by later items
   tests/
 tools/
   decomp.sh                  research only: headless Ghidra -> work/decomp/

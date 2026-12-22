@@ -1,9 +1,9 @@
 extends Control
 
 const LauncherUi = preload("res://script/scene/launcher/launcher_ui.gd")
-const TILE_WIDTH = 320.0
-const TILE_ART_SIZE = Vector2(256, 192)
-const TILE_SPACING = 24
+const TileLayout = preload("res://script/scene/launcher/tile_layout.gd")
+const TILE_ART_SIZE = 500
+const TILE_FONT_SIZE = 20
 
 static func init_container() -> Control:
 	return Control.new()
@@ -12,7 +12,7 @@ var games: Array = []
 var tiles: Array = []
 var selected_game_id = ""
 var play_button: Button
-var _grid: GridContainer
+var _tile_area: Control
 
 func _ready() -> void:
 	games = Portal.Registry.available_games()
@@ -22,15 +22,9 @@ func _ready() -> void:
 	LauncherUi.add_background(self)
 	var page = LauncherUi.add_page(self)
 	LauncherUi.add_title(page, "The Learning Company Portal")
-	var scroll = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	page.add_child(scroll)
-	_grid = GridContainer.new()
-	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_grid.add_theme_constant_override("h_separation", TILE_SPACING)
-	_grid.add_theme_constant_override("v_separation", TILE_SPACING)
-	scroll.add_child(_grid)
+	_tile_area = Control.new()
+	_tile_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(_tile_area)
 	for game in games:
 		tiles.append(_build_tile(game))
 	var row = LauncherUi.add_button_row(page)
@@ -39,8 +33,8 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		LauncherUi.add_button(row, "Pack Spike", func(): Portal.Scenes.goto(Portal.Scenes.PACK_SPIKE))
 	LauncherUi.add_button(row, "Quit", func(): Portal.Scenes.quit())
-	resized.connect(_update_columns)
-	_update_columns()
+	_tile_area.resized.connect(_layout_tiles)
+	_layout_tiles()
 	var initial_game_id = Portal.Settings.last_game_id()
 	if game_index(initial_game_id) < 0:
 		initial_game_id = games[0].game_id
@@ -81,16 +75,18 @@ func _build_tile(game: Dictionary) -> Button:
 	tile.toggle_mode = true
 	tile.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 	tile.text = game.title
-	tile.icon = _launcher_art(game.game_id)
+	tile.icon = Portal.Registry.cover_art(game.game_id)
+	if tile.icon == null:
+		tile.icon = _scaled_down(_launcher_art(game.game_id))
+	tile.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	tile.expand_icon = true
+	tile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tile.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	tile.custom_minimum_size = Vector2(TILE_WIDTH, TILE_ART_SIZE.y + 72)
-	tile.add_theme_font_size_override("font_size", LauncherUi.BODY_FONT_SIZE)
-	tile.add_theme_constant_override("icon_max_width", int(TILE_ART_SIZE.x))
+	tile.add_theme_font_size_override("font_size", TILE_FONT_SIZE)
 	tile.pressed.connect(_on_tile_pressed.bind(game.game_id))
 	tile.focus_entered.connect(select_game.bind(game.game_id))
-	_grid.add_child(tile)
+	_tile_area.add_child(tile)
 	return tile
 
 func _launcher_art(game_id: String) -> Texture2D:
@@ -102,8 +98,22 @@ func _launcher_art(game_id: String) -> Texture2D:
 	pack.close()
 	return art
 
-func _update_columns() -> void:
-	if _grid == null:
-		return
-	var available_width = size.x - LauncherUi.PAGE_MARGIN * 2
-	_grid.columns = maxi(1, int((available_width + TILE_SPACING) / (TILE_WIDTH + TILE_SPACING)))
+func _scaled_down(art: Texture2D) -> Texture2D:
+	if art == null:
+		return null
+	var image = art.get_image()
+	var longest_side = maxi(image.get_width(), image.get_height())
+	if longest_side <= TILE_ART_SIZE:
+		return art
+	var scale_factor = float(TILE_ART_SIZE) / longest_side
+	image.resize(roundi(image.get_width() * scale_factor), roundi(image.get_height() * scale_factor), Image.INTERPOLATE_LANCZOS)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+func _layout_tiles() -> void:
+	var rects = TileLayout.tile_rects(tiles.size(), _tile_area.size)
+	for tile_index in tiles.size():
+		var tile = tiles[tile_index]
+		tile.add_theme_constant_override("icon_max_width", int(rects[tile_index].size.y - TileLayout.TITLE_HEIGHT))
+		tile.position = rects[tile_index].position
+		tile.size = rects[tile_index].size

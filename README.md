@@ -53,6 +53,8 @@ uv run python -m pipeline.build_portal build.json portal/retail
 ```
 This fingerprints each enabled retail copy and writes `portal/retail/<game_id>.tlczip` plus `portal/retail/registry.json`, which lists the games the launcher enables. Packs for games that are no longer enabled are deleted.
 
+The launcher shows each game's menu screen by default. To show box covers instead, put images named `<game_id>.jpeg` (or `.jpg`, `.png`) in `airef/cover/`. The build writes a copy scaled to 500x500 to `portal/retail/<game_id>.cover`, and any game without a cover keeps its menu screen, scaled down to 500 pixels wide. The launcher then shrinks the tiles so every game fits on one screen. `./debug.sh` refreshes the covers on every launch. If your `portal/export_presets.cfg` predates covers, add `retail/*.cover` to both `include_filter` lines.
+
 To extract a single game by hand, and also write a readable catalog of everything extracted:
 ```
 uv run python -m pipeline.games.rr1.extract <retail_path> portal/retail/rr1.tlczip work/catalog/rr1

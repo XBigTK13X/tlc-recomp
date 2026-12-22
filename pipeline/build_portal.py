@@ -6,7 +6,7 @@ import sys
 import traceback
 import zipfile
 
-from pipeline import build_config
+from pipeline import build_config, launcher_covers
 
 REGISTRY_FILE_NAME = "registry.json"
 REGISTRY_FORMAT_VERSION = 1
@@ -136,6 +136,7 @@ def build(entries, output_directory, portal_directory, module_loader=load_pipeli
     kept_game_ids = {game["game_id"] for game in games}
     for file_name in delete_stale_packs(output_directory, kept_game_ids):
         print(f"deleted stale pack {file_name}")
+    launcher_covers.sync_covers(launcher_covers.default_cover_directory(portal_directory), output_directory, kept_game_ids)
     registry_path = write_registry(output_directory, games)
     print(f"wrote {registry_path} with {len(games)} game(s): {', '.join(sorted(kept_game_ids))}")
     return games, failures

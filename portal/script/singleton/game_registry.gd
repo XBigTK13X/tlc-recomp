@@ -2,6 +2,7 @@ extends Node
 
 const REGISTRY_PATH = "res://retail/registry.json"
 const SUPPORTED_REGISTRY_FORMAT_VERSION = 1
+const COVER_EXTENSION = ".cover"
 const USER_PACK_DIRECTORY = "user://retail/"
 const REQUIRED_TEXT_FIELDS = ["game_id", "title", "pack", "module"]
 
@@ -70,6 +71,20 @@ func open_game(game_id: String) -> TlcPack:
 		Portal.Log.error("Game " + game_id + " is not available")
 		return null
 	return _open_entry_pack(entry)
+
+func cover_art(game_id: String) -> Texture2D:
+	var entry = game_entry(game_id)
+	if entry.is_empty():
+		return null
+	var cover_path = entry.pack.get_basename() + COVER_EXTENSION
+	if not FileAccess.file_exists(cover_path):
+		return null
+	var image = Image.new()
+	if image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(cover_path)) != OK:
+		Portal.Log.warn("Launcher cover " + cover_path + " did not load")
+		return null
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 func module_script(game_id: String) -> GDScript:
 	var entry = game_entry(game_id)

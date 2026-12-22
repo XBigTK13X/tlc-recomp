@@ -16,6 +16,8 @@ if ! uv run python -m pipeline.build_portal --check "${REPO_ROOT}/build.json" "$
 	echo "Extracting games enabled in build.json into ${RETAIL_DIRECTORY}"
 	uv run python -m pipeline.build_portal "${REPO_ROOT}/build.json" "${RETAIL_DIRECTORY}"
 	godot --headless --path "${PORTAL_DIRECTORY}" --import
+else
+	uv run python -m pipeline.launcher_covers "${RETAIL_DIRECTORY}"
 fi
 
 godot --path "${PORTAL_DIRECTORY}" "$@"
