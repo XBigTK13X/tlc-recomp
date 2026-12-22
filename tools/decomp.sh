@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [ "$#" -ne 5 ] && [ "$#" -ne 6 ]; then
-    echo "usage: tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir> <file_prefix> <game_id> [msvc]" >&2
+    echo "usage: tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir> <file_prefix> <game_id> [msvc|borland]" >&2
     echo "requires JAVA_HOME pointing at a JDK supported by the Ghidra install" >&2
     exit 2
 fi
@@ -20,11 +20,14 @@ FILE_PREFIX="$4"
 GAME_ID="$5"
 POST_SCRIPTS=()
 if [ "$#" -eq 6 ]; then
-    if [ "$6" != "msvc" ]; then
-        echo "unknown option: $6" >&2
-        exit 2
-    fi
-    POST_SCRIPTS=(-postScript GhidraMsvcRecover.java)
+    case "$6" in
+        msvc) POST_SCRIPTS=(-postScript GhidraMsvcRecover.java) ;;
+        borland) POST_SCRIPTS=(-postScript GhidraBorlandRecover.java) ;;
+        *)
+            echo "unknown option: $6" >&2
+            exit 2
+            ;;
+    esac
 fi
 TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJ_DIR="${OUT_DIR}/ghidra_proj"

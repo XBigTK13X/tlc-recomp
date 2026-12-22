@@ -37,6 +37,8 @@ For Reader Rabbit's Kindergarten (`rrk`, the Typhoon edition), `retail_path` can
 
 The pipeline needs `rrk32.exe`, `rrk32.ini`, and `surf.smk` in `TYPHOON/`, plus `mainmenu.trl` in `TYPHOON/` and the other 40 `.trl` OLE libraries in `LIBS/` (`Common`, `Intro`, `Items`, `Closing`, `Pop`, `Practice`, `Progress`, `signin`, `Path1A` through `Path5E`, and the rest). File name case does not matter. The pack, `rrk.tlczip`, is about 219 MB (uncompressed audio; a smaller format is decided after the walkthrough).
 
+Reader Rabbit's 1st Grade (`rrf`, `retail_path` such as `airef/games/rrf`) is in development and is skipped by the build until its pipeline exists.
+
 ### 2. Configure `build.json`
 Copy `example-build.json` to `build.json` (gitignored). For each game, set `retail_path` (relative to the repo root or absolute) and `enabled`. Games that are disabled, or that have no retail path, are skipped and stay disabled in the launcher.
 

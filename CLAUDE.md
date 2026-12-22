@@ -6,7 +6,7 @@ One Godot 4.7 project that ships as a single Linux binary and a single Android A
 The retail decompilation is a research source only. None of its code, function numbers, global addresses, or state-struct layout appear in the new game.
 
 ## Active Checklist
-RR1 is complete. RR2 (`rr2`), Reader Rabbit 3 (`rr3`), and Reader Rabbit's Kindergarten (`rrk`) are built and await the user's walkthroughs (`RR2-38`, `RR3-45`, `RRK-76`). The active RRK checklist is `airef/rrk/checklist/`, session prompts `airef/rrk/prompt/` (start from `00-common.md`). Work only the `RRK-NN` item or items named by the session prompt (or the earliest unchecked item if none was named), then stop. The RR3 and RR2 checklists and RR1 round-4 docs stay as models.
+RR1 is complete. RR2 (`rr2`), Reader Rabbit 3 (`rr3`), and Reader Rabbit's Kindergarten (`rrk`) are built and await the user's walkthroughs (`RR2-38`, `RR3-45`, `RRK-76`). The active checklist is Reader Rabbit's 1st Grade (`rrf`): `airef/rrf/checklist/`, session prompts `airef/rrf/prompt/` (start from `00-common.md`). Work only the `RRF-NN` item or items named by the session prompt (or the earliest unchecked item if none was named), then stop. The RRK checklist is `airef/rrk/checklist/`, prompts `airef/rrk/prompt/`. The RR3 and RR2 checklists and RR1 round-4 docs stay as models.
 
 The RR1 round-4 docs (`airef/rr1/round-4/`, specs in `spec/`) are reference material only: read them by section when an RR2 item cites them as the model.
 
@@ -28,6 +28,7 @@ pipeline/                    Python extraction pipeline
   games/rr2/                 RR2 fingerprint, extraction, data tables, research dumps
   games/rr3/                 RR3 fingerprint, extraction, data tables, research dumps
   games/rrk/                 RRK fingerprint, OLE library extraction, data tables, research dumps
+  games/rrf/                 RRF research; fingerprint and extraction created by later items
   tests/
 tools/
   decomp.sh                  research only: headless Ghidra -> work/decomp/
@@ -49,6 +50,7 @@ portal/                      Godot 4.7 project
   game/rr2/                  Reader Rabbit 2 module
   game/rr3/                  Reader Rabbit 3 module
   game/rrk/                  Reader Rabbit's Kindergarten module
+  game/rrf/                  Reader Rabbit's 1st Grade module, created by later items
   retail/                    gitignored build output: registry.json + <game_id>.tlczip
 work/                        gitignored scratch: decomp, catalogs, reference captures
 dist/                        gitignored exports
@@ -65,7 +67,7 @@ airef/                       gitignored retail inputs and research docs
 - Clean-room check: `uv run python tools/check_clean_room.py` (add `--staged` to include staged changes)
 - Session context, RR2 (digests `work/digest/rr2_*.md`, briefs `work/research/rr2/screens/`): `tools/rr2_context.sh`. RR1 (`work/digest/core_api.md`, `work/research/rr1/screens/`): `tools/rr1_context.sh`. Read these instead of whole source or decomp files.
 - Install the pre-commit hook: `tools/install_hooks.sh`
-- Decompile the retail EXE for research: `JAVA_HOME=<jdk> tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir> <file_prefix> <game_id>` (topic rules from `pipeline/games/<game_id>/research/decomp_topics.py`). RR1: `tools/decomp.sh /opt/ghidra airef/games/rr1d/RR1CDWIN/RR32.EXE work/decomp rr32 rr1`. RR2: `tools/decomp.sh /opt/ghidra airef/games/rr2d/RR2CDWIN/RR2_32.EXE work/decomp/rr2 rr2_32 rr2`. RR3: `JAVA_HOME=$HOME/.sdkman/candidates/java/21.0.13.1+2-tem tools/decomp.sh /opt/ghidra airef/games/rr3d/RR3WIN32/RR3WIN.EXE work/decomp/rr3 rr3win rr3`. RRK: `JAVA_HOME=$HOME/.sdkman/candidates/java/21.0.13.1+2-tem tools/decomp.sh /opt/ghidra airef/games/rrk/TYPHOON/rrk32.exe work/decomp/rrk rrk32 rrk msvc` (the `msvc` option adds function gap fill and RTTI vtable labels). Re-split only: `uv run python tools/split_decomp.py <output_dir> <file_prefix> <game_id>`
+- Decompile the retail EXE for research: `JAVA_HOME=<jdk> tools/decomp.sh <ghidra_dir> <retail_exe_path> <output_dir> <file_prefix> <game_id>` (topic rules from `pipeline/games/<game_id>/research/decomp_topics.py`). RR1: `tools/decomp.sh /opt/ghidra airef/games/rr1d/RR1CDWIN/RR32.EXE work/decomp rr32 rr1`. RR2: `tools/decomp.sh /opt/ghidra airef/games/rr2d/RR2CDWIN/RR2_32.EXE work/decomp/rr2 rr2_32 rr2`. RR3: `JAVA_HOME=$HOME/.sdkman/candidates/java/21.0.13.1+2-tem tools/decomp.sh /opt/ghidra airef/games/rr3d/RR3WIN32/RR3WIN.EXE work/decomp/rr3 rr3win rr3`. RRK: `JAVA_HOME=$HOME/.sdkman/candidates/java/21.0.13.1+2-tem tools/decomp.sh /opt/ghidra airef/games/rrk/TYPHOON/rrk32.exe work/decomp/rrk rrk32 rrk msvc` (the `msvc` option adds function gap fill and RTTI vtable labels). RRF: `JAVA_HOME=$HOME/.sdkman/candidates/java/21.0.13.1+2-tem tools/decomp.sh /opt/ghidra airef/games/rrf/RRF.EXE work/decomp/rrf rrf rrf borland` (the `borland` option adds gap fill for unaligned Borland functions). Re-split only: `uv run python tools/split_decomp.py <output_dir> <file_prefix> <game_id>`
 
 ## Rules
 1. Formats first, with assertions. No Godot gameplay code until the pipeline round-trips every resource and has tests pinned to verified facts.

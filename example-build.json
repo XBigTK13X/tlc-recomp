@@ -25,6 +25,12 @@
       "enabled": true,
       "retail_path": "airef/games/rrk",
       "font_path": "/usr/share/fonts/liberation-serif-fonts/LiberationSerif-Regular.ttf"
+    },
+    {
+      "game_id": "rrf",
+      "title": "Reader Rabbit's 1st Grade",
+      "enabled": true,
+      "retail_path": "airef/games/rrf"
     }
   ]
 }
