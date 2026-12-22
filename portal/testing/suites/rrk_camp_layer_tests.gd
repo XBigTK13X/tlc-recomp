@@ -154,12 +154,12 @@ func _test_level_set(runner: Node) -> void:
 	harness.step(CHANGE_TICKS)
 	runner.assert_true(harness.top() == screen, "a click outside the dialog is swallowed")
 	harness.press_spot(RrkLevelSetScreen.DONE_SPOT)
-	runner.assert_true(harness.top() is RrkPlaceholderScreen and harness.top().screen_name == "skill_site", "Done pops back to the site")
+	runner.assert_true(harness.top() is RrkDinerLineupScreen, "Done pops back to the site")
 	_close(harness)
 	var escaping = _open_level_set(runner, 1)
 	escaping.press(KEY_ESCAPE)
 	escaping.step(CHANGE_TICKS)
-	runner.assert_true(escaping.top() is RrkPlaceholderScreen, "Escape closes the level chooser like Done")
+	runner.assert_true(escaping.top() is RrkDinerLineupScreen, "Escape closes the level chooser like Done")
 	_close(escaping)
 
 func _test_level_clips(runner: Node) -> void:

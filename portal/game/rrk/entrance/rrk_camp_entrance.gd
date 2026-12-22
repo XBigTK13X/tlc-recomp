@@ -61,10 +61,10 @@ func default_layer() -> int:
 func prop_table() -> Array:
 	return RrkAssets.P1_ENTRANCE_PROPS
 
-func west_region() -> Rect2i:
+func campsite_region() -> Rect2i:
 	return RrkAssets.P1_ENTRANCE_WEST_REGION
 
-func southeast_region() -> Rect2i:
+func site_region() -> Rect2i:
 	return RrkAssets.P1_ENTRANCE_SOUTHEAST_REGION
 
 func visited_index() -> int:
@@ -85,7 +85,7 @@ func build() -> void:
 	_add_over_spot(READER_SPOT, readers[READER_STANDING])
 
 func arrive_from_gateway() -> void:
-	screen.reader_present = true
+	screen.host_present = true
 	var first_visit = not screen.session().visited(VISITED_INDEX)
 	var opening_reader = READER_FIRST_VISIT if first_visit else READER_LATER_VISIT
 	show_mattie(MATTIE_WALKER)
@@ -112,7 +112,7 @@ func arrive_from_learn() -> void:
 	var from_gateway = screen.arrival == RrkEntranceRules.Arrival.GATEWAY
 	show_mattie(MATTIE_WALKER)
 	matties[MATTIE_WALKER].play_sequence("Rest2" if from_gateway else "Rest")
-	if from_gateway and screen.reader_present:
+	if from_gateway and screen.host_present:
 		show_reader(READER_STANDING)
 
 func stop_cast() -> void:
@@ -125,9 +125,9 @@ func stop_cast() -> void:
 
 func leave(exit: RrkEntranceRules.Exit) -> void:
 	var from_gateway = screen.arrival == RrkEntranceRules.Arrival.GATEWAY
-	var sequences = RrkEntranceRules.exit_sequences(screen.arrival, exit, screen.reader_present)
+	var sequences = RrkEntranceRules.exit_sequences(screen.arrival, exit, screen.host_present)
 	var chains: Array = [[matties[MATTIE_WALKER], sequences]]
-	if exit == RrkEntranceRules.Exit.SKILL_SITE and from_gateway and screen.reader_present:
+	if exit == RrkEntranceRules.Exit.SKILL_SITE and from_gateway and screen.host_present:
 		show_reader(READER_LEAVING)
 		chains.append([readers[READER_LEAVING], ["Movie8"]])
 	screen.queue.together(chains)
@@ -153,7 +153,7 @@ func idle(value: int) -> void:
 		screen.props.press(RrkAssets.P1_ENTRANCE_IDLE_PROPS[value])
 	elif value == RrkAssets.P1_ENTRANCE_IDLE_PROPS.size():
 		screen.props.shine_clock()
-	elif value == RrkEntranceRules.IDLE_DRAWS - 1 and screen.reader_present:
+	elif value == RrkEntranceRules.IDLE_DRAWS - 1 and screen.host_present:
 		if reader_number < 0 or not readers[reader_number].playing:
 			show_reader(READER_STANDING)
 			readers[READER_STANDING].play_sequence("Idle")
@@ -215,7 +215,7 @@ func _return_from_cuts() -> void:
 		player.visible = false
 	screen.uncover_scene()
 	screen.cursor_hidden = false
-	screen.reader_present = false
+	screen.host_present = false
 	show_mattie(MATTIE_NEAR)
 	show_reader(READER_AFTER_CUTS)
 

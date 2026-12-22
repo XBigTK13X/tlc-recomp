@@ -8,6 +8,7 @@ const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const Rr1ExitRoutes = preload("res://testing/suites/rr1_exit_routes.gd")
 const Rr2ExitRoutes = preload("res://testing/suites/rr2_exit_routes.gd")
 const Rr3ExitRoutes = preload("res://testing/suites/rr3_exit_routes.gd")
+const RrkExitRoutes = preload("res://testing/suites/rrk_exit_routes.gd")
 const BackToBackStress = preload("res://testing/suites/back_to_back_stress.gd")
 const CYCLE_COUNT = 56
 const TICKS_PER_CYCLE = 300
@@ -18,7 +19,7 @@ const RR1_GAME_ID = "rr1"
 const RR2_GAME_ID = "rr2"
 const RR3_GAME_ID = "rr3"
 const RRK_GAME_ID = "rrk"
-const EXIT_ROUTES = {RR1_GAME_ID: Rr1ExitRoutes, RR2_GAME_ID: Rr2ExitRoutes, RR3_GAME_ID: Rr3ExitRoutes}
+const EXIT_ROUTES = {RR1_GAME_ID: Rr1ExitRoutes, RR2_GAME_ID: Rr2ExitRoutes, RR3_GAME_ID: Rr3ExitRoutes, RRK_GAME_ID: RrkExitRoutes}
 
 func run(runner: Node) -> void:
 	RrkSheetLoader.decoded_cache = null
@@ -56,10 +57,10 @@ func _stress_retail(runner: Node) -> void:
 		await _stress(runner, RRK_GAME_ID, "RRK ")
 	if not TestSupport.argument_list(ROUTES_PREFIX).is_empty():
 		pass
-	elif [RR1_GAME_ID, RR2_GAME_ID, RR3_GAME_ID].all(_load_retail_registry):
+	elif [RR1_GAME_ID, RR2_GAME_ID, RR3_GAME_ID, RRK_GAME_ID].all(_load_retail_registry):
 		await BackToBackStress.new().run(runner)
 	else:
-		print("SKIP: RR1, RR2, and RR3 packs are all needed, back to back stress not run")
+		print("SKIP: RR1, RR2, RR3, and RRK packs are all needed, back to back stress not run")
 
 func _load_retail_registry(game_id: String) -> bool:
 	if not FileAccess.file_exists(RETAIL_REGISTRY_PATH):

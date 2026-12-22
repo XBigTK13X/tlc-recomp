@@ -75,4 +75,5 @@ def named_key(image, loaded, library_name, virtual_address, *values):
 def animation_descriptor(loaded, key):
     library_name, _, resource_id = key.partition(":")
     entry = loaded["libraries"][library_name]["resources"][("ANI", int(resource_id))]
-    return animations.parse_descriptor(entry["descriptor"], animations.KIND_ANIMATION)
+    trailing = animations.TRAILING_DESCRIPTOR_BYTES.get((library_name, int(resource_id)), (0, ""))[0]
+    return animations.parse_descriptor(entry["descriptor"], animations.KIND_ANIMATION, trailing=trailing)

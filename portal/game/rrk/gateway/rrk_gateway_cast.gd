@@ -5,8 +5,7 @@ const MATTIE = "mattie"
 const CROW = "crow"
 const PLAY = "play"
 const CALL = "call"
-const LENNY_BLINK = "Blink"
-const LENNY_TALK = "Talk"
+const LENNY_SEQUENCES = {"start": "Blink", "talk": "Talk", "rest": "Blink"}
 
 var pool: TlcSoundPool = null
 var mattie: RrkAnimationPlayer = null
@@ -22,17 +21,16 @@ var lenny_starting = ""
 var crow_gone = false
 var paused = false
 var _config: Dictionary = {}
+var _lenny_sequences: Dictionary = LENNY_SEQUENCES
 var _watched: Array = []
 
 func build(config: Dictionary, add_player: Callable, sound_pool: TlcSoundPool, clip_log: Array) -> void:
 	pool = sound_pool
 	played_clips = clip_log
 	_config = config
+	_lenny_sequences = config.get("lenny_sequences", LENNY_SEQUENCES)
 	for prop in config.props:
-		var player: RrkAnimationPlayer = add_player.call(prop.sheet, prop.layer)
-		player.set_placed_position(prop.position)
-		player.show_cel(int(player.sequences[prop.sequences[0]].placements[0].frame))
-		props[prop.name] = {"player": player, "sequences": prop.sequences, "alternates": prop.alternates, "next": 0}
+		_add_prop(prop, add_player)
 	lenny = add_player.call(config.lenny_sheet, config.lenny_layer)
 	lenny.set_placed_position(config.lenny_position)
 	lenny.sequence_finished.connect(_on_lenny_finished)
@@ -42,6 +40,17 @@ func build(config: Dictionary, add_player: Callable, sound_pool: TlcSoundPool, c
 	_watch(mattie)
 	mattie.set_placed_position(config.mattie_position)
 	rest_crow()
+
+func prop_rect(prop_name: String) -> Rect2i:
+	var prop: Dictionary = props[prop_name]
+	if prop.region.has_area():
+		return prop.region
+	var player: RrkAnimationPlayer = prop.still if prop.still != null else prop.player
+	return Rect2i(player.placed_position(), player.cel_regions[player.current_cel].size)
+
+func dismiss_crow() -> void:
+	crow_gone = true
+	crow.visible = false
 
 func is_busy() -> bool:
 	return not current.is_empty() or mattie.playing
@@ -60,6 +69,9 @@ func say_crow(clip: String) -> void:
 
 func cheer_crow(clip: String) -> void:
 	_add({"actor": CROW, "clip": clip, "sequence": _config.crow_sequences.cheer})
+
+func scold_crow(clip: String) -> void:
+	_add({"actor": CROW, "clip": clip, "sequence": _config.crow_sequences.scold})
 
 func look_crow() -> void:
 	animate(crow, _config.crow_sequences.look)
@@ -103,13 +115,18 @@ func rest_crow() -> void:
 func press_prop(prop_name: String) -> void:
 	var prop: Dictionary = props[prop_name]
 	var count: int = prop.sequences.size()
+	if prop.once and prop.player.playing:
+		return
+	if prop.still != null:
+		prop.still.visible = false
+	prop.player.visible = true
 	prop.player.play_sequence(prop.sequences[prop.next])
 	prop.next = (prop.next + 1) % count if prop.alternates else mini(prop.next + 1, count - 1)
 
 func talk_lenny(clip: String) -> void:
 	stop_lenny()
 	lenny_starting = clip
-	lenny.play_sequence(LENNY_BLINK)
+	lenny.play_sequence(_lenny_sequences.start)
 
 func stop_lenny() -> void:
 	lenny_starting = ""
@@ -117,7 +134,7 @@ func stop_lenny() -> void:
 	lenny_handle = TlcSoundPool.NO_HANDLE
 	if stopped != TlcSoundPool.NO_HANDLE:
 		pool.stop(stopped)
-		lenny.play_sequence(LENNY_BLINK)
+		lenny.play_sequence(_lenny_sequences.rest)
 
 func stop_all() -> void:
 	queue.clear()
@@ -142,11 +159,25 @@ func resume() -> void:
 func on_sound_finished(finished_handle: int) -> void:
 	if finished_handle == lenny_handle:
 		lenny_handle = TlcSoundPool.NO_HANDLE
-		lenny.play_sequence(LENNY_BLINK)
+		lenny.play_sequence(_lenny_sequences.rest)
 	if finished_handle != handle:
 		return
 	handle = TlcSoundPool.NO_HANDLE
 	_end_line()
+
+func _add_prop(prop: Dictionary, add_player: Callable) -> void:
+	var player: RrkAnimationPlayer = add_player.call(prop.sheet, prop.layer)
+	player.set_placed_position(prop.position)
+	player.show_cel(int(player.sequences[prop.sequences[0]].placements[0].frame))
+	var still: RrkAnimationPlayer = null
+	if prop.has("still_sheet"):
+		still = add_player.call(prop.still_sheet, prop.layer)
+		still.set_placed_position(prop.position)
+		player.visible = false
+	if prop.get("hides", false):
+		player.visible = false
+		player.sequence_finished.connect(func(_name): player.visible = false)
+	props[prop.name] = {"player": player, "still": still, "sequences": prop.sequences, "alternates": prop.alternates, "once": prop.get("once", false), "region": prop.get("region", Rect2i()), "follows": prop.get("follows", false), "next": 0}
 
 func _watch(player: RrkAnimationPlayer) -> void:
 	if not _watched.has(player):
@@ -233,11 +264,11 @@ func _on_actor_finished(sequence_name: String, player: RrkAnimationPlayer) -> vo
 				_play_talk()
 
 func _on_lenny_finished(sequence_name: String) -> void:
-	if sequence_name == LENNY_BLINK and not lenny_starting.is_empty():
+	if sequence_name == _lenny_sequences.start and not lenny_starting.is_empty():
 		var clip = lenny_starting
 		lenny_starting = ""
 		played_clips.append(clip)
 		lenny_handle = pool.play(clip, TlcSoundChannel.Category.SPEECH)
-		lenny.play_sequence(LENNY_TALK)
-	elif sequence_name == LENNY_TALK and lenny_handle != TlcSoundPool.NO_HANDLE:
-		lenny.play_sequence(LENNY_TALK)
+		lenny.play_sequence(_lenny_sequences.talk)
+	elif sequence_name == _lenny_sequences.talk and lenny_handle != TlcSoundPool.NO_HANDLE:
+		lenny.play_sequence(_lenny_sequences.talk)

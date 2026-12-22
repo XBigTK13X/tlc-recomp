@@ -4,6 +4,7 @@ const TestSupport = preload("res://testing/suites/test_support.gd")
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const Rr2ExitRoutes = preload("res://testing/suites/rr2_exit_routes.gd")
 const Rr3ExitRoutes = preload("res://testing/suites/rr3_exit_routes.gd")
+const RrkExitRouteStates = preload("res://testing/suites/rrk_exit_route_states.gd")
 
 const ROUND_COUNT = 10
 const SETTLE_FRAMES = 5
@@ -14,7 +15,8 @@ const GAME_SCRIPT_ROOT = "res://game/"
 const RR1_GAME_ID = "rr1"
 const RR2_GAME_ID = "rr2"
 const RR3_GAME_ID = "rr3"
-const GAME_IDS = [RR1_GAME_ID, RR2_GAME_ID, RR3_GAME_ID]
+const RRK_GAME_ID = "rrk"
+const GAME_IDS = [RR1_GAME_ID, RR2_GAME_ID, RR3_GAME_ID, RRK_GAME_ID]
 const RR1_PANEL_STATE = "_panel"
 const RR1_STATES = ["hub", "match", "label", "sort", "train", "hub_panel", "match_panel", "label_panel", "sort_panel", "train_panel"]
 const RR2_STATES = [
@@ -41,7 +43,7 @@ const RR3_STATES = [
 	"peek_cartoon",
 	"help_over_press_board",
 ]
-const STATES = {RR1_GAME_ID: RR1_STATES, RR2_GAME_ID: RR2_STATES, RR3_GAME_ID: RR3_STATES}
+const STATES = {RR1_GAME_ID: RR1_STATES, RR2_GAME_ID: RR2_STATES, RR3_GAME_ID: RR3_STATES, RRK_GAME_ID: RrkExitRouteStates.STATES}
 
 var _problems: Array = []
 var _visit_count = 0
@@ -73,7 +75,7 @@ func run(runner: Node) -> void:
 	var nodes = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	var orphans = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	var memory_growth = Performance.get_monitor(Performance.MEMORY_STATIC) - baseline_memory
-	runner.assert_true(_visit_count == ROUND_COUNT * GAME_IDS.size(), "back to back: RR1, RR2, and RR3 are both entered and left in each of " + str(ROUND_COUNT) + " rounds (" + str(_visit_count) + " visits)")
+	runner.assert_true(_visit_count == ROUND_COUNT * GAME_IDS.size(), "back to back: RR1, RR2, RR3, and RRK are each entered and left in each of " + str(ROUND_COUNT) + " rounds (" + str(_visit_count) + " visits)")
 	runner.assert_true(_listener_count > 0 and _palette_count > 0 and _sounding_count > 0, "back to back: the exits happen with clock listeners, palettes, and sounds live (" + str(_listener_count) + ", " + str(_palette_count) + ", " + str(_sounding_count) + ")")
 	runner.assert_true(_music_count > 0 and _keyboard_count > 0, "back to back: the exits happen with music playing and the virtual keyboard shown (" + str(_music_count) + ", " + str(_keyboard_count) + ")")
 	runner.assert_true(_problems.is_empty(), "back to back: no game leaves nodes, sounds, music players, palettes, clock listeners, or the virtual keyboard behind " + str(_problems.slice(0, 5)))
@@ -125,7 +127,9 @@ func _enter_state(host: Node, game_id: String, state: String) -> bool:
 			return _enter_rr1_state(host, state)
 		RR2_GAME_ID:
 			return _enter_rr2_state(host, state)
-	return _enter_rr3_state(host, state)
+		RR3_GAME_ID:
+			return _enter_rr3_state(host, state)
+	return RrkExitRouteStates.new().prepare_state(host, state)
 
 func _enter_rr1_state(host: Node, state: String) -> bool:
 	var module: Rr1Module = host.module

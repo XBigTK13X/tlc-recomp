@@ -57,6 +57,13 @@ func uncover_scene() -> void:
 	if _saved_background != "":
 		stage.set_background(_saved_background)
 
+func free_player(player: RrkAnimationPlayer) -> void:
+	if player == null or not players.has(player):
+		return
+	players.erase(player)
+	player.get_parent().remove_child(player)
+	player.queue_free()
+
 func free_players() -> void:
 	for player in players:
 		if is_instance_valid(player):

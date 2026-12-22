@@ -116,6 +116,8 @@ func _test_replay(runner: Node) -> void:
 	session.set_printing_enabled(false)
 	session.set_spike_speed(2)
 	session.record().factoid_id = 20
+	session.set_library_book(0, [1, 2, 0, 1, 2])
+	session.set_library_book(3, [0, 1, 2, 0, 1])
 	session.reset_for_replay()
 	var record = session.record()
 	runner.assert_true(session.total_collected() == 0 and not session.intro_played(1) and record.bonus == [0, 0, 0, 0, 0], "replay zeroes counters, flags, and intro flags")
@@ -123,7 +125,7 @@ func _test_replay(runner: Node) -> void:
 	runner.assert_true(record.story_ver == 1 and record.factoid_ver == 1 and session.playthrough_is_second(), "replay adds one to both versions")
 	runner.assert_true(record.story_id == 12 and record.story_limit == 23, "an odd story version starts at 12 with limit 23")
 	runner.assert_true(record.trivia_limit == 20 and record.factoid_id == 0, "an even trivia position restarts at 0 with limit 20")
-	runner.assert_true(record.round_states.size() == 15 and record.round_states.all(func(group): return group == [-1, -1, -1, -1, -1]), "replay clears the round state groups")
+	runner.assert_true(record.library_books.size() == 16 and record.library_books[0] == [1, 2, 0, 1, 2] and record.library_books.slice(1).all(func(book): return book == [-1, -1, -1, -1, -1]), "replay clears library books 1 to 15 and keeps book 0")
 	record.factoid_id = 7
 	session.reset_for_replay()
 	runner.assert_true(record.story_ver == 2 and record.story_id == 0 and record.story_limit == 11 and record.trivia_limit == 41 and record.factoid_id == 20, "an even story version restarts at 0 and an odd trivia position continues at 20 with limit 41")
@@ -181,6 +183,8 @@ func _test_save_and_reload(runner: Node) -> void:
 	var session = _session()
 	_fill_site(session, 1, 7)
 	session.award_bonus(2)
+	session.mark_intro_played(5)
+	runner.assert_true(session.clear_intro_played(5) and not session.intro_played(5), "an intro flag can be cleared")
 	session.mark_intro_played(3)
 	session.mark_scene_e_intro_played(4)
 	session.set_practice_level(5, 2)
@@ -193,7 +197,7 @@ func _test_save_and_reload(runner: Node) -> void:
 	session.record().story_id = 15
 	session.record().trivia_limit = 41
 	session.record().visited[4] = 1
-	session.record().round_states[2] = [1, 2, 3, 4, 5]
+	session.record().library_books[2] = [1, 2, 3, 4, 5]
 	session.save()
 	var before = session.record().duplicate(true)
 	var loaded = RrkSession.load_from(SAVE_DIRECTORY)

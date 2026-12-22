@@ -34,7 +34,7 @@ func run(runner: Node) -> void:
 	runner.assert_true(module.session.create_profile("Amy") and module.sign_in("Amy") and not module.sign_in("Nobody"), "the module signs a profile in")
 	runner.assert_true(not module.words().table("ui_strings").is_empty(), "the pack tables load through the module")
 	for screen_name in RrkModule.screen_names():
-		if screen_name == RrkModule.FIRST_SCREEN or screen_name == "campsite" or screen_name == "trail" or screen_name == "gateway" or screen_name == "entrance" or screen_name == "play_and_learn" or SIGN_IN_SCREENS.has(screen_name) or CAMP_SCREENS.has(screen_name) or POP_SCREENS.has(screen_name) or screen_name == "quit_box":
+		if screen_name == RrkModule.FIRST_SCREEN or screen_name == "campsite" or screen_name == "trail" or screen_name == "gateway" or screen_name == "entrance" or screen_name == "play_and_learn" or screen_name == "skill_site" or SIGN_IN_SCREENS.has(screen_name) or CAMP_SCREENS.has(screen_name) or POP_SCREENS.has(screen_name) or screen_name == "quit_box" or screen_name == "spike_speed" or screen_name == "closing":
 			continue
 		_visit(runner, harness, screen_name)
 	harness.press(KEY_ESCAPE)

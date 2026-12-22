@@ -111,6 +111,12 @@ func intro_played(path: int) -> bool:
 func mark_intro_played(path: int) -> bool:
 	return _set_flag("intro_flags", path)
 
+func clear_intro_played(path: int) -> bool:
+	if not RrkProgress.valid_path(path) or not has_active():
+		return false
+	record().intro_flags[path - 1] = 0
+	return _write(true)
+
 func scene_e_intro_played(path: int) -> bool:
 	return RrkProgress.valid_path(path) and has_active() and record().scene_e_flags[path - 1] == 1
 
@@ -124,6 +130,23 @@ func mark_visited(index: int) -> bool:
 	if not has_active() or index < 0 or index >= RrkProgress.VISITED_COUNT:
 		return false
 	record().visited[index] = 1
+	return _write(true)
+
+func painting() -> Array:
+	return record().painting.duplicate(true) if has_active() else []
+
+func set_painting(records: Array) -> void:
+	if has_active():
+		record().painting = records.duplicate(true)
+		_write(true)
+
+func library_books() -> Array:
+	return record().library_books.duplicate(true) if has_active() else []
+
+func set_library_book(slot: int, book: Array) -> bool:
+	if not has_active() or slot < 0 or slot >= RrkProgress.LIBRARY_BOOK_COUNT or book.size() != RrkProgress.LIBRARY_BOOK_SIZE:
+		return false
+	record().library_books[slot] = book.duplicate()
 	return _write(true)
 
 func music_enabled() -> bool:

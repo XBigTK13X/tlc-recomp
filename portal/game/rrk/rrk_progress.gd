@@ -13,17 +13,17 @@ const TRIVIA_EVEN_LIMIT = 20
 const TRIVIA_ODD_LIMIT = 41
 const TRIVIA_ODD_START = 20
 const VISITED_COUNT = 15
-const ROUND_GROUP_COUNT = 15
-const ROUND_GROUP_SIZE = 5
+const LIBRARY_BOOK_COUNT = 16
+const LIBRARY_BOOK_SIZE = 5
 const STORY_STEP_DIVISOR = 5
 const ANNOUNCE_NONE = 0
 const ANNOUNCE_SITE_FULL = 0xb
 const ANNOUNCE_BONUS_OFFSET = 5
 
 static func new_record() -> Dictionary:
-	var round_states: Array = []
-	for ii in ROUND_GROUP_COUNT:
-		round_states.append(_filled(ROUND_GROUP_SIZE, -1))
+	var library_books: Array = []
+	for ii in LIBRARY_BOOK_COUNT:
+		library_books.append(_filled(LIBRARY_BOOK_SIZE, -1))
 	return {
 		"counters": _filled(RrkAssets.PATH_COUNT, 0),
 		"bonus": _filled(RrkAssets.PATH_COUNT, 0),
@@ -31,7 +31,7 @@ static func new_record() -> Dictionary:
 		"scene_e_flags": _filled(RrkAssets.PATH_COUNT, 0),
 		"practice_levels": _filled(RrkAssets.PATH_COUNT, 1),
 		"visited": _filled(VISITED_COUNT, 0),
-		"round_states": round_states,
+		"library_books": library_books,
 		"factoid_id": 0,
 		"factoid_ver": 0,
 		"story_ver": 0,
@@ -42,6 +42,7 @@ static func new_record() -> Dictionary:
 		"printing": 1,
 		"speech": 1,
 		"spike_speed": 0,
+		"painting": [],
 	}
 
 static func restored(stored: Dictionary) -> Dictionary:
@@ -52,10 +53,10 @@ static func restored(stored: Dictionary) -> Dictionary:
 	record.scene_e_flags = _clean_array(stored.get("scene_e_flags"), RrkAssets.PATH_COUNT, 0, 0, 1)
 	record.practice_levels = _clean_array(stored.get("practice_levels"), RrkAssets.PATH_COUNT, 1, 1, LEVEL_COUNT)
 	record.visited = _clean_array(stored.get("visited"), VISITED_COUNT, 0, 0, 1)
-	var stored_rounds = stored.get("round_states")
-	for ii in ROUND_GROUP_COUNT:
-		var group = stored_rounds[ii] if stored_rounds is Array and ii < stored_rounds.size() else null
-		record.round_states[ii] = _clean_array(group, ROUND_GROUP_SIZE, -1, -1, 0x7fffffff)
+	var stored_books = stored.get("library_books")
+	for ii in LIBRARY_BOOK_COUNT:
+		var book = stored_books[ii] if stored_books is Array and ii < stored_books.size() else null
+		record.library_books[ii] = _clean_array(book, LIBRARY_BOOK_SIZE, -1, -1, 0x7fffffff)
 	record.factoid_id = maxi(int(stored.get("factoid_id", 0)), 0)
 	record.factoid_ver = maxi(int(stored.get("factoid_ver", 0)), 0)
 	record.story_ver = maxi(int(stored.get("story_ver", 0)), 0)
@@ -64,6 +65,7 @@ static func restored(stored: Dictionary) -> Dictionary:
 	record.trivia_limit = TRIVIA_ODD_LIMIT if int(stored.get("trivia_limit", TRIVIA_EVEN_LIMIT)) == TRIVIA_ODD_LIMIT else TRIVIA_EVEN_LIMIT
 	for key in ["music", "printing", "speech"]:
 		record[key] = 1 if int(stored.get(key, 1)) != 0 else 0
+	record.painting = RrkPlayfulPaintingRules.cleaned(stored.get("painting"))
 	record.spike_speed = clampi(int(stored.get("spike_speed", 0)), 0, 3)
 	return record
 
@@ -131,8 +133,10 @@ static func playthrough_is_second(record: Dictionary) -> bool:
 
 static func reset_for_replay(record: Dictionary) -> void:
 	var fresh = new_record()
-	for key in ["counters", "bonus", "intro_flags", "round_states"]:
+	for key in ["counters", "bonus", "intro_flags"]:
 		record[key] = fresh[key]
+	for ii in range(1, LIBRARY_BOOK_COUNT):
+		record.library_books[ii] = fresh.library_books[ii]
 	var trivia_was_odd = record.factoid_id % 2 == 1
 	record.factoid_ver += 1
 	record.story_ver += 1

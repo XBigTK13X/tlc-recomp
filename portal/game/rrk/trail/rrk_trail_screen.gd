@@ -15,8 +15,10 @@ func enter() -> void:
 		module.host.use_music_player().play(RrkAssets.trail_music(path))
 	walker = load_sheet(RrkAssets.trail_sheet(path), RrkAssets.TRAIL_LAYER)
 	walker.rewinds = false
+	if path == RrkAssets.PathNumber.THREE:
+		walker.sound_pool = null
 	walker.sequence_finished.connect(_on_walk_finished)
-	walker.play_sequence(RrkAssets.TRAIL_WALK_SEQUENCE)
+	walker.play_sequence(RrkAssets.trail_walk_sequence(path))
 	hotspots.add_predicate(SKIP_SPOT, Rect2i(Vector2i.ZERO, RrkAssets.NATIVE_SIZE), _is_clear_of_walker)
 
 func exit() -> void:

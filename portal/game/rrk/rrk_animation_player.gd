@@ -3,6 +3,7 @@ extends Node2D
 
 signal screen_event(value: int)
 signal sequence_finished(sequence_name: String)
+signal placement_entered(sequence_name: String, index: int)
 
 enum Anchor { TOP_LEFT, RIGHT_EDGE, BOTTOM_EDGE, BOTTOM_RIGHT }
 enum Mode { ABSOLUTE = 0, RELATIVE = 1, ORIGIN = 4 }
@@ -157,6 +158,7 @@ func _enter_placement(fire_events: bool) -> void:
 	_remaining_milliseconds += frame_time_milliseconds * (1 + int(placement.get("extra", 0)))
 	if fire_events:
 		_fire_events()
+		placement_entered.emit(sequence_name, placement_index)
 
 func _fire_events() -> void:
 	for event in _events:

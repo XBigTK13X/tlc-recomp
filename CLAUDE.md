@@ -6,7 +6,7 @@ One Godot 4.7 project that ships as a single Linux binary and a single Android A
 The retail decompilation is a research source only. None of its code, function numbers, global addresses, or state-struct layout appear in the new game.
 
 ## Active Checklist
-RR1 is complete. RR2 (`rr2`) and Reader Rabbit 3 (`rr3`) are built and await the user's walkthroughs (`RR2-38`, `RR3-45`). The active work is Reader Rabbit's Kindergarten (`rrk`): checklist `airef/rrk/checklist/`, session prompts `airef/rrk/prompt/` (start from `00-common.md`). Work only the `RRK-NN` item or items named by the session prompt (or the earliest unchecked item if none was named), then stop. The RR3 and RR2 checklists and RR1 round-4 docs stay as models.
+RR1 is complete. RR2 (`rr2`), Reader Rabbit 3 (`rr3`), and Reader Rabbit's Kindergarten (`rrk`) are built and await the user's walkthroughs (`RR2-38`, `RR3-45`, `RRK-76`). The active RRK checklist is `airef/rrk/checklist/`, session prompts `airef/rrk/prompt/` (start from `00-common.md`). Work only the `RRK-NN` item or items named by the session prompt (or the earliest unchecked item if none was named), then stop. The RR3 and RR2 checklists and RR1 round-4 docs stay as models.
 
 The RR1 round-4 docs (`airef/rr1/round-4/`, specs in `spec/`) are reference material only: read them by section when an RR2 item cites them as the model.
 
@@ -27,7 +27,7 @@ pipeline/                    Python extraction pipeline
   games/rr1/                 RR1 fingerprint, extraction, data tables, research dumps
   games/rr2/                 RR2 fingerprint, extraction, data tables, research dumps
   games/rr3/                 RR3 fingerprint, extraction, data tables, research dumps
-  games/rrk/                 RRK pipeline (created by later items)
+  games/rrk/                 RRK fingerprint, OLE library extraction, data tables, research dumps
   tests/
 tools/
   decomp.sh                  research only: headless Ghidra -> work/decomp/
@@ -40,7 +40,7 @@ tools/
   api_digest.py              public GDScript API digest -> work/digest/
   rr1_context.sh             regenerate RR1 digests and per-activity research briefs
   rr2_context.sh             regenerate RR2 digests and per-area research briefs
-  game_context.sh            generic form of the two above: tools/game_context.sh <rr1|rr2|rr3>
+  game_context.sh            generic form of the two above: tools/game_context.sh <rr1|rr2|rr3|rrk>
 portal/                      Godot 4.7 project
   engine/tlc/                shared TLC runtime for all games
   script/                    launcher, game host, and portal singletons
@@ -48,7 +48,7 @@ portal/                      Godot 4.7 project
   game/rr1/                  Reader Rabbit 1 module (complete)
   game/rr2/                  Reader Rabbit 2 module
   game/rr3/                  Reader Rabbit 3 module
-  game/rrk/                  Reader Rabbit's Kindergarten module (created by later items)
+  game/rrk/                  Reader Rabbit's Kindergarten module
   retail/                    gitignored build output: registry.json + <game_id>.tlczip
 work/                        gitignored scratch: decomp, catalogs, reference captures
 dist/                        gitignored exports

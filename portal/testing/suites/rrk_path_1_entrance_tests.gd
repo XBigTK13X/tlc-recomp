@@ -113,7 +113,7 @@ func _test_first_visit(runner: Node) -> void:
 		var shown = stage.actor_layer.get_children().filter(func(child): return child.visible)
 		clean = clean and shown.size() == 1 and entrance.cursor_hidden
 		harness.press(KEY_ESCAPE)
-		harness.press_spot(RrkEntranceScreen.WEST_SPOT)
+		harness.press_spot(RrkEntranceScreen.CAMPSITE_SPOT)
 		harness.press_spot(RrkEntranceProps.CLOCK_SPOT)
 		entrance.handle_back()
 	runner.assert_true(backgrounds == [true, true, true] and clean, "T2 three cut scenes run in order without scene sprites")
@@ -122,7 +122,7 @@ func _test_first_visit(runner: Node) -> void:
 	var back = stage.background_key == RrkAssets.P1_ENTRANCE_MAIN_BACKGROUND and not entrance.cursor_hidden
 	harness.settle()
 	ok = back and not entrance.locked and entrance.played_clips == [RrkAssets.P1_ENTRANCE_MAT_BACK_SOUND]
-	ok = ok and not entrance.reader_present and scene.readers.values().all(func(player): return not player.visible)
+	ok = ok and not entrance.host_present and scene.readers.values().all(func(player): return not player.visible)
 	runner.assert_true(ok, "T2 Mattie talks, the reader walks off, and input unlocks")
 	_close(harness)
 	var quiet = _open(runner, func(session): session.set_music_enabled(false))
@@ -182,7 +182,7 @@ func _test_campsite_exit(runner: Node) -> void:
 			var ignored = not entrance.leaving
 			harness.settle()
 			if way == "region":
-				harness.press_spot(RrkEntranceScreen.WEST_SPOT)
+				harness.press_spot(RrkEntranceScreen.CAMPSITE_SPOT)
 			elif way == "escape":
 				harness.press(KEY_ESCAPE)
 			else:
@@ -200,8 +200,8 @@ func _test_site_exit(runner: Node) -> void:
 		var harness = _open(runner, _visited, case[0])
 		var entrance = harness.screen()
 		harness.settle()
-		entrance.reader_present = case[1]
-		harness.press_spot(RrkEntranceScreen.SOUTHEAST_SPOT)
+		entrance.host_present = case[1]
+		harness.press_spot(RrkEntranceScreen.SITE_SPOT)
 		var ok = entrance.scene.matties[0].sequence_name == case[2] and entrance.scene.readers[6].playing == (case[2] == "Movie8")
 		harness.play_until(func(): return harness.module.current_route.name == "skill_site")
 		ok = ok and harness.module.current_route.name == "skill_site"
@@ -215,7 +215,7 @@ func _test_site_exit(runner: Node) -> void:
 	var entrance = harness.screen()
 	harness.settle()
 	_story_due(harness.module.session)
-	harness.press_spot(RrkEntranceScreen.SOUTHEAST_SPOT)
+	harness.press_spot(RrkEntranceScreen.SITE_SPOT)
 	var told = harness.play_until(func(): return entrance.props.is_lenny_busy(), false)
 	var stayed = harness.module.current_route.name == "entrance"
 	harness.play_until(func(): return harness.module.current_route.name == "skill_site")
@@ -234,7 +234,7 @@ func _test_learn(runner: Node) -> void:
 		harness.press_spot(RrkEntranceProps.CLOCK_SPOT)
 		harness.step(CHANGE_TICKS)
 		var route = harness.module.current_route
-		var ok = route.name == "play_and_learn" and route.arrival == arrival and route.reader_present
+		var ok = route.name == "play_and_learn" and route.arrival == arrival and route.host_present
 		harness.module.go_back()
 		harness.step(CHANGE_TICKS)
 		var entrance = harness.screen()

@@ -126,6 +126,11 @@ func stop_all() -> void:
 	for request in stopped:
 		finished.emit(request.handle, request.key)
 
+func set_volume_db(handle: int, volume_db: float) -> void:
+	var voice_index = _voice_of(handle)
+	if voice_index >= 0:
+		players[voice_index].volume_db = volume_db
+
 func is_active(handle: int) -> bool:
 	return _voice_of(handle) >= 0 or queued_handles().has(handle)
 

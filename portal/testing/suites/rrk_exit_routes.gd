@@ -1,6 +1,23 @@
 extends "res://testing/suites/shell_exit_routes.gd"
 
+const ActionReactionRoutes = preload("res://testing/suites/rrk_exit_route_action_reaction.gd")
 const CampClockRoutes = preload("res://testing/suites/rrk_exit_route_camp_clock.gd")
+const CanoeMatchRoutes = preload("res://testing/suites/rrk_exit_route_canoe_match.gd")
+const CountingLakeRoutes = preload("res://testing/suites/rrk_exit_route_counting_lake.gd")
+const StairGateRoutes = preload("res://testing/suites/rrk_exit_route_stair_gate.gd")
+const DinerEntranceRoutes = preload("res://testing/suites/rrk_exit_route_diner_entrance.gd")
+const LumberEntranceRoutes = preload("res://testing/suites/rrk_exit_route_lumber_entrance.gd")
+const PaintEntranceRoutes = preload("res://testing/suites/rrk_exit_route_paint_entrance.gd")
+const LakeEntranceRoutes = preload("res://testing/suites/rrk_exit_route_lake_entrance.gd")
+const DinerLineupRoutes = preload("res://testing/suites/rrk_exit_route_diner_lineup.gd")
+const NumberLumberRoutes = preload("res://testing/suites/rrk_exit_route_number_lumber.gd")
+const BridgeRoutes = preload("res://testing/suites/rrk_exit_route_bridge.gd")
+const LadderRoutes = preload("res://testing/suites/rrk_exit_route_ladder.gd")
+const TurtleRoutes = preload("res://testing/suites/rrk_exit_route_turtle.gd")
+const ScrapbookRoutes = preload("res://testing/suites/rrk_exit_route_seasons_scrapbook.gd")
+const PaintingRoutes = preload("res://testing/suites/rrk_exit_route_playful_painting.gd")
+const BearingsRoutes = preload("res://testing/suites/rrk_exit_route_get_your_bearings.gd")
+const ClosingRoutes = preload("res://testing/suites/rrk_exit_route_closing.gd")
 const INTRO_PREFIX = "intro_stage_"
 const INTRO_STAGE_COUNT = 13
 const SIGN_IN_ROUTES = ["sign_in_leave", "sign_in_remove", "sign_in_replay"]
@@ -32,7 +49,24 @@ static func all_routes() -> Array:
 	routes.append_array(QUIT_ROUTES)
 	routes.append_array(GATEWAY_ROUTES)
 	routes.append_array(ENTRANCE_ROUTES)
+	routes.append_array(DinerEntranceRoutes.ROUTES)
+	routes.append_array(LumberEntranceRoutes.ROUTES)
+	routes.append_array(PaintEntranceRoutes.ROUTES)
+	routes.append_array(LakeEntranceRoutes.ROUTES)
 	routes.append_array(CampClockRoutes.ROUTES)
+	routes.append_array(ActionReactionRoutes.ROUTES)
+	routes.append_array(CanoeMatchRoutes.ROUTES)
+	routes.append_array(CountingLakeRoutes.ROUTES)
+	routes.append_array(DinerLineupRoutes.ROUTES)
+	routes.append_array(NumberLumberRoutes.ROUTES)
+	routes.append_array(StairGateRoutes.ROUTES)
+	routes.append_array(BridgeRoutes.ROUTES)
+	routes.append_array(LadderRoutes.ROUTES)
+	routes.append_array(TurtleRoutes.ROUTES)
+	routes.append_array(ScrapbookRoutes.ROUTES)
+	routes.append_array(PaintingRoutes.ROUTES)
+	routes.append_array(BearingsRoutes.ROUTES)
+	routes.append_array(ClosingRoutes.ROUTES)
 	return routes
 
 static func route_for_cycle(cycle_index: int) -> String:
@@ -42,6 +76,7 @@ static func route_for_cycle(cycle_index: int) -> String:
 func leave(portal_host: Node, route: String) -> bool:
 	module = portal_host.module
 	_begin(portal_host)
+	_reset_profile()
 	if SIGN_IN_ROUTES.has(route):
 		return _leave_sign_in_route(route)
 	if PRACTICE_ROUTES.has(route):
@@ -60,8 +95,42 @@ func leave(portal_host: Node, route: String) -> bool:
 		return _leave_gateway_route(route)
 	if ENTRANCE_ROUTES.has(route):
 		return _leave_entrance_route(route)
+	if DinerEntranceRoutes.ROUTES.has(route):
+		return _leave_diner_entrance_route(route)
+	if LumberEntranceRoutes.ROUTES.has(route):
+		return _leave_lumber_entrance_route(route)
+	if PaintEntranceRoutes.ROUTES.has(route):
+		return _leave_paint_entrance_route(route)
+	if LakeEntranceRoutes.ROUTES.has(route):
+		return _leave_lake_entrance_route(route)
+	if ActionReactionRoutes.ROUTES.has(route):
+		return _leave_action_reaction_route(route)
 	if CampClockRoutes.ROUTES.has(route):
 		return _leave_camp_clock_route(route)
+	if CanoeMatchRoutes.ROUTES.has(route):
+		return _leave_canoe_match_route(route)
+	if CountingLakeRoutes.ROUTES.has(route):
+		return _leave_counting_lake_route(route)
+	if DinerLineupRoutes.ROUTES.has(route):
+		return _leave_diner_lineup_route(route)
+	if NumberLumberRoutes.ROUTES.has(route):
+		return _leave_number_lumber_route(route)
+	if StairGateRoutes.ROUTES.has(route):
+		return _leave_stair_gate_route(route)
+	if BridgeRoutes.ROUTES.has(route):
+		return _leave_bridge_route(route)
+	if LadderRoutes.ROUTES.has(route):
+		return _leave_ladder_route(route)
+	if TurtleRoutes.ROUTES.has(route):
+		return _leave_turtle_route(route)
+	if ScrapbookRoutes.ROUTES.has(route):
+		return _leave_scrapbook_route(route)
+	if BearingsRoutes.ROUTES.has(route):
+		return _leave_bearings_route(route)
+	if ClosingRoutes.ROUTES.has(route):
+		return _leave_closing_route(route)
+	if PaintingRoutes.ROUTES.has(route):
+		return _leave_painting_route(route)
 	if not route.begins_with(INTRO_PREFIX):
 		return false
 	var stage_number = int(route.trim_prefix(INTRO_PREFIX))
@@ -84,6 +153,10 @@ func leave(portal_host: Node, route: String) -> bool:
 	module.leave_game()
 	_step_until(func(): return exited)
 	return exited
+
+func _reset_profile() -> void:
+	if module.session.has_profile(DIALOG_PROFILE):
+		module.session.delete_profile(DIALOG_PROFILE)
 
 func _leave_through_sign_in() -> bool:
 	module.handle_back()
@@ -148,7 +221,7 @@ func _leave_practice_route(route: String) -> bool:
 	practice.open_site(0)
 	_step(3)
 	var site = module.flow.base_screen()
-	if not site is RrkPlaceholderScreen or site.screen_name != "skill_site":
+	if not site is RrkCountingLakeScreen or not CountingLakeRoutes.finish(site, module.host.sound_pool):
 		return false
 	module.handle_back()
 	_step(3)
@@ -328,7 +401,7 @@ func _reach_gateway_state(gateway: RrkGatewayScreen, route: String) -> bool:
 	if route == "gateway_enter":
 		return gateway.locked
 	if route == "gateway_first_lines":
-		return _play_gateway(gateway, func(): return gateway.cast.handle != TlcSoundPool.NO_HANDLE) and gateway.locked
+		return _play_gateway(gateway, func(): return gateway.cast.handle != TlcSoundPool.NO_HANDLE)
 	if not _play_gateway(gateway, func(): return not gateway.locked and not gateway.cast.is_anyone_playing()):
 		return false
 	var rules = gateway.puzzle.rules
@@ -384,7 +457,7 @@ func _reach_entrance_state(entrance: RrkEntranceScreen, route: String) -> bool:
 	if route == "entrance_mattie":
 		scene.click_mattie()
 		return scene.near_talker.active
-	entrance.on_hotspot(RrkEntranceScreen.WEST_SPOT if route == "entrance_west" else RrkEntranceScreen.SOUTHEAST_SPOT)
+	entrance.on_hotspot(RrkEntranceScreen.CAMPSITE_SPOT if route == "entrance_west" else RrkEntranceScreen.SITE_SPOT)
 	return entrance.leaving
 
 func _play_entrance(entrance: RrkEntranceScreen, condition: Callable) -> bool:
@@ -393,6 +466,132 @@ func _play_entrance(entrance: RrkEntranceScreen, condition: Callable) -> bool:
 			return true
 		entrance.advance_animation(GATEWAY_FRAME_MILLISECONDS)
 	return condition.call()
+
+func _leave_diner_entrance_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	DinerEntranceRoutes.prepare(session, route)
+	if not _show(module.replace_screen.bind("entrance", 2)):
+		return false
+	_step(2)
+	var entrance = module.flow.base_screen()
+	if not entrance is RrkEntranceScreen or not DinerEntranceRoutes.reach(entrance, module.host.sound_pool, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_lumber_entrance_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	LumberEntranceRoutes.prepare(session, route)
+	if not _show(LumberEntranceRoutes.open(module, route)):
+		return false
+	_step(2)
+	var entrance = module.flow.base_screen()
+	if not entrance is RrkEntranceScreen or not LumberEntranceRoutes.reach(entrance, module.host.sound_pool, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_paint_entrance_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	PaintEntranceRoutes.prepare(session, route)
+	if not _show(PaintEntranceRoutes.open(module, route)):
+		return false
+	_step(2)
+	var entrance = module.flow.base_screen()
+	if not entrance is RrkEntranceScreen or not PaintEntranceRoutes.reach(entrance, module.host.sound_pool, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_lake_entrance_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	LakeEntranceRoutes.prepare(session, route)
+	if not _show(LakeEntranceRoutes.open(module, route)):
+		return false
+	_step(2)
+	var entrance = module.flow.base_screen()
+	if not entrance is RrkEntranceScreen or not LakeEntranceRoutes.reach(entrance, module.host.sound_pool, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_action_reaction_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	if route != "reaction_instructions":
+		session.mark_scene_e_intro_played(2)
+	if not _show(module.replace_screen.bind("play_and_learn", 2)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if not screen is RrkActionReactionScreen or not ActionReactionRoutes.reach(screen, module.host.sound_pool, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_scrapbook_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	if route != "scrapbook_intro":
+		session.mark_scene_e_intro_played(3)
+	if not _show(module.replace_screen.bind("play_and_learn", 3)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if not screen is RrkSeasonsScrapbookScreen or not ScrapbookRoutes.reach(screen, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_bearings_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	if not _show(module.replace_screen.bind("skill_site", 4)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if not screen is RrkGetYourBearingsScreen or not BearingsRoutes.reach(screen, module.host.sound_pool, route):
+		return false
+	if [BearingsRoutes.LIST_ROUTE, BearingsRoutes.POP_ROUTE, BearingsRoutes.RIDE_ROUTE].has(route):
+		_step(2)
+		if module.flow.top_screen() == screen:
+			return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_painting_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	if route != "paint_intro":
+		session.mark_scene_e_intro_played(4)
+	if not _show(module.replace_screen.bind("play_and_learn", 4)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if not screen is RrkPlayfulPaintingScreen or not PaintingRoutes.reach(screen, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
 
 func _leave_camp_clock_route(route: String) -> bool:
 	var session = module.session
@@ -405,6 +604,166 @@ func _leave_camp_clock_route(route: String) -> bool:
 	_step(2)
 	var screen = module.flow.base_screen()
 	if not screen is RrkCampClockScreen or not CampClockRoutes.reach(screen, module.host.sound_pool, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_canoe_match_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	CanoeMatchRoutes.prepare(session, route)
+	if not _show(module.replace_screen.bind("skill_site", 1)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if not screen is RrkCanoeMatchScreen or not CanoeMatchRoutes.reach(screen, module.host.sound_pool, route):
+		return false
+	if route == CanoeMatchRoutes.POP_ROUTE:
+		_step(2)
+		if not module.flow.top_screen() is RrkPopScreen:
+			return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_counting_lake_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	CountingLakeRoutes.prepare(session, route)
+	if not _show(module.replace_screen.bind("skill_site", CountingLakeRoutes.PATH)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if not screen is RrkCountingLakeScreen or not CountingLakeRoutes.reach(screen, module.host.sound_pool, route):
+		return false
+	if CountingLakeRoutes.OVERLAY_ROUTES.has(route) or route == "counting_ride":
+		_step(3)
+		var expected = module.current_route.name == "owl_ride" if route == "counting_ride" else module.flow.top_screen() != screen
+		if not expected:
+			return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_diner_lineup_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	if not _show(module.replace_screen.bind("skill_site", 2)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if not screen is RrkDinerLineupScreen or not DinerLineupRoutes.reach(screen, module.host.sound_pool, route):
+		return false
+	if route == DinerLineupRoutes.POP_ROUTE:
+		_step(2)
+		if not module.flow.top_screen() is RrkPopScreen:
+			return false
+	if route in ["diner_cut", "diner_ride"]:
+		_step(2)
+		var expected = "site_cut" if route == "diner_cut" else "owl_ride"
+		if module.current_route.name != expected:
+			return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_number_lumber_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	if not _show(module.replace_screen.bind("skill_site", 3)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if not screen is RrkNumberLumberScreen or not NumberLumberRoutes.reach(screen, module.host.sound_pool, route):
+		return false
+	if route == "lumber_board_owl_ride":
+		_step(2)
+		if not module.flow.base_screen() is RrkOwlRideScreen:
+			return false
+	if route == NumberLumberRoutes.POP_ROUTE:
+		_step(2)
+		if not module.flow.top_screen() is RrkPopScreen:
+			return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_stair_gate_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	StairGateRoutes.prepare(session, route)
+	var on_trail = route == StairGateRoutes.TRAIL_ROUTE
+	if not _show(module.replace_screen.bind("trail" if on_trail else "gateway", 2)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if on_trail:
+		if not screen is RrkTrailScreen:
+			return false
+	elif not screen is RrkGatewayScreen or not StairGateRoutes.reach(screen, module.host.sound_pool, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_bridge_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	BridgeRoutes.prepare(session, route)
+	var on_trail = route == BridgeRoutes.TRAIL_ROUTE
+	if not _show(module.replace_screen.bind("trail" if on_trail else "gateway", 3)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if on_trail:
+		if not screen is RrkTrailScreen:
+			return false
+	elif not screen is RrkGatewayScreen or not BridgeRoutes.reach(screen, module.host.sound_pool, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_ladder_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	LadderRoutes.prepare(session, route)
+	var on_trail = route == LadderRoutes.TRAIL_ROUTE
+	if not _show(module.replace_screen.bind("trail" if on_trail else "gateway", 4)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if on_trail:
+		if not screen is RrkTrailScreen:
+			return false
+	elif not screen is RrkGatewayScreen or not LadderRoutes.reach(screen, module.host.sound_pool, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_turtle_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	TurtleRoutes.prepare(session, route)
+	var on_trail = route == TurtleRoutes.TRAIL_ROUTE
+	if not _show(module.replace_screen.bind("trail" if on_trail else "gateway", 5)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if on_trail:
+		if not screen is RrkTrailScreen:
+			return false
+	elif not screen is RrkGatewayScreen or not TurtleRoutes.reach(screen, module.host.sound_pool, route):
 		return false
 	module.leave_game()
 	_step_until(func(): return exited)
@@ -426,3 +785,17 @@ func _show(request: Callable) -> bool:
 
 func _module() -> TlcShellModule:
 	return module
+
+func _leave_closing_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	if not _show(module.replace_screen.bind("closing", 0)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if not screen is RrkClosingScreen or not ClosingRoutes.reach(screen, module.host.sound_pool, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited

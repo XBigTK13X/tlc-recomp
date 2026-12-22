@@ -39,7 +39,7 @@ static func _stamp_sprite(page: PackedByteArray, size: Vector2i, palette: Packed
 		var point = Vector2i(sprite.position) + sprite.cel_origin
 		_stamp_indexed(page, size, palette, sprite.atlas_image, sprite.cel_regions[sprite.current_cel], point + offset, clip)
 	elif sprite is Sprite2D and sprite.texture != null:
-		var image: Image = sprite.texture.get_image()
+		var image: Image = sprite.current_image() if sprite is TlcIndexedCanvas else sprite.texture.get_image()
 		_stamp_indexed(page, size, palette, image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i(sprite.position) + offset, clip)
 
 static func _stamp_indexed(page: PackedByteArray, size: Vector2i, palette: PackedByteArray, source: Image, region: Rect2i, point: Vector2i, clip: Rect2i) -> void:

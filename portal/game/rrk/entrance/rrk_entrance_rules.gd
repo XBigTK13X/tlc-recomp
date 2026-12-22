@@ -16,17 +16,17 @@ static func mattie_click_clip(arrival: Arrival, supply_count: int) -> String:
 		return RrkAssets.P1_ENTRANCE_MAT_CLICK_FULL_SOUND
 	return RrkAssets.P1_ENTRANCE_MAT_CLICK_SOUND
 
-static func exit_sequences(arrival: Arrival, exit: Exit, reader_present: bool) -> Array[String]:
+static func exit_sequences(arrival: Arrival, exit: Exit, host_present: bool) -> Array[String]:
 	if exit == Exit.CAMPSITE:
 		return ["LeaveLong"] if arrival == Arrival.SKILL_SITE else ["Leave"]
 	if arrival == Arrival.SKILL_SITE:
 		return ["GoPath1D"]
-	if reader_present:
+	if host_present:
 		return ["Movie8", "Movie8B"]
 	return ["Movie8B"]
 
-static func draw_idle(previous: int, rng: RandomNumberGenerator) -> int:
+static func draw_idle(previous: int, rng: RandomNumberGenerator, draws: int = IDLE_DRAWS) -> int:
 	var value = previous
 	while value == previous:
-		value = rng.randi_range(0, IDLE_DRAWS - 1)
+		value = rng.randi_range(0, draws - 1)
 	return value

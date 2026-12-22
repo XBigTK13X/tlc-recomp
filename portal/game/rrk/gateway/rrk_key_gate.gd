@@ -88,7 +88,10 @@ func mattie_line() -> String:
 	var lines = RrkAssets.P1_GATEWAY_MAT_AFTER_SOUNDS if gate_line_done else RrkAssets.P1_GATEWAY_MAT_BEFORE_SOUNDS
 	return lines[screen.rng.randi_range(0, lines.size() - 1)]
 
-func idle_mattie() -> void:
+func forward_region() -> Rect2i:
+	return RrkAssets.P1_GATEWAY_FORWARD_REGION
+
+func idle_other(_value: int) -> void:
 	if not gate_line_done and screen.rng.randi_range(0, RrkAssets.P1_GATEWAY_MAT_BEFORE_SOUNDS.size()) == RrkAssets.P1_GATEWAY_MAT_BEFORE_SOUNDS.size():
 		screen.cast.wag_tail()
 	else:

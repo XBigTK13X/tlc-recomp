@@ -15,8 +15,8 @@
 - **Tablet UX:** Great. Taps cover navigation and activities; the only drag is an optional scroll bar thumb. Sign-in and the typed phrase choice in Ed Words use the system keyboard. Retail printing and text export become a page image and a text file saved in the profile's save directory, which most Android users cannot reach.
 
 ### Reader Rabbit Kindergarten (`./Reader Rabbit/RR K`)
-- **Pipeline Reuse:** Tier 1 (~85–95% reuse). Direct `PMAP`/`ASEQ`/`RRGB` reuse with quest/item flags in `game_core_and_shared.c`.
-- **Tablet UX:** Great. Designed for early readers with zero keyboard reliance; every activity maps 1:1 to touch taps and drags.
+- **Pipeline Reuse:** Tier 2. The Typhoon edition is a different engine generation from RR1 and RR2: resources live in OLE compound-file libraries (`.trl`, read with `olefile`) split across `TYPHOON/` and `LIBS/`, with new graphics, animation, text, and sound readers. The display is 640x480. The `surf.smk` intro movie is transcoded at build time to Ogg Theora with `ffmpeg`, and the serif font comes from a user-supplied TrueType file. The structure is a camp hub with five story paths of activities and a closing party. Speech recognition is dropped; every activity has a click path.
+- **Tablet UX:** Great. Play is taps plus drag and paint input, with no typing. Retail printing becomes a page preview and a PNG saved in the profile's save directory, which most Android users cannot reach.
 
 ### Reader Rabbit 1st Grade (`./Reader Rabbit/RR 1st`)
 - **Pipeline Reuse:** Tier 1 (~85–95% reuse). Same `PMAP`/`ASEQ` engine wrapped in a multi-screen adventure map and NPC dialogue tree.

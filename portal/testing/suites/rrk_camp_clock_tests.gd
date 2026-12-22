@@ -66,7 +66,7 @@ func run(runner: Node) -> void:
 	_test_story(runner)
 	_test_exits(runner)
 
-func _open(runner: Node, intro_played: bool = true, arrival: Arrival = Arrival.GATEWAY, reader_present: bool = true) -> Harness:
+func _open(runner: Node, intro_played: bool = true, arrival: Arrival = Arrival.GATEWAY, host_present: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 	var harness = Harness.new()
 	harness.attach(runner, "rrk", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
@@ -78,7 +78,7 @@ func _open(runner: Node, intro_played: bool = true, arrival: Arrival = Arrival.G
 	session.set_active_profile(PLAYER_NAME)
 	if intro_played:
 		session.mark_scene_e_intro_played(1)
-	harness.module.open_learn(1, arrival, reader_present)
+	harness.module.open_learn(1, arrival, host_present)
 	harness.step(CHANGE_TICKS)
 	return harness
 
@@ -234,8 +234,8 @@ func _test_story(runner: Node) -> void:
 
 func _test_exits(runner: Node) -> void:
 	for way in ["sprite", "escape", "android"]:
-		var reader_present = way != "escape"
-		var harness = _open(runner, true, Arrival.SKILL_SITE, reader_present)
+		var host_present = way != "escape"
+		var harness = _open(runner, true, Arrival.SKILL_SITE, host_present)
 		var screen = harness.screen()
 		if way == "sprite":
 			harness.press_spot(RrkCampClockScreen.BACK_SPOT)
@@ -246,7 +246,7 @@ func _test_exits(runner: Node) -> void:
 		var ok = screen.leaving
 		harness.step(CHANGE_TICKS)
 		var entrance = harness.module.flow.base_screen() as RrkEntranceScreen
-		ok = ok and entrance != null and entrance.arrival == Arrival.SKILL_SITE and entrance.reader_present == reader_present
+		ok = ok and entrance != null and entrance.arrival == Arrival.SKILL_SITE and entrance.host_present == host_present
 		ok = ok and harness.host.sound_pool.playing_handles().is_empty()
 		var stored = RrkSession.load_from(SAVE_DIRECTORY)
 		stored.set_active_profile(PLAYER_NAME)

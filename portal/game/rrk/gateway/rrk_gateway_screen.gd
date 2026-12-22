@@ -8,7 +8,6 @@ const CROW_SPOT = "crow"
 const LENNY_SPOT = "lenny"
 const CAMPSITE_SCREEN = "campsite"
 const ENTRANCE_SCREEN = "entrance"
-const CAMPSITE_MODE = 1
 const IDLE_DRAWS = 8
 
 var path = 1
@@ -28,7 +27,7 @@ func enter() -> void:
 	rng.randomize()
 	var background = RrkAssets.gateway_background(path)
 	show_scene(background, background)
-	puzzle = RrkKeyGate.new()
+	puzzle = _new_puzzle()
 	puzzle.screen = self
 	var config = puzzle.cast_config()
 	hotspots.add_rect(BACK_SPOT, config.back_region)
@@ -39,9 +38,21 @@ func enter() -> void:
 	puzzle.solved.connect(_on_solved)
 	hotspots.bind_key(KEY_ESCAPE, BACK_SPOT)
 	refresh_music()
-	_set_locked(true)
+	set_locked(true)
 	cast.enter_mattie()
 	cast.then(_after_enter)
+
+func _new_puzzle() -> RrkGatewayPath:
+	match path:
+		RrkAssets.PathNumber.TWO:
+			return RrkStairGate.new()
+		RrkAssets.PathNumber.THREE:
+			return RrkBridgeGate.new()
+		RrkAssets.PathNumber.FOUR:
+			return RrkLadderGate.new()
+		RrkAssets.PathNumber.FIVE:
+			return RrkTurtleGate.new()
+	return RrkKeyGate.new()
 
 func exit() -> void:
 	session().save()
@@ -85,6 +96,8 @@ func on_pointer(_event: InputEventMouse) -> bool:
 	return false
 
 func on_tick() -> void:
+	if puzzle != null:
+		puzzle.on_tick()
 	if locked or cast == null:
 		idle_count = 0
 		return
@@ -103,11 +116,15 @@ func on_hotspot(spot_name: String) -> void:
 		FORWARD_SPOT:
 			_leave("forward")
 		MATTIE_SPOT:
-			if not cast.is_busy():
+			if puzzle.can_talk(RrkGatewayCast.MATTIE):
+				puzzle.interrupt()
 				cast.say_mattie(puzzle.mattie_line())
+				lock_line()
 		CROW_SPOT:
-			if not cast.is_busy():
-				cast.say_crow(puzzle.crow_click_line())
+			if puzzle.can_talk(RrkGatewayCast.CROW):
+				puzzle.interrupt()
+				puzzle.click_crow()
+				lock_line()
 		LENNY_SPOT:
 			click_lenny()
 		_:
@@ -119,6 +136,7 @@ func on_hotspot(spot_name: String) -> void:
 func click_lenny() -> void:
 	var position = session().lenny_next(session().trivia_limit())
 	if position >= 1:
+		puzzle.interrupt()
 		cast.talk_lenny(RrkAssets.lenny_trivia_sound(position - 1))
 
 func run_idle() -> int:
@@ -130,7 +148,7 @@ func run_idle() -> int:
 	if value < prop_names.size():
 		cast.press_prop(prop_names[value])
 	else:
-		puzzle.idle_mattie()
+		puzzle.idle_other(value)
 	return value
 
 func refresh_music() -> void:
@@ -143,22 +161,28 @@ func refresh_music() -> void:
 func _draw_idle() -> int:
 	var value = last_draw
 	while value == last_draw:
-		value = draw_source.call() if draw_source.is_valid() else rng.randi_range(0, IDLE_DRAWS - 1)
+		value = draw_source.call() if draw_source.is_valid() else rng.randi_range(0, puzzle.idle_draws() - 1)
 	return value
 
 func _after_enter() -> void:
-	if session().visited(puzzle.visited_index()):
-		_set_locked(false)
-		cast.say_crow(puzzle.return_line())
+	var first_visit = not session().visited(puzzle.visited_index())
+	if first_visit:
+		session().mark_visited(puzzle.visited_index())
+	puzzle.play_entry(first_visit)
+
+func lock_line() -> void:
+	if not puzzle.locks_lines():
 		return
-	cast.add_lines(puzzle.first_visit_lines())
-	session().mark_visited(puzzle.visited_index())
-	cast.then(_set_locked.bind(false))
+	set_locked(true)
+	cast.then(set_locked.bind(false))
 
 func _add_cast_spots() -> void:
 	for prop_name in cast.props:
-		var player: RrkAnimationPlayer = cast.props[prop_name].player
-		hotspots.add_rect(prop_name, Rect2i(player.placed_position(), player.cel_regions[player.current_cel].size))
+		var prop: Dictionary = cast.props[prop_name]
+		if prop.follows:
+			hotspots.add_predicate(prop_name, Rect2i(Vector2i.ZERO, RrkAssets.NATIVE_SIZE), _is_over.bind(prop.player))
+		else:
+			hotspots.add_rect(prop_name, cast.prop_rect(prop_name))
 	hotspots.add_rect(LENNY_SPOT, Rect2i(cast.lenny.placed_position(), cast.lenny.cel_regions[0].size))
 	hotspots.add_predicate(CROW_SPOT, Rect2i(Vector2i.ZERO, RrkAssets.NATIVE_SIZE), _is_over.bind(cast.crow))
 	hotspots.add_predicate(MATTIE_SPOT, Rect2i(Vector2i.ZERO, RrkAssets.NATIVE_SIZE), _is_over.bind(cast.mattie))
@@ -172,22 +196,22 @@ func _leave(direction: String) -> void:
 	if locked or leaving or cast == null:
 		return
 	leaving = true
-	_set_locked(true)
+	set_locked(true)
 	hotspots.set_enabled(FORWARD_SPOT, false)
 	cast.stop_all()
 	cast.stop_lenny()
 	cast.walk_mattie(direction)
 	if direction == "back":
-		cast.then(module.replace_screen.bind(CAMPSITE_SCREEN, CAMPSITE_MODE))
+		cast.then(module.replace_screen.bind(CAMPSITE_SCREEN, path))
 	else:
 		cast.then(module.replace_screen.bind(ENTRANCE_SCREEN, path))
 
-func _set_locked(value: bool) -> void:
+func set_locked(value: bool) -> void:
 	locked = value
 	hotspots.input_locked = value
 
 func _on_solved() -> void:
-	hotspots.add_rect(FORWARD_SPOT, RrkAssets.P1_GATEWAY_FORWARD_REGION)
+	hotspots.add_rect(FORWARD_SPOT, puzzle.forward_region())
 
 func _on_sound_finished(finished_handle: int, _key: String) -> void:
 	if cast != null:

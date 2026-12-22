@@ -1,5 +1,6 @@
 extends RefCounted
 
+const NumberLumberRoutes = preload("res://testing/suites/rrk_exit_route_number_lumber.gd")
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 
@@ -160,6 +161,9 @@ func _test_return_and_writes(runner: Node) -> void:
 	session.set_practice_level(3, 4)
 	var before = session.record().duplicate(true)
 	harness.press_spot(RrkPracticeScreen.spot_for(4))
+	harness.step(CHANGE_TICKS)
+	var site = harness.module.flow.base_screen() as RrkNumberLumberScreen
+	runner.assert_true(site != null and NumberLumberRoutes.play(site, harness.host.sound_pool, func(): return not site.locked), "the practice site opens and unlocks")
 	harness.module.handle_back()
 	harness.step(CHANGE_TICKS)
 	runner.assert_true(harness.module.flow.base_screen() is RrkPracticeScreen and session.practice and session.practice_level(3) == 4, "returning from a site rebuilds practice and keeps the practice level")

@@ -19,12 +19,25 @@ const TrailScreen = preload("res://game/rrk/trail/rrk_trail_screen.gd")
 const GatewayScreen = preload("res://game/rrk/gateway/rrk_gateway_screen.gd")
 const EntranceScreen = preload("res://game/rrk/entrance/rrk_entrance_screen.gd")
 const CampClockScreen = preload("res://game/rrk/camp_clock/rrk_camp_clock_screen.gd")
+const CanoeMatchScreen = preload("res://game/rrk/canoe_match/rrk_canoe_match_screen.gd")
+const CountingLakeScreen = preload("res://game/rrk/counting_lake/rrk_counting_lake_screen.gd")
+const SpikeSpeedScreen = preload("res://game/rrk/counting_lake/rrk_spike_speed_screen.gd")
+const ActionReactionScreen = preload("res://game/rrk/action_reaction/rrk_action_reaction_screen.gd")
+const SeasonsScrapbookScreen = preload("res://game/rrk/seasons_scrapbook/rrk_seasons_scrapbook_screen.gd")
+const DinerLineupScreen = preload("res://game/rrk/diner_lineup/rrk_diner_lineup_screen.gd")
+const DinerCutScreen = preload("res://game/rrk/diner_lineup/rrk_diner_cut_screen.gd")
+const NumberLumberScreen = preload("res://game/rrk/number_lumber/rrk_number_lumber_screen.gd")
+const PlayfulPaintingScreen = preload("res://game/rrk/playful_painting/rrk_playful_painting_screen.gd")
+const CampLibraryScreen = preload("res://game/rrk/camp_library/rrk_camp_library_screen.gd")
+const GetYourBearingsScreen = preload("res://game/rrk/get_your_bearings/rrk_get_your_bearings_screen.gd")
+const ClosingScreen = preload("res://game/rrk/closing/rrk_closing_screen.gd")
 
 const FIRST_SCREEN = "intro"
 const BASE_SCREENS = ["intro", "sign_in", "team_screen", "practice", "campsite", "owl_ride", "progress", "dance_hall", "closing", "trail", "gateway", "entrance", "play_and_learn", "skill_site", "site_cut"]
 const OVERLAY_SCREENS = ["sign_in_remove", "sign_in_replay", "supplies_list", "level_set", "pop", "pop_education", "quit_box", "spike_speed", "kids_screen"]
 const PATH_SCREENS = ["trail", "gateway", "entrance", "play_and_learn", "skill_site"]
-const BUILT_PATHS = [1]
+const BUILT_TRAIL_PATHS = [1, 2, 3, 4, 5]
+const BUILT_PATHS = [1, 2, 3, 4, 5]
 
 var session: RrkSession = null
 var current_route: Dictionary = {}
@@ -84,19 +97,19 @@ func replace_screen(screen_name: String, path: int = 0) -> bool:
 	_request(_enter_route.bind({"name": screen_name, "path": path}, false))
 	return true
 
-func show_entrance(path: int, arrival: RrkEntranceRules.Arrival, saved_arrival: RrkEntranceRules.Arrival, reader_present: bool) -> bool:
+func show_entrance(path: int, arrival: RrkEntranceRules.Arrival, saved_arrival: RrkEntranceRules.Arrival, host_present: bool) -> bool:
 	if not RrkProgress.valid_path(path):
 		return false
-	_request(_enter_route.bind({"name": "entrance", "path": path, "arrival": arrival, "saved_arrival": saved_arrival, "reader_present": reader_present}, false))
+	_request(_enter_route.bind({"name": "entrance", "path": path, "arrival": arrival, "saved_arrival": saved_arrival, "host_present": host_present}, false))
 	return true
 
-func open_learn(path: int, arrival: RrkEntranceRules.Arrival, reader_present: bool) -> void:
-	_request(_enter_route.bind({"name": "play_and_learn", "path": path, "arrival": arrival, "reader_present": reader_present}, false))
+func open_learn(path: int, arrival: RrkEntranceRules.Arrival, host_present: bool) -> void:
+	_request(_enter_route.bind({"name": "play_and_learn", "path": path, "arrival": arrival, "host_present": host_present}, false))
 
 func return_from_learn() -> bool:
 	if current_route.get("name", "") != "play_and_learn" or not current_route.has("arrival"):
 		return false
-	return show_entrance(current_route.path, RrkEntranceRules.Arrival.LEARN, current_route.arrival, current_route.reader_present)
+	return show_entrance(current_route.path, RrkEntranceRules.Arrival.LEARN, current_route.arrival, current_route.host_present)
 
 func open_site_from_entrance(path: int) -> void:
 	_request(_enter_route.bind({"name": "skill_site", "path": path, "from_entrance": true}, false))
@@ -168,12 +181,16 @@ func _build_screen(route: Dictionary) -> RrkScreen:
 		var dance_hall: RrkDanceHallScreen = DanceHallScreen.new()
 		dance_hall.module = self
 		return dance_hall
-	if route.name == "trail" and BUILT_PATHS.has(route.path):
+	if route.name == "closing":
+		var closing: RrkClosingScreen = ClosingScreen.new()
+		closing.module = self
+		return closing
+	if route.name == "trail" and BUILT_TRAIL_PATHS.has(route.path):
 		var trail: RrkTrailScreen = TrailScreen.new()
 		trail.module = self
 		trail.path = route.path
 		return trail
-	if route.name == "gateway" and BUILT_PATHS.has(route.path):
+	if route.name == "gateway" and BUILT_TRAIL_PATHS.has(route.path):
 		var gateway: RrkGatewayScreen = GatewayScreen.new()
 		gateway.module = self
 		gateway.path = route.path
@@ -184,13 +201,63 @@ func _build_screen(route: Dictionary) -> RrkScreen:
 		entrance.path = route.path
 		entrance.arrival = route.get("arrival", RrkEntranceRules.Arrival.GATEWAY)
 		entrance.saved_arrival = route.get("saved_arrival", RrkEntranceRules.Arrival.GATEWAY)
-		entrance.reader_present = route.get("reader_present", true)
+		entrance.host_present = route.get("host_present", true)
 		return entrance
 	if route.name == "play_and_learn" and route.path == RrkAssets.PathNumber.ONE:
 		var camp_clock: RrkCampClockScreen = CampClockScreen.new()
 		camp_clock.module = self
 		camp_clock.path = route.path
 		return camp_clock
+	if route.name == "play_and_learn" and route.path == RrkAssets.PathNumber.TWO:
+		var action_reaction: RrkActionReactionScreen = ActionReactionScreen.new()
+		action_reaction.module = self
+		action_reaction.path = route.path
+		return action_reaction
+	if route.name == "play_and_learn" and route.path == RrkAssets.PathNumber.THREE:
+		var scrapbook: RrkSeasonsScrapbookScreen = SeasonsScrapbookScreen.new()
+		scrapbook.module = self
+		scrapbook.path = route.path
+		return scrapbook
+	if route.name == "play_and_learn" and route.path == RrkAssets.PathNumber.FOUR:
+		var painting: RrkPlayfulPaintingScreen = PlayfulPaintingScreen.new()
+		painting.module = self
+		painting.path = route.path
+		return painting
+	if route.name == "play_and_learn" and route.path == RrkAssets.PathNumber.FIVE:
+		var camp_library: RrkCampLibraryScreen = CampLibraryScreen.new()
+		camp_library.module = self
+		camp_library.path = route.path
+		return camp_library
+	if route.name == "skill_site" and route.path == RrkAssets.PathNumber.ONE:
+		var canoe_match: RrkCanoeMatchScreen = CanoeMatchScreen.new()
+		canoe_match.module = self
+		canoe_match.path = route.path
+		return canoe_match
+	if route.name == "skill_site" and route.path == RrkAssets.PathNumber.TWO:
+		var diner_lineup: RrkDinerLineupScreen = DinerLineupScreen.new()
+		diner_lineup.module = self
+		diner_lineup.path = route.path
+		return diner_lineup
+	if route.name == "skill_site" and route.path == RrkAssets.PathNumber.THREE:
+		var number_lumber: RrkNumberLumberScreen = NumberLumberScreen.new()
+		number_lumber.module = self
+		number_lumber.path = route.path
+		return number_lumber
+	if route.name == "skill_site" and route.path == RrkAssets.PathNumber.FOUR:
+		var get_your_bearings: RrkGetYourBearingsScreen = GetYourBearingsScreen.new()
+		get_your_bearings.module = self
+		get_your_bearings.path = route.path
+		return get_your_bearings
+	if route.name == "skill_site" and route.path == RrkAssets.PathNumber.FIVE:
+		var counting_lake: RrkCountingLakeScreen = CountingLakeScreen.new()
+		counting_lake.module = self
+		counting_lake.path = route.path
+		return counting_lake
+	if route.name == "site_cut" and route.path == RrkAssets.PathNumber.TWO:
+		var diner_cut: RrkDinerCutScreen = DinerCutScreen.new()
+		diner_cut.module = self
+		diner_cut.path = route.path
+		return diner_cut
 	return _placeholder(route, false)
 
 func _build_overlay(route: Dictionary) -> RrkScreen:
@@ -209,6 +276,8 @@ func _build_overlay(route: Dictionary) -> RrkScreen:
 		"level_set":
 			dialog = LevelSetScreen.new()
 			dialog.path = route.path
+		"spike_speed":
+			dialog = SpikeSpeedScreen.new()
 		_:
 			return _placeholder(route, true)
 	dialog.module = self

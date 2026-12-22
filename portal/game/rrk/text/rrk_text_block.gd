@@ -2,6 +2,7 @@ class_name RrkTextBlock
 extends TlcTextBlock
 
 var face: RrkTextFace = null
+var base_ink = 0
 
 static func make(block_face: RrkTextFace, block_runs: Array[TlcTextBlock.Run], block_width: int, point: Vector2i, adjustment: int = DEFAULT_LINE_ADJUSTMENT, baseline: int = -1) -> RrkTextBlock:
 	var block = RrkTextBlock.new()
@@ -13,6 +14,20 @@ static func make(block_face: RrkTextFace, block_runs: Array[TlcTextBlock.Run], b
 	block.baseline_offset = block_face.ascent() if baseline < 0 else baseline
 	block.refresh()
 	return block
+
+static func make_words(block_face: RrkTextFace, sentence: String, ink: int, block_width: int, point: Vector2i) -> RrkTextBlock:
+	var word_runs: Array[TlcTextBlock.Run] = []
+	var words = sentence.split(" ", false)
+	for ii in words.size():
+		word_runs.append(TlcTextBlock.text_run(words[ii] + (" " if ii < words.size() - 1 else ""), ink))
+	var block = make(block_face, word_runs, block_width, point)
+	block.base_ink = ink
+	return block
+
+func set_highlight(word_count: int, ink: int) -> void:
+	for ii in runs.size():
+		runs[ii].ink = ink if ii < word_count else base_ink
+	refresh()
 
 func line_advance() -> int:
 	return face.line_height() - line_adjustment
