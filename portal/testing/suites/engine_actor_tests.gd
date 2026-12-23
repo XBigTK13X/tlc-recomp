@@ -14,7 +14,7 @@ func run(runner: Node) -> void:
 		"_test_yield", "_test_linked_actor", "_test_no_operation_and_flag", "_test_repeat",
 		"_test_stop_sound", "_test_screen_callback", "_test_idle", "_test_command_guard", "_test_cel_clipping",
 		"_test_frame_range", "_test_show_frame", "_test_keep_last_frame", "_test_cels_past_edges",
-		"_test_move_to", "_test_restore_picture", "_test_equal_layer_order", "_test_default_end_clip_and_order",
+		"_test_move_to", "_test_left_edge", "_test_restore_picture", "_test_equal_layer_order", "_test_default_end_clip_and_order",
 	]:
 		_stage = EngineTestSupport.synthetic_stage()
 		call(test_name, runner)
@@ -316,6 +316,19 @@ func _test_cels_past_edges(runner: Node) -> void:
 	var actor = _actor([[[-1, 0, 0], [509, 0, 1], [0, 0, -1]]])
 	actor.play(0)
 	runner.assert_true(_trace(actor, 2) == [[[0, -1, 0]], [[1, 509, 0]]], "cels past the left and right edges are drawn when the stage asks")
+
+func _test_left_edge(runner: Node) -> void:
+	var actor = _actor([[[0, 0, 0], [0, 0, -1]]])
+	actor.set_base_position(Vector2i(-3, 0))
+	actor.left_edge = 0
+	actor.show_frame(0, 0)
+	var sprite: Sprite2D = actor.get_child(0)
+	var width = actor.sheet.cel_size(0).x
+	runner.assert_true(_cels(actor) == [[0, -3, 0]] and sprite.position.x == 0.0 and sprite.region_rect.size.x == maxi(width - 3, 0), "nothing is drawn left of the left edge")
+	actor.move_to(Vector2i(5, 0))
+	runner.assert_true(sprite.visible and sprite.position.x == 5.0 and sprite.region_rect.size.x == width, "a cel right of the edge is whole again")
+	actor.move_to(Vector2i(-width, 0))
+	runner.assert_true(not sprite.visible, "a cel wholly left of the edge is hidden")
 
 func _test_move_to(runner: Node) -> void:
 	var actor = _actor([_frame_track()])

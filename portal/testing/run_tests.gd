@@ -58,6 +58,16 @@ const RrfWordBlendsTests = preload("res://testing/suites/rrf_word_blends_tests.g
 const RrfWordBlendsPartTwoTests = preload("res://testing/suites/rrf_word_blends_part_two_tests.gd")
 const RrfTreehouseTests = preload("res://testing/suites/rrf_treehouse_tests.gd")
 const RrfTreehouseAmbientTests = preload("res://testing/suites/rrf_treehouse_ambient_tests.gd")
+const RrfWeekDaysRulesTests = preload("res://testing/suites/rrf_week_days_rules_tests.gd")
+const RrfWordProblemsRulesTests = preload("res://testing/suites/rrf_word_problems_rules_tests.gd")
+const RrfWordProblemsTests = preload("res://testing/suites/rrf_word_problems_tests.gd")
+const RrfWordProblemsPartTwoTests = preload("res://testing/suites/rrf_word_problems_part_two_tests.gd")
+const RrfCoinCounterRulesTests = preload("res://testing/suites/rrf_coin_counter_rules_tests.gd")
+const RrfCoinCounterTests = preload("res://testing/suites/rrf_coin_counter_tests.gd")
+const RrfCoinCounterPartTwoTests = preload("res://testing/suites/rrf_coin_counter_part_two_tests.gd")
+const RrfWeekDaysTests = preload("res://testing/suites/rrf_week_days_tests.gd")
+const RrfStoreTests = preload("res://testing/suites/rrf_store_tests.gd")
+const RrfStoreAmbientTests = preload("res://testing/suites/rrf_store_ambient_tests.gd")
 const RrfTravelTests = preload("res://testing/suites/rrf_travel_tests.gd")
 const RrfOptionsTests = preload("res://testing/suites/rrf_options_tests.gd")
 const RrfLeavingTests = preload("res://testing/suites/rrf_leaving_tests.gd")
@@ -259,6 +269,16 @@ func _run_all() -> void:
 		RrfWordBlendsPartTwoTests.new(),
 		RrfTreehouseTests.new(),
 		RrfTreehouseAmbientTests.new(),
+		RrfWordProblemsRulesTests.new(),
+		RrfWeekDaysRulesTests.new(),
+		RrfCoinCounterRulesTests.new(),
+		RrfCoinCounterTests.new(),
+		RrfCoinCounterPartTwoTests.new(),
+		RrfWeekDaysTests.new(),
+		RrfWordProblemsTests.new(),
+		RrfWordProblemsPartTwoTests.new(),
+		RrfStoreTests.new(),
+		RrfStoreAmbientTests.new(),
 		RrfProgressClockTests.new(),
 		RrfOptionsTests.new(),
 		RrfLeavingTests.new(),

@@ -9,6 +9,8 @@ ADD_ECX = (bytes.fromhex("81c1"), 4)
 ADD_EDX = (bytes.fromhex("81c2"), 4)
 ADD_ESI = (bytes.fromhex("81c6"), 4)
 LOAD_EAX_FROM_EBX = (bytes.fromhex("8d83"), 4)
+STORE_EAX = (bytes.fromhex("a3"), 4)
+STORE_DISTANCE = 11
 SPEAKER_DISTANCE = 8
 QUEUE_DISTANCE = 5
 FIRST_VOICE = 10000
@@ -50,6 +52,14 @@ def read_queued_lines(image, speakers, queues, addresses):
     return [read_queued_line(image, speakers, queues, address) for address in addresses]
 
 
+def read_loaded_key(image, load_address, play_address):
+    loaded = read_id(image, load_address + STORE_DISTANCE, STORE_EAX)
+    played = read_id(image, play_address, PUSH_GLOBAL)
+    if loaded != played:
+        raise DataTableError(f"0x{play_address:08X} plays 0x{played:08X}, loaded at 0x{loaded:08X}")
+    return str(read_id(image, load_address))
+
+
 def require_count(image, address, expected, reader=PUSH_BYTE):
     found = table_readers.read_code_immediate(image, address, *reader)
     if found != expected:
@@ -69,3 +79,26 @@ def merge_kinds(*groups):
         for kind, keys in group.items():
             merged.setdefault(kind, set()).update(keys)
     return merged
+
+
+def inside_speeches(table):
+    return [
+        table["first_visit"],
+        *table["arrivals"],
+        table["arrivals_done"],
+        *table["returns"],
+        table["returns_done"],
+        *(variant for variants in table["hints"].values() for variant in variants),
+        *(variant for choice in table["idle"] for variant in choice),
+        table["farewell"],
+        *table["entries"].values(),
+    ]
+
+
+def validate_inside(name, table, beside_count):
+    if sum("beside" in line for line in table["first_visit"]) != beside_count:
+        raise DataTableError(f"the first {name} visit needs {beside_count} lines beside the rest")
+    way_in = table["first_visit"][0]["speaker"]
+    for speech in (*table["arrivals"], table["arrivals_done"]):
+        if speech[0]["speaker"] != way_in:
+            raise DataTableError(f"a {name} arrival starts with {speech[0]['speaker']}")

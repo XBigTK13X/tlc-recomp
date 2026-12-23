@@ -1,7 +1,7 @@
 import struct
 
 from pipeline.games.rrf import options_tables, progress_tables, shell_tables, table_readers, travel_tables
-from pipeline.tests import rrf_treehouse_image
+from pipeline.tests import rrf_store_image, rrf_treehouse_image
 
 DATA_START = 0x0043C000
 LONG_ROUNDS, SHORT_ROUNDS = progress_tables.ROUND_HANDLERS
@@ -209,4 +209,5 @@ def build_image():
     write_travel(built)
     write_options(built)
     rrf_treehouse_image.write_all(built)
+    rrf_store_image.write_all(built)
     return built

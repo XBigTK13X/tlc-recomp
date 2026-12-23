@@ -108,6 +108,9 @@ func clear() -> void:
 func _rest_speaker(speaker_name: String) -> void:
 	if characters.has(speaker_name):
 		characters[speaker_name].rest(_place.speakers[speaker_name].get(RrfOutsidePlace.FIELD_REST_POSE, 0))
+		var rest_parts: Dictionary = _place.speakers[speaker_name].get(RrfOutsidePlace.FIELD_REST_PARTS, {})
+		for part_index in rest_parts:
+			characters[speaker_name].show_part_frame(part_index, rest_parts[part_index])
 	else:
 		actors[speaker_name].show_frame(0, 0)
 

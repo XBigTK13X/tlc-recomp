@@ -1,8 +1,15 @@
-from pipeline.games.rrf import options_tables, progress_tables, shell_tables, travel_tables, treehouse_tables
+from pipeline.games.rrf import (
+    options_tables,
+    progress_tables,
+    shell_tables,
+    store_tables,
+    travel_tables,
+    treehouse_tables,
+)
 from pipeline.games.rrf.table_readers import DataTableError
 from pipeline.tlc.pe_image import PeImage
 
-ACTIVITY_MODULES = (shell_tables, progress_tables, travel_tables, options_tables, treehouse_tables)
+ACTIVITY_MODULES = (shell_tables, progress_tables, travel_tables, options_tables, treehouse_tables, store_tables)
 
 
 def extract(exe_bytes, resources):

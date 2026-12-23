@@ -18,7 +18,9 @@ const TABLE_TRAVEL = "travel"
 const TABLE_PROGRESS_CLOCK = "progress_clock"
 const TABLE_OPTIONS = "options"
 const TABLE_TREEHOUSE = "treehouse"
+const TABLE_STORE = "store"
 const TABLE_PICTURE_SPELLING = "picture_spelling"
+const TABLE_WEEK_DAYS = "week_days"
 const TABLE_MISSING_WORDS = "missing_words"
 const TABLE_WORD_BLENDS = "word_blends"
 const UI_COPYRIGHT = "copyright"
@@ -191,8 +193,79 @@ const TREEHOUSE_AMBIENT = [
 	]},
 ]
 
+const STORE_PALETTE = "2900"
+const STORE_BACKGROUND = "2901"
+const STORE_CUB_SHEET = "2903"
+const STORE_PAPA_BEAR_SHEET = "2904"
+const STORE_RABBIT_SHEET = "2905"
+const STORE_CUB_LAYER = 10
+const STORE_ACTIVITIES = ["word_problems", "coin_counter"]
+const STORE_REGIONS = [
+	{"spot": "rabbit", "target": "rabbit", "rect": Rect2i(117, 98, 63, 263), "cursor": 3},
+	{"spot": "papa_bear", "target": "papa_bear", "rect": Rect2i(330, 60, 95, 256), "cursor": 3},
+	{"spot": "cub", "target": "cub", "rect": Rect2i(434, 81, 67, 124), "cursor": 3},
+	{"spot": "second", "target": "coin_counter", "rect": Rect2i(110, 0, 250, 290), "cursor": 4},
+	{"spot": "first", "target": "word_problems", "rect": Rect2i(400, 0, 239, 479), "cursor": 6},
+	{"spot": "exit", "target": "exit", "rect": Rect2i(0, 135, 100, 256), "cursor": 10},
+	{"spot": "background", "target": "", "rect": Rect2i(0, 0, 640, 480), "cursor": 2},
+]
+const STORE_AMBIENT = [
+	{"layer": 18, "steps": [
+		{"sheet": "920", "pointer": AMBIENT_POINTER_FIRST_CEL, "shown": true, "runs": false},
+	]},
+	{"layer": 0, "steps": [
+		{"sheet": "921", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+		{"sheet": "922", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+	]},
+	{"layer": 0, "steps": [
+		{"sheet": "923", "pointer": AMBIENT_POINTER_FIRST_CEL, "shown": true, "runs": false},
+		{"sheet": "924", "pointer": AMBIENT_POINTER_FIRST_CEL, "shown": true, "runs": false},
+		{"sheet": "925", "pointer": AMBIENT_POINTER_FIRST_CEL, "shown": true, "runs": false},
+	]},
+	{"layer": 0, "steps": [
+		{"sheet": "926", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+		{"sheet": "927", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+		{"sheet": "928", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+	]},
+	{"layer": 25, "steps": [
+		{"sheet": "929", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+		{"sheet": "930", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+		{"sheet": "931", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+		{"sheet": "932", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+	]},
+]
+
 const OUTSIDE_EFFECT_PRIORITY = 5
 const OUTSIDE_VOICE_LAYER = 5
+
+const WEEK_DAYS_PALETTE = "2000"
+const WEEK_DAYS_BACKGROUND = "2001"
+const WEEK_DAYS_RING_SHEET = "2003"
+const WEEK_DAYS_BUBBLE_SHEET = "2006"
+const WEEK_DAYS_RESTING_SHEETS = ["2008", "2009", "2010", "2011", "2012", "2013", "2014"]
+const WEEK_DAYS_SWIMMING_SHEETS = ["2015", "2016", "2017", "2018", "2019", "2020", "2021"]
+const WEEK_DAYS_DIVING_SHEETS = ["2022", "2023", "2024", "2025", "2026", "2027", "2028"]
+const WEEK_DAYS_RISING_SHEETS = ["2029", "2030", "2031", "2032", "2033", "2034", "2035"]
+const WEEK_DAYS_SINGER_SHEET = "2036"
+const WEEK_DAYS_TURTLE_SHEET = "2037"
+const WEEK_DAYS_RABBIT_SHEET = "2038"
+const WEEK_DAYS_LOOP_SOUND = "14552"
+const WEEK_DAYS_EXIT_CURSOR = 10
+const WEEK_DAYS_REGIONS = [
+	{"spot": "turtle", "target": "turtle", "rect": Rect2i(550, 145, 71, 109), "cursor": 3},
+	{"spot": "rabbit", "target": "rabbit", "rect": Rect2i(17, 155, 40, 205), "cursor": 3},
+	{"spot": "birds", "target": "singer", "rect": Rect2i(457, 15, 128, 84), "cursor": 3},
+	{"spot": "exit", "target": "exit", "rect": Rect2i(0, 170, 100, 309), "cursor": WEEK_DAYS_EXIT_CURSOR},
+	{"spot": "background", "target": "game", "rect": Rect2i(0, 0, 640, 480), "cursor": 2},
+]
+const WEEK_DAYS_RING_LAYER = 5
+const WEEK_DAYS_BUBBLE_LAYER = 7
+const WEEK_DAYS_DAY_LAYER = 8
+const WEEK_DAYS_SINGER_LAYER = 9
+const WEEK_DAYS_TURTLE_LAYER = 10
+const WEEK_DAYS_RABBIT_LAYER = 19
+const WEEK_DAYS_SINGER_REST_PARTS = {0: 2}
+const WEEK_DAYS_WATER_MILLISECONDS = 125
 
 const PICTURE_SPELLING_PALETTE = "1000"
 const PICTURE_SPELLING_BACKGROUND = "1001"
@@ -338,6 +411,139 @@ const FINALE_MOVEMENT_TRACK = "894"
 const FINALE_FIRST_PART_MOVIES = ["movies/finale/tfb1", "movies/finale/tfb2", "movies/finale/tfb3"]
 const FINALE_TURN_MOVIES = ["movies/finale/tfmat1", "movies/finale/tfmat2", "movies/finale/foj2", "movies/finale/foj6", "movies/finale/toj3"]
 const FINALE_FAREWELL_MOVIE = "movies/finale/tfinale"
+
+const TABLE_WORD_PROBLEMS = "word_problems"
+const WORD_PROBLEMS_PALETTE = "2500"
+const WORD_PROBLEMS_BACKGROUND = "2501"
+const WORD_PROBLEMS_DONE_SHEET = "2502"
+const WORD_PROBLEMS_DIGIT_SHEETS = ["2506", "2505", "2507", "2504", "2503"]
+const WORD_PROBLEMS_SIGN_SHEET = "2508"
+const WORD_PROBLEMS_PICTURE_SHEET = "2509"
+const WORD_PROBLEMS_BOARD_SHEET = "2510"
+const WORD_PROBLEMS_THREE_SHEET = "2511"
+const WORD_PROBLEMS_PARKED_SHEET = "2512"
+const WORD_PROBLEMS_TWO_SHEET = "2513"
+const WORD_PROBLEMS_DOWN_SHEET = "2514"
+const WORD_PROBLEMS_UP_SHEET = "2515"
+const WORD_PROBLEMS_THING_SHEET = "2516"
+const WORD_PROBLEMS_CUB_SHEET = "2518"
+const WORD_PROBLEMS_PAPA_SHEET = "2519"
+const WORD_PROBLEMS_RABBIT_SHEET = "2520"
+const WORD_PROBLEMS_PEEK_TRACK = "2522"
+const WORD_PROBLEMS_PUSH_IN_TRACK = "2523"
+const WORD_PROBLEMS_STEP_BACK_TRACK = "2524"
+const WORD_PROBLEMS_BEHIND_TRACK = "2525"
+const WORD_PROBLEMS_RABBIT_ARRIVES_TRACK = "2526"
+const WORD_PROBLEMS_RABBIT_PUSH_TRACK = "2527"
+const WORD_PROBLEMS_DOWN_SOUND = "14632"
+const WORD_PROBLEMS_UP_SOUND = "14633"
+const WORD_PROBLEMS_CLIPBOARD_DOWN_SOUND = "14634"
+const WORD_PROBLEMS_CLIPBOARD_UP_SOUND = "14635"
+const WORD_PROBLEMS_BOARD_OUT_SOUND = "14636"
+const WORD_PROBLEMS_BOARD_IN_SOUND = "14637"
+const WORD_PROBLEMS_PICTURE_IN_SOUNDS = ["14638", "14639", "14640", "14641"]
+const WORD_PROBLEMS_DONE_SOUND = "14642"
+const WORD_PROBLEMS_REGIONS = [
+	{"spot": "progress", "rect": Rect2i(55, 8, 54, 69), "cursor": 3},
+	{"spot": "down", "rect": Rect2i(470, 390, 50, 35), "cursor": 3},
+	{"spot": "up", "rect": Rect2i(470, 320, 50, 35), "cursor": 3},
+	{"spot": "done", "rect": Rect2i(529, 342, 60, 60), "cursor": 3},
+	{"spot": "cub", "rect": Rect2i(520, 130, 119, 170), "cursor": 3},
+	{"spot": "papa", "rect": Rect2i(0, 210, 210, 269), "cursor": 3},
+	{"spot": "exit", "rect": Rect2i(0, 430, 640, 50), "cursor": CLOCK_EXIT_CURSOR},
+	{"spot": "background", "rect": Rect2i(0, 0, 640, 480), "cursor": 2},
+]
+const WORD_PROBLEMS_BOARD_LAYER = 4
+const WORD_PROBLEMS_THING_LAYER = 5
+const WORD_PROBLEMS_PICTURE_LAYER = 9
+const WORD_PROBLEMS_RING_LAYER = 10
+const WORD_PROBLEMS_CUB_LAYER = 11
+const WORD_PROBLEMS_PAPA_LAYER = 15
+const WORD_PROBLEMS_SHEET_LAYER = 19
+const WORD_PROBLEMS_DIGIT_LAYER = 20
+const WORD_PROBLEMS_BUTTON_LAYER = 21
+const WORD_PROBLEMS_CUB_BEHIND_LAYER = -10
+const WORD_PROBLEMS_THING_ORIGIN = Vector2i(6, 0)
+const WORD_PROBLEMS_THING_STEP = 57
+const WORD_PROBLEMS_THINGS_PER_ROW = 5
+const WORD_PROBLEMS_BOARD_STEP = Vector2i(4, 2)
+const WORD_PROBLEMS_PICTURE_SHIFT = Vector2i(-2, -4)
+const WORD_PROBLEMS_CLIP_LEFT = 176
+const WORD_PROBLEMS_DIGIT_Y = 374
+const WORD_PROBLEMS_PUSH_STEP = 40
+const WORD_PROBLEMS_SHEET_STEP = 40
+const WORD_PROBLEMS_SHEET_STEPS = 7
+const TABLE_COIN_COUNTER = "coin_counter"
+const COIN_COUNTER_PALETTE = "2100"
+const COIN_COUNTER_BACKGROUND = "2101"
+const COIN_COUNTER_ARROW_SHEET = "2102"
+const COIN_COUNTER_LIT_SHEET = "2103"
+const COIN_COUNTER_COIN_SHEET = "2104"
+const COIN_COUNTER_CARRIED_SHEET = "2105"
+const COIN_COUNTER_SLOT_SHEET = "2106"
+const COIN_COUNTER_THING_SHEETS = ["2115", "2107", "2109", "2110"]
+const COIN_COUNTER_WORN_BASES = [2158, 2120, 2132, 2146]
+const COIN_COUNTER_WORN_ORDER = [1, 2, 3, 0]
+const COIN_COUNTER_HAND_SHEET = "2108"
+const COIN_COUNTER_DIGIT_SHEET = "2111"
+const COIN_COUNTER_CUP_SHEET = "2112"
+const COIN_COUNTER_MACHINE_SHEET = "2113"
+const COIN_COUNTER_PRICE_SHEET = "2114"
+const COIN_COUNTER_PAID_SHEET = "2116"
+const COIN_COUNTER_SHIMMER_SHEET = "2117"
+const COIN_COUNTER_RIM_SHEET = "2118"
+const COIN_COUNTER_DOOR_SHEET = "2184"
+const COIN_COUNTER_PICTURE_PALETTE = "2200"
+const COIN_COUNTER_PICTURE_BACKGROUND = "2201"
+const COIN_COUNTER_ARROW_SOUND = "14500"
+const COIN_COUNTER_BOUGHT_SOUNDS = ["14502", "14501"]
+const COIN_COUNTER_ONE_COIN_SOUND = "14507"
+const COIN_COUNTER_COINS_SOUND = "14508"
+const COIN_COUNTER_CUP_SOUND = "14509"
+const COIN_COUNTER_PUT_BACK_SOUND = "14510"
+const COIN_COUNTER_TAKE_SOUND = "14511"
+const COIN_COUNTER_PRESENT_SOUND = "14512"
+const COIN_COUNTER_CHOSEN_SOUND = "14513"
+const COIN_COUNTER_SHOW_SOUND = "14514"
+const COIN_COUNTER_REGIONS = [
+	{"spot": "progress", "rect": Rect2i(7, 5, 62, 80), "cursor": 3},
+	{"spot": "arrow_3", "rect": Rect2i(611, 339, 25, 48), "cursor": 3},
+	{"spot": "arrow_2", "rect": Rect2i(611, 243, 25, 48), "cursor": 3},
+	{"spot": "arrow_1", "rect": Rect2i(611, 147, 25, 48), "cursor": 3},
+	{"spot": "arrow_0", "rect": Rect2i(611, 51, 25, 48), "cursor": 3},
+	{"spot": "stand_3", "rect": Rect2i(494, 321, 110, 76), "cursor": 3},
+	{"spot": "stand_2", "rect": Rect2i(494, 225, 110, 76), "cursor": 3},
+	{"spot": "stand_1", "rect": Rect2i(494, 129, 110, 76), "cursor": 3},
+	{"spot": "stand_0", "rect": Rect2i(494, 33, 110, 76), "cursor": 3},
+	{"spot": "slot", "rect": Rect2i(20, 200, 100, 100), "cursor": 2},
+	{"spot": "hand", "rect": Rect2i(0, 300, 190, 180), "cursor": 3},
+	{"spot": "cup", "rect": Rect2i(52, 82, 44, 43), "cursor": 3},
+	{"spot": "machine", "rect": Rect2i(37, 138, 77, 65), "cursor": 3},
+	{"spot": "exit", "rect": Rect2i(0, 430, 640, 50), "cursor": CLOCK_EXIT_CURSOR},
+	{"spot": "background", "rect": Rect2i(0, 0, 640, 480), "cursor": 2},
+]
+const COIN_COUNTER_TAG_BACK_LAYER = -2
+const COIN_COUNTER_TAG_LAYER = -1
+const COIN_COUNTER_SLOT_LAYER = 0
+const COIN_COUNTER_DOOR_LAYER = 1
+const COIN_COUNTER_MACHINE_LAYER = 2
+const COIN_COUNTER_THING_LAYER = 3
+const COIN_COUNTER_LIT_LAYER = 4
+const COIN_COUNTER_WORN_LAYER = 5
+const COIN_COUNTER_HAND_LAYER = 6
+const COIN_COUNTER_COIN_LAYER = 7
+const COIN_COUNTER_CARRIED_LAYER = 30
+const COIN_COUNTER_RABBIT_LAYER = 40
+const COIN_COUNTER_PRESENT_LAYER = 50
+const COIN_COUNTER_STAND_PITCH = 96
+const COIN_COUNTER_HAND_UP_Y = 300
+const COIN_COUNTER_HAND_DOWN_Y = 520
+const COIN_COUNTER_HAND_STEP = 20
+const COIN_COUNTER_COIN_PITCH = 5
+const COIN_COUNTER_TOUCH_DRAG_DISTANCE = 24
+const COIN_COUNTER_GLYPH_DOLLAR = 10
+const COIN_COUNTER_GLYPH_CENT = 11
+const COIN_COUNTER_GLYPH_POINT = 12
 
 const PLACEHOLDER_BACKGROUND = HUB_BACKGROUND
 const PLACEHOLDER_PALETTE = HUB_PALETTE

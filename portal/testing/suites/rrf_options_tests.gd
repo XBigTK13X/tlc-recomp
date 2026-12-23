@@ -139,7 +139,7 @@ func _test_opening(runner: Node, harness: Harness) -> void:
 	harness.visit("sign_in")
 	harness.ctrl_p()
 	runner.assert_true(harness.board() == null, "sign-in ignores Ctrl+P")
-	harness.visit("store")
+	harness.visit("workshop")
 	harness.ctrl_p()
 	runner.assert_true(harness.board() == null, "a screen that does not accept options ignores Ctrl+P")
 	harness.visit("hub")

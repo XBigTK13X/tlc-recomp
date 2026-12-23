@@ -14,6 +14,18 @@ static func create(begin_call: Callable, step_call: Callable = Callable(), busy_
 	action.on_finish = finish_call
 	return action
 
+static func counted(total: int, begin_call: Callable, step_call: Callable) -> RrfQueueAction:
+	var progress = {"step": total + 1}
+	var begin = func():
+		progress.step = 0
+		begin_call.call()
+	var advance = func():
+		if progress.step < total:
+			step_call.call(progress.step)
+		progress.step += 1
+	var busy = func(): return progress.step <= total
+	return create(begin, advance, busy)
+
 func run() -> bool:
 	if not started and is_over():
 		started = true

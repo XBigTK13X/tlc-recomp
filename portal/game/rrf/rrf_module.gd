@@ -13,10 +13,14 @@ const ProgressPicture = preload("res://game/rrf/overlay/rrf_progress_picture.gd"
 const OptionsBoard = preload("res://game/rrf/overlay/rrf_options_board.gd")
 const InsideScreen = preload("res://game/rrf/place/rrf_inside_screen.gd")
 const InsideTreehouse = preload("res://game/rrf/place/rrf_inside_treehouse.gd")
+const InsideStore = preload("res://game/rrf/place/rrf_inside_store.gd")
 const OutsideScreen = preload("res://game/rrf/place/rrf_outside_screen.gd")
 const PictureSpellingPlace = preload("res://game/rrf/picture_spelling/rrf_picture_spelling_place.gd")
+const WeekDaysPlace = preload("res://game/rrf/week_days/rrf_week_days_place.gd")
 const MissingWordsScreen = preload("res://game/rrf/missing_words/rrf_missing_words_screen.gd")
 const WordBlendsScreen = preload("res://game/rrf/word_blends/rrf_word_blends_screen.gd")
+const WordProblemsScreen = preload("res://game/rrf/word_problems/rrf_word_problems_screen.gd")
+const CoinCounterScreen = preload("res://game/rrf/coin_counter/rrf_coin_counter_screen.gd")
 
 const FIRST_SCREEN = "opening"
 const BASE_SCREENS = ["opening", "sign_in", "hub", "travel", "progress_clock", "picture_spelling", "treehouse", "missing_words", "word_blends", "week_days", "store", "word_problems", "coin_counter", "animal_map", "workshop", "animal_riddles", "board_measure", "feelings", "studio", "missing_notes", "picture_painting", "finale"]
@@ -234,11 +238,21 @@ func _build_screen(screen_name: String) -> RrfScreen:
 		picture_spelling.module = self
 		picture_spelling.place_config = PictureSpellingPlace.new()
 		return picture_spelling
+	if screen_name == "week_days":
+		var week_days = OutsideScreen.new()
+		week_days.module = self
+		week_days.place_config = WeekDaysPlace.new()
+		return week_days
 	if screen_name == "treehouse":
 		var treehouse = InsideScreen.new()
 		treehouse.module = self
 		treehouse.place_config = InsideTreehouse.new()
 		return treehouse
+	if screen_name == "store":
+		var store = InsideScreen.new()
+		store.module = self
+		store.place_config = InsideStore.new()
+		return store
 	if screen_name == "missing_words":
 		var missing_words = MissingWordsScreen.new()
 		missing_words.module = self
@@ -247,6 +261,14 @@ func _build_screen(screen_name: String) -> RrfScreen:
 		var word_blends = WordBlendsScreen.new()
 		word_blends.module = self
 		return word_blends
+	if screen_name == "word_problems":
+		var word_problems = WordProblemsScreen.new()
+		word_problems.module = self
+		return word_problems
+	if screen_name == "coin_counter":
+		var coin_counter = CoinCounterScreen.new()
+		coin_counter.module = self
+		return coin_counter
 	if screen_name == "progress_clock":
 		var progress_clock = ProgressClockScreen.new()
 		progress_clock.module = self

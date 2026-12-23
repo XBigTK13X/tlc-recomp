@@ -6,6 +6,7 @@ const FIELD_SHEET = "sheet"
 const FIELD_LAYER = "layer"
 const FIELD_REST_POSE = "rest_pose"
 const FIELD_STARTS_HIDDEN = "starts_hidden"
+const FIELD_REST_PARTS = "rest_parts"
 const KIND_CHARACTER = "character"
 const KIND_ANIMATION = "animation"
 

@@ -55,6 +55,10 @@ var layer = 0:
 		if stage != null:
 			stage.change_actor_layer(self)
 var keeps_last_frame = false
+var left_edge = TlcCelSprites.NO_LEFT_EDGE:
+	set(value):
+		left_edge = value
+		_cels.left_edge = value
 var drawn_cels: Array[Dictionary] = []
 var _erase_pending = false
 var _ticks_left = NO_END_FRAME
@@ -333,6 +337,8 @@ func _place_cel(event: TlcAnimationEvent) -> void:
 		_cels.show(sheet, event.code, cel_position)
 
 func _is_drawable(left: int, width: int) -> bool:
+	if left_edge != TlcCelSprites.NO_LEFT_EDGE:
+		return true
 	if stage == null:
 		return left >= 0 and left + width <= TlcStage.NATIVE_SIZE.x
 	return stage.draws_cels_past_edges or (left >= 0 and left + width <= stage.native_size.x)

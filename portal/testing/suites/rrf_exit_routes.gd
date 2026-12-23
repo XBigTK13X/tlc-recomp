@@ -8,15 +8,19 @@ const ProgressClockRoutes = preload("res://testing/suites/rrf_exit_route_progres
 const OptionsRoutes = preload("res://testing/suites/rrf_exit_route_options.gd")
 const LeavingRoutes = preload("res://testing/suites/rrf_exit_route_leaving_game.gd")
 const TreehouseRoutes = preload("res://testing/suites/rrf_exit_route_treehouse.gd")
+const StoreRoutes = preload("res://testing/suites/rrf_exit_route_store.gd")
+const WeekDaysRoutes = preload("res://testing/suites/rrf_exit_route_week_days.gd")
+const WordProblemsRoutes = preload("res://testing/suites/rrf_exit_route_word_problems.gd")
 const PictureSpellingRoutes = preload("res://testing/suites/rrf_exit_route_picture_spelling.gd")
 const MissingWordsRoutes = preload("res://testing/suites/rrf_exit_route_missing_words.gd")
 const WordBlendsRoutes = preload("res://testing/suites/rrf_exit_route_word_blends.gd")
+const CoinCounterRoutes = preload("res://testing/suites/rrf_exit_route_coin_counter.gd")
 const PLACEHOLDER_ROUTE = "placeholder_leave"
 
 var module: RrfModule
 
 static func all_routes() -> Array:
-	return [PLACEHOLDER_ROUTE] + OpeningRoutes.ROUTES + SignInRoutes.ROUTES + HubRoutes.ROUTES + TravelRoutes.ROUTES + ProgressClockRoutes.ROUTES + OptionsRoutes.ROUTES + LeavingRoutes.ROUTES + TreehouseRoutes.ROUTES + PictureSpellingRoutes.ROUTES + MissingWordsRoutes.ROUTES + WordBlendsRoutes.ROUTES
+	return [PLACEHOLDER_ROUTE] + OpeningRoutes.ROUTES + SignInRoutes.ROUTES + HubRoutes.ROUTES + TravelRoutes.ROUTES + ProgressClockRoutes.ROUTES + OptionsRoutes.ROUTES + LeavingRoutes.ROUTES + TreehouseRoutes.ROUTES + PictureSpellingRoutes.ROUTES + MissingWordsRoutes.ROUTES + WordBlendsRoutes.ROUTES + StoreRoutes.ROUTES + WeekDaysRoutes.ROUTES + WordProblemsRoutes.ROUTES + CoinCounterRoutes.ROUTES
 
 func leave(portal_host: Node, route: String) -> bool:
 	module = portal_host.module
@@ -92,6 +96,42 @@ func leave(portal_host: Node, route: String) -> bool:
 		module.leave_game()
 		_step_until(func(): return exited)
 		return exited
+	if route in StoreRoutes.ROUTES:
+		if not StoreRoutes.prepare(module, route):
+			return false
+		_go(module.replace_screen.bind("store"))
+		if not StoreRoutes.reach(module, clock, route):
+			return false
+		module.leave_game()
+		_step_until(func(): return exited)
+		return exited
+	if route in WeekDaysRoutes.ROUTES:
+		if not WeekDaysRoutes.prepare(module, route):
+			return false
+		_go(module.replace_screen.bind("week_days"))
+		if not WeekDaysRoutes.reach(module, clock, route):
+			return false
+		module.leave_game()
+		_step_until(func(): return exited)
+		return exited
+	if route in WordProblemsRoutes.ROUTES:
+		if not WordProblemsRoutes.prepare(module, route):
+			return false
+		_go(module.replace_screen.bind("word_problems"))
+		if not WordProblemsRoutes.reach(module, clock, route):
+			return false
+		module.leave_game()
+		_step_until(func(): return exited)
+		return exited
+	if route in CoinCounterRoutes.ROUTES:
+		if not CoinCounterRoutes.prepare(module, route):
+			return false
+		_go(module.replace_screen.bind("coin_counter"))
+		if not CoinCounterRoutes.reach(module, clock, route):
+			return false
+		module.leave_game()
+		_step_until(func(): return exited)
+		return exited
 	if route in PictureSpellingRoutes.ROUTES:
 		if not PictureSpellingRoutes.prepare(module, route):
 			return false
@@ -121,9 +161,9 @@ func leave(portal_host: Node, route: String) -> bool:
 		return exited
 	if route != PLACEHOLDER_ROUTE:
 		return false
-	_go(module.replace_screen.bind("store"))
+	_go(module.replace_screen.bind("workshop"))
 	module.flow.handle_input(EngineTestSupport.mouse_press(Vector2(module.stage.native_size / 2)))
-	_step_until(func(): return module.current_screen != "store")
+	_step_until(func(): return module.current_screen != "workshop")
 	module.leave_game()
 	_step_until(func(): return exited)
 	return exited

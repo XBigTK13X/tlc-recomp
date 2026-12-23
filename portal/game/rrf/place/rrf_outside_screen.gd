@@ -1,7 +1,7 @@
 class_name RrfOutsideScreen
 extends RrfScreen
 
-enum State { GREETING, WAITING, ANSWERING, TALKING, SOLVING, FAREWELL, OVERLAY, LEAVING }
+enum State { GREETING, WAITING, ANSWERING, TALKING, SOLVING, FAREWELL, OVERLAY, LEAVING, LOCKED }
 
 const OPTIONS_SCREEN = "options"
 const EXIT_TARGET = "exit"
@@ -103,7 +103,7 @@ func on_key_event(event: InputEventKey) -> bool:
 
 func handle_back() -> void:
 	match state:
-		State.OVERLAY, State.LEAVING:
+		State.OVERLAY, State.LEAVING, State.LOCKED:
 			pass
 		State.GREETING when is_first_greeting and not place_config.exit_works_when_locked:
 			module.ask_to_leave()
@@ -153,6 +153,14 @@ func start_solving(queue_filler: Callable) -> void:
 	talk.queue.start_next()
 	refresh_cursor()
 
+func lock_input() -> void:
+	state = State.LOCKED
+	refresh_cursor()
+
+func unlock_input() -> void:
+	state = State.WAITING
+	refresh_cursor()
+
 func go_inside() -> void:
 	_goes_inside = true
 	_leave()
@@ -196,6 +204,8 @@ func _act(spot: String, target: String) -> void:
 
 func _press_exit() -> void:
 	match state:
+		State.LOCKED:
+			return
 		State.SOLVING:
 			if game.solving_can_be_cut():
 				go_inside()

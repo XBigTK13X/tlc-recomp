@@ -3,7 +3,7 @@ extends RefCounted
 const TestSupport = preload("res://testing/suites/test_support.gd")
 const RETAIL_REGISTRY_PATH = "res://retail/registry.json"
 const PACK_PATHS = ["res://retail/rrf.tlczip", "res://retail/rr1.tlczip"]
-const BUILT_SCREENS = ["opening", "sign_in", "hub", "picture_spelling", "treehouse", "missing_words", "word_blends", "progress_clock", "progress_picture", "remove_name", "sign_in_notice", "yes_no", "options"]
+const BUILT_SCREENS = ["opening", "sign_in", "hub", "picture_spelling", "week_days", "treehouse", "store", "missing_words", "word_blends", "word_problems", "coin_counter", "progress_clock", "progress_picture", "remove_name", "sign_in_notice", "yes_no", "options"]
 
 func run(runner: Node) -> void:
 	_test_timer(runner)

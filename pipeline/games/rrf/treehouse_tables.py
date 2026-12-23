@@ -6,7 +6,6 @@ from pipeline.games.rrf import (
     table_readers,
     word_blends_tables,
 )
-from pipeline.games.rrf.table_readers import DataTableError
 
 ACTIVITY_TABLES = {
     "picture_spelling": picture_spelling_tables,
@@ -32,6 +31,7 @@ FIRST_VISIT_VAS = (
     0x00418415,
     0x00418434,
 )
+BESIDE_COUNT = 1
 WAY_IN_VA = 0x00418465
 ARRIVAL_VAS = ((0x00418541, 0x00418560), (0x00418584, 0x004185A3), (0x004185C7, 0x004185E6))
 ARRIVAL_DONE_VAS = (0x0041849E, 0x004184BD, 0x004184DC, 0x004184FB)
@@ -82,36 +82,16 @@ def read_treehouse(image):
     }
 
 
-def treehouse_speeches(table):
-    return [
-        table["first_visit"],
-        *table["arrivals"],
-        table["arrivals_done"],
-        *table["returns"],
-        table["returns_done"],
-        *(variant for variants in table["hints"].values() for variant in variants),
-        *(variant for choice in table["idle"] for variant in choice),
-        table["farewell"],
-        *table["entries"].values(),
-    ]
-
-
 def resource_keys_of(tables):
     treehouse = tables["treehouse"]
     return clip_tables.merge_kinds(
         {entries.SOUND: {treehouse["music"]}},
-        clip_tables.clip_kinds(line["clip"] for speech in treehouse_speeches(treehouse) for line in speech),
+        clip_tables.clip_kinds(line["clip"] for speech in clip_tables.inside_speeches(treehouse) for line in speech),
         *(module.resource_keys_of(tables[name]) for name, module in ACTIVITY_TABLES.items()),
     )
 
 
 def validate(tables, resource_index):
-    treehouse = tables["treehouse"]
-    if sum("beside" in line for line in treehouse["first_visit"]) != 1:
-        raise DataTableError("the first treehouse visit needs one line beside the rest")
-    way_in = treehouse["first_visit"][0]["speaker"]
-    for speech in (*treehouse["arrivals"], treehouse["arrivals_done"]):
-        if speech[0]["speaker"] != way_in:
-            raise DataTableError(f"a treehouse arrival starts with {speech[0]['speaker']}")
+    clip_tables.validate_inside("treehouse", tables["treehouse"], BESIDE_COUNT)
     for name, module in ACTIVITY_TABLES.items():
         module.validate(tables[name], resource_index)

@@ -45,6 +45,17 @@ def read_int_table(image, virtual_address, count):
     return list(layout.unpack(raw))
 
 
+def read_indexed_table(image, row, count):
+    return read_int_table(image, read_code_immediate(image, *row), count)
+
+
+def read_shared_immediate(image, rows):
+    values = {read_code_immediate(image, *row) for row in rows}
+    if len(values) != 1:
+        raise DataTableError(f"0x{rows[0][0]:08X} and its copies hold {sorted(values)}")
+    return values.pop()
+
+
 def read_string(image, virtual_address):
     raw = image.read_c_string(require_section(image, virtual_address, DATA_SECTION))
     if not raw:
