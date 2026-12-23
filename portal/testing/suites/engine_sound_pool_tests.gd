@@ -9,6 +9,7 @@ const LOW_MIX_RATE = 11025
 const TINY_CLIP_BYTES = 100
 const NATURAL_FINISH_FRAME_LIMIT = 600
 const AUDIO_CLEANUP_FRAMES = 5
+const PAUSE_PROBE_MS = 100
 
 var _pool: TlcSoundPool
 var _finished_handles: Array = []
@@ -19,6 +20,7 @@ func run(runner: Node) -> void:
 		"_test_stop_all", "_test_mute", "_test_mute_drops_queued", "_test_pause",
 		"_test_natural_finish", "_test_native_clips", "_test_sequence_await", "_test_sequence_cancel", "_test_host",
 		"_test_sixteen_voices", "_test_volume", "_test_loop", "_test_rewritten_rate",
+		"_test_interrupt_lower", "_test_interrupt_equal", "_test_refuse", "_test_loop_survives_effect", "_test_position",
 	]:
 		_pool = TlcSoundPool.new()
 		runner.add_child(_pool)
@@ -196,6 +198,67 @@ func _test_rewritten_rate(runner: Node) -> void:
 	_pool.register_stream("odd", stream)
 	var handle = _pool.play("odd")
 	runner.assert_true(_pool.players[0].stream.mix_rate == 22255 and _pool.is_active(handle), "the pool plays it at its own rate")
+
+func _play_ranked(priorities: Array) -> Array[int]:
+	_pool.priority_interrupts = true
+	_pool.voice_count = priorities.size()
+	var handles: Array[int] = []
+	for priority in priorities:
+		handles.append(_pool.play("long", TlcSoundChannel.Category.EFFECT, 0.0, false, priority))
+	return handles
+
+func _play_at(priority: int, loop: bool = false) -> int:
+	return _pool.play("long", TlcSoundChannel.Category.EFFECT, 0.0, loop, priority)
+
+func _test_interrupt_lower(runner: Node) -> void:
+	var handles = _play_ranked([10, 5, 30, 6])
+	var newest = _play_at(10)
+	runner.assert_true(_finished_handles == [handles[1]] and _pool.playing_handles() == [handles[0], handles[2], handles[3], newest], "the lowest priority is interrupted and reports finished")
+	runner.assert_true(_pool.queued_handles().is_empty() and _busy_player_count() == 4, "an interrupting clip does not queue")
+
+func _test_interrupt_equal(runner: Node) -> void:
+	var handles = _play_ranked([10, 5, 5, 10])
+	var newest = _play_at(5)
+	runner.assert_true(_finished_handles == [handles[1]] and _pool.is_active(newest) and _pool.is_active(handles[2]), "an equal priority interrupts the first lowest voice")
+
+func _test_refuse(runner: Node) -> void:
+	var handles = _play_ranked([10, 30, 100, 50])
+	var refused = _play_at(5)
+	runner.assert_true(refused == TlcSoundPool.NO_HANDLE and _pool.playing_handles() == handles, "a clip below every voice is refused")
+	runner.assert_true(_finished_handles.is_empty() and _pool.queued_handles().is_empty() and not _pool.is_active(refused), "a refused clip neither queues nor reports")
+	_pool.players[2].finished.emit()
+	runner.assert_true(_pool.is_active(_play_at(5)), "a finished voice takes any priority")
+
+func _test_loop_survives_effect(runner: Node) -> void:
+	_play_ranked([])
+	_pool.voice_count = 2
+	var song = _play_at(6, true)
+	var first_effect = _play_at(5)
+	var second_effect = _play_at(5)
+	runner.assert_true(_pool.playing_handles() == [song, second_effect] and _finished_handles == [first_effect], "a loop at 6 survives an effect at 5")
+
+func _test_position(runner: Node) -> void:
+	var handle = _pool.play("long")
+	runner.assert_true(_pool.position_ms(handle) >= 0 and _pool.position_ms(handle + 1) == TlcSoundPool.NO_POSITION, "only a live handle has a position")
+	await _wait_for_position(runner, handle, 0)
+	runner.assert_true(_pool.position_ms(handle) > 0, "the position advances")
+	_pool.pause()
+	var held = _pool.position_ms(handle)
+	var started_paused = _pool.play("long")
+	await EngineTestSupport.wait_frames(runner, AUDIO_CLEANUP_FRAMES)
+	OS.delay_msec(PAUSE_PROBE_MS)
+	runner.assert_true(_pool.position_ms(handle) == held and _pool.position_ms(started_paused) == 0, "the position stands still while paused")
+	_pool.resume()
+	await _wait_for_position(runner, handle, held)
+	runner.assert_true(_pool.position_ms(handle) > held, "the position advances again after resume")
+	_pool.stop(handle)
+	runner.assert_true(_pool.position_ms(handle) == TlcSoundPool.NO_POSITION, "a stopped clip has no position")
+
+func _wait_for_position(runner: Node, handle: int, beyond: int) -> void:
+	for frame_index in NATURAL_FINISH_FRAME_LIMIT:
+		if _pool.position_ms(handle) > beyond:
+			break
+		await runner.get_tree().process_frame
 
 func _test_host(runner: Node) -> void:
 	var host = TlcGameHost.new("engine_sound_pool_test", null, null, Vector2i(640, 480))

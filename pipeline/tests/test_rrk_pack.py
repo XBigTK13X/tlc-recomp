@@ -5,7 +5,8 @@ import zipfile
 import pytest
 
 from pipeline import build_config
-from pipeline.games.rrk import animations, extract, fingerprint, fonts, movie, pack_entries
+from pipeline.games.rrk import animations, extract, fingerprint, fonts, pack_entries
+from pipeline.tlc import movie
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RRK_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rrk")

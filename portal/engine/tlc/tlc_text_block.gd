@@ -4,11 +4,12 @@ extends Sprite2D
 const DEFAULT_LINE_ADJUSTMENT = 4
 const TAB_WIDTH = 40
 const TAB_COUNT = 8
-const UNDERLINE_THICKNESS = 2
+const DEFAULT_UNDERLINE_HEIGHT = 2
 const TAB = 9
 const LINE_FEED = 10
 const CARRIAGE_RETURN = 13
 const SPACE = 32
+const UNDERSCORE = 95
 
 class Run extends RefCounted:
 	var text = ""
@@ -29,6 +30,8 @@ var wrap_width = 0
 var origin = Vector2i.ZERO
 var line_adjustment = DEFAULT_LINE_ADJUSTMENT
 var baseline_offset = 0
+var underline_height = DEFAULT_UNDERLINE_HEIGHT
+var hides_underlined_underscore = false
 var anchor = Vector2i.ZERO
 var image: Image = null
 var _codes = PackedInt32Array()
@@ -44,7 +47,7 @@ static func text_run(run_text: String, ink: int, underline: bool = false, center
 	created.centered = centered
 	return created
 
-static func create(block_font: TlcBitmapFont, block_runs: Array[Run], block_width: int, point: Vector2i, adjustment: int = DEFAULT_LINE_ADJUSTMENT, baseline: int = -1) -> TlcTextBlock:
+static func create(block_font: TlcBitmapFont, block_runs: Array[Run], block_width: int, point: Vector2i, adjustment: int = DEFAULT_LINE_ADJUSTMENT, baseline: int = -1, underline_rows: int = DEFAULT_UNDERLINE_HEIGHT, hide_underscore: bool = false) -> TlcTextBlock:
 	var block = TlcTextBlock.new()
 	block.font = block_font
 	block.runs = block_runs
@@ -52,6 +55,8 @@ static func create(block_font: TlcBitmapFont, block_runs: Array[Run], block_widt
 	block.origin = point
 	block.line_adjustment = adjustment
 	block.baseline_offset = block_font.ascent() if baseline < 0 else baseline
+	block.underline_height = underline_rows
+	block.hides_underlined_underscore = hide_underscore
 	block.refresh()
 	return block
 
@@ -92,6 +97,20 @@ func text_size() -> Vector2i:
 
 func end_pen() -> Vector2i:
 	return origin + _end_pen
+
+func pen_at(character_count: int) -> Vector2i:
+	for line_index in _lines.size():
+		var line = _lines[line_index]
+		if character_count > line.end and line_index < _lines.size() - 1:
+			continue
+		var pen_x = line.offset
+		for ii in range(line.start, mini(character_count, line.end)):
+			if _codes[ii] == TAB:
+				pen_x = _tab_stop(pen_x, 0)
+			elif _codes[ii] != LINE_FEED and _codes[ii] != CARRIAGE_RETURN:
+				pen_x += _advance(_codes[ii])
+		return origin + Vector2i(pen_x, line_index * line_advance() + baseline_offset)
+	return origin
 
 func refresh() -> void:
 	_flatten()
@@ -188,12 +207,13 @@ func _paint() -> void:
 			var run = runs[_run_indices[ii]]
 			var glyph = font.glyph_for(code)
 			var advance = int(glyph.advance)
-			if int(glyph.width) > 0:
+			var hidden = hides_underlined_underscore and run.underline and code == UNDERSCORE
+			if int(glyph.width) > 0 and not hidden:
 				var glyph_rect = Rect2i(pen_x + font.kern_max() + int(glyph.left_offset), baseline - font.ascent(), int(glyph.width), glyph_height)
 				glyph_rects.append([glyph_rect, int(glyph.atlas_x), run.ink])
 				bounds = bounds.merge(glyph_rect)
 			if run.underline and advance > 0:
-				var underline_rect = Rect2i(pen_x, line_top + line_advance() - 1, advance, UNDERLINE_THICKNESS)
+				var underline_rect = Rect2i(pen_x, line_top + line_advance() - 1, advance, underline_height)
 				underline_rects.append([underline_rect, run.ink])
 				bounds = bounds.merge(underline_rect)
 			pen_x += advance

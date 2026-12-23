@@ -12,6 +12,8 @@ var sound: TlcSoundChannel
 var sound_pool: TlcSoundPool = null
 var music_player: TlcMusicPlayer = null
 var movie_player: TlcMoviePlayer = null
+var cursors: TlcCursors = null
+var window_scale = 1.0
 var save_directory = ""
 var native_size = TlcGameModule.DEFAULT_NATIVE_SIZE
 var text_entry_active = false
@@ -58,10 +60,24 @@ func use_movie_player() -> TlcMoviePlayer:
 	if movie_player == null:
 		movie_player = TlcMoviePlayer.new()
 		movie_player.name = "MoviePlayer"
-		add_child(movie_player)
+		if stage != null:
+			stage.add_child(movie_player)
+		else:
+			add_child(movie_player)
 		if sound.is_paused():
 			movie_player.pause()
 	return movie_player
+
+func use_cursors() -> TlcCursors:
+	if cursors == null:
+		cursors = TlcCursors.new()
+		cursors.set_window_scale(window_scale)
+	return cursors
+
+func set_window_scale(scale_factor: float) -> void:
+	window_scale = scale_factor
+	if cursors != null:
+		cursors.set_window_scale(scale_factor)
 
 func request_exit() -> void:
 	exit_requested.emit()
@@ -106,4 +122,6 @@ func stop() -> void:
 	if music_player != null:
 		music_player.stop()
 	if movie_player != null:
-		movie_player.skip()
+		movie_player.release()
+	if cursors != null:
+		cursors.restore()

@@ -112,3 +112,16 @@ def test_interface_phrase_and_list_runs_fail(tmp_path, content):
     pack_path = os.path.join(str(tmp_path), "rr3.tlczip")
     write_text_pack(pack_path)
     assert checker.check_path("notes.md", content, None, checker.load_text_runs(pack_path))
+
+
+def test_pipeline_authored_table_labels_are_not_retail_text():
+    checker = load_checker()
+    tables = {"menu": [{"choice": "red", "frame": 0}, {"choice": "bee", "note": "kept"}]}
+    assert checker.without_fields(tables, {"choice"}) == {"menu": [{"frame": 0}, {"note": "kept"}]}
+
+
+def test_speaker_labels_are_authored_in_the_rrf_pack():
+    checker = load_checker()
+    tables = {"speeches": [{"speaker": name, "text": f"word{name}"} for name in ("ant", "bat", "cow", "doe", "eel")]}
+    kept = checker.without_fields(tables, checker.AUTHORED_TABLE_FIELDS["rrf.tlczip"])
+    assert kept == {"speeches": [{"text": f"word{name}"} for name in ("ant", "bat", "cow", "doe", "eel")]}

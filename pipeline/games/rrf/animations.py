@@ -266,6 +266,10 @@ def decode_animation(payload):
     return read_animation(payload, 0, len(payload))
 
 
+def frame_count(payload):
+    return len(decode_animation(payload).frames)
+
+
 def read_part(reader):
     name = reader.name("part name")
     reader.zeros(PART_RUNTIME_SIZE, "part runtime data")

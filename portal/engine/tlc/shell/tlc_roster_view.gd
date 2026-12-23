@@ -51,7 +51,7 @@ func show_roster(roster: TlcSignInRoster) -> void:
 			continue
 		bar.position = Vector2(style.bar.position + Vector2i(0, row * style.row_stride))
 		bar.visible = true
-		var typed = roster.typed
+		var typed = roster.typed_prefix()
 		if typed != "":
 			_add_label(typed, style.typed_ink, baseline)
 		var completion = row_name.substr(typed.length())

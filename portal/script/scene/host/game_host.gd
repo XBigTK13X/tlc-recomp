@@ -168,6 +168,8 @@ func _update_layout() -> void:
 	viewport_container.position = offset
 	viewport_container.scale = Vector2(scale_factor, scale_factor)
 	game_rect = Rect2(offset, scaled_size)
+	if game_host != null:
+		game_host.set_window_scale(scale_factor * window_pixels_per_unit)
 	_place_hint_button()
 
 func _place_hint_button() -> void:

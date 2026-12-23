@@ -9,6 +9,7 @@ const Rr1ExitRoutes = preload("res://testing/suites/rr1_exit_routes.gd")
 const Rr2ExitRoutes = preload("res://testing/suites/rr2_exit_routes.gd")
 const Rr3ExitRoutes = preload("res://testing/suites/rr3_exit_routes.gd")
 const RrkExitRoutes = preload("res://testing/suites/rrk_exit_routes.gd")
+const RrfExitRoutes = preload("res://testing/suites/rrf_exit_routes.gd")
 const BackToBackStress = preload("res://testing/suites/back_to_back_stress.gd")
 const CYCLE_COUNT = 56
 const TICKS_PER_CYCLE = 300
@@ -19,7 +20,8 @@ const RR1_GAME_ID = "rr1"
 const RR2_GAME_ID = "rr2"
 const RR3_GAME_ID = "rr3"
 const RRK_GAME_ID = "rrk"
-const EXIT_ROUTES = {RR1_GAME_ID: Rr1ExitRoutes, RR2_GAME_ID: Rr2ExitRoutes, RR3_GAME_ID: Rr3ExitRoutes, RRK_GAME_ID: RrkExitRoutes}
+const RRF_GAME_ID = "rrf"
+const EXIT_ROUTES = {RR1_GAME_ID: Rr1ExitRoutes, RR2_GAME_ID: Rr2ExitRoutes, RR3_GAME_ID: Rr3ExitRoutes, RRK_GAME_ID: RrkExitRoutes, RRF_GAME_ID: RrfExitRoutes}
 
 func run(runner: Node) -> void:
 	RrkSheetLoader.decoded_cache = null
@@ -55,6 +57,10 @@ func _stress_retail(runner: Node) -> void:
 		print("SKIP: no RRK pack in " + RETAIL_REGISTRY_PATH + ", RRK lifecycle stress not run")
 	else:
 		await _stress(runner, RRK_GAME_ID, "RRK ")
+	if not _load_retail_registry(RRF_GAME_ID):
+		print("SKIP: no RRF pack in " + RETAIL_REGISTRY_PATH + ", RRF lifecycle stress not run")
+	else:
+		await _stress(runner, RRF_GAME_ID, "RRF ")
 	if not TestSupport.argument_list(ROUTES_PREFIX).is_empty():
 		pass
 	elif [RR1_GAME_ID, RR2_GAME_ID, RR3_GAME_ID, RRK_GAME_ID].all(_load_retail_registry):

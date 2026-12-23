@@ -19,11 +19,11 @@ func _image(width: int, height: int) -> Image:
 	image.set_pixel(3, 0, Color8(0, 0, 0, 0))
 	return image
 
-func _cursors() -> RrkCursors:
-	var cursors = RrkCursors.new()
-	cursors.add_cursor("east", _description(4, 3, 4, 1), _image(4, 3))
-	cursors.add_cursor("hand", _description(5, 5, 0, 2), _image(5, 5))
-	cursors.add_cursor("bare", _description(2, 2, 0, 0, false), _image(2, 2))
+func _cursors() -> TlcCursors:
+	var cursors = TlcCursors.new()
+	RrkCursors.add_to(cursors, "east", _description(4, 3, 4, 1), _image(4, 3))
+	RrkCursors.add_to(cursors, "hand", _description(5, 5, 0, 2), _image(5, 5))
+	RrkCursors.add_to(cursors, "bare", _description(2, 2, 0, 0, false), _image(2, 2))
 	return cursors
 
 func _test_hot_spots(runner: Node) -> void:

@@ -4,8 +4,8 @@ import struct
 
 import pytest
 
-from pipeline.games.rrk import movie
-from pipeline.games.rrk.movie import MovieError
+from pipeline.tlc import movie
+from pipeline.tlc.movie import MovieError
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RRK_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rrk")

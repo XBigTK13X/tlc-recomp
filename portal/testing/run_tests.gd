@@ -13,6 +13,7 @@ const GameLifecycleTests = preload("res://testing/suites/game_lifecycle_tests.gd
 const EnginePackTests = preload("res://testing/suites/engine_pack_tests.gd")
 const EngineClockTests = preload("res://testing/suites/engine_clock_tests.gd")
 const EngineActorTests = preload("res://testing/suites/engine_actor_tests.gd")
+const EngineCursorTests = preload("res://testing/suites/engine_cursor_tests.gd")
 const EngineIndexedCanvasTests = preload("res://testing/suites/engine_indexed_canvas_tests.gd")
 const EngineHotspotPointerTests = preload("res://testing/suites/engine_hotspot_pointer_tests.gd")
 const RrkCursorTests = preload("res://testing/suites/rrk_cursor_tests.gd")
@@ -40,6 +41,27 @@ const RrkTextTests = preload("res://testing/suites/rrk_text_tests.gd")
 const RrkSessionTests = preload("res://testing/suites/rrk_session_tests.gd")
 const RrkAnimationPlayerTests = preload("res://testing/suites/rrk_animation_player_tests.gd")
 const RrkModuleTests = preload("res://testing/suites/rrk_module_tests.gd")
+const RrfAssetsTests = preload("res://testing/suites/rrf_assets_tests.gd")
+const RrfOpeningTests = preload("res://testing/suites/rrf_opening_tests.gd")
+const RrfCharacterTests = preload("res://testing/suites/rrf_character_tests.gd")
+const RrfModuleTests = preload("res://testing/suites/rrf_module_tests.gd")
+const RrfSessionTests = preload("res://testing/suites/rrf_session_tests.gd")
+const RrfSignInTests = preload("res://testing/suites/rrf_sign_in_tests.gd")
+const RrfHubTests = preload("res://testing/suites/rrf_hub_tests.gd")
+const RrfPictureSpellingRulesTests = preload("res://testing/suites/rrf_picture_spelling_rules_tests.gd")
+const RrfPictureSpellingTests = preload("res://testing/suites/rrf_picture_spelling_tests.gd")
+const RrfMissingWordsRulesTests = preload("res://testing/suites/rrf_missing_words_rules_tests.gd")
+const RrfWordBlendsRulesTests = preload("res://testing/suites/rrf_word_blends_rules_tests.gd")
+const RrfMissingWordsTests = preload("res://testing/suites/rrf_missing_words_tests.gd")
+const RrfMissingWordsPartTwoTests = preload("res://testing/suites/rrf_missing_words_part_two_tests.gd")
+const RrfWordBlendsTests = preload("res://testing/suites/rrf_word_blends_tests.gd")
+const RrfWordBlendsPartTwoTests = preload("res://testing/suites/rrf_word_blends_part_two_tests.gd")
+const RrfTreehouseTests = preload("res://testing/suites/rrf_treehouse_tests.gd")
+const RrfTreehouseAmbientTests = preload("res://testing/suites/rrf_treehouse_ambient_tests.gd")
+const RrfTravelTests = preload("res://testing/suites/rrf_travel_tests.gd")
+const RrfOptionsTests = preload("res://testing/suites/rrf_options_tests.gd")
+const RrfLeavingTests = preload("res://testing/suites/rrf_leaving_tests.gd")
+const RrfProgressClockTests = preload("res://testing/suites/rrf_progress_clock_tests.gd")
 const RrkIntroTests = preload("res://testing/suites/rrk_intro_tests.gd")
 const RrkSignInTests = preload("res://testing/suites/rrk_sign_in_tests.gd")
 const RrkCountingLakeRulesTests = preload("res://testing/suites/rrk_counting_lake_rules_tests.gd")
@@ -177,6 +199,7 @@ func _run_all() -> void:
 		EnginePackTests.new(),
 		EngineClockTests.new(),
 		EngineActorTests.new(),
+		EngineCursorTests.new(),
 		EngineIndexedCanvasTests.new(),
 		EngineHotspotPointerTests.new(),
 		RrkCursorTests.new(),
@@ -218,6 +241,27 @@ func _run_all() -> void:
 		RrkSessionTests.new(),
 		RrkAnimationPlayerTests.new(),
 		RrkModuleTests.new(),
+		RrfAssetsTests.new(),
+		RrfCharacterTests.new(),
+		RrfModuleTests.new(),
+		RrfOpeningTests.new(),
+		RrfSessionTests.new(),
+		RrfSignInTests.new(),
+		RrfHubTests.new(),
+		RrfTravelTests.new(),
+		RrfPictureSpellingRulesTests.new(),
+		RrfPictureSpellingTests.new(),
+		RrfMissingWordsRulesTests.new(),
+		RrfWordBlendsRulesTests.new(),
+		RrfMissingWordsTests.new(),
+		RrfMissingWordsPartTwoTests.new(),
+		RrfWordBlendsTests.new(),
+		RrfWordBlendsPartTwoTests.new(),
+		RrfTreehouseTests.new(),
+		RrfTreehouseAmbientTests.new(),
+		RrfProgressClockTests.new(),
+		RrfOptionsTests.new(),
+		RrfLeavingTests.new(),
 		RrkIntroTests.new(),
 		RrkSignInTests.new(),
 		RrkPracticeTests.new(),

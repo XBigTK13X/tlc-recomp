@@ -15,6 +15,7 @@ func run(runner: Node) -> void:
 	_test_tabs(runner)
 	_test_centering(runner)
 	_test_inks_and_underline(runner)
+	_test_underline_style(runner)
 	_test_long_word(runner)
 	_test_end_pen_and_advance(runner)
 
@@ -83,6 +84,28 @@ func _test_inks_and_underline(runner: Node) -> void:
 			columns.append(column - block.anchor.x)
 	runner.assert_true(columns == [6, 7, 8, 12, 13, 14], "underline is 2 rows from line advance - 1, one advance wide, under glyphs and not spaces")
 	block.free()
+
+func _underlined(text: String, underline_rows: int, hide_underscore: bool, is_underlined: bool = true) -> TlcTextBlock:
+	var runs: Array[TlcTextBlock.Run] = [TlcTextBlock.text_run(text, INK, is_underlined)]
+	return TlcTextBlock.create(EngineTextTests.synthetic_font(), runs, WIDE, ORIGIN, 0, -1, underline_rows, hide_underscore)
+
+func _test_underline_style(runner: Node) -> void:
+	var thin = _underlined("A_A", 1, true)
+	var expected = [Vector2i(0, 0)]
+	expected.append(Vector2i(2 * ADVANCE, 0))
+	for column in 3 * ADVANCE:
+		expected.append(Vector2i(column, HEIGHT - 1))
+	runner.assert_true(_points(thin) == expected, "a height 1 underline is the bottom row of the line, one advance wide, also under a hidden underscore")
+	runner.assert_true(thin.text_size() == Vector2i(3 * ADVANCE, HEIGHT) and thin.image.get_height() == HEIGHT, "a height 1 underline stays inside the line and a hidden underscore advances")
+	var shown = _underlined("A_A", 1, false)
+	runner.assert_true(_points(shown).has(Vector2i(ADVANCE, 0)), "an underlined underscore is drawn by default")
+	var plain = _underlined("A_A", 1, true, false)
+	runner.assert_true(_points(plain).has(Vector2i(ADVANCE, 0)), "an underscore outside an underline is drawn")
+	var default = _block("A_A", WIDE)
+	var explicit = _underlined("A_A", TlcTextBlock.DEFAULT_UNDERLINE_HEIGHT, false, false)
+	runner.assert_true(TlcTextBlock.DEFAULT_UNDERLINE_HEIGHT == 2 and default.underline_height == 2 and not default.hides_underlined_underscore and default.image.get_data() == explicit.image.get_data(), "the defaults are 2 rows and a drawn underscore")
+	for block in [thin, shown, plain, default, explicit]:
+		block.free()
 
 func _test_long_word(runner: Node) -> void:
 	var first = _block("AAAAAA A", 9)

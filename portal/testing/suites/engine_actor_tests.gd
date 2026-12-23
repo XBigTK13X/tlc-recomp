@@ -13,6 +13,8 @@ func run(runner: Node) -> void:
 		"_test_set_base_position", "_test_add_base", "_test_switch_track", "_test_attached_sound",
 		"_test_yield", "_test_linked_actor", "_test_no_operation_and_flag", "_test_repeat",
 		"_test_stop_sound", "_test_screen_callback", "_test_idle", "_test_command_guard", "_test_cel_clipping",
+		"_test_frame_range", "_test_show_frame", "_test_keep_last_frame", "_test_cels_past_edges",
+		"_test_move_to", "_test_restore_picture", "_test_equal_layer_order", "_test_default_end_clip_and_order",
 	]:
 		_stage = EngineTestSupport.synthetic_stage()
 		call(test_name, runner)
@@ -250,6 +252,117 @@ func _test_cel_clipping(runner: Node) -> void:
 	var right_edge = _cels(actor)
 	_tick()
 	runner.assert_true(left.is_empty() and right_edge == [[1, 508, 0]] and _cels(actor).is_empty(), "cels starting left of x 0 or crossing x 512 are not drawn")
+
+func _frame_track() -> Array:
+	return [[0, 0, 0], [2, 0, -3], [1, 0, 1], [2, 0, 2], [0, 0, -12], [3, 0, 3], [0, 0, -1]]
+
+func _trace(actor: TlcActor, count: int) -> Array:
+	var trace: Array = []
+	for tick_index in count:
+		_tick()
+		trace.append(_cels(actor))
+	return trace
+
+func _test_frame_range(runner: Node) -> void:
+	var actor = _actor([_frame_track()])
+	var finished_count = [0]
+	actor.finished.connect(func(): finished_count[0] += 1)
+	actor.play(0, 1, 3)
+	var trace = _trace(actor, 2)
+	runner.assert_true(trace == [[[1, 1, 0], [2, 2, 0]], []] and finished_count[0] == 0, "a frame range starts at its first frame and counts an empty tick as a frame")
+	_tick()
+	runner.assert_true(finished_count[0] == 1 and not actor.is_active(), "a frame range ends before its end frame")
+	actor.play(0, 3)
+	runner.assert_true(_trace(actor, 2) == [[[3, 3, 0]], []] and finished_count[0] == 2, "a first frame without an end frame plays to the end")
+	actor.play(0, 4)
+	runner.assert_true(_trace(actor, 1) == [[]] and finished_count[0] == 3, "a first frame outside the track finishes at once")
+	actor.play(0)
+	runner.assert_true(_trace(actor, 4) == [[[0, 0, 0]], [[1, 1, 0], [2, 2, 0]], [], [[3, 3, 0]]], "a later play without a range runs the whole track")
+	var repeating = _actor([[[3, 0, -19], [1, 0, -7], [0, 0, 0], [0, 0, -20], [0, 0, 1], [0, 0, -1]]])
+	repeating.play(0, 1)
+	runner.assert_true(_trace(repeating, 3) == [[[0, 0, 0]], [[0, 0, 0]], [[1, 0, 0]]], "a range that skips a repeat label keeps the repeat count and target")
+
+func _test_show_frame(runner: Node) -> void:
+	var actor = _actor([_frame_track()])
+	actor.show_frame(0, 1)
+	runner.assert_true(_cels(actor) == [[2, 2, 0]] and actor.is_active(), "show_frame draws the front cel of the frame at once")
+	_tick(3)
+	runner.assert_true(_cels(actor) == [[2, 2, 0]], "later steps do not redraw or erase a shown frame")
+	actor.show_frame(0, 2)
+	runner.assert_true(_cels(actor).is_empty(), "an empty frame shows nothing")
+	actor.show_frame(0, 3)
+	actor.show_frame(0, 9)
+	runner.assert_true(_cels(actor).is_empty(), "a frame outside the track shows nothing")
+
+func _test_keep_last_frame(runner: Node) -> void:
+	var actor = _actor([[[0, 0, 0], [0, 0, 1], [0, 0, -1]], [[0, 0, 2], [0, 0, -12], [0, 0, -1]]])
+	var finished_count = [0]
+	actor.finished.connect(func(): finished_count[0] += 1)
+	actor.keeps_last_frame = true
+	actor.play(0)
+	_tick(4)
+	runner.assert_true(_cels(actor) == [[1, 0, 0]] and finished_count[0] == 1 and actor.state == TlcActor.ActorState.STOPPED and actor.is_active(), "the last frame stays and finished is emitted once")
+	actor.play(1)
+	runner.assert_true(_trace(actor, 3) == [[[2, 0, 0]], [], []], "an empty last frame is kept as blank")
+	actor.play(0, 0, 1)
+	_tick(3)
+	runner.assert_true(_cels(actor) == [[0, 0, 0]], "the last frame of a range stays")
+	actor.stop()
+	_tick()
+	runner.assert_true(_cels(actor).is_empty() and not actor.is_active(), "stop still hides a kept frame")
+
+func _test_cels_past_edges(runner: Node) -> void:
+	_stage.draws_cels_past_edges = true
+	var actor = _actor([[[-1, 0, 0], [509, 0, 1], [0, 0, -1]]])
+	actor.play(0)
+	runner.assert_true(_trace(actor, 2) == [[[0, -1, 0]], [[1, 509, 0]]], "cels past the left and right edges are drawn when the stage asks")
+
+func _test_move_to(runner: Node) -> void:
+	var actor = _actor([_frame_track()])
+	actor.show_frame(0, 1)
+	actor.move_to(Vector2i(10, 20))
+	runner.assert_true(_cels(actor) == [[2, 12, 20]] and actor.get_child(0).position == Vector2(12, 20), "move_to moves the drawn cels at once")
+	actor.play(0)
+	_tick()
+	actor.move_to(Vector2i(15, 25))
+	runner.assert_true(_cels(actor) == [[0, 15, 25]], "move_to moves a playing actor's cels")
+	_tick()
+	runner.assert_true(_cels(actor) == [[1, 16, 25], [2, 17, 25]], "later frames draw from the new position")
+
+func _test_restore_picture(runner: Node) -> void:
+	var actor = _actor([[[1, 2, 5], [0, 0, 6], [0, 0, -1]]])
+	var blank = actor.picture()
+	actor.set_base_position(Vector2i(10, 10))
+	actor.show_frame(0, 0)
+	var saved = actor.picture()
+	actor.set_base_position(Vector2i.ZERO)
+	actor.play(0)
+	_tick(2)
+	actor.restore_picture(saved)
+	_tick(2)
+	runner.assert_true(_cels(actor) == [[5, 11, 12]] and actor.base_position == Vector2i(10, 10) and actor.is_active(), "a restored picture is what the actor showed before, and it stays")
+	actor.restore_picture(blank)
+	runner.assert_true(_cels(actor).is_empty() and not actor.is_active(), "an empty picture hides the actor")
+
+func _test_equal_layer_order(runner: Node) -> void:
+	_stage.newer_underneath_on_equal_layer = true
+	var older = _actor([_frame_track()], 2)
+	var newer = _actor([_frame_track()], 2)
+	var lower = _actor([_frame_track()], 1)
+	for actor in [older, newer, lower]:
+		actor.play(0)
+	_tick()
+	runner.assert_true(_stage.active_actors() == [lower, newer, older], "the newer actor goes underneath on an equal layer")
+
+func _test_default_end_clip_and_order(runner: Node) -> void:
+	var older = _actor([[[0, 0, 0], [0, 0, -1]]], 2)
+	var newer = _actor([[[-1, 0, 0], [0, 0, 1], [0, 0, -1]]], 2)
+	older.play(0)
+	newer.play(0)
+	_tick()
+	runner.assert_true(_stage.active_actors() == [older, newer] and _cels(newer).is_empty(), "by default the newer actor is on top and a cel past an edge is dropped")
+	_tick()
+	runner.assert_true(_cels(older).is_empty() and not older.is_active(), "by default the end clears the actor")
 
 func _test_retail_banner(runner: Node) -> void:
 	var pack = EngineTestSupport.retail_pack()

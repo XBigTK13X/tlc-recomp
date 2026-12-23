@@ -21,9 +21,10 @@ CVC_RUN_LIMIT = 200
 TABLE_RUN_LIMIT = 5
 TABLE_PACKS = [os.path.join("portal", "retail", "rr2.tlczip")]
 TABLES_ENTRY = "data/tables.json"
-TEXT_PACKS = [os.path.join("portal", "retail", "rr3.tlczip"), os.path.join("portal", "retail", "rrk.tlczip")]
+TEXT_PACKS = [os.path.join("portal", "retail", "rr3.tlczip"), os.path.join("portal", "retail", "rrk.tlczip"), os.path.join("portal", "retail", "rrf.tlczip")]
 TEXT_ENTRIES = ["data/texts.json", "data/phrases.json"]
 UI_STRINGS_TABLE = "ui_strings"
+AUTHORED_TABLE_FIELDS = {"rrf.tlczip": {"choice", "activity", "speaker"}}
 TEXT_RUN_LIMIT = 8
 
 
@@ -145,11 +146,20 @@ def entry_runs(value):
     return runs
 
 
+def without_fields(value, field_names):
+    if isinstance(value, dict):
+        return {name: without_fields(item, field_names) for name, item in value.items() if name not in field_names}
+    if isinstance(value, list):
+        return [without_fields(item, field_names) for item in value]
+    return value
+
+
 def load_text_runs(pack_path):
     with zipfile.ZipFile(pack_path) as archive:
         tables = json.loads(archive.read(TABLES_ENTRY).decode("utf-8"))
         names = set(archive.namelist())
         documents = [json.loads(archive.read(entry).decode("utf-8")) for entry in TEXT_ENTRIES if entry in names]
+    tables = without_fields(tables, AUTHORED_TABLE_FIELDS.get(os.path.basename(pack_path), set()))
     sources = [value for document in documents for value in document.values()]
     sources.extend(tables.get(UI_STRINGS_TABLE, {}).values())
     runs = set()

@@ -30,6 +30,13 @@ class ShellHarness:
 			sounds.append(host.sound.current_key())
 			host.sound.notify_playback_finished()
 
+	func finish_voices(kept_handles: Array = []) -> void:
+		if host.sound_pool == null:
+			return
+		for handle in host.sound_pool.playing_handles():
+			if not kept_handles.has(handle):
+				host.sound_pool.stop(handle)
+
 	func step_until(condition: Callable, limit: int) -> int:
 		for ii in limit:
 			if condition.call():
@@ -63,13 +70,13 @@ class ShellHarness:
 		viewport.free()
 		SharedPacks.release(pack)
 
-	func attach(test_runner: Node, game_id: String, game_pack: TlcPack, save_directory: String) -> void:
+	func attach(test_runner: Node, game_id: String, game_pack: TlcPack, save_directory: String, native_size: Vector2i = TlcStage.NATIVE_SIZE) -> void:
 		runner = test_runner
 		pack = game_pack
 		viewport = SubViewport.new()
-		viewport.size = TlcStage.NATIVE_SIZE
+		viewport.size = native_size
 		runner.add_child(viewport)
-		host = TlcGameHost.new(game_id, pack, viewport, TlcStage.NATIVE_SIZE)
+		host = TlcGameHost.new(game_id, pack, viewport, native_size)
 		host.save_directory = save_directory
 
 	func start_module() -> void:

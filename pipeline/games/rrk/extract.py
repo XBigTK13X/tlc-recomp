@@ -2,8 +2,8 @@ import os
 import sys
 
 from pipeline import build_config
-from pipeline.games.rrk import animations, catalog, data_tables, fingerprint, fonts, graphics, libraries, movie, pack_entries, sounds, texts
-from pipeline.tlc import pack_writer, progress
+from pipeline.games.rrk import animations, catalog, data_tables, fingerprint, fonts, graphics, libraries, pack_entries, sounds, texts
+from pipeline.tlc import movie, pack_writer, progress
 
 GAME_ID = "rrk"
 TITLE = "Reader Rabbit's Kindergarten"

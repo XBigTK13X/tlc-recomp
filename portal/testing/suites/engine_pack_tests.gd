@@ -2,9 +2,11 @@ extends RefCounted
 
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 const OPEN_TIME_LIMIT_MSEC = 200
+const UNPREFIXED_PACK_PATH = "user://engine_pack_unprefixed.tlczip"
 
 func run(runner: Node) -> void:
 	_test_padded_riff(runner)
+	_test_unprefixed_keys(runner)
 	if not FileAccess.file_exists(EngineTestSupport.RETAIL_PACK_PATH):
 		print("SKIP: TlcPack retail suite, no pack at " + EngineTestSupport.RETAIL_PACK_PATH)
 		return
@@ -23,6 +25,22 @@ func run(runner: Node) -> void:
 	_test_fonts(runner, pack, int(counts.fonts))
 	_test_tables(runner, pack)
 	_test_cache_and_close(runner, pack)
+
+func _test_unprefixed_keys(runner: Node) -> void:
+	var writer = ZIPPacker.new()
+	writer.open(UNPREFIXED_PACK_PATH)
+	for entry in ["manifest.json", "sheets/12.json", "sounds/12_0.wav", "backgrounds/7.png", "sheets/first/3.json"]:
+		writer.start_file(entry)
+		writer.write_file("{}".to_utf8_buffer())
+		writer.close_file()
+	writer.close()
+	var pack = TlcPack.open_path(UNPREFIXED_PACK_PATH)
+	runner.assert_true(pack.keys(TlcPack.KIND_SHEETS) == ["12", "first:3"], "plain and prefixed sheet keys are both listed")
+	runner.assert_true(pack.keys(TlcPack.KIND_SOUNDS) == ["12_0"] and pack.keys(TlcPack.KIND_BACKGROUNDS) == ["7"], "plain sound and background keys are listed")
+	runner.assert_true(TlcPack.resource_entry(TlcPack.KIND_SHEETS, "12", ".json") == "sheets/12.json", "a plain key has no folder")
+	runner.assert_true(TlcPack.background_entry("7") == "backgrounds/7.png", "a plain background key has no folder")
+	pack.close()
+	DirAccess.remove_absolute(UNPREFIXED_PACK_PATH)
 
 func _test_palettes(runner: Node, pack: TlcPack, expected_count: int) -> void:
 	var keys = pack.keys(TlcPack.KIND_PALETTES)

@@ -119,7 +119,7 @@ TOPIC_RULES = {
         ],
         "patterns": [],
     },
-    "activity_store": {
+    "coin_counter": {
         "keywords": [
             "Coin Values",
             "Prices",

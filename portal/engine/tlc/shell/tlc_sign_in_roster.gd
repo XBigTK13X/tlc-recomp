@@ -46,6 +46,9 @@ func selected_name() -> String:
 func highlighted_row() -> int:
 	return selected - top
 
+func typed_prefix() -> String:
+	return typed
+
 func visible_names() -> Array:
 	return names.slice(top, top + visible_rows)
 

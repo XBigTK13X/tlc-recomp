@@ -233,6 +233,8 @@ static func background_entry(key: String) -> String:
 	return resource_entry(KIND_BACKGROUNDS, key, ".png")
 
 static func resource_entry(kind: String, key: String, extension: String) -> String:
+	if not key.contains(":"):
+		return kind + "/" + key + extension
 	return kind + "/" + key.get_slice(":", 0) + "/" + key.get_slice(":", 1) + extension
 
 func _read_png(entry: String) -> Image:
@@ -283,6 +285,8 @@ func _index_keys() -> void:
 			_keys_by_kind[KIND_PALETTES].append(parts[1] + ":" + parts[2].get_basename())
 		elif parts.size() == 3 and extensions.has(parts[0]) and parts[2].get_extension() == extensions[parts[0]]:
 			_keys_by_kind[parts[0]].append(parts[1] + ":" + parts[2].get_basename())
+		elif parts.size() == 2 and extensions.has(parts[0]) and parts[1].get_extension() == extensions[parts[0]]:
+			_keys_by_kind[parts[0]].append(parts[1].get_basename())
 	for palette_id in palette_ids:
 		var palette_key = palette_id
 		for background_key in _keys_by_kind[KIND_BACKGROUNDS]:

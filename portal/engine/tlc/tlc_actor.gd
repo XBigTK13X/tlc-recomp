@@ -22,6 +22,7 @@ const SCREEN_CALLBACK_THRESHOLD = -500
 const MAX_COMMANDS_PER_TICK = 1000
 const ATTACHED_SOUND_PRIORITY = 10
 const FLAG_SET_BY_OPCODE = 2
+const NO_END_FRAME = -1
 const UNUSED_RETAIL_CODES = [
 	AnimationCode.RESUME_LINKED, AnimationCode.HIDE_LINKED, AnimationCode.NO_OPERATION, AnimationCode.RESET_LINKED,
 	AnimationCode.MOVE_LINKED, AnimationCode.SET_FLAG,
@@ -53,9 +54,11 @@ var layer = 0:
 		layer = value
 		if stage != null:
 			stage.change_actor_layer(self)
+var keeps_last_frame = false
 var drawn_cels: Array[Dictionary] = []
 var _erase_pending = false
-var _cel_sprites: Array[Sprite2D] = []
+var _ticks_left = NO_END_FRAME
+var _cels = TlcCelSprites.new(self, drawn_cels)
 
 func load_sheet(animation_sheet: TlcAnimationSheet) -> void:
 	_deactivate()
@@ -65,10 +68,12 @@ func load_sheet(animation_sheet: TlcAnimationSheet) -> void:
 	_reset_counters()
 	_clear_cels()
 
-func play(play_track_index: int) -> void:
+func play(play_track_index: int, first_frame: int = 0, end_frame: int = NO_END_FRAME) -> void:
 	if not _select_track(play_track_index):
 		return
 	_reset_counters()
+	if first_frame != 0 or end_frame != NO_END_FRAME:
+		_seek_range(first_frame, end_frame)
 	state = ActorState.PLAYING
 	_erase_pending = true
 	_activate()
@@ -80,9 +85,22 @@ func show_still(still_track_index: int) -> void:
 	state = ActorState.IDLE
 	_activate()
 
+func show_frame(frame_track_index: int, frame_index: int) -> void:
+	if not _select_track(frame_track_index):
+		return
+	_reset_counters()
+	state = ActorState.STOPPED
+	_erase_pending = false
+	_clear_cels()
+	var event = sheet.frame_front_cel(track_index, frame_index)
+	if event != null:
+		_place_cel(event)
+	_activate()
+
 func select_track(new_track_index: int) -> void:
 	if not _select_track(new_track_index):
 		return
+	_ticks_left = NO_END_FRAME
 	_erase_pending = true
 
 func resume() -> void:
@@ -111,6 +129,27 @@ func hide_actor() -> void:
 func set_base_position(position_value: Vector2i) -> void:
 	base_position = position_value
 
+func move_to(position_value: Vector2i) -> void:
+	_cels.shift(position_value - base_position)
+	base_position = position_value
+
+func picture() -> Dictionary:
+	return {"sheet": sheet, "cels": drawn_cels.duplicate(true), "base_position": base_position, "active": is_active()}
+
+func restore_picture(saved_picture: Dictionary) -> void:
+	sheet = saved_picture.sheet
+	base_position = saved_picture.base_position
+	state = ActorState.STOPPED
+	_reset_counters()
+	_erase_pending = false
+	_clear_cels()
+	for cel in saved_picture.cels:
+		_cels.show(sheet, cel.cel, cel.position)
+	if saved_picture.active:
+		_activate()
+	else:
+		_deactivate()
+
 func link_to(other_actor: TlcActor) -> void:
 	linked_actor = other_actor
 
@@ -130,6 +169,9 @@ func apply_pending_erase() -> void:
 
 func step() -> void:
 	if sheet == null or state == ActorState.STOPPED or frozen:
+		return
+	if _ticks_left == 0:
+		_end()
 		return
 	var track = current_track()
 	var composite_count = 1
@@ -255,6 +297,10 @@ func step() -> void:
 				index += 1
 	if draws_cel:
 		index = _draw_cels(track, index, composite_count)
+	elif keeps_last_frame:
+		_clear_cels()
+	if _ticks_left > 0:
+		_ticks_left -= 1
 	_finish_tick(index, rewind_index)
 
 func _finish_tick(index: int, rewind_index: int) -> void:
@@ -268,54 +314,64 @@ func _finish_tick(index: int, rewind_index: int) -> void:
 func _draw_cels(track: Array, first_index: int, composite_count: int) -> int:
 	cel_drawing.emit(first_index)
 	_clear_cels()
-	_erase_pending = state == ActorState.PLAYING
+	_erase_pending = state == ActorState.PLAYING and not keeps_last_frame
 	var index = first_index
 	for composite_index in composite_count:
 		if index >= track.size():
 			break
-		var event: TlcAnimationEvent = track[index]
-		var cel_position = base_position + Vector2i(event.offset_x, event.offset_y)
-		var cel_width = sheet.cel_size(event.code).x
-		if cel_position.x >= 0 and cel_position.x + cel_width <= _stage_width():
-			if sheet.is_persistent(event) and stage != null:
-				stage.stamp_cel(sheet, event.code, cel_position)
-			else:
-				_show_cel(event.code, cel_position)
+		_place_cel(track[index])
 		index += 1
 	return index
 
-func _stage_width() -> int:
-	return stage.native_size.x if stage != null else TlcStage.NATIVE_SIZE.x
-
-func _show_cel(cel_index: int, cel_position: Vector2i) -> void:
-	var sprite: Sprite2D
-	if drawn_cels.size() < _cel_sprites.size():
-		sprite = _cel_sprites[drawn_cels.size()]
+func _place_cel(event: TlcAnimationEvent) -> void:
+	var cel_position = base_position + Vector2i(event.offset_x, event.offset_y)
+	if not _is_drawable(cel_position.x, sheet.cel_size(event.code).x):
+		return
+	if sheet.is_persistent(event) and stage != null:
+		stage.stamp_cel(sheet, event.code, cel_position)
 	else:
-		sprite = Sprite2D.new()
-		sprite.centered = false
-		sprite.region_enabled = true
-		sprite.use_parent_material = true
-		_cel_sprites.append(sprite)
-		add_child(sprite)
-		move_child(sprite, _cel_sprites.size() - 1)
-	sprite.texture = sheet.atlas_texture
-	sprite.region_rect = Rect2(sheet.cel_regions[cel_index])
-	sprite.position = Vector2(cel_position)
-	sprite.visible = true
-	drawn_cels.append({"cel": cel_index, "position": cel_position})
+		_cels.show(sheet, event.code, cel_position)
+
+func _is_drawable(left: int, width: int) -> bool:
+	if stage == null:
+		return left >= 0 and left + width <= TlcStage.NATIVE_SIZE.x
+	return stage.draws_cels_past_edges or (left >= 0 and left + width <= stage.native_size.x)
 
 func _clear_cels() -> void:
-	drawn_cels.clear()
-	for sprite in _cel_sprites:
-		sprite.visible = false
+	_cels.clear()
+
+func _seek_range(first_frame: int, end_frame: int) -> void:
+	var start_index = sheet.frame_start(track_index, first_frame)
+	if start_index < 0:
+		_ticks_left = 0
+		return
+	for ii in start_index:
+		_apply_skipped_event(ii)
+	event_index = start_index
+	if end_frame != NO_END_FRAME:
+		_ticks_left = maxi(end_frame - first_frame, 0)
+
+func _apply_skipped_event(skipped_index: int) -> void:
+	var event: TlcAnimationEvent = current_track()[skipped_index]
+	match event.code:
+		AnimationCode.DEFINE_LABEL:
+			label = event.offset_x
+			label_start_index = skipped_index + 1
+		AnimationCode.SET_REPEAT_COUNT:
+			repeat_counter = event.offset_x
+		AnimationCode.DEFINE_SECOND_LABEL:
+			second_label = event.offset_x
+			second_label_start_index = skipped_index + 1
+		AnimationCode.SET_SECOND_REPEAT_COUNT:
+			second_repeat_counter = event.offset_x
 
 func _end() -> void:
 	_reset_counters()
 	state = ActorState.STOPPED
-	_clear_cels()
 	_erase_pending = false
-	_deactivate()
+	if not keeps_last_frame:
+		_clear_cels()
+		_deactivate()
 	finished.emit()
 
 func _label_jump_target(track: Array, target_label: int, current_index: int) -> int:
@@ -360,6 +416,7 @@ func _reset_counters() -> void:
 	loop_count = 0
 	repeat_counter = 0
 	second_repeat_counter = 0
+	_ticks_left = NO_END_FRAME
 
 func _play_attached_sound() -> void:
 	if stage != null and stage.sound_channel != null and attached_sound_key != "":

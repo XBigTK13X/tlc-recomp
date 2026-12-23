@@ -45,5 +45,44 @@ func is_persistent(event: TlcAnimationEvent) -> bool:
 func track(track_index: int) -> Array:
 	return tracks[track_index]
 
+func frame_start(track_index: int, frame_index: int) -> int:
+	var events = track(track_index)
+	var start_index = 0
+	var index = 0
+	var frames_passed = 0
+	var composite_count = 1
+	while index < events.size() and frame_index >= 0:
+		var event: TlcAnimationEvent = events[index]
+		if event.code == TlcActor.AnimationCode.END:
+			break
+		if event.is_cel() or event.code == TlcActor.AnimationCode.YIELD_TICK:
+			if frames_passed == frame_index:
+				return start_index
+			frames_passed += 1
+			index += composite_count if event.is_cel() else 1
+			composite_count = 1
+			start_index = index
+			continue
+		if event.code == TlcActor.AnimationCode.SET_COMPOSITE_COUNT:
+			composite_count = event.offset_x
+		index += 1
+	return -1
+
+func frame_front_cel(track_index: int, frame_index: int) -> TlcAnimationEvent:
+	var start_index = frame_start(track_index, frame_index)
+	if start_index < 0:
+		return null
+	var events = track(track_index)
+	var composite_count = 1
+	for ii in range(start_index, events.size()):
+		var event: TlcAnimationEvent = events[ii]
+		if event.is_cel():
+			return events[mini(ii + composite_count, events.size()) - 1]
+		if event.code == TlcActor.AnimationCode.YIELD_TICK:
+			break
+		if event.code == TlcActor.AnimationCode.SET_COMPOSITE_COUNT:
+			composite_count = event.offset_x
+	return null
+
 func cel_size(cel_index: int) -> Vector2i:
 	return cel_regions[cel_index].size

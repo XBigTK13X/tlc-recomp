@@ -7,6 +7,8 @@ const PALETTE_SHADER = preload("res://engine/tlc/indexed_palette.gdshader")
 
 var pack: TlcPack
 var native_size = NATIVE_SIZE
+var draws_cels_past_edges = false
+var newer_underneath_on_equal_layer = false
 var palette_key = ""
 var background_key = ""
 var sound_channel = null
@@ -210,7 +212,8 @@ func _on_actors_stepping(_tick_index: int) -> void:
 func _insert_in_layer_order(actor: TlcActor) -> void:
 	var insert_index = _active_actors.size()
 	for ii in _active_actors.size():
-		if _active_actors[ii].layer > actor.layer:
+		var other_layer = _active_actors[ii].layer
+		if other_layer > actor.layer or (newer_underneath_on_equal_layer and other_layer == actor.layer):
 			insert_index = ii
 			break
 	_active_actors.insert(insert_index, actor)

@@ -40,5 +40,11 @@ func stop_sound() -> void:
 func add_hotspot_for_actor_cel(spot_name: String, actor: TlcActor) -> void:
 	hotspots.add_rect(spot_name, Rect2i(actor.base_position, actor.sheet.cel_size(FIRST_CEL)))
 
+func add_hotspot_for_actor_frame(spot_name: String, actor: TlcActor, track_index: int, frame_index: int) -> void:
+	var event = actor.sheet.frame_front_cel(track_index, frame_index)
+	if event == null:
+		return
+	hotspots.add_rect(spot_name, Rect2i(actor.base_position + Vector2i(event.offset_x, event.offset_y), actor.sheet.cel_size(event.code)))
+
 func is_top_screen() -> bool:
 	return flow != null and flow.top_screen() == self

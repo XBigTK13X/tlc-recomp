@@ -5,10 +5,47 @@ const BYTES_PER_PIXEL = 2
 const HEADER_BYTE_COUNT = 8
 const HEIGHT_OFFSET = 4
 const NO_SAMPLE = -1
+const OPAQUE = 255
+const SPREAD_NEIGHBORS: Array[Vector2i] = [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]
 
 var canvas_size = Vector2i.ZERO
 var _pixels = PackedByteArray()
 var _region = PackedByteArray()
+var _spread_marks = PackedByteArray()
+var _spread_edge = PackedInt32Array()
+var _spread_from = NO_SAMPLE
+var _spread_to = NO_SAMPLE
+
+static func recolored(picture: Image, from_index: int, to_index: int) -> Image:
+	var bytes = picture.get_data()
+	for offset in range(0, bytes.size(), BYTES_PER_PIXEL):
+		if bytes[offset] == from_index:
+			bytes[offset] = to_index
+	return Image.create_from_data(picture.get_width(), picture.get_height(), false, Image.FORMAT_LA8, bytes)
+
+static func line_points(from_point: Vector2i, to_point: Vector2i) -> Array[Vector2i]:
+	var start = from_point
+	var delta = to_point - from_point
+	if delta.x < 0 or (delta.x == 0 and delta.y < 0):
+		start = to_point
+		delta = -delta
+	var rise = absi(delta.y)
+	var steep = rise > delta.x
+	var long_length = rise if steep else delta.x
+	var short_length = delta.x if steep else rise
+	var long_step = Vector2i(0, signi(delta.y)) if steep else Vector2i(1, 0)
+	var short_step = Vector2i(1, 0) if steep else Vector2i(0, signi(delta.y))
+	var error = short_length * 2 - long_length
+	var point = start
+	var points: Array[Vector2i] = []
+	for ii in long_length + 1:
+		points.append(point)
+		point += long_step
+		if error >= 0 and short_length > 0:
+			point += short_step
+			error -= long_length * 2
+		error += short_length * 2
+	return points
 
 func _init() -> void:
 	centered = false
@@ -26,6 +63,67 @@ func load_from_image(atlas_image: Image, region: Rect2i) -> bool:
 		return false
 	_show_pixels(region.size, atlas_image.get_region(region).get_data())
 	return true
+
+func load_blank(blank_size: Vector2i, index: int) -> bool:
+	if blank_size.x <= 0 or blank_size.y <= 0:
+		return false
+	var pixels = PackedByteArray()
+	pixels.resize(blank_size.x * blank_size.y * BYTES_PER_PIXEL)
+	for offset in range(0, pixels.size(), BYTES_PER_PIXEL):
+		pixels[offset] = index
+		pixels[offset + 1] = OPAQUE
+	_show_pixels(blank_size, pixels)
+	return true
+
+func stamp(picture: Image, point: Vector2i) -> bool:
+	if not _can_stamp(picture) or not _blit(picture.get_data(), picture.get_size(), point):
+		return false
+	_update_texture()
+	return true
+
+func stroke(brush: Image, from_point: Vector2i, to_point: Vector2i) -> bool:
+	if not _can_stamp(brush):
+		return false
+	var bytes = brush.get_data()
+	var brush_size = brush.get_size()
+	var changed = false
+	for point in line_points(from_point, to_point):
+		if _blit(bytes, brush_size, point - brush_size / 2):
+			changed = true
+	if changed:
+		_update_texture()
+	return changed
+
+func start_spread(point: Vector2i, index: int) -> bool:
+	stop_spread()
+	if not _contains(point):
+		return false
+	var offset = _offset(point)
+	_spread_from = _pixels[offset * BYTES_PER_PIXEL]
+	_spread_to = index
+	_spread_marks.resize(canvas_size.x * canvas_size.y)
+	_spread_marks[offset] = 1
+	_spread_edge.append(offset)
+	_pixels[offset * BYTES_PER_PIXEL] = index
+	_update_texture()
+	return true
+
+func spread(pick: Callable, step_count: int = 1) -> bool:
+	if not is_spreading():
+		return false
+	for ii in step_count:
+		if not _spread_step(pick):
+			stop_spread()
+			break
+	_update_texture()
+	return is_spreading()
+
+func is_spreading() -> bool:
+	return not _spread_edge.is_empty()
+
+func stop_spread() -> void:
+	_spread_marks = PackedByteArray()
+	_spread_edge = PackedInt32Array()
 
 func sample(point: Vector2i) -> int:
 	if not _contains(point):
@@ -89,6 +187,7 @@ func _show_pixels(shown_size: Vector2i, pixels: PackedByteArray) -> void:
 	_pixels = pixels
 	_region = PackedByteArray()
 	_region.resize(shown_size.x * shown_size.y)
+	stop_spread()
 	texture = ImageTexture.create_from_image(current_image())
 
 func current_image() -> Image:
@@ -96,6 +195,53 @@ func current_image() -> Image:
 
 func _update_texture() -> void:
 	(texture as ImageTexture).update(current_image())
+
+func _can_stamp(picture: Image) -> bool:
+	return texture != null and picture != null and picture.get_format() == Image.FORMAT_LA8
+
+func _blit(bytes: PackedByteArray, picture_size: Vector2i, corner: Vector2i) -> bool:
+	var shown = Rect2i(corner, picture_size).intersection(Rect2i(Vector2i.ZERO, canvas_size))
+	var changed = false
+	for row in range(shown.position.y, shown.end.y):
+		var source = ((row - corner.y) * picture_size.x + shown.position.x - corner.x) * BYTES_PER_PIXEL
+		var target = (row * canvas_size.x + shown.position.x) * BYTES_PER_PIXEL
+		for ii in shown.size.x:
+			if bytes[source + 1] != 0 and (_pixels[target] != bytes[source] or _pixels[target + 1] != bytes[source + 1]):
+				_pixels[target] = bytes[source]
+				_pixels[target + 1] = bytes[source + 1]
+				changed = true
+			source += BYTES_PER_PIXEL
+			target += BYTES_PER_PIXEL
+	return changed
+
+func _spread_step(pick: Callable) -> bool:
+	var width = canvas_size.x
+	var height = canvas_size.y
+	var taken = PackedInt32Array()
+	var still_open = PackedInt32Array()
+	for offset in _spread_edge:
+		var column = offset % width
+		var row = offset / width
+		var has_unmarked = false
+		for neighbor in SPREAD_NEIGHBORS:
+			var next_column = column + neighbor.x
+			var next_row = row + neighbor.y
+			if next_column < 0 or next_column >= width or next_row < 0 or next_row >= height:
+				continue
+			var next = next_row * width + next_column
+			if _spread_marks[next] != 0:
+				continue
+			if _pixels[next * BYTES_PER_PIXEL] != _spread_from or not pick.call():
+				has_unmarked = true
+				continue
+			_pixels[next * BYTES_PER_PIXEL] = _spread_to
+			_spread_marks[next] = 1
+			taken.append(next)
+		if has_unmarked:
+			still_open.append(offset)
+	still_open.append_array(taken)
+	_spread_edge = still_open
+	return not taken.is_empty()
 
 func _contains(point: Vector2i) -> bool:
 	return Rect2i(Vector2i.ZERO, canvas_size).has_point(point)

@@ -6,6 +6,7 @@ signal finished(handle: int, key: String)
 const VOICE_COUNT = 6
 const NO_HANDLE = 0
 const SILENT_DB = -80.0
+const NO_POSITION = -1
 
 class Request:
 	extends RefCounted
@@ -15,6 +16,8 @@ class Request:
 	var stream: AudioStreamWAV = null
 	var category = TlcSoundChannel.Category.EFFECT
 	var volume_db = 0.0
+	var priority = 0
+	var paused_position_ms = 0
 
 var voice_count: int:
 	get:
@@ -22,6 +25,7 @@ var voice_count: int:
 	set(value):
 		set_voice_count(value)
 
+var priority_interrupts = false
 var pack: TlcPack = null
 var players: Array[AudioStreamPlayer] = []
 var _voices: Array[Request] = []
@@ -77,16 +81,16 @@ static func _looped_copy(stream: AudioStreamWAV) -> AudioStreamWAV:
 func register_stream(key: String, stream: AudioStreamWAV) -> void:
 	_registered_streams[key] = stream
 
-func play(key: String, category: TlcSoundChannel.Category = TlcSoundChannel.Category.EFFECT, volume_db: float = 0.0, loop: bool = false) -> int:
+func play(key: String, category: TlcSoundChannel.Category = TlcSoundChannel.Category.EFFECT, volume_db: float = 0.0, loop: bool = false, priority: int = 0) -> int:
 	var stream: AudioStreamWAV = _registered_streams.get(key)
 	if stream == null and pack != null:
 		stream = pack.sound(key)
 	if stream == null:
 		push_error("TlcSoundPool: sound " + key + " is not in the pack")
 		return NO_HANDLE
-	return play_stream(key, stream, category, volume_db, loop)
+	return play_stream(key, stream, category, volume_db, loop, priority)
 
-func play_stream(key: String, stream: AudioStreamWAV, category: TlcSoundChannel.Category = TlcSoundChannel.Category.EFFECT, volume_db: float = 0.0, loop: bool = false) -> int:
+func play_stream(key: String, stream: AudioStreamWAV, category: TlcSoundChannel.Category = TlcSoundChannel.Category.EFFECT, volume_db: float = 0.0, loop: bool = false, priority: int = 0) -> int:
 	var request = Request.new()
 	_last_handle += 1
 	request.handle = _last_handle
@@ -94,15 +98,32 @@ func play_stream(key: String, stream: AudioStreamWAV, category: TlcSoundChannel.
 	request.stream = _looped_copy(stream) if loop and not stream.data.is_empty() else stream
 	request.category = category
 	request.volume_db = volume_db
+	request.priority = priority
 	if is_category_muted(category) or stream.data.is_empty():
 		finished.emit(request.handle, key)
 		return request.handle
 	var voice_index = _voices.find(null)
-	if voice_index < 0:
+	if voice_index >= 0:
+		_start(voice_index, request)
+	elif not priority_interrupts:
 		_queue.append(request)
 	else:
+		voice_index = _lowest_priority_voice()
+		var interrupted = _voices[voice_index]
+		if interrupted.priority > priority:
+			return NO_HANDLE
+		_release(voice_index)
 		_start(voice_index, request)
+		finished.emit(interrupted.handle, interrupted.key)
 	return request.handle
+
+func position_ms(handle: int) -> int:
+	var voice_index = _voice_of(handle)
+	if voice_index < 0:
+		return 0 if queued_handles().has(handle) else NO_POSITION
+	if _paused:
+		return _voices[voice_index].paused_position_ms
+	return _player_position_ms(voice_index)
 
 func stop(handle: int) -> void:
 	for queue_index in _queue.size():
@@ -170,6 +191,10 @@ func is_category_muted(category: TlcSoundChannel.Category) -> bool:
 	return bool(_muted_categories.get(category, false))
 
 func pause() -> void:
+	if not _paused:
+		for voice_index in voice_count:
+			if _voices[voice_index] != null:
+				_voices[voice_index].paused_position_ms = _player_position_ms(voice_index)
 	_paused = true
 	for player in players:
 		player.stream_paused = true
@@ -187,6 +212,16 @@ func _voice_of(handle: int) -> int:
 		if _voices[voice_index] != null and _voices[voice_index].handle == handle:
 			return voice_index
 	return -1
+
+func _player_position_ms(voice_index: int) -> int:
+	return int(players[voice_index].get_playback_position() * 1000.0)
+
+func _lowest_priority_voice() -> int:
+	var lowest = 0
+	for voice_index in range(1, voice_count):
+		if _voices[voice_index].priority < _voices[lowest].priority:
+			lowest = voice_index
+	return lowest
 
 func _start(voice_index: int, request: Request) -> void:
 	_voices[voice_index] = request

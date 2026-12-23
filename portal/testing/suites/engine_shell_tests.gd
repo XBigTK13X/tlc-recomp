@@ -5,7 +5,17 @@ const EngineTextTests = preload("res://testing/suites/engine_text_tests.gd")
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 
 const SAVE_DIRECTORY = "user://test_engine_shell/"
+const WIDE_SIZE = Vector2i(640, 480)
+const PLACED_TRACKS = [[[0, 0, 0], [40, 30, 1], [90, 60, 1], [0, 0, -1]]]
 const BUTTON_TRACKS = [[[0, 0, 0], [0, 0, -4], [0, 0, 1], [0, 0, -4]]]
+
+class WideHarness:
+	extends ShellTestSupport.ShellHarness
+
+	var module: SavingModule
+
+	func _module() -> TlcShellModule:
+		return module
 
 class SpeechChannel:
 	extends RefCounted
@@ -121,6 +131,8 @@ func run(runner: Node) -> void:
 	await _test_quit_dialog(runner)
 	await _test_control_panel(runner)
 	_test_module(runner)
+	_test_frame_hotspots(runner)
+	_test_harness(runner)
 
 func _store() -> SyntheticStore:
 	var store = SyntheticStore.new()
@@ -345,3 +357,47 @@ func _test_module(runner: Node) -> void:
 	host.free()
 	runner.remove_child(viewport)
 	viewport.free()
+
+func _test_frame_hotspots(runner: Node) -> void:
+	var stage = EngineTestSupport.synthetic_stage()
+	var screen = TlcShellScreen.new()
+	screen.stage = stage
+	screen.hotspots = TlcHotspotLayer.new()
+	var actor = EngineTestSupport.synthetic_screen_actor(screen, PLACED_TRACKS, "buttons", 1)
+	actor.set_base_position(Vector2i(5, 7))
+	screen.add_hotspot_for_actor_frame("first", actor, 0, 1)
+	screen.add_hotspot_for_actor_frame("second", actor, 0, 2)
+	screen.add_hotspot_for_actor_frame("missing", actor, 0, 3)
+	var cel_size = actor.sheet.cel_size(1)
+	runner.assert_true(screen.hotspots.spot_rect("first") == Rect2i(Vector2i(45, 37), cel_size) and screen.hotspots.spot_rect("second") == Rect2i(Vector2i(95, 67), cel_size), "a frame hotspot covers its frame where the sheet places it")
+	runner.assert_true(not screen.hotspots.has_spot("missing"), "a frame past the end of a track adds no hotspot")
+	screen.release_owned_nodes()
+	screen.free()
+	stage.free()
+
+func _test_harness(runner: Node) -> void:
+	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
+	var harness = WideHarness.new()
+	harness.attach(runner, "engine_shell_test", null, SAVE_DIRECTORY, WIDE_SIZE)
+	harness.module = SavingModule.new()
+	harness.module.start_shell(harness.host)
+	runner.assert_true(harness.module.stage.native_size == WIDE_SIZE and harness.viewport.size == WIDE_SIZE, "the shell harness runs a module at the requested size")
+	harness.finish_voices()
+	runner.assert_true(harness.host.sound_pool == null, "finishing voices makes no sound pool")
+	var pool = harness.host.use_sound_pool()
+	runner.add_child(harness.host)
+	var stream = AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.data = PackedByteArray([0, 0, 0, 0])
+	var voice = pool.play_stream("voice", stream)
+	var song = pool.play_stream("song", stream, TlcSoundChannel.Category.EFFECT, 0.0, true)
+	harness.finish_voices([song])
+	runner.assert_true(not pool.is_active(voice) and pool.is_active(song), "finishing voices ends the clips and keeps the named handles")
+	harness.finish_voices()
+	runner.assert_true(pool.is_idle(), "finishing voices ends every clip when none is kept")
+	harness.module.shutdown()
+	harness.module.free()
+	runner.remove_child(harness.host)
+	harness.host.free()
+	runner.remove_child(harness.viewport)
+	harness.viewport.free()
