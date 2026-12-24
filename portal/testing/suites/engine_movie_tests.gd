@@ -36,6 +36,7 @@ func run(runner: Node) -> void:
 	await _test_sequence(runner, pack)
 	await _test_sequence_after_skip(runner, pack)
 	await _test_endings(runner, pack)
+	await _test_black_sequence(runner, pack)
 	await _test_leaving(runner, pack)
 	await _test_in_stage(runner, pack)
 	await _test_stage_freed(runner, pack)
@@ -227,6 +228,33 @@ func _test_endings(runner: Node, pack: TlcPack) -> void:
 	runner.assert_true(player.visible and player.shows_black() and player.held_frame() == null, "BLACK holds black after the end")
 	player.play(pack, "movies/none.ogv")
 	runner.assert_true(fired[0] == 4 and not player.visible and _uncovered(player), "a missing movie with no ending frees the screen")
+	player.free()
+
+func _test_black_sequence(runner: Node, pack: TlcPack) -> void:
+	var player = _new_player(runner)
+	var order = [ENTRY, SILENT_ENTRY]
+	var covered = []
+	var fired = [0]
+	player.finished.connect(func():
+		fired[0] += 1
+		if order.is_empty():
+			return
+		player.play(pack, order.pop_front(), TlcMoviePlayer.Ending.BLACK)
+		covered.append(player.visible and player.shows_black() and player.held_frame() == null)
+	)
+	player.play(pack, SILENT_ENTRY, TlcMoviePlayer.Ending.BLACK)
+	await _wait_for_picture(runner, player)
+	await _wait_until(runner, func(): return fired[0] == 1)
+	runner.assert_true(covered == [true] and player.is_playing(), "after a finished BLACK movie the next one starts over black")
+	await _wait_for_picture(runner, player)
+	runner.assert_true(player.has_picture() and _uncovered(player), "the next movie's first picture replaces the black")
+	player.skip()
+	runner.assert_true(covered == [true, true] and player.is_playing(), "after a skipped BLACK movie the next one starts over black")
+	await _wait_for_picture(runner, player)
+	await _wait_until(runner, func(): return fired[0] == 3)
+	runner.assert_true(not player.is_playing() and player.visible and player.shows_black() and player.held_frame() == null, "a BLACK sequence ends in black")
+	player.release()
+	runner.assert_true(fired[0] == 3 and not player.visible and _uncovered(player), "release after a BLACK sequence frees the screen")
 	player.free()
 
 func _test_leaving(runner: Node, pack: TlcPack) -> void:

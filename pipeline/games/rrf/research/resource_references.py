@@ -1,6 +1,7 @@
 from pipeline.games.rrf import fingerprint
-from pipeline.games.rrf.research import labels, reference_sites
+from pipeline.games.rrf.research import reference_sites
 from pipeline.tlc import progress
+from pipeline.tlc.research import labels, machine_sites
 
 BLOCK_SIZE = 100
 CONTAINER_ORDER = ("HD", "CD")
@@ -18,9 +19,9 @@ class References:
         self.owners = owners
         self.used = reference_sites.used_ids(entries)
         self.sites = reference_sites.resource_sites(scanner, self.used)
-        self.runs = reference_sites.infer_runs(self.sites, self.used)
+        self.runs = machine_sites.infer_runs(self.sites, self.used)
         self.movies = reference_sites.movie_sites(scanner)
-        self.lines = reference_sites.line_numbers(source, scanner)
+        self.lines = machine_sites.line_numbers(source, scanner)
         self.exact_sites = {}
         self.inferred_sites = {}
         for site in self.sites:

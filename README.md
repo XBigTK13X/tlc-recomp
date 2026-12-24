@@ -2,6 +2,8 @@
 
 This project ports Learning Company games that do not run well under Wine, DOSBox, and similar layers to modern platforms. The result is one Godot 4.7 portal that ships as a Linux binary and an Android APK, with a launcher for every game you own.
 
+Reader Rabbit's 2nd Grade (`rrs`) is in progress and not yet playable.
+
 No copyrighted material is provided. The games are reimplemented as readable GDScript, and their art, sound, and data are extracted at build time from your own retail copies.
 
 ## Building From Your Own Retail Copies

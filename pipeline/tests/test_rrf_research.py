@@ -2,9 +2,9 @@ import os
 
 import pytest
 
-from pipeline.games.rrf.research import __main__ as research, retail_layout, values
-from pipeline.games.rrf.research.labels import spans
-from pipeline.tlc.research import decomp_source, scene_brief
+from pipeline.games.rrf.research import __main__ as research, retail_layout
+from pipeline.tlc.research import decomp_source, machine_values as values, scene_brief
+from pipeline.tlc.research.labels import spans
 
 REPOSITORY_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RETAIL_ROOT = os.path.join(REPOSITORY_ROOT, "airef", "games", "rrf")

@@ -4,6 +4,8 @@ from pipeline.tlc import cel_rle
 
 HEADER_SIZE = 10
 EVENT_SIZE = 8
+ANCHOR_SIZE = 4
+ANCHOR_SIGN_BIT = 0x800
 CEL_HEADER_SIZE = 6
 
 
@@ -11,7 +13,7 @@ class SheetFormatError(ValueError):
     pass
 
 
-def parse(blob):
+def parse(blob, anchored=False):
     if len(blob) < HEADER_SIZE:
         raise SheetFormatError("ASEQ blob shorter than its header")
     track_count, cel_count, meta_0, meta_1, meta_2 = struct.unpack_from("<HHHHH", blob, 0)
@@ -19,13 +21,13 @@ def parse(blob):
     if offset_table_end > len(blob):
         raise SheetFormatError("cel offset table outside blob")
     cel_offsets = list(struct.unpack_from(f"<{cel_count}I", blob, HEADER_SIZE))
-    tracks, data_base = _parse_tracks(blob, offset_table_end, track_count)
-    cels = _parse_cels(blob, data_base, cel_offsets)
+    tracks, data_base = _parse_tracks(blob, offset_table_end, track_count, anchored)
+    cels, cels_end = _parse_cels(blob, data_base, cel_offsets)
     for track_index, events in enumerate(tracks):
         for event_index, event in enumerate(events):
             if event["code"] >= cel_count:
                 raise SheetFormatError(f"track {track_index} event {event_index} draws missing cel {event['code']}")
-    return {
+    sheet = {
         "track_count": track_count,
         "cel_count": cel_count,
         "meta": [meta_0, meta_1, meta_2],
@@ -35,13 +37,31 @@ def parse(blob):
         "event_bounds": event_bounds(tracks),
         "uses_absolute_coordinates": uses_absolute_coordinates(tracks),
     }
+    if anchored:
+        sheet["anchor"] = parse_anchor(blob, offset_table_end)
+        sheet["cels_end"] = cels_end
+    return sheet
 
 
-def _parse_tracks(blob, offset_table_end, track_count):
+def parse_anchor(blob, offset):
+    if offset + ANCHOR_SIZE > len(blob):
+        raise SheetFormatError("anchor outside blob")
+    x_low, y_low, high_bits, unused = blob[offset : offset + ANCHOR_SIZE]
+    if unused:
+        raise SheetFormatError(f"anchor has unknown fourth byte {unused}")
+    return [_signed_anchor(x_low | (high_bits & 0x0F) << 8), _signed_anchor(y_low | (high_bits & 0xF0) << 4)]
+
+
+def _signed_anchor(value):
+    return ANCHOR_SIGN_BIT - value if value > ANCHOR_SIGN_BIT else value
+
+
+def _parse_tracks(blob, offset_table_end, track_count, anchored):
     cursor = offset_table_end + track_count * 4
     if cursor > len(blob):
         raise SheetFormatError("track pointer table outside blob")
-    if any(blob[offset_table_end:cursor]):
+    placeholder_start = offset_table_end + ANCHOR_SIZE if anchored else offset_table_end
+    if any(blob[placeholder_start:cursor]):
         raise SheetFormatError("track pointer placeholders are not zero")
     tracks = []
     for track_index in range(track_count):
@@ -62,6 +82,7 @@ def _parse_tracks(blob, offset_table_end, track_count):
 
 def _parse_cels(blob, data_base, cel_offsets):
     cels = []
+    cels_end = data_base
     for cel_index, relative_offset in enumerate(cel_offsets):
         start = data_base + relative_offset
         if start + CEL_HEADER_SIZE > len(blob):
@@ -81,6 +102,7 @@ def _parse_cels(blob, data_base, cel_offsets):
             indices, alpha, consumed = cel_rle.decode(blob[start + CEL_HEADER_SIZE : end], width, height)
         except cel_rle.CelFormatError as error:
             raise SheetFormatError(f"cel {cel_index}: {error}") from error
+        cels_end = start + CEL_HEADER_SIZE + consumed
         is_last_cel = cel_index + 1 == len(cel_offsets)
         if not is_last_cel and consumed != end - start - CEL_HEADER_SIZE:
             raise SheetFormatError(f"cel {cel_index} leaves {end - start - CEL_HEADER_SIZE - consumed} unread bytes")
@@ -93,7 +115,7 @@ def _parse_cels(blob, data_base, cel_offsets):
                 "alpha": alpha,
             }
         )
-    return cels
+    return cels, cels_end
 
 
 def event_bounds(tracks):

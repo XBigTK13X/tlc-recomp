@@ -1,4 +1,4 @@
-from pipeline.games.rrf.research import labels, values
+from pipeline.tlc.research import labels, machine_values as values
 
 COMPUTED = "computed"
 HEADER = ["| Region | Rectangle (left, top, width, height) | Created in | Line |", "| :--- | :--- | :--- | ---: |"]

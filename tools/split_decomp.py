@@ -4,6 +4,8 @@ import os
 import re
 import sys
 
+import borland_rtti
+
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -16,7 +18,7 @@ def load_topic_rules(game_id):
     spec = importlib.util.spec_from_file_location(f"decomp_topics_{game_id}", rules_path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.TOPIC_RULES
+    return module
 
 
 def expand_call_tree(seed_funcs, call_map, caller_counts, max_depth=3):
@@ -44,11 +46,16 @@ def main():
         sys.exit(2)
     decomp_dir = sys.argv[1]
     file_prefix = sys.argv[2]
-    topic_rules = load_topic_rules(sys.argv[3])
+    topic_module = load_topic_rules(sys.argv[3])
+    topic_rules = topic_module.TOPIC_RULES
     index_path = os.path.join(decomp_dir, f"{file_prefix}_index.json")
     c_path = os.path.join(decomp_dir, f"{file_prefix}_decompiled.c")
     split_dir = os.path.join(decomp_dir, "by_topic")
     os.makedirs(split_dir, exist_ok=True)
+
+    if hasattr(topic_module, "BORLAND_RTTI_EXECUTABLE"):
+        executable = os.path.join(REPO_ROOT, topic_module.BORLAND_RTTI_EXECUTABLE)
+        borland_rtti.annotate(executable, decomp_dir, file_prefix)
 
     with open(index_path, "r", encoding="utf-8") as index_handle:
         index_entries = json.load(index_handle)

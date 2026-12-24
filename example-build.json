@@ -31,6 +31,12 @@
       "title": "Reader Rabbit's 1st Grade",
       "enabled": true,
       "retail_path": "airef/games/rrf"
+    },
+    {
+      "game_id": "rrs",
+      "title": "Reader Rabbit's 2nd Grade",
+      "enabled": true,
+      "retail_path": "airef/games/rrs"
     }
   ]
 }

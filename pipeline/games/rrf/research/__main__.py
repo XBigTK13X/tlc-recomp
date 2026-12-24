@@ -2,9 +2,9 @@ import os
 import sys
 
 from pipeline.games.rrf import extract, fingerprint
-from pipeline.games.rrf.research import code_scan, regions, resource_references, retail_layout, scene_map
+from pipeline.games.rrf.research import regions, resource_references, retail_layout, scene_map
 from pipeline.tlc.pe_image import PeImage
-from pipeline.tlc.research import decomp_source
+from pipeline.tlc.research import decomp_source, machine_scan
 
 OUTPUT_FILES = (
     "resource_references.md",
@@ -17,7 +17,7 @@ def run(retail_path, decomp_dir, output_dir):
     loaded = extract.load(retail_path)
     image = PeImage(loaded["file_bytes"][fingerprint.EXECUTABLE])
     source = decomp_source.DecompSource(decomp_dir, retail_layout.DECOMP_PREFIX)
-    scanner = code_scan.CodeScanner(image, source.functions, retail_layout)
+    scanner = machine_scan.CodeScanner(image, source.functions, retail_layout)
     units = scene_map.build_units(source, scanner)
     owners = scene_map.owners_by_function(units)
     references = resource_references.References(source, scanner, loaded["entries"], owners)

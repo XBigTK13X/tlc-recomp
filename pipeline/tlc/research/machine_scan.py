@@ -1,12 +1,15 @@
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 from capstone.x86 import X86_OP_IMM, X86_OP_MEM
 
-from pipeline.games.rrf.research import instructions, values
+from pipeline.tlc.research import machine_instructions as instructions, machine_values as values
 
 CODE_SECTION = "CODE"
 DATA_SECTION = "DATA"
 FIRST_ARGUMENT_OFFSET = 8
 STACK_RESERVE_LIMIT = 0x80
+COMPUTED_MNEMONICS = ("mov", "lea", "add", "sub", "inc", "dec", "xor", "and", "shl", "imul")
+EXTENSION_MNEMONICS = ("movsx", "movzx")
+ACCUMULATOR_EXTENSIONS = ("cwde", "cbw")
 
 
 class Call:
@@ -15,6 +18,7 @@ class Call:
         self.address = address
         self.target = target
         self.arguments = arguments
+        self.rectangle = None
 
     def argument(self, index):
         return self.arguments[index] if index < len(self.arguments) else values.UNKNOWN
@@ -56,6 +60,10 @@ class CodeScanner:
     def __init__(self, image, functions, layout):
         self.image = image
         self.layout = layout
+        self.random_address = getattr(layout, "RANDOM_VA", None)
+        self.rectangle_arguments = getattr(layout, "RECTANGLE_ARGUMENTS", {})
+        self.value_sizes = (2, 4) if getattr(layout, "TRACK_WORD_VALUES", False) else (4,)
+        self.tracks_words = 2 in self.value_sizes
         self.decoder = Cs(CS_ARCH_X86, CS_MODE_32)
         self.decoder.detail = True
         self.decoder.skipdata = True
@@ -168,7 +176,7 @@ class FunctionReader:
     def _load(self, address_value, size):
         result = frozenset()
         for atom in address_value:
-            if atom[0] == values.LOCAL and size == 4:
+            if atom[0] == values.LOCAL and size in self.scanner.value_sizes:
                 result |= self.state.get(atom[1])
             elif atom[0] == values.RANGE and size == 4 and self.scanner.is_data(atom[1]):
                 if atom[3] == 1:
@@ -184,7 +192,7 @@ class FunctionReader:
             return values.constant(operand.imm)
         if operand.type == X86_OP_MEM:
             return self._load(self._address(instruction, operand.mem), operand.size)
-        if operand.size != 4:
+        if operand.size not in self.scanner.value_sizes:
             return values.UNKNOWN
         return self.state.get(instructions.register_name(instruction, operand.reg))
 
@@ -197,7 +205,7 @@ class FunctionReader:
 
     def _write(self, instruction, value):
         operand = instruction.operands[0]
-        if operand.size != 4:
+        if operand.size not in self.scanner.value_sizes:
             value = values.UNKNOWN
         if operand.type == X86_OP_MEM:
             self._store(self._address(instruction, operand.mem), value)
@@ -219,8 +227,12 @@ class FunctionReader:
             self._pop(instruction)
         elif self._moves_stack(instruction):
             self._adjust_stack(instruction)
-        elif mnemonic in ("mov", "lea", "add", "sub", "inc", "dec", "xor", "and", "shl", "imul"):
+        elif mnemonic in COMPUTED_MNEMONICS:
             self._write(instruction, self._computed(instruction))
+        elif self.scanner.tracks_words and mnemonic in EXTENSION_MNEMONICS:
+            self._write(instruction, self._value(instruction, instruction.operands[1]))
+        elif self.scanner.tracks_words and mnemonic in ACCUMULATOR_EXTENSIONS:
+            return
         elif mnemonic in ("idiv", "div"):
             self._divide(instruction)
         elif mnemonic not in ("cmp", "test"):
@@ -290,11 +302,20 @@ class FunctionReader:
         if instruction.mnemonic == "jmp":
             self.reachable = False
 
+    def _rectangle(self, address_value):
+        displacement = values.local_of(address_value)
+        if displacement is None:
+            return None
+        return [self.state.get(displacement + 4 * index) for index in range(4)]
+
     def _call(self, instruction):
         operand = instruction.operands[0]
         target = operand.imm & 0xFFFFFFFF if operand.type == X86_OP_IMM else None
         call = Call(self.owner, instruction.address, target, list(reversed(self.state.pushes)))
         self.result.calls.append(call)
+        rectangle_index = self.scanner.rectangle_arguments.get(target)
+        if rectangle_index is not None:
+            call.rectangle = self._rectangle(call.argument(rectangle_index))
         for value in call.arguments[: self.layout.CALL_ARGUMENT_LIMIT]:
             displacement = values.local_of(value)
             if displacement is not None:
@@ -304,7 +325,7 @@ class FunctionReader:
         if target == self.layout.RECTANGLE_SET_VA:
             for index in range(4):
                 self._store(values.shift(call.argument(0), 4 * index), call.argument(index + 1))
-        elif target == self.layout.RANDOM_VA:
+        elif target is not None and target == self.scanner.random_address:
             count = values.constant_of(call.argument(0))
             if count is not None and count > 0:
                 self.state.slots["eax"] = values.counted(0, 1, count)

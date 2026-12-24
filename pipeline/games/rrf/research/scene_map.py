@@ -1,5 +1,5 @@
-from pipeline.games.rrf.research import labels, values
 from pipeline.tlc import progress
+from pipeline.tlc.research import labels, machine_values as values
 
 DIRECTOR_NAME = "director"
 PROLOGUES = ("push", "enter")
