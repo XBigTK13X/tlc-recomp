@@ -1,7 +1,7 @@
 import struct
 
 from pipeline.games.rrf import options_tables, progress_tables, shell_tables, table_readers, travel_tables
-from pipeline.tests import rrf_store_image, rrf_treehouse_image, rrf_workshop_image
+from pipeline.tests import rrf_store_image, rrf_studio_image, rrf_treehouse_image, rrf_workshop_image
 
 DATA_START = 0x0043C000
 LONG_ROUNDS, SHORT_ROUNDS = progress_tables.ROUND_HANDLERS
@@ -200,6 +200,7 @@ def animation_frames(image):
     frames.update({table_readers.read_key(image, address): count for address, count in sheets.items()})
     frames.update(rrf_treehouse_image.treehouse_frames())
     frames.update(rrf_workshop_image.workshop_frames())
+    frames.update(rrf_studio_image.studio_frames())
     return frames
 
 
@@ -212,4 +213,5 @@ def build_image():
     rrf_treehouse_image.write_all(built)
     rrf_store_image.write_all(built)
     rrf_workshop_image.write_all(built)
+    rrf_studio_image.write_all(built)
     return built

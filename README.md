@@ -37,7 +37,11 @@ For Reader Rabbit's Kindergarten (`rrk`, the Typhoon edition), `retail_path` can
 
 The pipeline needs `rrk32.exe`, `rrk32.ini`, and `surf.smk` in `TYPHOON/`, plus `mainmenu.trl` in `TYPHOON/` and the other 40 `.trl` OLE libraries in `LIBS/` (`Common`, `Intro`, `Items`, `Closing`, `Pop`, `Practice`, `Progress`, `signin`, `Path1A` through `Path5E`, and the rest). File name case does not matter. The pack, `rrk.tlczip`, is about 219 MB (uncompressed audio; a smaller format is decided after the walkthrough).
 
-Reader Rabbit's 1st Grade (`rrf`, `retail_path` such as `airef/games/rrf`) is in development and is skipped by the build until its pipeline exists.
+For Reader Rabbit's 1st Grade (`rrf`), `retail_path` can be any of:
+- the disc root copied as-is, for example `airef/games/rrf/`
+- the disc image, for example `airef/games/rrf.iso`
+
+The pipeline needs `RRF.EXE`, `RRF.INI`, and `EDATA_HD.DF` in the disc root, plus `EDATA_CD.DF` in `DATA/` and the 35 Smacker movies in `DATA/MOVIES/` (`OPENING`, `TRANSIT`, `CLOCKHRS`, and `FINALE` folders). An installed copy works only if it also holds `DATA/`. File name case does not matter. The pack, `rrf.tlczip`, is about 237 MB (uncompressed audio and the transcoded movies; a smaller format is decided after the walkthrough).
 
 ### 2. Configure `build.json`
 Copy `example-build.json` to `build.json` (gitignored). For each game, set `retail_path` (relative to the repo root or absolute) and `enabled`. Games that are disabled, or that have no retail path, are skipped and stay disabled in the launcher.
@@ -45,6 +49,8 @@ Copy `example-build.json` to `build.json` (gitignored). For each game, set `reta
 Reader Rabbit 3 also needs `fluidsynth` on `PATH` and a General MIDI soundfont that you supply: set `soundfont_path` on the `rr3` entry. The extraction renders the retail MIDI music with it; the soundfont itself is not shipped.
 
 Reader Rabbit's Kindergarten needs `ffmpeg` and `ffprobe` on `PATH`, with the `libtheora` and `libvorbis` encoders, to turn the intro movie (`surf.smk`) into Ogg Theora video. It also needs a TrueType serif font such as Times New Roman or Liberation Serif: set `font_path` on the `rrk` entry. The retail libraries are read with `olefile`, which `uv sync` installs. The extraction reports a clear error when any of these is missing.
+
+Reader Rabbit's 1st Grade needs `ffmpeg` and `ffprobe` on `PATH`, with the `libtheora` and `libvorbis` encoders, to turn its Smacker movies into Ogg Theora video. It needs no font or soundfont.
 
 ### 3. Extract resources into packs
 ```
@@ -61,6 +67,7 @@ uv run python -m pipeline.games.rr1.extract <retail_path> portal/retail/rr1.tlcz
 uv run python -m pipeline.games.rr2.extract <retail_path> portal/retail/rr2.tlczip work/catalog/rr2
 uv run python -m pipeline.games.rr3.extract <retail_path> portal/retail/rr3.tlczip work/catalog/rr3
 uv run python -m pipeline.games.rrk.extract <retail_path> portal/retail/rrk.tlczip work/catalog/rrk
+uv run python -m pipeline.games.rrf.extract <retail_path> portal/retail/rrf.tlczip work/catalog/rrf
 ```
 The `rr3` extractor reads `soundfont_path` and the `rrk` extractor reads `font_path` from `build.json`. If you build a pack this way, also run `pipeline.build_portal` so `registry.json` lists it.
 

@@ -72,8 +72,14 @@ func accepts_options() -> bool:
 func resumed_from_overlay() -> void:
 	pass
 
+func take_farewell() -> bool:
+	return false
+
 func picture_closed() -> void:
 	refresh_cursor()
 
 func finish_leaving(_quitting: bool) -> void:
 	pass
+
+func plays_hour_on_leaving() -> bool:
+	return false

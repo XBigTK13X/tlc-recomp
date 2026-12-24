@@ -16,15 +16,19 @@ const MissingWordsRoutes = preload("res://testing/suites/rrf_exit_route_missing_
 const WordBlendsRoutes = preload("res://testing/suites/rrf_exit_route_word_blends.gd")
 const CoinCounterRoutes = preload("res://testing/suites/rrf_exit_route_coin_counter.gd")
 const WorkshopRoutes = preload("res://testing/suites/rrf_exit_route_workshop.gd")
+const StudioRoutes = preload("res://testing/suites/rrf_exit_route_studio.gd")
 const AnimalMapRoutes = preload("res://testing/suites/rrf_exit_route_animal_map.gd")
+const FeelingsRoutes = preload("res://testing/suites/rrf_exit_route_feelings.gd")
 const AnimalRiddlesRoutes = preload("res://testing/suites/rrf_exit_route_animal_riddles.gd")
 const BoardMeasureRoutes = preload("res://testing/suites/rrf_exit_route_board_measure.gd")
-const PLACEHOLDER_ROUTE = "placeholder_leave"
+const MissingNotesRoutes = preload("res://testing/suites/rrf_exit_route_missing_notes.gd")
+const PicturePaintingRoutes = preload("res://testing/suites/rrf_exit_route_picture_painting.gd")
+const FinaleRoutes = preload("res://testing/suites/rrf_exit_route_finale.gd")
 
 var module: RrfModule
 
 static func all_routes() -> Array:
-	return [PLACEHOLDER_ROUTE] + OpeningRoutes.ROUTES + SignInRoutes.ROUTES + HubRoutes.ROUTES + TravelRoutes.ROUTES + ProgressClockRoutes.ROUTES + OptionsRoutes.ROUTES + LeavingRoutes.ROUTES + TreehouseRoutes.ROUTES + PictureSpellingRoutes.ROUTES + MissingWordsRoutes.ROUTES + WordBlendsRoutes.ROUTES + StoreRoutes.ROUTES + WeekDaysRoutes.ROUTES + WordProblemsRoutes.ROUTES + CoinCounterRoutes.ROUTES + WorkshopRoutes.ROUTES + AnimalMapRoutes.ROUTES + AnimalRiddlesRoutes.ROUTES + BoardMeasureRoutes.ROUTES
+	return OpeningRoutes.ROUTES + SignInRoutes.ROUTES + HubRoutes.ROUTES + TravelRoutes.ROUTES + ProgressClockRoutes.ROUTES + OptionsRoutes.ROUTES + LeavingRoutes.ROUTES + TreehouseRoutes.ROUTES + PictureSpellingRoutes.ROUTES + MissingWordsRoutes.ROUTES + WordBlendsRoutes.ROUTES + StoreRoutes.ROUTES + WeekDaysRoutes.ROUTES + WordProblemsRoutes.ROUTES + CoinCounterRoutes.ROUTES + WorkshopRoutes.ROUTES + AnimalMapRoutes.ROUTES + AnimalRiddlesRoutes.ROUTES + BoardMeasureRoutes.ROUTES + StudioRoutes.ROUTES + FeelingsRoutes.ROUTES + MissingNotesRoutes.ROUTES + PicturePaintingRoutes.ROUTES + FinaleRoutes.ROUTES
 
 func leave(portal_host: Node, route: String) -> bool:
 	module = portal_host.module
@@ -199,14 +203,52 @@ func leave(portal_host: Node, route: String) -> bool:
 		module.leave_game()
 		_step_until(func(): return exited)
 		return exited
-	if route != PLACEHOLDER_ROUTE:
-		return false
-	_go(module.replace_screen.bind("studio"))
-	module.flow.handle_input(EngineTestSupport.mouse_press(Vector2(module.stage.native_size / 2)))
-	_step_until(func(): return module.current_screen != "studio")
-	module.leave_game()
-	_step_until(func(): return exited)
-	return exited
+	if route in StudioRoutes.ROUTES:
+		if not StudioRoutes.prepare(module, route):
+			return false
+		_go(module.replace_screen.bind("studio"))
+		if not StudioRoutes.reach(module, clock, route):
+			return false
+		module.leave_game()
+		_step_until(func(): return exited)
+		return exited
+	if route in FeelingsRoutes.ROUTES:
+		if not FeelingsRoutes.prepare(module, route):
+			return false
+		_go(module.replace_screen.bind("feelings"))
+		if not FeelingsRoutes.reach(module, clock, route):
+			return false
+		module.leave_game()
+		_step_until(func(): return exited)
+		return exited
+	if route in MissingNotesRoutes.ROUTES:
+		if not MissingNotesRoutes.prepare(module, route):
+			return false
+		_go(module.replace_screen.bind("missing_notes"))
+		if not MissingNotesRoutes.reach(module, clock, route):
+			return false
+		module.leave_game()
+		_step_until(func(): return exited)
+		return exited
+	if route in PicturePaintingRoutes.ROUTES:
+		if not PicturePaintingRoutes.prepare(module, route):
+			return false
+		_go(module.replace_screen.bind("picture_painting"))
+		if not PicturePaintingRoutes.reach(module, clock, route):
+			return false
+		module.leave_game()
+		_step_until(func(): return exited)
+		return exited
+	if route in FinaleRoutes.ROUTES:
+		if not FinaleRoutes.prepare(module, route):
+			return false
+		_go(module.replace_screen.bind("finale"))
+		if not FinaleRoutes.reach(module, clock, route):
+			return false
+		module.leave_game()
+		_step_until(func(): return exited)
+		return exited
+	return false
 
 func _module() -> TlcShellModule:
 	return module

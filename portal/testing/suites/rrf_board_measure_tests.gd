@@ -51,9 +51,11 @@ class Harness:
 	func wait() -> bool:
 		return speak_until(func(): return state() == State.WAITING)
 
-	func arrive() -> void:
+	func arrive(is_cut: bool = true) -> void:
 		module.replace_screen(SCREEN_NAME)
 		step(CHANGE_TICKS)
+		if is_cut:
+			key(KEY_SPACE)
 
 	func key(keycode: Key) -> void:
 		module.flow.handle_input(EngineTestSupport.key_press(keycode))

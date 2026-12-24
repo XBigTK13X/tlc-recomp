@@ -6,7 +6,7 @@ One Godot 4.7 project that ships as a single Linux binary and a single Android A
 The retail decompilation is a research source only. None of its code, function numbers, global addresses, or state-struct layout appear in the new game.
 
 ## Active Checklist
-RR1 is complete. RR2 (`rr2`), Reader Rabbit 3 (`rr3`), and Reader Rabbit's Kindergarten (`rrk`) are built and await the user's walkthroughs (`RR2-38`, `RR3-45`, `RRK-76`). The active checklist is Reader Rabbit's 1st Grade (`rrf`): `airef/rrf/checklist/`, session prompts `airef/rrf/prompt/` (start from `00-common.md`). Work only the `RRF-NN` item or items named by the session prompt (or the earliest unchecked item if none was named), then stop. The RRK checklist is `airef/rrk/checklist/`, prompts `airef/rrk/prompt/`. The RR3 and RR2 checklists and RR1 round-4 docs stay as models.
+RR1 is complete. RR2 (`rr2`), Reader Rabbit 3 (`rr3`), Reader Rabbit's Kindergarten (`rrk`), and Reader Rabbit's 1st Grade (`rrf`) are built and await the user's walkthroughs (`RR2-38`, `RR3-45`, `RRK-76`, `RRF-73`). The active checklist is Reader Rabbit's 1st Grade: `airef/rrf/checklist/`, session prompts `airef/rrf/prompt/` (start from `00-common.md`). Work only the `RRF-NN` item or items named by the session prompt (or the earliest unchecked item if none was named), then stop. The RRK checklist is `airef/rrk/checklist/`, prompts `airef/rrk/prompt/`. The RR3 and RR2 checklists and RR1 round-4 docs stay as models.
 
 The RR1 round-4 docs (`airef/rr1/round-4/`, specs in `spec/`) are reference material only: read them by section when an RR2 item cites them as the model.
 
@@ -29,7 +29,7 @@ pipeline/                    Python extraction pipeline
   games/rr2/                 RR2 fingerprint, extraction, data tables, research dumps
   games/rr3/                 RR3 fingerprint, extraction, data tables, research dumps
   games/rrk/                 RRK fingerprint, OLE library extraction, data tables, research dumps
-  games/rrf/                 RRF fingerprint, .DF container loader, research; extraction created by later items
+  games/rrf/                 RRF fingerprint, .DF container extraction, movies, data tables, research dumps
   tests/
 tools/
   decomp.sh                  research only: headless Ghidra -> work/decomp/
@@ -42,7 +42,7 @@ tools/
   api_digest.py              public GDScript API digest -> work/digest/
   rr1_context.sh             regenerate RR1 digests and per-activity research briefs
   rr2_context.sh             regenerate RR2 digests and per-area research briefs
-  game_context.sh            generic form of the two above: tools/game_context.sh <rr1|rr2|rr3|rrk>
+  game_context.sh            generic form of the two above: tools/game_context.sh <rr1|rr2|rr3|rrk|rrf>
 portal/                      Godot 4.7 project
   engine/tlc/                shared TLC runtime for all games
   script/                    launcher, game host, and portal singletons
@@ -51,7 +51,7 @@ portal/                      Godot 4.7 project
   game/rr2/                  Reader Rabbit 2 module
   game/rr3/                  Reader Rabbit 3 module
   game/rrk/                  Reader Rabbit's Kindergarten module
-  game/rrf/                  Reader Rabbit's 1st Grade module, created by later items
+  game/rrf/                  Reader Rabbit's 1st Grade module
   retail/                    gitignored build output: registry.json + <game_id>.tlczip
 work/                        gitignored scratch: decomp, catalogs, reference captures
 dist/                        gitignored exports

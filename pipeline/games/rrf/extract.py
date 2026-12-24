@@ -1,7 +1,7 @@
 import os
 import sys
 
-from pipeline.games.rrf import catalog, cursors, data_tables, df_container, fingerprint, movies, pack_entries, resources
+from pipeline.games.rrf import catalog, cursors, data_tables, df_container, fingerprint, movies, pack_entries, resources, unused_resources
 from pipeline.tlc import movie, pack_writer, progress
 
 GAME_ID = "rrf"
@@ -69,8 +69,8 @@ def extract(retail_path, pack_path, catalog_dir):
     built = build(loaded)
     pack_directory = os.path.dirname(os.path.abspath(pack_path))
     os.makedirs(pack_directory, exist_ok=True)
-    transcoded = movies.transcode_all(loaded["movies"], pack_directory)
-    counts = write_pack(pack_path, loaded, built, transcoded)
+    transcoded = movies.transcode_all(unused_resources.packed_movies(loaded["movies"]), pack_directory)
+    counts = write_pack(pack_path, loaded, unused_resources.packed(built), transcoded)
     if catalog_dir is not None:
         catalog.write(catalog_dir, built)
     print(f"wrote {pack_path}: {counts}")

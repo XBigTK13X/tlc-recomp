@@ -20,7 +20,9 @@ const TABLE_OPTIONS = "options"
 const TABLE_TREEHOUSE = "treehouse"
 const TABLE_STORE = "store"
 const TABLE_WORKSHOP = "workshop"
+const TABLE_STUDIO = "studio"
 const TABLE_ANIMAL_MAP = "animal_map"
+const TABLE_FEELINGS = "feelings"
 const TABLE_PICTURE_SPELLING = "picture_spelling"
 const TABLE_WEEK_DAYS = "week_days"
 const TABLE_MISSING_WORDS = "missing_words"
@@ -234,6 +236,40 @@ const STORE_AMBIENT = [
 		{"sheet": "930", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
 		{"sheet": "931", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
 		{"sheet": "932", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+	]},
+]
+
+const STUDIO_PALETTE = "4900"
+const STUDIO_BACKGROUND = "4901"
+const STUDIO_PIERRE_SHEET = "4902"
+const STUDIO_RABBIT_SHEET = "4903"
+const STUDIO_ACTIVITIES = ["missing_notes", "picture_painting"]
+const STUDIO_REGIONS = [
+	{"spot": "rabbit", "target": "rabbit", "rect": Rect2i(446, 100, 60, 260), "cursor": 3},
+	{"spot": "pierre", "target": "pierre", "rect": Rect2i(176, 119, 93, 163), "cursor": 3},
+	{"spot": "second", "target": "picture_painting", "rect": Rect2i(200, 0, 315, 285), "cursor": 4},
+	{"spot": "first", "target": "missing_notes", "rect": Rect2i(0, 95, 200, 384), "cursor": 10},
+	{"spot": "exit", "target": "exit", "rect": Rect2i(300, 380, 339, 99), "cursor": 7},
+	{"spot": "background", "target": "", "rect": Rect2i(0, 0, 640, 480), "cursor": 2},
+]
+const STUDIO_AMBIENT = [
+	{"layer": 11, "steps": [
+		{"sheet": "933", "pointer": AMBIENT_POINTER_FIRST_CEL, "shown": true, "runs": false},
+		{"sheet": "934", "pointer": AMBIENT_POINTER_FIRST_CEL, "shown": true, "runs": false},
+	]},
+	{"layer": 0, "steps": [
+		{"sheet": "935", "pointer": AMBIENT_POINTER_FIRST_CEL, "shown": true, "runs": false},
+		{"sheet": "937", "pointer": AMBIENT_POINTER_FIRST_CEL, "shown": true, "runs": false},
+		{"sheet": "936", "pointer": AMBIENT_POINTER_FIRST_CEL, "shown": true, "runs": false},
+		{"sheet": "937", "pointer": AMBIENT_POINTER_FIRST_CEL, "shown": true, "runs": false},
+	]},
+	{"layer": 0, "steps": [
+		{"sheet": "940", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+	]},
+	{"layer": 12, "steps": [
+		{"sheet": "938", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+		{"sheet": "939", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+		{"sheet": "941", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
 	]},
 ]
 
@@ -456,20 +492,54 @@ const OPTIONS_VOICE_PRIORITY = 110
 const FINALE_PALETTE = "803"
 const FINALE_BACKGROUND = "809"
 const FINALE_OPENING_EFFECT_SOUNDS = ["844", "845", "840"]
-const FINALE_OPENING_DIALOG_SOUNDS = ["870", "878", "865", "866", "867", "868", "869"]
+const FINALE_OPENING_WELCOME_SOUND = "870"
+const FINALE_OPENING_AUDIENCE_SOUND = "878"
+const FINALE_OPENING_CUE_SOUND = "865"
+const FINALE_OPENING_LAST_SOUNDS = ["866", "867", "868", "869"]
 const FINALE_SONG_SOUNDS = ["850", "851", "852"]
-const FINALE_GROUP_FIRST_SOUND = "853"
-const FINALE_GROUP_LATER_SOUND = "854"
-const FINALE_STEP_DIALOG_SOUNDS = ["871", "872", "876", "877"]
+const FINALE_SINGER_OPENING_SOUND = "853"
+const FINALE_SINGER_WAITING_SOUND = "854"
+const FINALE_REMINDER_RABBIT_SOUNDS = ["871", "872"]
+const FINALE_REMINDER_AUDIENCE_SOUND = "876"
+const FINALE_REMINDER_CHEER_SOUND = "877"
 const FINALE_REGION_SOUNDS = ["861", "862", "863"]
-const FINALE_EXIT_QUESTION_SOUNDS = ["880", "881"]
-const FINALE_FIGURE_EFFECT_SOUNDS = ["888", "889", "890", "891", "892", "893"]
+const FINALE_FAREWELL_SOUNDS = ["880", "881"]
+const FINALE_CORD_SOUNDS = {"hover": "888", "pulled": "889", "back": "890"}
 const FINALE_OPENING_GESTURE_TRACK = "864"
 const FINALE_SONG_GESTURE_TRACK = "882"
-const FINALE_MOVEMENT_TRACK = "894"
-const FINALE_FIRST_PART_MOVIES = ["movies/finale/tfb1", "movies/finale/tfb2", "movies/finale/tfb3"]
-const FINALE_TURN_MOVIES = ["movies/finale/tfmat1", "movies/finale/tfmat2", "movies/finale/foj2", "movies/finale/foj6", "movies/finale/toj3"]
+const FINALE_CURTAIN_CLOSING_TRACK = "894"
+const FINALE_CURTAIN_SHEET = "806"
+const FINALE_CURTAIN_CLOSED_FRAME = 1
+const FINALE_CURTAIN_OPENING_SHEET = "808"
+const FINALE_CORD_SHEETS = {"hover": "800", "back": "801", "pulled": "802"}
+const FINALE_RABBIT_SHEET = "858"
+const FINALE_SINGER_SHEET = "859"
+const FINALE_AUDIENCE_SHEET = "860"
+const FINALE_FIGURES = [
+	{"name": "top", "leaving": "815", "coming": "816", "hover": "817", "blink": "886", "sound": "892", "first_blink": 30, "movies": ["movies/finale/tfb1", "movies/finale/tfb2", "movies/finale/tfb3"]},
+	{"name": "middle", "leaving": "820", "coming": "821", "hover": "822", "blink": "887", "sound": "893", "first_blink": 80, "movies": ["movies/finale/foj2", "movies/finale/foj6", "movies/finale/toj3"]},
+	{"name": "low", "leaving": "810", "coming": "811", "hover": "812", "blink": "885", "sound": "891", "first_blink": 50, "movies": ["movies/finale/tfmat1", "movies/finale/tfmat2"]},
+]
+const FINALE_MOVIE_FRAMES = {
+	"movies/finale/tfb1": 374, "movies/finale/tfb2": 510, "movies/finale/tfb3": 284,
+	"movies/finale/foj2": 203, "movies/finale/foj6": 222, "movies/finale/toj3": 116,
+	"movies/finale/tfmat1": 401, "movies/finale/tfmat2": 332, "movies/finale/tfinale": 571,
+}
 const FINALE_FAREWELL_MOVIE = "movies/finale/tfinale"
+const FINALE_REGIONS = [
+	Rect2i(268, 353, 118, 96),
+	Rect2i(554, 0, 45, 243),
+	Rect2i(35, 141, 79, 203),
+	Rect2i(289, 159, 37, 66),
+	Rect2i(271, 69, 66, 81),
+	Rect2i(281, 241, 50, 70),
+	Rect2i(0, 0, 640, 480),
+]
+const FINALE_CURTAIN_LAYER = 3
+const FINALE_FIGURE_LAYER = 5
+const FINALE_BLINK_LAYER = 6
+const FINALE_CORD_LAYER = 7
+const FINALE_CHARACTER_LAYER = 10
 
 const TABLE_WORD_PROBLEMS = "word_problems"
 const WORD_PROBLEMS_PALETTE = "2500"
@@ -719,3 +789,92 @@ const BOARD_MEASURE_CARRIED_LAYER = 50
 const BOARD_MEASURE_SPARK_COUNT = 8
 const BOARD_MEASURE_LAST_SPARK = 6
 const BOARD_MEASURE_TOUCH_DRAG_DISTANCE = 24
+
+const FEELINGS_GREETING_PALETTE = "4020"
+const FEELINGS_GREETING_BACKGROUND = "4021"
+const FEELINGS_PALETTE = "4000"
+const FEELINGS_BACKGROUND = "4001"
+const FEELINGS_HAND_SHEET = "4002"
+const FEELINGS_FIGURE_SHEETS = ["4003", "4004", "4005"]
+const FEELINGS_PAINTING_SHEET = "4006"
+const FEELINGS_PIERRE_SHEET = "4022"
+const FEELINGS_RABBIT_SHEET = "4023"
+const FEELINGS_SINGER_SHEET = "4024"
+const FEELINGS_RESTING_BIRDS_SHEET = "4025"
+const FEELINGS_EXIT_CURSOR = 8
+const FEELINGS_REGIONS = [
+	{"spot": "rabbit", "target": "rabbit", "rect": Rect2i(380, 280, 260, 200), "cursor": CursorNumber.ARROW},
+	{"spot": "birds", "target": "singer", "rect": Rect2i(20, 55, 80, 70), "cursor": CursorNumber.POINTING},
+	{"spot": "exit", "target": "exit", "rect": Rect2i(0, 430, 640, 50), "cursor": FEELINGS_EXIT_CURSOR},
+	{"spot": "background", "target": "game", "rect": Rect2i(0, 0, 640, 480), "cursor": CursorNumber.ARROW},
+]
+const FEELINGS_ASKER_AREAS = [Rect2i(190, 0, 449, 346), Rect2i(319, 344, 320, 135)]
+const FEELINGS_ASKER_GAPS = [Rect2i(0, 100, 310, 280), Rect2i(310, 60, 280, 260)]
+const FEELINGS_SINGER_LAYER = 5
+const FEELINGS_FIGURE_LAYER = 12
+const FEELINGS_HAND_LAYER = 14
+const FEELINGS_PIERRE_LAYER = 15
+const FEELINGS_RABBIT_LAYER = 20
+const FEELINGS_RESTING_BIRDS_LAYER = 20
+const FEELINGS_PIERRE_REST_POSE = 1
+const FEELINGS_RABBIT_REST_POSE = 1
+const FEELINGS_SINGER_REST_PARTS = {0: 2}
+
+const TABLE_MISSING_NOTES = "missing_notes"
+const MISSING_NOTES_PALETTE = "4500"
+const MISSING_NOTES_BACKGROUND = "4501"
+const MISSING_NOTES_TILE_SHEET = "4502"
+const MISSING_NOTES_PRESSED_SHEET = "4503"
+const MISSING_NOTES_KEY_SHEET = "4504"
+const MISSING_NOTES_PLACE_SHEET = "4505"
+const MISSING_NOTES_LIT_SHEET = "4506"
+const MISSING_NOTES_NOTE_SHEET = "4507"
+const MISSING_NOTES_ARROW_SHEET = "4508"
+const MISSING_NOTES_MAT_SHEET = "4509"
+const MISSING_NOTES_PIERRE_SHEET = "4510"
+const MISSING_NOTES_REGIONS = [
+	{"spot": "progress", "rect": Rect2i(6, 3, 48, 59), "cursor": CursorNumber.POINTING},
+	{"spot": "mat", "rect": Rect2i(310, 25, 64, 177), "cursor": CursorNumber.POINTING},
+	{"spot": "pierre", "rect": Rect2i(10, 90, 87, 116), "cursor": CursorNumber.POINTING},
+	{"spot": "keys", "rect": Rect2i(81, 297, 517, 100), "cursor": CursorNumber.POINTING},
+	{"spot": "exit", "rect": Rect2i(0, 430, 640, 50), "cursor": CLOCK_EXIT_CURSOR},
+]
+const MISSING_NOTES_NOTE_LAYER = 1
+const MISSING_NOTES_KEY_LAYER = 1
+const MISSING_NOTES_ARROW_LAYER = 2
+const MISSING_NOTES_PIERRE_LAYER = 3
+const MISSING_NOTES_MAT_LAYER = 10
+const MISSING_NOTES_ARROW_OFFSET = Vector2i(-1, -10)
+
+const TABLE_PICTURE_PAINTING = "picture_painting"
+const PICTURE_PAINTING_PALETTE = "4100"
+const PICTURE_PAINTING_BACKGROUND = "4101"
+const PICTURE_PAINTING_RACK_SHEET = "4102"
+const PICTURE_PAINTING_WINDOW_SHEET = "4103"
+const PICTURE_PAINTING_SLOT_SHEET = "4104"
+const PICTURE_PAINTING_SLOT_LIT_SHEET = "4105"
+const PICTURE_PAINTING_COLOR_RAISED_SHEET = "4106"
+const PICTURE_PAINTING_COLOR_SHEET = "4107"
+const PICTURE_PAINTING_TOOL_SHEETS = ["4114", "4113", "4109", "4108"]
+const PICTURE_PAINTING_ARROW_SHEETS = ["4110", "4111"]
+const PICTURE_PAINTING_MARK_SHEET = "4112"
+const PICTURE_PAINTING_STAMP_SHEET = "4115"
+const PICTURE_PAINTING_TIP_SHEET = "4116"
+const PICTURE_PAINTING_PIERRE_SHEET = "4117"
+const PICTURE_PAINTING_CANVAS_RECT = Rect2i(46, 102, 249, 185)
+const PICTURE_PAINTING_WINDOW_POSITION = Vector2i(415, 345)
+const PICTURE_PAINTING_PIERRE_LAYER = 2
+const PICTURE_PAINTING_WINDOW_LAYER = 11
+const PICTURE_PAINTING_RACK_LAYER = 12
+const PICTURE_PAINTING_BUTTON_LAYER = 13
+const PICTURE_PAINTING_MARK_LAYER = 14
+const PICTURE_PAINTING_TOOL_LAYER = 15
+const PICTURE_PAINTING_HAND_LAYER = 30
+const PICTURE_PAINTING_REGIONS = [
+	{"spot": "progress", "rect": Rect2i(2, 14, 35, 51), "cursor": CursorNumber.POINTING},
+	{"spot": "window", "rect": Rect2i(420, 344, 140, 75), "cursor": CursorNumber.POINTING},
+	{"spot": "rack", "rect": Rect2i(356, 231, 263, 93), "cursor": CursorNumber.ARROW},
+	{"spot": "canvas", "rect": Rect2i(46, 102, 249, 185), "cursor": CursorNumber.ARROW},
+	{"spot": "pierre", "rect": Rect2i(426, 57, 150, 200), "cursor": CursorNumber.POINTING},
+	{"spot": "exit", "rect": Rect2i(0, 430, 640, 50), "cursor": CLOCK_EXIT_CURSOR},
+]

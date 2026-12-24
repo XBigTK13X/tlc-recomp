@@ -86,9 +86,10 @@ func is_speaking() -> bool:
 
 func tick() -> void:
 	queue.tick()
-	if not queue.is_busy():
-		for character in characters.values():
-			character.tick(_screen.module.random_pick)
+	var is_quiet = not queue.is_busy()
+	for speaker_name in characters:
+		if is_quiet or _place.speakers[speaker_name].get(RrfOutsidePlace.FIELD_BLINKS_WHILE_SPEAKING, false):
+			characters[speaker_name].tick(_screen.module.random_pick)
 
 func rest() -> void:
 	queue.clear()
@@ -100,6 +101,12 @@ func rest() -> void:
 func drop_current() -> void:
 	queue.drop_current()
 	queue.start_next()
+
+func show_speaker(speaker_name: String) -> void:
+	_rest_speaker(speaker_name)
+
+func hide_speaker(speaker_name: String) -> void:
+	_hide(speaker_name)
 
 func hide_rabbit() -> void:
 	_hide(_place.rabbit_name)

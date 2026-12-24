@@ -1,10 +1,14 @@
 class_name RrfBoardMeasureScreen
 extends RrfScreen
 
-enum State { ORDERING, WAITING, SPEAKING, BUSY, BUILDING, LEAVING }
+enum State { ORDERING, WAITING, SPEAKING, BUSY, BUILDING, LEAVING, GREETING }
 
 const ACTIVITY = "board_measure"
 const PLACE_SCREEN = "workshop"
+const OPTIONS_SCREEN = "options"
+const PICTURE_SCREEN = "progress_picture"
+const PROGRESS_SPOT = "progress"
+const RABBIT_SPOT = "rabbit"
 const EXIT_SPOT = "exit"
 const BUILDING_SPOT = "building"
 const RACK_SPOT = "rack_"
@@ -42,12 +46,13 @@ func enter() -> void:
 	talk = RrfBoardMeasureTalk.create(self, _pool)
 	rack = RrfBoardMeasureRack.create(self, rules)
 	hand = RrfBoardMeasureHand.create(self, rules, rack)
-	reward = RrfBoardMeasureReward.create(self, scene, rack, rules, talk, _play_effect)
+	reward = RrfBoardMeasureReward.create(self, table, scene, rack, rules, talk, _play_effect, _project)
 	talk.add_step = reward.add_step
-	_play_music()
+	_choose_music()
+	_start_music()
 	module.cursors.show_cursor()
 	_deal()
-	_order()
+	_greet()
 
 func exit() -> void:
 	talk.clear()
@@ -62,6 +67,27 @@ func on_tick() -> void:
 	talk.tick()
 	if not talk.is_speaking():
 		_finish_speech()
+
+func on_idle() -> void:
+	if state == State.WAITING:
+		_speak(speeches.idle())
+
+func set_frozen(frozen: bool) -> void:
+	super(frozen)
+	if frozen and hand != null and state != State.LEAVING:
+		RrfBoardMeasureSuspend.suspend(talk, hand, _pool)
+		music_handle = TlcSoundPool.NO_HANDLE
+
+func resumed_from_overlay() -> void:
+	RrfBoardMeasureSuspend.resume(talk, hand)
+	_start_music()
+	if hand.is_holding():
+		module.cursors.hide_cursor()
+	restart_idle()
+	refresh_cursor()
+
+func picture_closed() -> void:
+	resumed_from_overlay()
 
 func refresh_cursor() -> void:
 	super()
@@ -100,9 +126,12 @@ func on_pointer(event: InputEventMouse) -> bool:
 
 func on_key_event(event: InputEventKey) -> bool:
 	restart_idle()
-	if event.echo or state == State.LEAVING or event.ctrl_pressed:
+	if event.echo or state == State.LEAVING:
 		return true
-	if event.keycode == KEY_ESCAPE:
+	if event.ctrl_pressed:
+		if event.keycode == KEY_P:
+			_ask_for_board()
+	elif event.keycode == KEY_ESCAPE:
 		handle_back()
 	elif event.unicode >= FIRST_PRINTABLE or (event.keycode >= KEY_SPACE and event.keycode <= KEY_ASCIITILDE):
 		_cut()
@@ -124,8 +153,19 @@ func _deal() -> void:
 	rules.deal(session().level(ACTIVITY))
 	rack.show_boards(scene.project)
 
-func _order() -> void:
+func _greet() -> void:
+	state = State.GREETING
+	talk.greet(speeches, session().has_active() and session().is_first_visit(ACTIVITY))
+	refresh_cursor()
+
+func _end_greeting() -> void:
+	session().clear_first_visit(ACTIVITY)
+	talk.end_greeting()
+	_order()
+
+func _order(completion: Array = []) -> void:
 	state = State.ORDERING
+	talk.say_sounds(completion)
 	talk.say(speeches.order(rules.level(), rules.unit(), rules.whole(), rules.has_half(), rules.is_one()))
 	refresh_cursor()
 
@@ -136,18 +176,17 @@ func _wait() -> void:
 
 func _finish_speech() -> void:
 	match state:
+		State.GREETING:
+			_end_greeting()
 		State.ORDERING, State.SPEAKING, State.BUSY:
 			talk.rest()
 			_wait()
 		State.BUILDING:
-			_next_board()
+			reward.finish(_deal, _after_board)
 
-func _next_board() -> void:
-	talk.rest()
-	if scene.built == RrfBoardMeasureRules.BOARDS_PER_PROJECT:
-		scene.show_project(_project(), 0)
-	_deal()
-	_order()
+func _after_board() -> void:
+	_start_music()
+	_order(RrfHourMovie.completion_sounds(session(), ACTIVITY))
 
 func _press() -> void:
 	var spot = hotspots.spot_at(Vector2(pointer_position))
@@ -169,17 +208,35 @@ func _lift() -> void:
 		refresh_cursor()
 
 func _cut() -> void:
-	if state != State.SPEAKING:
+	var is_later_greeting = state == State.GREETING and not talk.is_first_greeting
+	if not is_later_greeting and state != State.SPEAKING:
 		return
 	talk.clear()
 	talk.rest()
-	_wait()
+	if is_later_greeting:
+		_end_greeting()
+	else:
+		_wait()
+
+func _ask_for_board() -> void:
+	_cut()
+	if state == State.WAITING:
+		module.cursors.show_cursor()
+		module.show_screen(OPTIONS_SCREEN)
+	refresh_cursor()
 
 func _act(spot: String) -> void:
-	if rules.has_block():
-		_act_with_block(spot)
+	if spot == RABBIT_SPOT:
+		_speak(speeches.rabbit_line())
+	elif spot == PROGRESS_SPOT:
+		module.cursors.show_cursor()
+		module.show_screen(PICTURE_SCREEN)
 	elif rules.carried_board() != RrfBoardMeasureRules.NOTHING:
 		_act_with_board(spot)
+	elif spot == BUILDING_SPOT:
+		_help()
+	elif rules.has_block():
+		_act_with_block(spot)
 	elif spot.begins_with(BLOCK_SPOT):
 		_use_wall(_number_of(spot))
 	elif spot.begins_with(RACK_SPOT):
@@ -191,6 +248,10 @@ func _act_with_block(spot: String) -> void:
 		if rules.stack(slot):
 			_play_effect(RrfAssets.BOARD_MEASURE_STACK_SOUND)
 			rack.add_block(slot)
+			var due = [RrfBoardMeasureTalk.STACKED_TIP]
+			if rules.is_covered(slot):
+				due.append(RrfBoardMeasureTalk.COVERED_TIP)
+			_explain([], talk.due_tips(speeches, due))
 	elif spot.begins_with(BLOCK_SPOT) and rules.put_block_back():
 		_play_effect(RrfAssets.BOARD_MEASURE_BLOCK_BACK_SOUND)
 		hand.release()
@@ -204,10 +265,27 @@ func _act_with_board(spot: String) -> void:
 		_deliver()
 
 func _use_wall(unit: int) -> void:
+	var tips: Array[Dictionary] = []
 	if rules.take_block(unit):
 		_play_effect(RrfAssets.BOARD_MEASURE_BLOCK_TAKEN_SOUND)
 		hand.take(pointer_position)
-	_speak(speeches.block_name(unit))
+		tips = talk.due_tips(speeches, [RrfBoardMeasureTalk.TAKEN_TIP])
+	if tips.is_empty():
+		_speak(speeches.block_name(unit))
+	else:
+		_explain(speeches.block_name(unit), tips)
+
+func _explain(lead: Array[Dictionary], tips: Array[Dictionary]) -> void:
+	if tips.is_empty():
+		return
+	state = State.BUSY
+	talk.say(lead + tips)
+
+func _help() -> void:
+	if talk.takes_explanation():
+		_speak(speeches.help(rules.level(), rules.was_stacked(), rules.has_block()))
+	else:
+		_order()
 
 func _take_board(slot: int) -> void:
 	if rules.take_board(slot):
@@ -226,7 +304,10 @@ func _deliver() -> void:
 			_put_down(RrfAssets.BOARD_MEASURE_BUILT_LAYER)
 			_count_board()
 			state = State.BUILDING
-			talk.say(speeches.praise() + speeches.build())
+			var speech = speeches.praise() + speeches.build()
+			if scene.built == RrfBoardMeasureRules.BOARDS_PER_PROJECT:
+				speech.append_array(speeches.project_done(scene.project))
+			talk.say(speech)
 
 func _put_down(layer: int) -> void:
 	rack.deliver(rules.delivered(), layer)
@@ -241,6 +322,7 @@ func _count_board() -> void:
 func _speak(speech: Array[Dictionary]) -> void:
 	state = State.SPEAKING
 	talk.say(speech)
+	refresh_cursor()
 
 func _is_offered(spot: String) -> bool:
 	if spot.begins_with(BLOCK_SPOT):
@@ -261,12 +343,15 @@ func _refresh_wall() -> void:
 func _number_of(spot: String) -> int:
 	return int(spot.get_slice("_", 1))
 
-func _play_music() -> void:
+func _choose_music() -> void:
 	var choice = 0
 	if pick(MUSIC_SITE, RrfAssets.BOARD_MEASURE_MUSIC.size()) == 0:
 		choice = pick(MUSIC_SITE + "_other", RrfAssets.BOARD_MEASURE_MUSIC.size())
 	music_key = RrfAssets.BOARD_MEASURE_MUSIC[choice]
-	music_handle = _pool.play(music_key, TlcSoundChannel.Category.EFFECT, 0.0, true, MUSIC_PRIORITY)
+
+func _start_music() -> void:
+	if not _pool.is_active(music_handle):
+		music_handle = _pool.play(music_key, TlcSoundChannel.Category.EFFECT, 0.0, true, MUSIC_PRIORITY)
 
 func _play_effect(sound_key: String) -> void:
 	effects.append(sound_key)

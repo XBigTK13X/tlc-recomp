@@ -3,6 +3,7 @@ from pipeline.games.rrf import (
     progress_tables,
     shell_tables,
     store_tables,
+    studio_tables,
     travel_tables,
     treehouse_tables,
     workshop_tables,
@@ -18,6 +19,7 @@ ACTIVITY_MODULES = (
     treehouse_tables,
     store_tables,
     workshop_tables,
+    studio_tables,
 )
 
 

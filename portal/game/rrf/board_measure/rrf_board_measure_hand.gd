@@ -27,6 +27,12 @@ func board_position(point: Vector2i) -> Vector2i:
 	var length = _rules.boards()[_rules.carried_board()].length
 	return point - Vector2i(GRIP_X, RrfAssets.BOARD_MEASURE_BOARD_SIZE.y - length / 2)
 
+func set_shown(shown: bool) -> void:
+	if _rules.has_block():
+		block_actors[_rules.unit()].visible = shown
+	elif _rules.carried_board() != RrfBoardMeasureRules.NOTHING:
+		_rack.actors[_rules.carried_board()].visible = shown
+
 func carry_to(point: Vector2i) -> void:
 	if _rules.has_block():
 		var actor = block_actors[_rules.unit()]

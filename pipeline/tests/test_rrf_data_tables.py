@@ -24,6 +24,7 @@ from pipeline.games.rrf import (
 from pipeline.games.rrf.table_readers import DataTableError
 from pipeline.tests.rrf_shell_image import DATA_START, LETTER_COUNT, animation_frames, build_image
 from pipeline.tests.rrf_store_image import store_resources
+from pipeline.tests.rrf_studio_image import studio_resources
 from pipeline.tests.rrf_treehouse_image import RECT_COUNTS, SPELLING_CLASSES, treehouse_resources
 from pipeline.tests.rrf_workshop_image import workshop_resources
 from pipeline.tests.test_rrf_animations import END, FRAME_END, animation
@@ -58,7 +59,7 @@ def resource_index(image):
         entries.ANIMATION: {key: still_frames(count) for key, count in animation_frames(image).items()},
         entries.TEXT: {str(texts.DIALOG_MESSAGE_ID): messages},
     }
-    for payloads_of_kind in (treehouse_resources(), store_resources(image), workshop_resources()):
+    for payloads_of_kind in (treehouse_resources(), store_resources(image), workshop_resources(), studio_resources()):
         for kind, payloads in payloads_of_kind.items():
             built.setdefault(kind, {}).update(payloads)
     for kind, keys in build_resources(data_tables.build_tables(image, built)).items():

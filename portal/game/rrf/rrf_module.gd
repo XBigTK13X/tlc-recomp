@@ -15,16 +15,21 @@ const InsideScreen = preload("res://game/rrf/place/rrf_inside_screen.gd")
 const InsideTreehouse = preload("res://game/rrf/place/rrf_inside_treehouse.gd")
 const InsideStore = preload("res://game/rrf/place/rrf_inside_store.gd")
 const InsideWorkshop = preload("res://game/rrf/place/rrf_inside_workshop.gd")
+const InsideStudio = preload("res://game/rrf/place/rrf_inside_studio.gd")
 const OutsideScreen = preload("res://game/rrf/place/rrf_outside_screen.gd")
 const PictureSpellingPlace = preload("res://game/rrf/picture_spelling/rrf_picture_spelling_place.gd")
 const WeekDaysPlace = preload("res://game/rrf/week_days/rrf_week_days_place.gd")
 const AnimalMapPlace = preload("res://game/rrf/animal_map/rrf_animal_map_place.gd")
+const FeelingsPlace = preload("res://game/rrf/feelings/rrf_feelings_place.gd")
 const MissingWordsScreen = preload("res://game/rrf/missing_words/rrf_missing_words_screen.gd")
 const WordBlendsScreen = preload("res://game/rrf/word_blends/rrf_word_blends_screen.gd")
 const WordProblemsScreen = preload("res://game/rrf/word_problems/rrf_word_problems_screen.gd")
+const MissingNotesScreen = preload("res://game/rrf/missing_notes/rrf_missing_notes_screen.gd")
+const PicturePaintingScreen = preload("res://game/rrf/picture_painting/rrf_picture_painting_screen.gd")
 const AnimalRiddlesScreen = preload("res://game/rrf/animal_riddles/rrf_animal_riddles_screen.gd")
 const BoardMeasureScreen = preload("res://game/rrf/board_measure/rrf_board_measure_screen.gd")
 const CoinCounterScreen = preload("res://game/rrf/coin_counter/rrf_coin_counter_screen.gd")
+const FinaleScreen = preload("res://game/rrf/finale/rrf_finale_screen.gd")
 
 const FIRST_SCREEN = "opening"
 const BASE_SCREENS = ["opening", "sign_in", "hub", "travel", "progress_clock", "picture_spelling", "treehouse", "missing_words", "word_blends", "week_days", "store", "word_problems", "coin_counter", "animal_map", "workshop", "animal_riddles", "board_measure", "feelings", "studio", "missing_notes", "picture_painting", "finale"]
@@ -41,6 +46,8 @@ var current_screen = ""
 var previous_screen = ""
 var trip: RrfTrip = null
 var arrived_by_trip = false
+var painting_slot = 0
+var saw_empty_painting = false
 var _carried_music = TlcSoundPool.NO_HANDLE
 var _words: RrfWords = null
 var _clips: RrfClipLibrary = null
@@ -253,6 +260,11 @@ func _build_screen(screen_name: String) -> RrfScreen:
 		animal_map.module = self
 		animal_map.place_config = AnimalMapPlace.new()
 		return animal_map
+	if screen_name == "feelings":
+		var feelings = OutsideScreen.new()
+		feelings.module = self
+		feelings.place_config = FeelingsPlace.new()
+		return feelings
 	if screen_name == "treehouse":
 		var treehouse = InsideScreen.new()
 		treehouse.module = self
@@ -268,6 +280,19 @@ func _build_screen(screen_name: String) -> RrfScreen:
 		workshop.module = self
 		workshop.place_config = InsideWorkshop.new()
 		return workshop
+	if screen_name == "studio":
+		var studio = InsideScreen.new()
+		studio.module = self
+		studio.place_config = InsideStudio.new()
+		return studio
+	if screen_name == "missing_notes":
+		var missing_notes = MissingNotesScreen.new()
+		missing_notes.module = self
+		return missing_notes
+	if screen_name == "picture_painting":
+		var picture_painting = PicturePaintingScreen.new()
+		picture_painting.module = self
+		return picture_painting
 	if screen_name == "missing_words":
 		var missing_words = MissingWordsScreen.new()
 		missing_words.module = self
@@ -292,6 +317,10 @@ func _build_screen(screen_name: String) -> RrfScreen:
 		var coin_counter = CoinCounterScreen.new()
 		coin_counter.module = self
 		return coin_counter
+	if screen_name == FINALE_SCREEN:
+		var finale = FinaleScreen.new()
+		finale.module = self
+		return finale
 	if screen_name == "progress_clock":
 		var progress_clock = ProgressClockScreen.new()
 		progress_clock.module = self
@@ -337,7 +366,11 @@ func _on_box_answered(accepted: bool, screen_name: String) -> void:
 			if below.has_method("box_answered"):
 				below.box_answered(screen_name, accepted))
 	elif accepted:
-		leave_game()
+		var below = flow.base_screen() as RrfScreen
+		if below != null and below.take_farewell():
+			close_overlay()
+		else:
+			leave_game()
 	else:
 		close_overlay_and_resume()
 

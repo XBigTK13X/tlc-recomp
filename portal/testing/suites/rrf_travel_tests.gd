@@ -10,6 +10,7 @@ const PLACES = ["treehouse", "store", "workshop", "studio"]
 const SLOTS = {"treehouse": 1, "store": 2, "workshop": 0, "studio": 3}
 const POSITIONS = {"treehouse": Vector2i(46, 40), "store": Vector2i(24, 20), "workshop": Vector2i(365, 22), "studio": Vector2i(365, 22)}
 const OUTSIDE = {"treehouse": "picture_spelling", "store": "week_days", "workshop": "animal_map", "studio": "feelings"}
+const ARRIVED = {"treehouse": "picture_spelling", "store": "week_days", "workshop": "animal_map", "studio": "feelings"}
 const ACTIVITY = "missing_words"
 const FINAL_HOUR = 12
 
@@ -126,7 +127,7 @@ func _test_outbound(runner: Node, harness: Harness) -> void:
 				harness.step()
 			else:
 				harness.finish_movie()
-			runner.assert_true(harness.module.current_screen == OUTSIDE[place] and not harness.playing(handle) and not harness.player().visible, place + " arrives outside with the music stopped")
+			runner.assert_true(harness.module.current_screen == ARRIVED[place] and not harness.playing(handle) and not harness.player().visible, place + " arrives outside with the music stopped")
 
 func _test_inside(runner: Node, harness: Harness) -> void:
 	harness.visit("feelings")

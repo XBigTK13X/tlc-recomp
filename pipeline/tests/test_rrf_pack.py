@@ -5,23 +5,23 @@ import zipfile
 
 import pytest
 
-from pipeline.games.rrf import animations, extract, fingerprint, pack_entries, pictures, resources, sheets
+from pipeline.games.rrf import animations, extract, fingerprint, pack_entries, pictures, resources, sheets, table_readers, unused_resources
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RRF_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rrf")
 SHADOWED_CD_IDS = [str(resource_id) for resource_id in range(3108, 3120)]
 EXPECTED_COUNTS = {
-    "backgrounds": 29,
-    "palettes": 28,
-    "sheets": 332,
-    "characters": 56,
-    "sounds": 2767,
-    "tracks": 1770,
-    "fonts": 8,
+    "backgrounds": 25,
+    "palettes": 24,
+    "sheets": 321,
+    "characters": 50,
+    "sounds": 2606,
+    "tracks": 1572,
+    "fonts": 7,
     "cursors": 10,
     "texts": 11,
     "passage_tables": 8,
-    "movies": 35,
+    "movies": 34,
 }
 
 
@@ -58,6 +58,23 @@ def test_endless_loops_drop_the_unreached_frame():
     events, starts = sheets.track(synthetic_animation(4, 3, animations.Loop(1, 0, 0)))
     assert codes(events) == [0, sheets.DEFINE_LABEL, 0, 0, sheets.JUMP_TO_LABEL]
     assert starts == [0, 2, 3, None]
+
+
+def table_strings(node):
+    if isinstance(node, dict):
+        return set().union(*(table_strings(value) for value in node.values()))
+    if isinstance(node, list):
+        return set().union(*(table_strings(value) for value in node))
+    return {node} if isinstance(node, str) else set()
+
+
+def test_unused_resources_are_left_out_of_every_group():
+    unused_key = min(unused_resources.UNUSED_KEYS)
+    unused_movie = min(unused_resources.UNUSED_MOVIES)
+    built = {"clips": {unused_key: 1, "used": 2}, "tables": {unused_key: 3}}
+    assert unused_resources.packed(built) == {"clips": {"used": 2}, "tables": {unused_key: 3}}
+    assert unused_resources.packed_movies({unused_movie: 1, "used": 2}) == {"used": 2}
+    assert unused_resources.UNUSED_MOVIES <= set(fingerprint.MOVIE_FILES)
 
 
 def expected_entries(found):
@@ -97,7 +114,7 @@ def test_counts(built_pack):
 
 
 @pytest.mark.slow
-def test_every_entry_and_movie_is_packed(built_pack):
+def test_every_used_entry_and_movie_is_packed(built_pack):
     _, pack_path, loaded = built_pack
     found = resources.collect(loaded)
     shadowed = sorted(set(loaded["entries"]["HD"]) & set(loaded["entries"]["CD"]))
@@ -107,11 +124,24 @@ def test_every_entry_and_movie_is_packed(built_pack):
         texts = json.loads(archive.read("data/texts.json"))
         passages = json.loads(archive.read("data/passages.json"))
         tracks = json.loads(archive.read("data/tracks.json"))
-    assert [name for name in expected_entries(found) if name not in names] == []
+    unused = {table_readers.movie_file_key(name) for name in unused_resources.UNUSED_MOVIES} | unused_resources.UNUSED_KEYS
+    used = {kind: {key: payload for key, payload in group.items() if key not in unused} for kind, group in found.items()}
+    left_out = {kind: {key: payload for key, payload in group.items() if key in unused} for kind, group in found.items()}
+    assert sum(len(group) for group in left_out.values()) == len(unused)
+    assert [name for name in expected_entries(used) if name not in names] == []
+    assert [name for name in expected_entries(left_out) if name in names] == []
     assert set(found["text"]) == set(texts)
     assert set(found["passage_table"]) == set(passages)
-    assert set(found["track"]) <= set(tracks)
+    assert set(used["track"]) <= set(tracks)
+    assert unused.isdisjoint(tracks)
     assert len([name for name in names if name.startswith("cursors/EXE/")]) == 2 * EXPECTED_COUNTS["cursors"]
+
+
+@pytest.mark.slow
+def test_no_table_names_an_unused_resource(built_pack):
+    with zipfile.ZipFile(built_pack[1]) as archive:
+        tables = json.loads(archive.read("data/tables.json"))
+    assert table_strings(tables).isdisjoint(unused_resources.UNUSED_KEYS)
 
 
 @pytest.mark.slow
@@ -122,7 +152,7 @@ def test_backdrops_with_holes_are_also_sheets(built_pack):
         names = set(archive.namelist())
     for key, payload in found["animation"].items():
         animation = animations.decode_animation(payload)
-        if sheets.is_backdrop(animation):
+        if sheets.is_backdrop(animation) and key not in unused_resources.UNUSED_KEYS:
             assert (f"sheets/{key}.json" in names) == sheets.has_holes(animation.cels[0])
 
 

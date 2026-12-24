@@ -19,8 +19,8 @@
 - **Tablet UX:** Great. Play is taps plus drag and paint input, with no typing. Retail printing becomes a page preview and a PNG saved in the profile's save directory, which most Android users cannot reach.
 
 ### Reader Rabbit 1st Grade (`./Reader Rabbit/RR 1st`)
-- **Pipeline Reuse:** Tier 1 (~85–95% reuse). Same `PMAP`/`ASEQ` engine wrapped in a multi-screen adventure map and NPC dialogue tree.
-- **Tablet UX:** Great. Fully mouse-driven exploration, dialogue choices, and mini-games.
+- **Pipeline Reuse:** Tier 2. A Borland C++ engine that shares no resource format with RR1, RR2, or RR3 (no `PMAP` or `ASEQ`): resources live in two `.DF` containers with numeric ids, with new picture, animation, sound, font, cursor, and text readers. The display is 640x480. The 35 Smacker movies are transcoded at build time to Ogg Theora with `ffmpeg`. Input is the disc root or a disc image. The structure is a hub with four places of activities, a clock that tracks progress, and a finale. The shared Godot runtime, pack format, movie transcode, and portal shell are reused.
+- **Tablet UX:** Great. Play is taps and dragging, and sign-in has on-screen letter buttons, so no system keyboard is needed. Paintings are kept in the player's profile and reopened in the game.
 
 ### Reader Rabbit 2nd Grade (`./Reader Rabbit/RR 2nd`)
 - **Pipeline Reuse:** Tier 1 (~85–95% reuse). Same `PMAP`/`ASEQ` engine and Ghidra PE decompilation flow.

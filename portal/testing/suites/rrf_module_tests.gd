@@ -3,7 +3,7 @@ extends RefCounted
 const TestSupport = preload("res://testing/suites/test_support.gd")
 const RETAIL_REGISTRY_PATH = "res://retail/registry.json"
 const PACK_PATHS = ["res://retail/rrf.tlczip", "res://retail/rr1.tlczip"]
-const BUILT_SCREENS = ["opening", "sign_in", "hub", "picture_spelling", "week_days", "treehouse", "store", "workshop", "animal_riddles", "animal_map", "board_measure", "missing_words", "word_blends", "word_problems", "coin_counter", "progress_clock", "progress_picture", "remove_name", "sign_in_notice", "yes_no", "options"]
+const BUILT_SCREENS = ["opening", "sign_in", "hub", "picture_spelling", "week_days", "treehouse", "store", "workshop", "studio", "feelings", "missing_notes", "picture_painting", "animal_riddles", "animal_map", "board_measure", "missing_words", "word_blends", "word_problems", "coin_counter", "progress_clock", "progress_picture", "remove_name", "sign_in_notice", "yes_no", "options", "finale"]
 
 func run(runner: Node) -> void:
 	_test_timer(runner)
@@ -51,11 +51,6 @@ func _check_routes(runner: Node, host: Node) -> void:
 			RrfLeaveRules.BackAction.ROUTE:
 				var reached = module.trip.destination if module.current_screen == "travel" else module.current_screen
 				runner.assert_true(reached == action.target, screen_name + " leads out")
-			RrfLeaveRules.BackAction.SCREEN:
-				if screen_name == "finale":
-					runner.assert_true(module.is_asking(), screen_name + " asks")
-					module.close_overlay()
-					clock.step_ticks(1)
 		module.replace_screen("hub")
 		clock.step_ticks(1)
 	runner.assert_true(not module.show_screen("nowhere"), "an unknown screen is refused")

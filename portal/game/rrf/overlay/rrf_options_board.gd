@@ -199,7 +199,14 @@ func _finish(result: RrfOptionsRules.Result) -> void:
 	if route == "":
 		module.close_overlay_and_resume()
 		return
-	(flow.base_screen() as RrfScreen).finish_leaving(false)
+	var left_screen = flow.base_screen() as RrfScreen
+	left_screen.finish_leaving(false)
+	if left_screen.plays_hour_on_leaving() and route != RrfOptionsRules.LEAVE_ROUTE:
+		module.play_hour_movie(_go_to.bind(route, screen_name))
+		return
+	_go_to(route, screen_name)
+
+func _go_to(route: String, screen_name: String) -> void:
 	var place = module.place_of(screen_name)
 	if route == RrfOptionsRules.HUB_SCREEN and place != "":
 		module.travel_home(place, screen_name == RrfAssets.PLACE_OUTSIDE_SCREENS[place])

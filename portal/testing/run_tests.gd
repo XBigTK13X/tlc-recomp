@@ -72,11 +72,23 @@ const RrfAnimalMapRulesTests = preload("res://testing/suites/rrf_animal_map_rule
 const RrfAnimalRiddlesRulesTests = preload("res://testing/suites/rrf_animal_riddles_rules_tests.gd")
 const RrfBoardMeasureRulesTests = preload("res://testing/suites/rrf_board_measure_rules_tests.gd")
 const RrfBoardMeasureTests = preload("res://testing/suites/rrf_board_measure_tests.gd")
+const RrfBoardMeasurePartTwoTests = preload("res://testing/suites/rrf_board_measure_part_two_tests.gd")
 const RrfAnimalMapTests = preload("res://testing/suites/rrf_animal_map_tests.gd")
 const RrfWorkshopTests = preload("res://testing/suites/rrf_workshop_tests.gd")
+const RrfStudioTests = preload("res://testing/suites/rrf_studio_tests.gd")
+const RrfFeelingsRulesTests = preload("res://testing/suites/rrf_feelings_rules_tests.gd")
+const RrfFeelingsTests = preload("res://testing/suites/rrf_feelings_tests.gd")
+const RrfFeelingsPartTwoTests = preload("res://testing/suites/rrf_feelings_part_two_tests.gd")
+const RrfMissingNotesRulesTests = preload("res://testing/suites/rrf_missing_notes_rules_tests.gd")
+const RrfPicturePaintingRulesTests = preload("res://testing/suites/rrf_picture_painting_rules_tests.gd")
+const RrfPicturePaintingTests = preload("res://testing/suites/rrf_picture_painting_tests.gd")
+const RrfPicturePaintingPartTwoTests = preload("res://testing/suites/rrf_picture_painting_part_two_tests.gd")
+const RrfMissingNotesTests = preload("res://testing/suites/rrf_missing_notes_tests.gd")
+const RrfMissingNotesPartTwoTests = preload("res://testing/suites/rrf_missing_notes_part_two_tests.gd")
 const RrfAnimalRiddlesTests = preload("res://testing/suites/rrf_animal_riddles_tests.gd")
 const RrfAnimalRiddlesPartTwoTests = preload("res://testing/suites/rrf_animal_riddles_part_two_tests.gd")
 const RrfTravelTests = preload("res://testing/suites/rrf_travel_tests.gd")
+const RrfFinaleTests = preload("res://testing/suites/rrf_finale_tests.gd")
 const RrfOptionsTests = preload("res://testing/suites/rrf_options_tests.gd")
 const RrfLeavingTests = preload("res://testing/suites/rrf_leaving_tests.gd")
 const RrfProgressClockTests = preload("res://testing/suites/rrf_progress_clock_tests.gd")
@@ -267,6 +279,7 @@ func _run_all() -> void:
 		RrfSignInTests.new(),
 		RrfHubTests.new(),
 		RrfTravelTests.new(),
+		RrfFinaleTests.new(),
 		RrfPictureSpellingRulesTests.new(),
 		RrfPictureSpellingTests.new(),
 		RrfMissingWordsRulesTests.new(),
@@ -288,13 +301,24 @@ func _run_all() -> void:
 		RrfStoreTests.new(),
 		RrfStoreAmbientTests.new(),
 		RrfWorkshopTests.new(),
+		RrfStudioTests.new(),
 		RrfAnimalRiddlesRulesTests.new(),
+		RrfMissingNotesTests.new(),
+		RrfMissingNotesPartTwoTests.new(),
+		RrfPicturePaintingTests.new(),
+		RrfPicturePaintingPartTwoTests.new(),
 		RrfAnimalRiddlesTests.new(),
 		RrfAnimalRiddlesPartTwoTests.new(),
 		RrfAnimalMapRulesTests.new(),
 		RrfBoardMeasureRulesTests.new(),
 		RrfBoardMeasureTests.new(),
+		RrfBoardMeasurePartTwoTests.new(),
 		RrfAnimalMapTests.new(),
+		RrfFeelingsRulesTests.new(),
+		RrfFeelingsTests.new(),
+		RrfFeelingsPartTwoTests.new(),
+		RrfMissingNotesRulesTests.new(),
+		RrfPicturePaintingRulesTests.new(),
 		RrfProgressClockTests.new(),
 		RrfOptionsTests.new(),
 		RrfLeavingTests.new(),

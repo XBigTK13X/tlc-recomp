@@ -22,6 +22,7 @@ var sounds: TlcSoundPool = null
 var _state_before_overlay = State.WAITING
 var _rabbit_gone = false
 var _goes_inside = false
+var _song_due = false
 
 func enter() -> void:
 	show_scene(place_config.palette, place_config.background)
@@ -163,7 +164,20 @@ func go_inside() -> void:
 	_goes_inside = true
 	_leave()
 
+func _only_cuts() -> bool:
+	match state:
+		State.GREETING:
+			return not is_first_greeting and not place_config.press_acts_after_greeting
+		State.TALKING:
+			return _song_due
+		State.ANSWERING:
+			return answer_solves and not game.solving_can_be_cut()
+	return false
+
 func _press(spot: String) -> void:
+	if _only_cuts():
+		_end_speech()
+		return
 	var target = str(_region(spot).get(FIELD_TARGET, ""))
 	if target == EXIT_TARGET:
 		if state != State.GREETING or not is_first_greeting or place_config.exit_works_when_locked:
@@ -201,6 +215,9 @@ func _act(spot: String, target: String) -> void:
 		say(talk.hint_lines(target) if talk.has_hint(target) else game.idle_lines())
 
 func _press_exit() -> void:
+	if _only_cuts():
+		_end_speech()
+		return
 	match state:
 		State.LOCKED:
 			return
@@ -211,9 +228,8 @@ func _press_exit() -> void:
 		State.FAREWELL:
 			_leave()
 			return
-		State.ANSWERING when answer_solves and not game.solving_can_be_cut():
+		State.ANSWERING when not answer_solves:
 			_end_speech()
-			return
 	_goes_inside = false
 	if not place_config.has_farewell:
 		_leave()
@@ -239,12 +255,14 @@ func _end_speech() -> void:
 		var was_first = is_first_greeting
 		is_first_greeting = false
 		session().clear_first_visit(place_config.screen_name)
+		_song_due = was_first and talk.has_hint(place_config.song_name)
 		game.scene_after_greeting()
-		if was_first and talk.has_hint(place_config.song_name):
-			say(talk.hint_lines(place_config.song_name))
-			return
 	elif former == State.ANSWERING:
 		game.on_speech_over()
+	if _song_due and state == State.WAITING:
+		_song_due = false
+		say(talk.hint_lines(place_config.song_name))
+		return
 	refresh_cursor()
 
 func _leave() -> void:
@@ -261,6 +279,9 @@ func _leave() -> void:
 		module.replace_screen(place_config.inside_screen)
 
 func _open_board() -> void:
+	if _only_cuts():
+		_end_speech()
+		return
 	match state:
 		State.SOLVING:
 			if game.solving_can_be_cut():
