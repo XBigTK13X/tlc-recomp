@@ -73,7 +73,9 @@ func say(speech: Array) -> void:
 	for line in speech:
 		var clip = _screen.module.clips().clip(str(line[FIELD_CLIP]))
 		var speaker_name = str(line[FIELD_SPEAKER])
-		if characters.has(speaker_name):
+		if speaker_name == "":
+			queue.add_clip(clip)
+		elif characters.has(speaker_name):
 			queue.add_clip(clip, characters[speaker_name])
 		else:
 			queue.add_sheet_clip(clip, actors[speaker_name].sheet, RrfAssets.OUTSIDE_VOICE_LAYER)

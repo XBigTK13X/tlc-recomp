@@ -15,6 +15,7 @@ func run(runner: Node) -> void:
 	_test_paintings()
 	_test_finished()
 	_test_saving()
+	_test_projects()
 
 func _check(condition: bool, message: String) -> void:
 	_runner.assert_true(condition, "RRF session: " + message)
@@ -135,3 +136,16 @@ func _test_saving() -> void:
 	session.sign_in("Robin")
 	_check(session.saved_painting_slots().is_empty() and session.total_rounds() == 0, "removing a name starts it over")
 	ShellHarness.clear_directory(SAVE_DIRECTORY)
+
+func _test_projects() -> void:
+	ShellHarness.clear_directory(SAVE_DIRECTORY)
+	var session = _reload()
+	_check(not session.finish_project() and session.finished_projects() == 0, "no project without a player")
+	session.create_profile("Robin")
+	session.sign_in("Robin")
+	for ii in 6:
+		session.finish_project()
+	var loaded = _reload()
+	_check(loaded.finished_projects() == 6 and loaded.rounds("board_measure") == 4, "projects go on past the rounds and read back")
+	var stored = session.to_dictionary()
+	_check(RrfProgress.restored({}).projects == 0 and not stored.is_empty(), "a profile without the field starts at 0")

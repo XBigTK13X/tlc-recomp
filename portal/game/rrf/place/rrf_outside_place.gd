@@ -9,6 +9,7 @@ const FIELD_STARTS_HIDDEN = "starts_hidden"
 const FIELD_REST_PARTS = "rest_parts"
 const KIND_CHARACTER = "character"
 const KIND_ANIMATION = "animation"
+const LOOP_SITE = "outside_loop_"
 
 var place = ""
 var screen_name = ""
@@ -30,3 +31,8 @@ var game_class: GDScript = null
 
 func table(screen: RrfScreen) -> Dictionary:
 	return screen.words().table(table_name)
+
+func pick_loop_sound(screen: RrfScreen) -> String:
+	if loop_sounds.is_empty():
+		return ""
+	return str(loop_sounds[screen.pick(LOOP_SITE + place, loop_sounds.size())])

@@ -68,6 +68,14 @@ const RrfCoinCounterPartTwoTests = preload("res://testing/suites/rrf_coin_counte
 const RrfWeekDaysTests = preload("res://testing/suites/rrf_week_days_tests.gd")
 const RrfStoreTests = preload("res://testing/suites/rrf_store_tests.gd")
 const RrfStoreAmbientTests = preload("res://testing/suites/rrf_store_ambient_tests.gd")
+const RrfAnimalMapRulesTests = preload("res://testing/suites/rrf_animal_map_rules_tests.gd")
+const RrfAnimalRiddlesRulesTests = preload("res://testing/suites/rrf_animal_riddles_rules_tests.gd")
+const RrfBoardMeasureRulesTests = preload("res://testing/suites/rrf_board_measure_rules_tests.gd")
+const RrfBoardMeasureTests = preload("res://testing/suites/rrf_board_measure_tests.gd")
+const RrfAnimalMapTests = preload("res://testing/suites/rrf_animal_map_tests.gd")
+const RrfWorkshopTests = preload("res://testing/suites/rrf_workshop_tests.gd")
+const RrfAnimalRiddlesTests = preload("res://testing/suites/rrf_animal_riddles_tests.gd")
+const RrfAnimalRiddlesPartTwoTests = preload("res://testing/suites/rrf_animal_riddles_part_two_tests.gd")
 const RrfTravelTests = preload("res://testing/suites/rrf_travel_tests.gd")
 const RrfOptionsTests = preload("res://testing/suites/rrf_options_tests.gd")
 const RrfLeavingTests = preload("res://testing/suites/rrf_leaving_tests.gd")
@@ -279,6 +287,14 @@ func _run_all() -> void:
 		RrfWordProblemsPartTwoTests.new(),
 		RrfStoreTests.new(),
 		RrfStoreAmbientTests.new(),
+		RrfWorkshopTests.new(),
+		RrfAnimalRiddlesRulesTests.new(),
+		RrfAnimalRiddlesTests.new(),
+		RrfAnimalRiddlesPartTwoTests.new(),
+		RrfAnimalMapRulesTests.new(),
+		RrfBoardMeasureRulesTests.new(),
+		RrfBoardMeasureTests.new(),
+		RrfAnimalMapTests.new(),
 		RrfProgressClockTests.new(),
 		RrfOptionsTests.new(),
 		RrfLeavingTests.new(),

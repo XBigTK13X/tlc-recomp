@@ -21,22 +21,6 @@ static func create(screen: RrfScreen, rules: RrfMissingWordsRules, page: RrfMiss
 	board.deal()
 	return board
 
-static func image_sheet(image: Image) -> TlcAnimationSheet:
-	var events: Array[TlcAnimationEvent] = [
-		TlcAnimationEvent.create(0, 0, 0, 0),
-		TlcAnimationEvent.create(0, 0, TlcActor.AnimationCode.END, 0),
-	]
-	var regions: Array[Rect2i] = [Rect2i(Vector2i.ZERO, image.get_size())]
-	return TlcAnimationSheet.create("image", [events], regions, ImageTexture.create_from_image(image))
-
-static func image_actor(screen: RrfScreen, sheet: TlcAnimationSheet, layer: int, position: Vector2i) -> TlcActor:
-	var actor = TlcActor.new()
-	actor.load_sheet(sheet)
-	actor.base_position = position
-	screen.add_actor(actor, layer)
-	actor.show_frame(0, 0)
-	return actor
-
 static func word_picture(font: TlcBitmapFont, word: String) -> Image:
 	var runs: Array[TlcTextBlock.Run] = [TlcTextBlock.text_run(word, RrfAssets.MISSING_WORDS_TEXT_INK)]
 	var block = TlcTextBlock.create(font, runs, TlcStage.NATIVE_SIZE.x, Vector2i.ZERO, 0)
@@ -55,12 +39,12 @@ func deal() -> void:
 	for choice in _rules.choices():
 		var picture = word_picture(_font, str(choice[RrfMissingWordsRules.FIELD_WORD]))
 		pictures.append(picture)
-		_sheets.append(image_sheet(picture))
+		_sheets.append(RrfImageActor.sheet(picture))
 	for word in pictures.size():
-		list_actors.append(image_actor(_screen, _sheets[word], RrfAssets.MISSING_WORDS_LIST_LAYER, list_position(word)))
+		list_actors.append(RrfImageActor.actor(_screen, _sheets[word], RrfAssets.MISSING_WORDS_LIST_LAYER, list_position(word)))
 	for blank in RrfMissingWordsRules.BLANK_COUNT:
-		blank_actors.append(image_actor(_screen, _sheets[0], RrfAssets.MISSING_WORDS_BLANK_LAYER, Vector2i.ZERO))
-	carried_actor = image_actor(_screen, _sheets[0], RrfAssets.MISSING_WORDS_CARRIED_LAYER, Vector2i.ZERO)
+		blank_actors.append(RrfImageActor.actor(_screen, _sheets[0], RrfAssets.MISSING_WORDS_BLANK_LAYER, Vector2i.ZERO))
+	carried_actor = RrfImageActor.actor(_screen, _sheets[0], RrfAssets.MISSING_WORDS_CARRIED_LAYER, Vector2i.ZERO)
 	refresh()
 
 func refresh() -> void:

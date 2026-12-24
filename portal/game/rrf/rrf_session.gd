@@ -29,6 +29,15 @@ func progress() -> RrfProgress:
 func count_round(activity: String) -> bool:
 	return has_active() and _write(progress().count_round(activity))
 
+func finished_projects() -> int:
+	return progress().finished_projects()
+
+func finish_project() -> bool:
+	if not has_active():
+		return false
+	progress().finish_project()
+	return _write(true)
+
 func level(activity: String) -> int:
 	return progress().level(activity)
 

@@ -27,7 +27,7 @@ static func create(screen: RrfScreen, rules: RrfMissingWordsRules, font: TlcBitm
 	page._paper = sheet.atlas_texture.get_image().get_region(sheet.cel_regions[event.code])
 	page._pictures = screen.stage.pack.sheet(RrfAssets.MISSING_WORDS_PICTURE_SHEET)
 	page.image = page.render(RrfMissingWordsRules.NOTHING)
-	page.actor = RrfMissingWordsBoard.image_actor(screen, RrfMissingWordsBoard.image_sheet(page.image), RrfAssets.MISSING_WORDS_PAGE_LAYER, page.origin)
+	page.actor = RrfImageActor.actor(screen, RrfImageActor.sheet(page.image), RrfAssets.MISSING_WORDS_PAGE_LAYER, page.origin)
 	return page
 
 func rect() -> Rect2i:

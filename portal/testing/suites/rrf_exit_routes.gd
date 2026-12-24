@@ -15,12 +15,16 @@ const PictureSpellingRoutes = preload("res://testing/suites/rrf_exit_route_pictu
 const MissingWordsRoutes = preload("res://testing/suites/rrf_exit_route_missing_words.gd")
 const WordBlendsRoutes = preload("res://testing/suites/rrf_exit_route_word_blends.gd")
 const CoinCounterRoutes = preload("res://testing/suites/rrf_exit_route_coin_counter.gd")
+const WorkshopRoutes = preload("res://testing/suites/rrf_exit_route_workshop.gd")
+const AnimalMapRoutes = preload("res://testing/suites/rrf_exit_route_animal_map.gd")
+const AnimalRiddlesRoutes = preload("res://testing/suites/rrf_exit_route_animal_riddles.gd")
+const BoardMeasureRoutes = preload("res://testing/suites/rrf_exit_route_board_measure.gd")
 const PLACEHOLDER_ROUTE = "placeholder_leave"
 
 var module: RrfModule
 
 static func all_routes() -> Array:
-	return [PLACEHOLDER_ROUTE] + OpeningRoutes.ROUTES + SignInRoutes.ROUTES + HubRoutes.ROUTES + TravelRoutes.ROUTES + ProgressClockRoutes.ROUTES + OptionsRoutes.ROUTES + LeavingRoutes.ROUTES + TreehouseRoutes.ROUTES + PictureSpellingRoutes.ROUTES + MissingWordsRoutes.ROUTES + WordBlendsRoutes.ROUTES + StoreRoutes.ROUTES + WeekDaysRoutes.ROUTES + WordProblemsRoutes.ROUTES + CoinCounterRoutes.ROUTES
+	return [PLACEHOLDER_ROUTE] + OpeningRoutes.ROUTES + SignInRoutes.ROUTES + HubRoutes.ROUTES + TravelRoutes.ROUTES + ProgressClockRoutes.ROUTES + OptionsRoutes.ROUTES + LeavingRoutes.ROUTES + TreehouseRoutes.ROUTES + PictureSpellingRoutes.ROUTES + MissingWordsRoutes.ROUTES + WordBlendsRoutes.ROUTES + StoreRoutes.ROUTES + WeekDaysRoutes.ROUTES + WordProblemsRoutes.ROUTES + CoinCounterRoutes.ROUTES + WorkshopRoutes.ROUTES + AnimalMapRoutes.ROUTES + AnimalRiddlesRoutes.ROUTES + BoardMeasureRoutes.ROUTES
 
 func leave(portal_host: Node, route: String) -> bool:
 	module = portal_host.module
@@ -159,11 +163,47 @@ func leave(portal_host: Node, route: String) -> bool:
 		module.leave_game()
 		_step_until(func(): return exited)
 		return exited
+	if route in WorkshopRoutes.ROUTES:
+		if not WorkshopRoutes.prepare(module, route):
+			return false
+		_go(module.replace_screen.bind("workshop"))
+		if not WorkshopRoutes.reach(module, clock, route):
+			return false
+		module.leave_game()
+		_step_until(func(): return exited)
+		return exited
+	if route in AnimalMapRoutes.ROUTES:
+		if not AnimalMapRoutes.prepare(module, route):
+			return false
+		_go(module.replace_screen.bind("animal_map"))
+		if not AnimalMapRoutes.reach(module, clock, route):
+			return false
+		module.leave_game()
+		_step_until(func(): return exited)
+		return exited
+	if route in AnimalRiddlesRoutes.ROUTES:
+		if not AnimalRiddlesRoutes.prepare(module, route):
+			return false
+		_go(module.replace_screen.bind("animal_riddles"))
+		if not AnimalRiddlesRoutes.reach(module, clock, route):
+			return false
+		module.leave_game()
+		_step_until(func(): return exited)
+		return exited
+	if route in BoardMeasureRoutes.ROUTES:
+		if not BoardMeasureRoutes.prepare(module, route):
+			return false
+		_go(module.replace_screen.bind("board_measure"))
+		if not BoardMeasureRoutes.reach(module, clock, route):
+			return false
+		module.leave_game()
+		_step_until(func(): return exited)
+		return exited
 	if route != PLACEHOLDER_ROUTE:
 		return false
-	_go(module.replace_screen.bind("workshop"))
+	_go(module.replace_screen.bind("studio"))
 	module.flow.handle_input(EngineTestSupport.mouse_press(Vector2(module.stage.native_size / 2)))
-	_step_until(func(): return module.current_screen != "workshop")
+	_step_until(func(): return module.current_screen != "studio")
 	module.leave_game()
 	_step_until(func(): return exited)
 	return exited

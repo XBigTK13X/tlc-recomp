@@ -19,6 +19,8 @@ const TABLE_PROGRESS_CLOCK = "progress_clock"
 const TABLE_OPTIONS = "options"
 const TABLE_TREEHOUSE = "treehouse"
 const TABLE_STORE = "store"
+const TABLE_WORKSHOP = "workshop"
+const TABLE_ANIMAL_MAP = "animal_map"
 const TABLE_PICTURE_SPELLING = "picture_spelling"
 const TABLE_WEEK_DAYS = "week_days"
 const TABLE_MISSING_WORDS = "missing_words"
@@ -235,8 +237,65 @@ const STORE_AMBIENT = [
 	]},
 ]
 
+const WORKSHOP_PALETTE = "3900"
+const WORKSHOP_BACKGROUND = "3901"
+const WORKSHOP_BABS_SHEET = "3902"
+const WORKSHOP_RABBIT_SHEET = "3903"
+const WORKSHOP_ACTIVITIES = ["animal_riddles", "board_measure"]
+const WORKSHOP_REGIONS = [
+	{"spot": "rabbit", "target": "rabbit", "rect": Rect2i(440, 100, 70, 255), "cursor": 3},
+	{"spot": "babs", "target": "babs", "rect": Rect2i(115, 88, 118, 163), "cursor": 3},
+	{"spot": "second", "target": "board_measure", "rect": Rect2i(0, 255, 290, 224), "cursor": 10},
+	{"spot": "first", "target": "animal_riddles", "rect": Rect2i(118, 0, 391, 230), "cursor": 4},
+	{"spot": "exit", "target": "exit", "rect": Rect2i(541, 183, 89, 225), "cursor": 6},
+	{"spot": "background", "target": "", "rect": Rect2i(0, 0, 640, 480), "cursor": 2},
+]
+const WORKSHOP_AMBIENT_AREA = Rect2i(540, 0, 99, 180)
+const WORKSHOP_AMBIENT = [
+	{"layer": 30, "steps": [
+		{"sheet": "900", "pointer": AMBIENT_POINTER_NONE, "shown": true, "runs": false},
+	]},
+	{"layer": 0, "steps": [
+		{"sheet": "901", "pointer": AMBIENT_POINTER_NONE, "shown": true, "runs": false},
+	]},
+	{"layer": 0, "steps": [
+		{"sheet": "906", "pointer": WORKSHOP_AMBIENT_AREA, "shown": true, "runs": true},
+		{"sheet": "902", "pointer": WORKSHOP_AMBIENT_AREA, "shown": false, "runs": false},
+	]},
+	{"layer": 1, "steps": [
+		{"sheet": "904", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+	]},
+	{"layer": 0, "steps": [
+		{"sheet": "905", "pointer": AMBIENT_POINTER_NONE, "shown": false, "runs": false},
+	]},
+]
+
 const OUTSIDE_EFFECT_PRIORITY = 5
 const OUTSIDE_VOICE_LAYER = 5
+
+const ANIMAL_MAP_PALETTE = "3000"
+const ANIMAL_MAP_BACKGROUND = "3001"
+const ANIMAL_MAP_CROOK_SHEET = "3002"
+const ANIMAL_MAP_SET_SHEETS = ["3003", "3004", "3005", "3006", "3007", "3008", "3009", "3010", "3011", "3012"]
+const ANIMAL_MAP_PAINTING_SHEETS = ["3013", "3014", "3015", "3016", "3017"]
+const ANIMAL_MAP_SINGER_SHEET = "3018"
+const ANIMAL_MAP_RABBIT_SHEET = "3019"
+const ANIMAL_MAP_BABS_SHEET = "3020"
+const ANIMAL_MAP_EXIT_CURSOR = 6
+const ANIMAL_MAP_REGIONS = [
+	{"spot": "birds", "target": "singer", "rect": Rect2i(440, 30, 90, 60), "cursor": CursorNumber.POINTING},
+	{"spot": "rabbit", "target": "rabbit", "rect": Rect2i(491, 212, 100, 256), "cursor": CursorNumber.POINTING},
+	{"spot": "babs", "target": "babs", "rect": Rect2i(3, 289, 104, 185), "cursor": CursorNumber.POINTING},
+	{"spot": "exit", "target": "exit", "rect": Rect2i(540, 150, 99, 329), "cursor": ANIMAL_MAP_EXIT_CURSOR},
+	{"spot": "background", "target": "game", "rect": Rect2i(0, 0, 640, 480), "cursor": CursorNumber.ARROW},
+]
+const ANIMAL_MAP_SINGER_LAYER = 0
+const ANIMAL_MAP_PAINTING_LAYER = 1
+const ANIMAL_MAP_ANIMAL_LAYER = 4
+const ANIMAL_MAP_BABS_LAYER = 20
+const ANIMAL_MAP_RABBIT_LAYER = 20
+const ANIMAL_MAP_SINGER_REST_PARTS = {0: 2}
+const ANIMAL_MAP_BABS_REST_PARTS = {3: 5, 5: RrfCharacterSheet.HIDDEN_FRAME, 6: RrfCharacterSheet.HIDDEN_FRAME}
 
 const WEEK_DAYS_PALETTE = "2000"
 const WEEK_DAYS_BACKGROUND = "2001"
@@ -548,6 +607,57 @@ const COIN_COUNTER_GLYPH_POINT = 12
 const PLACEHOLDER_BACKGROUND = HUB_BACKGROUND
 const PLACEHOLDER_PALETTE = HUB_PALETTE
 
+const TABLE_ANIMAL_RIDDLES = "animal_riddles"
+const ANIMAL_RIDDLES_PALETTE = "3500"
+const ANIMAL_RIDDLES_BACKGROUND = "3501"
+const ANIMAL_RIDDLES_LINE_SHEET = "3502"
+const ANIMAL_RIDDLES_PRESSED_SHEET = "3503"
+const ANIMAL_RIDDLES_BUTTON_SHEET = "3504"
+const ANIMAL_RIDDLES_LOG_SHEET = "3505"
+const ANIMAL_RIDDLES_FLAP_SHEET = "3506"
+const ANIMAL_RIDDLES_ANIMAL_SHEET = "3507"
+const ANIMAL_RIDDLES_TUNNEL_SHEET = "3508"
+const ANIMAL_RIDDLES_TUNNEL_FRONT_SHEET = "3509"
+const ANIMAL_RIDDLES_CLAW_BACK_SHEET = "3511"
+const ANIMAL_RIDDLES_CLAW_FRONT_SHEET = "3512"
+const ANIMAL_RIDDLES_BABS_SHEET = "3514"
+const ANIMAL_RIDDLES_FONT = "3522"
+const ANIMAL_RIDDLES_THROW_SOUND = "14655"
+const ANIMAL_RIDDLES_LOG_SOUND = "14656"
+const ANIMAL_RIDDLES_LOOP_SOUND = "14657"
+const ANIMAL_RIDDLES_CLAW_DOWN_SOUND = "14658"
+const ANIMAL_RIDDLES_SOLVED_SOUND = "14659"
+const ANIMAL_RIDDLES_BUTTON_SOUND = "14660"
+const ANIMAL_RIDDLES_RIGHT_SOUNDS = ["14661", "14662", "14663", "14664"]
+const ANIMAL_RIDDLES_CLAW_UP_SOUND = "14665"
+const ANIMAL_RIDDLES_EMPTY_FLAP_SOUND = "14666"
+const ANIMAL_RIDDLES_REGIONS = [
+	{"spot": "progress", "rect": Rect2i(119, 1, 36, 38), "cursor": 3},
+	{"spot": "button_3", "rect": Rect2i(336, 408, 106, 74), "cursor": 3},
+	{"spot": "button_2", "rect": Rect2i(228, 408, 106, 74), "cursor": 3},
+	{"spot": "button_1", "rect": Rect2i(120, 408, 106, 74), "cursor": 3},
+	{"spot": "button_0", "rect": Rect2i(12, 408, 106, 74), "cursor": 3},
+	{"spot": "babs", "rect": Rect2i(0, 0, 120, 90), "cursor": 3},
+	{"spot": "exit", "rect": Rect2i(460, 430, 180, 50), "cursor": CLOCK_EXIT_CURSOR},
+	{"spot": "background", "rect": Rect2i(0, 0, 640, 480), "cursor": 2},
+]
+const ANIMAL_RIDDLES_TEXT_RECT = Rect2i(230, 0, 265, 45)
+const ANIMAL_RIDDLES_TEXT_INK = 254
+const ANIMAL_RIDDLES_GRID_STEP = Vector2i(108, 72)
+const ANIMAL_RIDDLES_GRID_SLANT = 42
+const ANIMAL_RIDDLES_BABS_LAYER = 0
+const ANIMAL_RIDDLES_LOG_LAYER = 1
+const ANIMAL_RIDDLES_LINE_LAYER = 10
+const ANIMAL_RIDDLES_FLAP_LAYER = 11
+const ANIMAL_RIDDLES_CLAW_BACK_LAYER = 37
+const ANIMAL_RIDDLES_CLAWED_LAYER = 38
+const ANIMAL_RIDDLES_CLAW_FRONT_LAYER = 39
+const ANIMAL_RIDDLES_ANIMAL_LAYER = 42
+const ANIMAL_RIDDLES_TUNNEL_LAYERS = [41, 45, 42, 45, 43, 45]
+const ANIMAL_RIDDLES_TUNNEL_FRONT_LAYER = 45
+const ANIMAL_RIDDLES_BUTTON_LAYER = 46
+const ANIMAL_RIDDLES_CLAW_OFFSET = -16
+
 static func movie_entry(movie_key: String) -> String:
 	return movie_key + MOVIE_EXTENSION
 
@@ -556,3 +666,56 @@ static func cursor_key(cursor_number: int) -> String:
 
 static func rounds_mark_frame(rounds_done: int) -> int:
 	return rounds_done - 1
+
+const TABLE_BOARD_MEASURE = "board_measure"
+const BOARD_MEASURE_PALETTE = "3100"
+const BOARD_MEASURE_BACKGROUND = "3101"
+const BOARD_MEASURE_BLOCK_SHEETS = ["3102", "3103", "3104"]
+const BOARD_MEASURE_WALL_SHEETS = ["3105", "3106", "3107"]
+const BOARD_MEASURE_PROJECT_SHEETS = ["3108", "3111", "3114", "3117"]
+const BOARD_MEASURE_LOOK_SHEETS = [["3110", "3109"], ["3113", "3112"], ["3116", "3115"], ["3119", "3118"]]
+const BOARD_MEASURE_SPARK_SHEETS = ["3122", "3123", "3124"]
+const BOARD_MEASURE_LAST_SPARK_SHEET = "3125"
+const BOARD_MEASURE_CLOUD_CLOSE_SHEET = "3126"
+const BOARD_MEASURE_CLOUD_OPEN_SHEET = "3127"
+const BOARD_MEASURE_BABS_SHEET = "3128"
+const BOARD_MEASURE_RABBIT_SHEET = "3129"
+const BOARD_MEASURE_WORK_SOUNDS = ["14667", "14668", "14669"]
+const BOARD_MEASURE_MUSIC = ["14670", "14671", "14672"]
+const BOARD_MEASURE_PUSH_SOUND = "14673"
+const BOARD_MEASURE_GONE_SOUND = "14674"
+const BOARD_MEASURE_BOARD_DOWN_SOUND = "14675"
+const BOARD_MEASURE_STACK_SOUND = "14676"
+const BOARD_MEASURE_BOARD_TAKEN_SOUND = "14677"
+const BOARD_MEASURE_BLOCK_TAKEN_SOUND = "14678"
+const BOARD_MEASURE_BLOCK_BACK_SOUND = "14679"
+const BOARD_MEASURE_REGIONS = [
+	{"spot": "progress", "rect": Rect2i(36, 1, 67, 75), "cursor": CursorNumber.POINTING},
+	{"spot": "rabbit", "rect": Rect2i(550, 300, 89, 179), "cursor": CursorNumber.POINTING},
+	{"spot": "building", "rect": Rect2i(283, 100, 290, 240), "cursor": CursorNumber.POINTING},
+	{"spot": "rack_2", "rect": Rect2i(210, 120, 70, 270), "cursor": CursorNumber.POINTING},
+	{"spot": "rack_1", "rect": Rect2i(130, 120, 70, 270), "cursor": CursorNumber.POINTING},
+	{"spot": "rack_0", "rect": Rect2i(50, 120, 70, 270), "cursor": CursorNumber.POINTING},
+	{"spot": "block_2", "rect": Rect2i(268, 19, 62, 84), "cursor": CursorNumber.POINTING},
+	{"spot": "block_1", "rect": Rect2i(203, 20, 64, 82), "cursor": CursorNumber.POINTING},
+	{"spot": "block_0", "rect": Rect2i(137, 20, 67, 83), "cursor": CursorNumber.POINTING},
+	{"spot": "exit", "rect": Rect2i(0, 430, 640, 50), "cursor": CLOCK_EXIT_CURSOR},
+	{"spot": "background", "rect": Rect2i(0, 0, 640, 480), "cursor": CursorNumber.ARROW},
+]
+const BOARD_MEASURE_BOARD_SIZE = Vector2i(70, 270)
+const BOARD_MEASURE_RACK_ORIGIN = Vector2i(50, 120)
+const BOARD_MEASURE_RACK_STEP = 80
+const BOARD_MEASURE_DELIVERED_POSITION = Vector2i(390, 90)
+const BOARD_MEASURE_PROJECT_LAYER = 4
+const BOARD_MEASURE_BUILT_LAYER = 5
+const BOARD_MEASURE_CLOUD_LAYER = 6
+const BOARD_MEASURE_BABS_LAYER = 8
+const BOARD_MEASURE_RACK_LAYER = 14
+const BOARD_MEASURE_SPARK_LAYER = 16
+const BOARD_MEASURE_WALL_LAYER = 17
+const BOARD_MEASURE_RABBIT_LAYER = 20
+const BOARD_MEASURE_RABBIT_BEHIND_LAYER = 0
+const BOARD_MEASURE_CARRIED_LAYER = 50
+const BOARD_MEASURE_SPARK_COUNT = 8
+const BOARD_MEASURE_LAST_SPARK = 6
+const BOARD_MEASURE_TOUCH_DRAG_DISTANCE = 24

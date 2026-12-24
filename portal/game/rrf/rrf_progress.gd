@@ -9,6 +9,8 @@ const FIELD_ROUNDS = "rounds"
 const FIELD_SOLVED = "solved"
 const FIELD_FIRST_VISITS = "first_visits"
 const FIELD_HOUR_SHOWN = "hour_shown"
+const FIELD_PROJECTS = "projects"
+const PROJECT_ACTIVITY = "board_measure"
 
 var record: Dictionary = {}
 var table: Dictionary = {}
@@ -20,7 +22,7 @@ static func create(profile_record: Dictionary, clock_table: Dictionary) -> RrfPr
 	return progress
 
 static func new_record() -> Dictionary:
-	return {FIELD_LEVELS: {}, FIELD_ROUNDS: {}, FIELD_SOLVED: {}, FIELD_FIRST_VISITS: {}, FIELD_HOUR_SHOWN: 0}
+	return {FIELD_LEVELS: {}, FIELD_ROUNDS: {}, FIELD_SOLVED: {}, FIELD_FIRST_VISITS: {}, FIELD_HOUR_SHOWN: 0, FIELD_PROJECTS: 0}
 
 static func restored(stored: Dictionary) -> Dictionary:
 	var created = new_record()
@@ -33,6 +35,7 @@ static func restored(stored: Dictionary) -> Dictionary:
 			if visits[screen_name] is bool:
 				created[FIELD_FIRST_VISITS][str(screen_name)] = visits[screen_name]
 	created[FIELD_HOUR_SHOWN] = maxi(0, _number(stored.get(FIELD_HOUR_SHOWN, 0)))
+	created[FIELD_PROJECTS] = maxi(0, _number(stored.get(FIELD_PROJECTS, 0)))
 	return created
 
 static func _restore_counts(stored: Dictionary, created: Dictionary, field: String, lowest: int, highest: int) -> void:
@@ -64,6 +67,13 @@ func count_round(activity: String) -> bool:
 
 func level(activity: String) -> int:
 	return int(record[FIELD_LEVELS].get(activity, START_LEVEL))
+
+func finished_projects() -> int:
+	return _number(record.get(FIELD_PROJECTS, 0))
+
+func finish_project() -> void:
+	count_round(PROJECT_ACTIVITY)
+	record[FIELD_PROJECTS] = finished_projects() + 1
 
 func rounds(activity: String) -> int:
 	return int(record[FIELD_ROUNDS].get(activity, 0))

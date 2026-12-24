@@ -9,7 +9,6 @@ const GAME_TARGET = "game"
 const FIELD_TARGET = "target"
 const PRESS_BUTTONS = [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]
 const FIRST_PRINTABLE = 0x20
-const LOOP_SITE = "outside_loop_"
 
 var place_config: RrfOutsidePlace = null
 var state = State.GREETING
@@ -37,8 +36,7 @@ func enter() -> void:
 	game.screen = self
 	game.build()
 	is_first_greeting = session().has_active() and session().is_first_visit(place_config.screen_name)
-	if not place_config.loop_sounds.is_empty():
-		loop_sound = str(place_config.loop_sounds[pick(LOOP_SITE + place_config.place, place_config.loop_sounds.size())])
+	loop_sound = place_config.pick_loop_sound(self)
 	_start_loop()
 	talk.greet(is_first_greeting)
 	refresh_cursor()
@@ -213,6 +211,9 @@ func _press_exit() -> void:
 		State.FAREWELL:
 			_leave()
 			return
+		State.ANSWERING when answer_solves and not game.solving_can_be_cut():
+			_end_speech()
+			return
 	_goes_inside = false
 	if not place_config.has_farewell:
 		_leave()
@@ -224,7 +225,7 @@ func _press_exit() -> void:
 
 func _finish_with(goes_inside: bool) -> void:
 	_goes_inside = goes_inside
-	if place_config.hides_rabbit_before_inside:
+	if not goes_inside or place_config.hides_rabbit_before_inside:
 		talk.hide_rabbit()
 		_rabbit_gone = true
 	else:
@@ -278,7 +279,8 @@ func _open_board() -> void:
 			var solves = answer_solves
 			_end_speech()
 			if solves:
-				go_inside()
+				if game.solving_can_be_cut():
+					go_inside()
 			else:
 				_open_overlay(OPTIONS_SCREEN)
 		State.WAITING:

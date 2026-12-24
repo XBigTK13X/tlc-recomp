@@ -14,12 +14,16 @@ const OptionsBoard = preload("res://game/rrf/overlay/rrf_options_board.gd")
 const InsideScreen = preload("res://game/rrf/place/rrf_inside_screen.gd")
 const InsideTreehouse = preload("res://game/rrf/place/rrf_inside_treehouse.gd")
 const InsideStore = preload("res://game/rrf/place/rrf_inside_store.gd")
+const InsideWorkshop = preload("res://game/rrf/place/rrf_inside_workshop.gd")
 const OutsideScreen = preload("res://game/rrf/place/rrf_outside_screen.gd")
 const PictureSpellingPlace = preload("res://game/rrf/picture_spelling/rrf_picture_spelling_place.gd")
 const WeekDaysPlace = preload("res://game/rrf/week_days/rrf_week_days_place.gd")
+const AnimalMapPlace = preload("res://game/rrf/animal_map/rrf_animal_map_place.gd")
 const MissingWordsScreen = preload("res://game/rrf/missing_words/rrf_missing_words_screen.gd")
 const WordBlendsScreen = preload("res://game/rrf/word_blends/rrf_word_blends_screen.gd")
 const WordProblemsScreen = preload("res://game/rrf/word_problems/rrf_word_problems_screen.gd")
+const AnimalRiddlesScreen = preload("res://game/rrf/animal_riddles/rrf_animal_riddles_screen.gd")
+const BoardMeasureScreen = preload("res://game/rrf/board_measure/rrf_board_measure_screen.gd")
 const CoinCounterScreen = preload("res://game/rrf/coin_counter/rrf_coin_counter_screen.gd")
 
 const FIRST_SCREEN = "opening"
@@ -59,6 +63,7 @@ func start(game_host: TlcGameHost) -> void:
 	session = RrfSession.load_from(game_host.save_directory, RrfWords.from_pack(game_host.pack).progress_clock())
 	start_shell(game_host)
 	stage.newer_underneath_on_equal_layer = true
+	stage.draws_cels_past_edges = true
 	cursors = game_host.use_cursors()
 	_load_cursors()
 	_enter_route(FIRST_SCREEN)
@@ -243,6 +248,11 @@ func _build_screen(screen_name: String) -> RrfScreen:
 		week_days.module = self
 		week_days.place_config = WeekDaysPlace.new()
 		return week_days
+	if screen_name == "animal_map":
+		var animal_map = OutsideScreen.new()
+		animal_map.module = self
+		animal_map.place_config = AnimalMapPlace.new()
+		return animal_map
 	if screen_name == "treehouse":
 		var treehouse = InsideScreen.new()
 		treehouse.module = self
@@ -253,6 +263,11 @@ func _build_screen(screen_name: String) -> RrfScreen:
 		store.module = self
 		store.place_config = InsideStore.new()
 		return store
+	if screen_name == "workshop":
+		var workshop = InsideScreen.new()
+		workshop.module = self
+		workshop.place_config = InsideWorkshop.new()
+		return workshop
 	if screen_name == "missing_words":
 		var missing_words = MissingWordsScreen.new()
 		missing_words.module = self
@@ -261,6 +276,14 @@ func _build_screen(screen_name: String) -> RrfScreen:
 		var word_blends = WordBlendsScreen.new()
 		word_blends.module = self
 		return word_blends
+	if screen_name == "animal_riddles":
+		var animal_riddles = AnimalRiddlesScreen.new()
+		animal_riddles.module = self
+		return animal_riddles
+	if screen_name == "board_measure":
+		var board_measure = BoardMeasureScreen.new()
+		board_measure.module = self
+		return board_measure
 	if screen_name == "word_problems":
 		var word_problems = WordProblemsScreen.new()
 		word_problems.module = self

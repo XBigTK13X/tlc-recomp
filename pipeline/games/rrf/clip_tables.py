@@ -12,6 +12,7 @@ LOAD_EAX_FROM_EBX = (bytes.fromhex("8d83"), 4)
 STORE_EAX = (bytes.fromhex("a3"), 4)
 STORE_DISTANCE = 11
 SPEAKER_DISTANCE = 8
+RUN_SPEAKER_DISTANCE = 23
 QUEUE_DISTANCE = 5
 FIRST_VOICE = 10000
 
@@ -41,6 +42,11 @@ def read_lines(image, speakers, addresses):
     return [read_line(image, speakers, address) for address in addresses]
 
 
+def read_spoken_run(image, speakers, run):
+    speaker = read_global(image, run[0] - RUN_SPEAKER_DISTANCE, speakers, "speaker")
+    return [{"speaker": speaker, "clip": clip} for clip in table_readers.read_voice_run(image, run)]
+
+
 def read_queued_line(image, speakers, queues, address):
     line = read_line(image, speakers, address)
     if read_global(image, address + QUEUE_DISTANCE, queues, "queue"):
@@ -52,9 +58,9 @@ def read_queued_lines(image, speakers, queues, addresses):
     return [read_queued_line(image, speakers, queues, address) for address in addresses]
 
 
-def read_loaded_key(image, load_address, play_address):
+def read_loaded_key(image, load_address, play_address, reader=PUSH_GLOBAL):
     loaded = read_id(image, load_address + STORE_DISTANCE, STORE_EAX)
-    played = read_id(image, play_address, PUSH_GLOBAL)
+    played = read_id(image, play_address, reader)
     if loaded != played:
         raise DataTableError(f"0x{play_address:08X} plays 0x{played:08X}, loaded at 0x{loaded:08X}")
     return str(read_id(image, load_address))
