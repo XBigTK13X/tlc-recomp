@@ -21,11 +21,12 @@ CVC_RUN_LIMIT = 200
 TABLE_RUN_LIMIT = 5
 TABLE_PACKS = [os.path.join("portal", "retail", "rr2.tlczip")]
 TABLES_ENTRY = "data/tables.json"
-TEXT_PACKS = [os.path.join("portal", "retail", "rr3.tlczip"), os.path.join("portal", "retail", "rrk.tlczip"), os.path.join("portal", "retail", "rrf.tlczip")]
+TEXT_PACKS = [os.path.join("portal", "retail", "rr3.tlczip"), os.path.join("portal", "retail", "rrk.tlczip"), os.path.join("portal", "retail", "rrf.tlczip"), os.path.join("portal", "retail", "rrs.tlczip")]
 TEXT_ENTRIES = ["data/texts.json", "data/phrases.json"]
 UI_STRINGS_TABLE = "ui_strings"
 AUTHORED_TABLE_FIELDS = {"rrf.tlczip": {"choice", "activity", "speaker"}}
 TEXT_RUN_LIMIT = 8
+RESOURCE_KEY_PATTERN = re.compile(r"^[A-Za-z0-9_]+:\d+$")
 
 
 def run_git(arguments, repo_root):
@@ -139,10 +140,12 @@ def entry_runs(value):
         value = list(value.values())
     if not isinstance(value, list):
         return runs
-    entries = [split_words(entry.encode("utf-8")) for entry in table_sequences(value)]
-    entries = [words for words in entries if words]
+    entries = [(entry, split_words(entry.encode("utf-8"))) for entry in table_sequences(value)]
+    entries = [(entry, words) for entry, words in entries if words]
     for start in range(len(entries) - TABLE_RUN_LIMIT + 1):
-        runs.add(tuple(word for words in entries[start:start + TABLE_RUN_LIMIT] for word in words))
+        window = entries[start:start + TABLE_RUN_LIMIT]
+        if not all(RESOURCE_KEY_PATTERN.match(entry) for entry, _ in window):
+            runs.add(tuple(word for _, words in window for word in words))
     return runs
 
 

@@ -8,6 +8,7 @@ const BRIEF_TRACK_BYTES = 2205
 const FRAME_LIMIT = 600
 const HOLD_FRAMES = 30
 const REPLACE_AFTER_SECONDS = 0.2
+const SETTLE_SECONDS = 0.1
 const AUDIO_CLEANUP_FRAMES = 5
 
 var _music: TlcMusicPlayer
@@ -17,6 +18,7 @@ func run(runner: Node) -> void:
 	for test_name in [
 		"_test_play_once", "_test_replace", "_test_stop", "_test_loop_ignored",
 		"_test_mute", "_test_pause", "_test_sound_voices", "_test_host",
+		"_test_seamless_loop", "_test_hold", "_test_play_while_held", "_test_hold_and_pause", "_test_stop_while_held",
 	]:
 		_music = TlcMusicPlayer.new()
 		runner.add_child(_music)
@@ -135,3 +137,76 @@ func _test_host(runner: Node) -> void:
 	await EngineTestSupport.wait_frames(runner, AUDIO_CLEANUP_FRAMES)
 	runner.remove_child(host)
 	host.free()
+
+func _test_seamless_loop(runner: Node) -> void:
+	var source = _track(BRIEF_TRACK_BYTES)
+	_music.play_stream("brief", source, true)
+	runner.assert_true(_music.player.stream.loop_mode == AudioStreamWAV.LOOP_DISABLED, "a loop restarts from the end signal by default")
+	_music.seamless_loops = true
+	var handle = _music.play_stream("brief", source, true)
+	var looped: AudioStreamWAV = _music.player.stream
+	runner.assert_true(looped.loop_mode == AudioStreamWAV.LOOP_FORWARD and looped.loop_begin == 0 and looped.loop_end == BRIEF_TRACK_BYTES, "a seamless loop repeats the whole track sample for sample")
+	runner.assert_true(source.loop_mode == AudioStreamWAV.LOOP_DISABLED and _music.is_looping(), "a seamless loop leaves the source stream unchanged")
+	_finished.clear()
+	await runner.get_tree().create_timer(0.3).timeout
+	runner.assert_true(_finished.is_empty() and _music.is_active(handle) and _music.player.playing, "a seamless loop does not end")
+	var once = _music.play_stream("brief", source)
+	runner.assert_true(_music.player.stream.loop_mode == AudioStreamWAV.LOOP_DISABLED, "a track that does not loop still plays once")
+	await _wait_until(runner, func(): return _music.is_idle())
+	runner.assert_true(_finished.back() == once, "a track that does not loop still finishes")
+
+func _test_hold(runner: Node) -> void:
+	var handle = _music.play("long")
+	await _wait_until(runner, func(): return _music.position_seconds() > 0.0)
+	_music.set_held(true)
+	await runner.get_tree().create_timer(SETTLE_SECONDS).timeout
+	var held = _music.position_seconds()
+	await runner.get_tree().create_timer(0.3).timeout
+	runner.assert_true(_music.is_held() and held > 0.0 and is_equal_approx(_music.position_seconds(), held) and _music.is_active(handle), "a hold keeps the position")
+	runner.assert_true(not _music.is_paused(), "a hold is not the host's pause")
+	_music.set_held(false)
+	await _wait_until(runner, func(): return _music.position_seconds() > held)
+	runner.assert_true(not _music.is_held() and _music.position_seconds() > held and _finished.is_empty(), "releasing the hold continues from the same position")
+
+func _test_play_while_held(runner: Node) -> void:
+	_music.set_held(true)
+	var handle = _music.play("long", true)
+	await runner.get_tree().create_timer(0.3).timeout
+	runner.assert_true(handle != TlcMusicPlayer.NO_HANDLE and _music.is_active(handle) and _finished.is_empty(), "a track started while held has a valid handle")
+	runner.assert_true(not _music.player.playing and is_zero_approx(_music.position_seconds()), "a track started while held waits at its start")
+	_music.pause()
+	_music.set_held(false)
+	runner.assert_true(not _music.player.playing and _music.is_active(handle), "a waiting track does not start under the host's pause")
+	_music.resume()
+	await _wait_until(runner, func(): return _music.position_seconds() > 0.0)
+	runner.assert_true(_music.position_seconds() > 0.0 and _music.is_active(handle), "the waiting track starts on release")
+
+func _test_hold_and_pause(runner: Node) -> void:
+	_music.play("long")
+	await _wait_until(runner, func(): return _music.position_seconds() > 0.0)
+	for host_resumes_first in [true, false]:
+		_music.set_held(true)
+		_music.pause()
+		if host_resumes_first:
+			_music.resume()
+		else:
+			_music.set_held(false)
+		await runner.get_tree().create_timer(SETTLE_SECONDS).timeout
+		var held = _music.position_seconds()
+		await runner.get_tree().create_timer(0.2).timeout
+		runner.assert_true(_music.player.stream_paused and is_equal_approx(_music.position_seconds(), held), "the track waits for both the host and the switch")
+		if host_resumes_first:
+			_music.set_held(false)
+		else:
+			_music.resume()
+		await _wait_until(runner, func(): return _music.position_seconds() > held)
+		runner.assert_true(_music.position_seconds() > held, "the track continues once neither holds it")
+
+func _test_stop_while_held(runner: Node) -> void:
+	var handle = _music.play("long")
+	_music.set_held(true)
+	_music.stop()
+	await EngineTestSupport.wait_frames(runner, AUDIO_CLEANUP_FRAMES)
+	runner.assert_true(_finished == [handle] and _music.is_idle() and _music.player.stream == null, "a held track stops and is reported once")
+	var next = _music.play("long")
+	runner.assert_true(_music.is_held() and not _music.player.playing and _music.is_active(next), "the switch stays on for the next track")

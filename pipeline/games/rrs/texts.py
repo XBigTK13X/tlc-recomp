@@ -143,11 +143,11 @@ def _split_runs(section, kind):
             if any(value in line for value in other_marks):
                 raise TextFormatError(f"TEXT: a {kind} text holds the mark of the other kind")
             runs = []
-            for index, piece in enumerate(line.split(mark)):
+            pieces = line.split(mark) if line else []
+            for index, piece in enumerate(pieces):
                 if index:
                     marked = not marked
-                if piece:
-                    runs.append({"text": piece, "marked": marked})
+                runs.append({"text": piece, "marked": marked})
             split_lines.append(runs)
         command["lines"] = split_lines
 

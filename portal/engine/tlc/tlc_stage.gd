@@ -9,6 +9,8 @@ var pack: TlcPack
 var native_size = NATIVE_SIZE
 var draws_cels_past_edges = false
 var newer_underneath_on_equal_layer = false
+var orders_equal_layers_by_layer_set = false
+var elapsed_milliseconds = 0
 var palette_key = ""
 var background_key = ""
 var sound_channel = null
@@ -21,6 +23,7 @@ var text_layer: Node2D
 var hotspot_layer: Node2D
 var actor_step_milliseconds = TlcSequence.MILLISECONDS_PER_TICK
 var _milliseconds_since_step = 0
+var _layer_set_count = 0
 var _clock: TlcClock = null
 var _actors: Array[TlcActor] = []
 var _active_actors: Array[TlcActor] = []
@@ -172,6 +175,8 @@ func deactivate_actor(actor: TlcActor) -> void:
 	_apply_draw_order()
 
 func change_actor_layer(actor: TlcActor) -> void:
+	_layer_set_count += 1
+	actor.layer_serial = _layer_set_count
 	if not _active_actors.has(actor):
 		return
 	_active_actors.erase(actor)
@@ -181,10 +186,12 @@ func attach_clock(clock: TlcClock) -> void:
 	detach_clock()
 	_clock = clock
 	_clock.actors_stepping.connect(_on_actors_stepping)
+	_clock.advanced.connect(advance_actors)
 
 func detach_clock() -> void:
 	if _clock != null and _clock.actors_stepping.is_connected(_on_actors_stepping):
 		_clock.actors_stepping.disconnect(_on_actors_stepping)
+		_clock.advanced.disconnect(advance_actors)
 	_clock = null
 
 func set_actor_step_ticks(count: int) -> void:
@@ -198,9 +205,15 @@ func step_actors() -> void:
 	for actor in _actors:
 		actor.apply_pending_erase()
 	for actor in _active_actors.duplicate():
-		if _active_actors.has(actor):
+		if actor.steps_on_ticks() and _active_actors.has(actor):
 			actor.step()
 	_apply_draw_order()
+
+func advance_actors(milliseconds: int) -> void:
+	elapsed_milliseconds += milliseconds
+	for actor in _active_actors.duplicate():
+		if _active_actors.has(actor) and not actor.steps_on_ticks():
+			actor.advance(milliseconds)
 
 func _on_actors_stepping(_tick_index: int) -> void:
 	_milliseconds_since_step += TlcSequence.MILLISECONDS_PER_TICK
@@ -212,12 +225,17 @@ func _on_actors_stepping(_tick_index: int) -> void:
 func _insert_in_layer_order(actor: TlcActor) -> void:
 	var insert_index = _active_actors.size()
 	for ii in _active_actors.size():
-		var other_layer = _active_actors[ii].layer
-		if other_layer > actor.layer or (newer_underneath_on_equal_layer and other_layer == actor.layer):
+		var other = _active_actors[ii]
+		if other.layer > actor.layer or (other.layer == actor.layer and _goes_under_equal(actor, other)):
 			insert_index = ii
 			break
 	_active_actors.insert(insert_index, actor)
 	_apply_draw_order()
+
+func _goes_under_equal(actor: TlcActor, other: TlcActor) -> bool:
+	if orders_equal_layers_by_layer_set:
+		return actor.layer_serial < other.layer_serial
+	return newer_underneath_on_equal_layer
 
 func _apply_draw_order() -> void:
 	for ii in _active_actors.size():

@@ -35,13 +35,13 @@ var _answered = false
 func enter() -> void:
 	stop_sound()
 	box = create_still_actor(box_key, box_layer, box_position)
-	question = create_still_actor(question_key, question_layer, question_position)
+	if question_key != "":
+		question = create_still_actor(question_key, question_layer, question_position)
 	yes_button = create_placed_actor(yes_button_key, BUTTON_LAYER, yes_button_position)
 	_start_button(yes_button, yes_track)
 	no_button = create_placed_actor(no_button_key, BUTTON_LAYER, no_button_position)
 	_start_button(no_button, no_track)
-	hotspots.add_rect(YES_SPOT, yes_hotspot)
-	hotspots.add_rect(NO_SPOT, no_hotspot)
+	_add_button_spots()
 	start_line(question_line)
 
 func on_key(keycode: Key) -> void:
@@ -60,6 +60,10 @@ func on_hotspot(spot_name: String) -> void:
 		_say_goodbye()
 	else:
 		_decline()
+
+func _add_button_spots() -> void:
+	hotspots.add_rect(YES_SPOT, yes_hotspot)
+	hotspots.add_rect(NO_SPOT, no_hotspot)
 
 func _decline() -> void:
 	close_requested.emit()

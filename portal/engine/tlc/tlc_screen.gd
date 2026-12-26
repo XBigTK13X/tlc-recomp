@@ -5,6 +5,7 @@ var flow: TlcScreenFlow = null
 var stage: TlcStage = null
 var sequence: TlcSequence = null
 var hotspots: TlcHotspotLayer = null
+var held_controls: TlcHeldControls = null
 var freezes_screens_below = false
 var layer_base = 0
 var _actors: Array[TlcActor] = []
@@ -20,10 +21,16 @@ func exit() -> void:
 func on_tick() -> void:
 	pass
 
+func on_advance(_milliseconds: int) -> void:
+	pass
+
 func on_hotspot(_spot_name: String) -> void:
 	pass
 
 func on_key(_keycode: Key) -> void:
+	pass
+
+func on_key_released(_keycode: Key) -> void:
 	pass
 
 func on_character(_character: String) -> void:

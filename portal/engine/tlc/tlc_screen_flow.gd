@@ -18,6 +18,8 @@ static func create(flow_stage: TlcStage, flow_clock: TlcClock) -> TlcScreenFlow:
 	flow.stage = flow_stage
 	flow.clock = flow_clock
 	flow_clock.ticked.connect(flow._on_ticked)
+	flow_clock.advanced.connect(flow._on_advanced)
+	flow_clock.paused.connect(flow.release_held_controls)
 	return flow
 
 func base_screen() -> TlcScreen:
@@ -51,6 +53,7 @@ func push_overlay(overlay: TlcScreen) -> void:
 		_queued_changes.append(push_overlay.bind(overlay))
 		return
 	_transitioning = true
+	release_held_controls()
 	_overlays.append(overlay)
 	overlay.layer_base = _overlays.size() * OVERLAY_LAYER_STRIDE
 	_open(overlay)
@@ -85,18 +88,46 @@ func handle_input(event: InputEvent) -> bool:
 	var screen = top_screen()
 	if screen == null or _transitioning:
 		return false
+	if event is InputEventKey:
+		if not event.pressed:
+			var released_keycode = _keycode_of(event)
+			screen.held_controls.release_key(released_keycode)
+			if is_instance_valid(screen) and screen == top_screen():
+				screen.on_key_released(released_keycode)
+			return false
+		screen.held_controls.press_key(_keycode_of(event))
+	elif screen.held_controls.handle_pointer(event):
+		return true
+	if not is_instance_valid(screen) or screen != top_screen():
+		return true
 	if event is InputEventMouse and screen.on_pointer(event):
 		return true
-	if event is InputEventKey and event.pressed and screen.on_key_event(event):
+	if event is InputEventKey and screen.on_key_event(event):
 		return true
 	if screen.hotspots.handle_input(event):
 		return true
-	if event is InputEventKey and event.pressed and not event.echo:
+	if event is InputEventKey and not event.echo:
 		screen.on_key(_keycode_of(event))
 		if event.unicode != 0 and is_instance_valid(screen) and screen == top_screen():
 			screen.on_character(String.chr(event.unicode))
 		return true
 	return false
+
+func release_held_controls() -> void:
+	var holds_changes = not _transitioning
+	_transitioning = true
+	var screens: Array[TlcScreen] = []
+	if _base != null:
+		screens.append(_base)
+	screens.append_array(_overlays)
+	for screen in screens:
+		screen.held_controls.release_all()
+	if holds_changes:
+		_finish_transition()
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_PAUSED]:
+		release_held_controls()
 
 static func _keycode_of(event: InputEventKey) -> Key:
 	if (event.keycode != KEY_NONE and event.keycode != KEY_UNKNOWN) or event.unicode == 0:
@@ -111,6 +142,14 @@ func _on_ticked(_tick_index: int) -> void:
 	for screen in _ticking_screens():
 		if is_instance_valid(screen) and (screen == _base or _overlays.has(screen)):
 			screen.on_tick()
+
+func _on_advanced(milliseconds: int) -> void:
+	var holds_changes = not _transitioning
+	_transitioning = true
+	for screen in _ticking_screens():
+		screen.on_advance(milliseconds)
+	if holds_changes:
+		_finish_transition()
 
 func _ticking_screens() -> Array[TlcScreen]:
 	var screens: Array[TlcScreen] = []
@@ -137,12 +176,14 @@ func _open(screen: TlcScreen) -> void:
 	screen.sequence = TlcSequence.create(clock, stage.sound_channel)
 	screen.hotspots = TlcHotspotLayer.new()
 	screen.hotspots.activated.connect(screen.on_hotspot)
+	screen.held_controls = TlcHeldControls.new()
 	add_child(screen)
 	screen.enter()
 	screen_changed.emit(screen)
 
 func _close(screen: TlcScreen) -> void:
 	screen.sequence.cancel()
+	screen.held_controls.clear()
 	screen.exit()
 	screen.hotspots.clear()
 	screen.release_owned_nodes()

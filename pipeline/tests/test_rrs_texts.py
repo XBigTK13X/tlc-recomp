@@ -70,7 +70,7 @@ def test_board_page_counts_runs_and_offsets():
     layout = texts.parse(text_blob("&0,1,0,0,0", "&1,0", "&T,100,50,200,150,1,16,l", "|a|b", "&"))
     section = layout["sections"][0]
     assert (layout["kind"], layout["page_counts"]) == ("board", (1, 0, 0, 0))
-    assert [run["marked"] for run in section["commands"][0]["lines"][0]] == [True, False]
+    assert [(run["text"], run["marked"]) for run in section["commands"][0]["lines"][0]] == [("", False), ("a", True), ("b", False)]
     assert texts.block_rectangle(layout, section["commands"][0]) == (172, 100, 268, 210)
     assert texts.text_bounds(layout, section) == (162, 116, 278, 210)
 
@@ -165,7 +165,7 @@ def test_retail_texts(rrs_loaded):
     assert collections.Counter(command["command"] for command in commands) == RETAIL_COMMANDS
     assert len(lines) == RETAIL_LINES
     assert sum(not line for line in lines) == RETAIL_BLANK_LINES
-    assert sum(run["marked"] for line in lines for run in line) == RETAIL_MARKED_RUNS
+    assert sum(run["marked"] for line in lines for run in line if run["text"]) == RETAIL_MARKED_RUNS
     for level in (1, 2, 3):
         layout = layouts[f"EMAIL:{3450 + level}"]
         assert len(texts.hot_spot_rectangles(layout, texts.find_section(layout, level))) == 6

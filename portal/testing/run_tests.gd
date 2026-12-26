@@ -13,9 +13,11 @@ const GameLifecycleTests = preload("res://testing/suites/game_lifecycle_tests.gd
 const EnginePackTests = preload("res://testing/suites/engine_pack_tests.gd")
 const EngineClockTests = preload("res://testing/suites/engine_clock_tests.gd")
 const EngineActorTests = preload("res://testing/suites/engine_actor_tests.gd")
+const EngineActorRateTests = preload("res://testing/suites/engine_actor_rate_tests.gd")
 const EngineCursorTests = preload("res://testing/suites/engine_cursor_tests.gd")
 const EngineIndexedCanvasTests = preload("res://testing/suites/engine_indexed_canvas_tests.gd")
 const EngineHotspotPointerTests = preload("res://testing/suites/engine_hotspot_pointer_tests.gd")
+const EngineHeldControlsTests = preload("res://testing/suites/engine_held_controls_tests.gd")
 const RrkCursorTests = preload("res://testing/suites/rrk_cursor_tests.gd")
 const EngineNativeSizeTests = preload("res://testing/suites/engine_native_size_tests.gd")
 const EnginePersistentCelTests = preload("res://testing/suites/engine_persistent_cel_tests.gd")
@@ -31,6 +33,7 @@ const EngineTextTests = preload("res://testing/suites/engine_text_tests.gd")
 const EngineMovieTests = preload("res://testing/suites/engine_movie_tests.gd")
 const EngineHotspotTests = preload("res://testing/suites/engine_hotspot_tests.gd")
 const EngineScreenTests = preload("res://testing/suites/engine_screen_tests.gd")
+const EnginePrintTests = preload("res://testing/suites/engine_print_tests.gd")
 const EngineShellTests = preload("res://testing/suites/engine_shell_tests.gd")
 const PackBrowserTests = preload("res://testing/suites/pack_browser_tests.gd")
 const Rr1AssetsTests = preload("res://testing/suites/rr1_assets_tests.gd")
@@ -41,6 +44,36 @@ const RrkTextTests = preload("res://testing/suites/rrk_text_tests.gd")
 const RrkSessionTests = preload("res://testing/suites/rrk_session_tests.gd")
 const RrkAnimationPlayerTests = preload("res://testing/suites/rrk_animation_player_tests.gd")
 const RrkModuleTests = preload("res://testing/suites/rrk_module_tests.gd")
+const RrsAssetsTests = preload("res://testing/suites/rrs_assets_tests.gd")
+const RrsLipsTests = preload("res://testing/suites/rrs_lips_tests.gd")
+const RrsSkillwayRulesTests = preload("res://testing/suites/rrs_skillway_rules_tests.gd")
+const RrsSkillwayTests = preload("res://testing/suites/rrs_skillway_tests.gd")
+const RrsSkillwayPartTwoTests = preload("res://testing/suites/rrs_skillway_part_two_tests.gd")
+const RrsSkillwayMovementTests = preload("res://testing/suites/rrs_skillway_movement_tests.gd")
+const RrsMirrorRulesTests = preload("res://testing/suites/rrs_mirror_rules_tests.gd")
+const RrsMirrorTests = preload("res://testing/suites/rrs_mirror_tests.gd")
+const RrsMirrorPartTwoTests = preload("res://testing/suites/rrs_mirror_part_two_tests.gd")
+const RrsMirrorHallTests = preload("res://testing/suites/rrs_mirror_hall_tests.gd")
+const RrsScienceRulesTests = preload("res://testing/suites/rrs_science_rules_tests.gd")
+const RrsScienceTests = preload("res://testing/suites/rrs_science_tests.gd")
+const RrsSciencePartTwoTests = preload("res://testing/suites/rrs_science_part_two_tests.gd")
+const RrsRunwayRulesTests = preload("res://testing/suites/rrs_runway_rules_tests.gd")
+const RrsRunwayTests = preload("res://testing/suites/rrs_runway_tests.gd")
+const RrsRunwayPartTwoTests = preload("res://testing/suites/rrs_runway_part_two_tests.gd")
+const RrsJournalRulesTests = preload("res://testing/suites/rrs_journal_rules_tests.gd")
+const RrsJournalTests = preload("res://testing/suites/rrs_journal_tests.gd")
+const RrsJournalPartTwoTests = preload("res://testing/suites/rrs_journal_part_two_tests.gd")
+const RrsModuleTests = preload("res://testing/suites/rrs_module_tests.gd")
+const RrsOpeningTests = preload("res://testing/suites/rrs_opening_tests.gd")
+const RrsSessionTests = preload("res://testing/suites/rrs_session_tests.gd")
+const RrsTextLayoutTests = preload("res://testing/suites/rrs_text_layout_tests.gd")
+const RrsStoryEditorTests = preload("res://testing/suites/rrs_story_editor_tests.gd")
+const RrsSignInTests = preload("res://testing/suites/rrs_sign_in_tests.gd")
+const RrsWorldTests = preload("res://testing/suites/rrs_world_tests.gd")
+const RrsBezelTests = preload("res://testing/suites/rrs_bezel_tests.gd")
+const RrsOptionsTests = preload("res://testing/suites/rrs_options_tests.gd")
+const RrsProgressTests = preload("res://testing/suites/rrs_progress_tests.gd")
+const RrsLeavingTests = preload("res://testing/suites/rrs_leaving_tests.gd")
 const RrfAssetsTests = preload("res://testing/suites/rrf_assets_tests.gd")
 const RrfOpeningTests = preload("res://testing/suites/rrf_opening_tests.gd")
 const RrfCharacterTests = preload("res://testing/suites/rrf_character_tests.gd")
@@ -229,9 +262,11 @@ func _run_all() -> void:
 		EnginePackTests.new(),
 		EngineClockTests.new(),
 		EngineActorTests.new(),
+		EngineActorRateTests.new(),
 		EngineCursorTests.new(),
 		EngineIndexedCanvasTests.new(),
 		EngineHotspotPointerTests.new(),
+		EngineHeldControlsTests.new(),
 		RrkCursorTests.new(),
 		EngineNativeSizeTests.new(),
 		EnginePersistentCelTests.new(),
@@ -247,6 +282,7 @@ func _run_all() -> void:
 		EngineHotspotTests.new(),
 		EngineMovieTests.new(),
 		EngineScreenTests.new(),
+		EnginePrintTests.new(),
 		EngineShellTests.new(),
 		PackBrowserTests.new(),
 		Rr1AssetsTests.new(),
@@ -271,6 +307,36 @@ func _run_all() -> void:
 		RrkSessionTests.new(),
 		RrkAnimationPlayerTests.new(),
 		RrkModuleTests.new(),
+		RrsAssetsTests.new(),
+		RrsLipsTests.new(),
+		RrsSkillwayRulesTests.new(),
+		RrsSkillwayTests.new(),
+		RrsSkillwayPartTwoTests.new(),
+		RrsSkillwayMovementTests.new(),
+		RrsMirrorRulesTests.new(),
+		RrsMirrorTests.new(),
+		RrsMirrorPartTwoTests.new(),
+		RrsMirrorHallTests.new(),
+		RrsScienceRulesTests.new(),
+		RrsScienceTests.new(),
+		RrsSciencePartTwoTests.new(),
+		RrsRunwayRulesTests.new(),
+		RrsRunwayTests.new(),
+		RrsRunwayPartTwoTests.new(),
+		RrsJournalRulesTests.new(),
+		RrsJournalTests.new(),
+		RrsJournalPartTwoTests.new(),
+		RrsModuleTests.new(),
+		RrsOpeningTests.new(),
+		RrsSessionTests.new(),
+		RrsTextLayoutTests.new(),
+		RrsStoryEditorTests.new(),
+		RrsSignInTests.new(),
+		RrsWorldTests.new(),
+		RrsBezelTests.new(),
+		RrsOptionsTests.new(),
+		RrsProgressTests.new(),
+		RrsLeavingTests.new(),
 		RrfAssetsTests.new(),
 		RrfCharacterTests.new(),
 		RrfModuleTests.new(),

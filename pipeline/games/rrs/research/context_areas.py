@@ -3,7 +3,7 @@ SCREEN_BRIEFS = (
     ("sign_in", "Sign In", "SignIn"),
     ("world", "World Hub", "World"),
     ("transition", "Transition", "Transition"),
-    ("tower", "Tower And Lab Rooms", "Activity"),
+    ("activity_room", "Tower Room And Activity Rooms", "Activity"),
     ("runway_entrance", "Runway Entrance", "RunwayEntrance"),
     ("skillway_entrance", "Skillway Entrance", "SkillwayEntrance"),
     ("bezel", "Bezel", "Bezel"),
@@ -12,13 +12,13 @@ SCREEN_BRIEFS = (
     ("progress", "Progress", "Progress"),
     ("sam", "Shell And Sam", "Shell"),
     ("closing", "Closing Movies", "Tower"),
-    ("runway", "Runway", "Runway"),
-    ("skillway", "Skillway", "SkillWay"),
-    ("science", "Science", "Science"),
-    ("email", "Email", "EMail"),
-    ("journal", "Journal", "Writing"),
-    ("mirror", "Mirror", "Mirror"),
-    ("mirror_fact", "Mirror Fact", "MirrorFact"),
+    ("runway", "Runways", "Runway"),
+    ("skillway", "Skillways", "SkillWay"),
+    ("science", "Science Factways", "Science"),
+    ("email", "Enchanted E-mail", "EMail"),
+    ("journal", "Castle Journal", "Writing"),
+    ("mirror_hall", "Mirror Hall", "Mirror"),
+    ("mirror", "Read And Reflect Hallways", "MirrorFact"),
 )
 
 
@@ -42,8 +42,8 @@ CONTEXT = {
     "core_scopes": ["engine/", "game/rrs/rrs_", "game/rrs/screen/rrs_screen", "testing/run_tests.gd", "testing/suites/"],
     "required": ["work/research/rrs", "work/decomp/rrs/rrs_decompiled.c", "work/decomp/rrs/by_topic"],
     "areas": [
-        "opening", "sign_in", "world", "tower", "entrances", "bezel", "progress", "sam", "closing",
-        "runway", "skillway", "science", "email", "journal", "mirror",
+        "screen", "overlay", "world", "text", "closing",
+        "skillway", "mirror", "runway", "science", "journal", "email",
     ],
     "briefs": build_briefs(),
 }

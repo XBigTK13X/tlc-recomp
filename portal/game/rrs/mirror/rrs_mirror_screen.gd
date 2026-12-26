@@ -1,0 +1,127 @@
+class_name RrsMirrorScreen
+extends RrsScreen
+
+enum State { WAITING, PRESSING, SOUNDING, LEFT }
+
+const STEP_MILLISECONDS = 125
+
+var table: Dictionary = {}
+var level = 0
+var level_row: Dictionary = {}
+var round_state: RrsMirrorRound = null
+var board: RrsMirrorBoard = null
+var state = State.WAITING
+var result_handle = TlcSoundPool.NO_HANDLE
+var talker: RrsMirrorTalker = null
+var step_timer: TlcStepTimer = null
+
+func enter() -> void:
+	table = words().table(RrsAssets.TABLE_MIRROR)
+	level = int(session().record().mirror)
+	level_row = table.levels[level]
+	round_state = RrsMirrorRound.create(level_row, session().random)
+	RrsMirrorReward.deal(session())
+	board = RrsMirrorBoard.create(self, level_row)
+	board.press_finished.connect(_on_press_finished)
+	board.show_sentence(round_state.section())
+	board.ready()
+	talker = RrsMirrorTalker.create(self, table, level, board, round_state)
+	step_timer = TlcStepTimer.create(STEP_MILLISECONDS)
+
+func exit() -> void:
+	state = State.LEFT
+	if talker != null:
+		talker.stop()
+	for sound_key in module.sound_handles.keys():
+		stop_sound_key(sound_key)
+
+func on_advance(milliseconds: int) -> void:
+	if state == State.LEFT or not is_top_screen():
+		return
+	talker.resume()
+	if step_timer.advance(milliseconds):
+		talker.start_opening()
+	talker.advance(milliseconds)
+	if state == State.WAITING:
+		talker.count_idle(milliseconds)
+	if state != State.SOUNDING:
+		return
+	if module.host.sound_pool.is_active(result_handle):
+		return
+	if not round_state.move_on():
+		_leave_to_hall()
+		return
+	state = State.WAITING
+	board.show_sentence(round_state.section())
+	board.ready()
+	talker.sentence_changed()
+	talker.restart_idle()
+	play_sound(RrsAssets.MIRROR_NEXT_SOUND)
+
+func set_frozen(frozen: bool) -> void:
+	super(frozen)
+	if frozen and talker != null:
+		talker.suspend()
+
+func is_locked() -> bool:
+	return state == State.PRESSING or state == State.SOUNDING
+
+func allows_options() -> bool:
+	return state != State.LEFT and session().has_active()
+
+func allows_quit_question() -> bool:
+	return allows_options()
+
+func handle_back() -> void:
+	if state == State.WAITING:
+		talker.interrupt()
+		super()
+
+func on_key_event(event: InputEventKey) -> bool:
+	if not event.pressed or event.echo or state != State.WAITING:
+		return true
+	var ended = talker.interrupt()
+	if shell_key(event):
+		return true
+	if event.keycode == KEY_F1:
+		talker.explain()
+	elif not ended and board.buttons_on and (event.keycode == KEY_LEFT or event.keycode == KEY_RIGHT):
+		_press(event.keycode == KEY_LEFT)
+	return true
+
+func on_pointer(event: InputEventMouse) -> bool:
+	var button = event as InputEventMouseButton
+	if button == null or not button.pressed or button.button_index != MOUSE_BUTTON_LEFT or state != State.WAITING:
+		return true
+	if talker.demonstrating or talker.explaining:
+		talker.interrupt()
+		return true
+	var location = Vector2i(button.position)
+	var answer = board.button_at(location)
+	if answer != "":
+		_press(answer == "left")
+	elif board.helper_rect.has_point(location):
+		talker.explain()
+	elif not board.rest_rect.has_point(location):
+		_leave_to_hall()
+	return true
+
+func _press(left: bool) -> void:
+	talker.interrupt()
+	state = State.PRESSING
+	board.press(left)
+
+func _on_press_finished(left: bool) -> void:
+	if state != State.PRESSING:
+		return
+	state = State.SOUNDING
+	var right = round_state.answer(left)
+	board.rest(left)
+	if round_state.is_complete():
+		RrsMirrorReward.complete(session())
+	result_handle = play_sound(RrsAssets.MIRROR_RIGHT_SOUND if right else RrsAssets.MIRROR_WRONG_SOUND)
+
+func _leave_to_hall() -> void:
+	state = State.LEFT
+	RrsMirrorReward.leave(session(), round_state)
+	module.replace_screen(RrsProgress.SCREEN_MIRROR_HALL)

@@ -125,3 +125,10 @@ def test_speaker_labels_are_authored_in_the_rrf_pack():
     tables = {"speeches": [{"speaker": name, "text": f"word{name}"} for name in ("ant", "bat", "cow", "doe", "eel")]}
     kept = checker.without_fields(tables, checker.AUTHORED_TABLE_FIELDS["rrf.tlczip"])
     assert kept == {"speeches": [{"text": f"word{name}"} for name in ("ant", "bat", "cow", "doe", "eel")]}
+
+
+def test_resource_keys_are_not_table_text():
+    checker = load_checker()
+    keys = [f"BOX:{number}" for number in range(8)]
+    assert checker.entry_runs(keys) == set()
+    assert (b"ant", b"bat", b"cow", b"doe", b"eel") in checker.entry_runs(keys + ["ant", "bat", "cow", "doe", "eel"])

@@ -10,6 +10,9 @@ func run(runner: Node) -> void:
 	_test_catch_up_cap(runner)
 	_test_pause(runner)
 	_test_deterministic_stepping(runner)
+	_test_milliseconds(runner)
+	_test_step_timer_rate(runner)
+	_test_step_timer_late(runner)
 
 func _test_order(runner: Node) -> void:
 	var clock = TlcClock.new()
@@ -87,3 +90,57 @@ func _test_deterministic_stepping(runner: Node) -> void:
 		stage.free()
 		clock.free()
 	runner.assert_true(traces[0] == traces[1], "step_ticks with a seeded stage replays identically")
+
+func _test_milliseconds(runner: Node) -> void:
+	var clock = TlcClock.new()
+	var reports: Array = []
+	clock.advanced.connect(func(milliseconds): reports.append(milliseconds))
+	for frame_index in 60:
+		clock.advance(0.016667)
+	runner.assert_true(reports.size() == 60 and _sum(reports) == 1000, "odd deltas are reported once each with no remainder lost")
+	reports.clear()
+	clock.advance(0.0004)
+	runner.assert_true(reports.is_empty(), "less than a millisecond is kept for later")
+	clock.advance(0.0006)
+	runner.assert_true(reports == [1], "the kept time completes a millisecond")
+	reports.clear()
+	clock.advance(2.0)
+	runner.assert_true(reports == [TlcClock.MAX_CATCH_UP_TICKS * 100], "a stall is cut to the time of the catch-up ticks")
+	reports.clear()
+	clock.pause()
+	clock.advance(0.05)
+	runner.assert_true(reports.is_empty(), "a paused clock reports no time")
+	clock.resume()
+	clock.advance(0.05)
+	clock.stop()
+	clock.advance(0.05)
+	runner.assert_true(reports == [50], "a resumed clock reports fresh time and a stopped clock none")
+	clock.free()
+
+func _test_step_timer_rate(runner: Node) -> void:
+	for expected in [[83, 11], [125, 7]]:
+		var timer = TlcStepTimer.create(expected[0])
+		var steps = 0
+		for frame_index in 62:
+			if timer.advance(16):
+				steps += 1
+		runner.assert_true(steps == expected[1], "a %d ms period on 16 ms frames keeps its rate" % expected[0])
+
+func _test_step_timer_late(runner: Node) -> void:
+	var timer = TlcStepTimer.create(125)
+	runner.assert_true(not timer.advance(125) and timer.advance(1), "the first step is due after one period")
+	timer.restart()
+	var within = [timer.advance(312), timer.advance(0), timer.advance(0)]
+	runner.assert_true(within == [true, true, false], "a delay within the allowed one is caught up, one step per call")
+	timer.restart()
+	var beyond = [timer.advance(313), timer.advance(0), timer.advance(125), timer.advance(1)]
+	runner.assert_true(beyond == [true, false, false, true], "a longer delay counts the next step from now")
+	var strict = TlcStepTimer.create(83, 0)
+	var dropped = [strict.advance(167), strict.advance(0), strict.advance(84)]
+	runner.assert_true(dropped == [true, false, true], "the allowed delay can be set")
+
+static func _sum(values: Array) -> int:
+	var total = 0
+	for value in values:
+		total += value
+	return total

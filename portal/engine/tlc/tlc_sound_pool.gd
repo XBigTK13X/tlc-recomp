@@ -63,7 +63,7 @@ func _build_voices(count: int) -> void:
 static func descriptor_volume_db(hundredths: int) -> float:
 	return clampf(hundredths / 100.0, SILENT_DB, 0.0)
 
-static func _looped_copy(stream: AudioStreamWAV) -> AudioStreamWAV:
+static func looped_copy(stream: AudioStreamWAV) -> AudioStreamWAV:
 	var copy: AudioStreamWAV = stream.duplicate()
 	var bytes_per_sample = 1
 	match stream.format:
@@ -95,7 +95,7 @@ func play_stream(key: String, stream: AudioStreamWAV, category: TlcSoundChannel.
 	_last_handle += 1
 	request.handle = _last_handle
 	request.key = key
-	request.stream = _looped_copy(stream) if loop and not stream.data.is_empty() else stream
+	request.stream = looped_copy(stream) if loop and not stream.data.is_empty() else stream
 	request.category = category
 	request.volume_db = volume_db
 	request.priority = priority

@@ -111,14 +111,14 @@ func _test_print(runner: Node) -> void:
 	var directory = _print_directory(harness)
 	harness.press_spot(RrkProgressScreen.PRINT_SPOT)
 	var previewing = screen.print_job.is_open() and screen.print_job.page.get_size() == RrkPrintPage.page_size(RrkAssets.PRINT_HUB_RECT)
-	harness.press_spot(RrkPrintPreview.CANCEL_SPOT)
+	harness.press_spot(TlcPrintPreview.CANCEL_SPOT)
 	runner.assert_true(previewing and not screen.print_job.is_open() and not FileAccess.file_exists(directory.path_join(RrkAssets.PRINT_IMAGE_FILES["hub"])), "Print previews the hub page and Cancel writes nothing")
 	harness.press_spot(RrkProgressScreen.PRINT_SPOT)
-	harness.press_spot(RrkPrintPreview.SAVE_SPOT)
+	harness.press_spot(TlcPrintPreview.SAVE_SPOT)
 	var saved = FileAccess.file_exists(directory.path_join(RrkAssets.PRINT_IMAGE_FILES["hub"]))
 	var page = Image.load_from_file(directory.path_join(RrkAssets.PRINT_IMAGE_FILES["hub"])) if saved else null
 	var colored = page != null and page.get_size() == RrkPrintPage.page_size(RrkAssets.PRINT_HUB_RECT) and page.get_pixel(0, 0) == Color.WHITE and page.get_pixel(320, 240) != Color.WHITE
-	harness.press_spot(RrkPrintPreview.BLOCK_SPOT)
+	harness.press_spot(TlcPrintPreview.BLOCK_SPOT)
 	runner.assert_true(saved and colored and not screen.print_job.is_open(), "Save writes the hub page and a click closes the message")
 	harness.press_spot(RrkProgressScreen.site_spot(1))
 	harness.press_spot(RrkProgressScreen.PRINT_SPOT) if screen.hotspots.has_spot(RrkProgressScreen.PRINT_SPOT) and screen.hotspots.is_enabled(RrkProgressScreen.PRINT_SPOT) else null

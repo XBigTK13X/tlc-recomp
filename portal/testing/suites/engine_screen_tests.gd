@@ -13,6 +13,7 @@ class RecordingScreen:
 
 	var events: Array
 	var title = ""
+	var leaves_on_advance = false
 
 	func _init(screen_title: String, shared_events: Array) -> void:
 		title = screen_title
@@ -27,6 +28,11 @@ class RecordingScreen:
 
 	func on_tick() -> void:
 		events.append(title + " tick")
+
+	func on_advance(milliseconds: int) -> void:
+		events.append(title + " advance " + str(milliseconds))
+		if leaves_on_advance:
+			flow.pop_overlay()
 
 	func on_hotspot(spot_name: String) -> void:
 		events.append(title + " hotspot " + spot_name)
@@ -70,6 +76,7 @@ func run(runner: Node) -> void:
 	await _test_exit_mid_sequence(runner)
 	await _test_overlay_input(runner)
 	await _test_overlay_ticks(runner)
+	await _test_overlay_time(runner)
 	await _test_overlay_layers(runner)
 	await _test_script_starts_after_first_step(runner)
 	await _test_reentrant_goto(runner)
@@ -184,6 +191,25 @@ func _test_overlay_ticks(runner: Node) -> void:
 	_events.clear()
 	clock.step_ticks(1)
 	runner.assert_true(_events == ["base tick", "panel tick"] and EngineTestSupport.shown_cels(actor) == [[1, 0, 0]] and not actor.frozen, "closing the freezing overlay resumes the screens below where they stopped")
+	await _free_flow(runner, parts)
+
+func _test_overlay_time(runner: Node) -> void:
+	var parts = _flow(runner)
+	var flow: TlcScreenFlow = parts[0]
+	var clock: TlcClock = parts[2]
+	clock.set_process(false)
+	flow.goto(RecordingScreen.new("base", _events))
+	var freezing = RecordingScreen.new("dialog", _events)
+	freezing.freezes_screens_below = true
+	flow.push_overlay(freezing)
+	_events.clear()
+	clock.advance(0.016)
+	runner.assert_true(_events == ["dialog advance 16"], "a screen under a freezing overlay gets no time")
+	freezing.leaves_on_advance = true
+	_events.clear()
+	clock.advance(0.016)
+	clock.advance(0.017)
+	runner.assert_true(_events == ["dialog advance 16", "dialog exit", "base advance 17"], "a screen may leave while it is given time")
 	await _free_flow(runner, parts)
 
 func _test_overlay_layers(runner: Node) -> void:

@@ -10,6 +10,8 @@ var cel_regions: Array[Rect2i] = []
 var atlas_texture: Texture2D
 var uses_absolute_coordinates = false
 var persistent_cel_flags = 0
+var frame_milliseconds = 0
+var _atlas_image: Image = null
 
 static func create(sheet_key: String, event_tracks: Array, regions: Array[Rect2i], texture: Texture2D) -> TlcAnimationSheet:
 	var sheet = TlcAnimationSheet.new()
@@ -37,6 +39,7 @@ static func from_pack_data(sheet_key: String, description: Dictionary, atlas_ima
 	sheet.meta = description.meta
 	sheet.uses_absolute_coordinates = bool(description.uses_absolute_coordinates)
 	sheet.persistent_cel_flags = int(description.get("persistent_cel_flags", 0))
+	sheet.frame_milliseconds = int(description.get("frame_milliseconds", 0))
 	return sheet
 
 func is_persistent(event: TlcAnimationEvent) -> bool:
@@ -44,6 +47,18 @@ func is_persistent(event: TlcAnimationEvent) -> bool:
 
 func track(track_index: int) -> Array:
 	return tracks[track_index]
+
+func atlas_image() -> Image:
+	if _atlas_image == null:
+		_atlas_image = atlas_texture.get_image()
+	return _atlas_image
+
+func end_event_index(track_index: int) -> int:
+	var events = track(track_index)
+	for ii in events.size():
+		if events[ii].code == TlcActor.AnimationCode.END:
+			return ii
+	return events.size() - 1
 
 func frame_start(track_index: int, frame_index: int) -> int:
 	var events = track(track_index)

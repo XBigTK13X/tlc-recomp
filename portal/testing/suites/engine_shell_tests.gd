@@ -49,6 +49,13 @@ class QuitScreen:
 	func create_actor(sheet_key: String, layer: int) -> TlcActor:
 		return EngineTestSupport.synthetic_screen_actor(self, BUTTON_TRACKS, sheet_key, layer)
 
+class ShapedQuitScreen:
+	extends QuitScreen
+
+	func _add_button_spots() -> void:
+		hotspots.add_predicate(YES_SPOT, Rect2i(0, 0, 10, 10), func(point): return point.x > 4)
+		hotspots.add_predicate(NO_SPOT, Rect2i(20, 0, 10, 10), func(_point): return true)
+
 class PanelScreen:
 	extends TlcControlPanel
 
@@ -129,6 +136,7 @@ func run(runner: Node) -> void:
 	_test_key_events(runner)
 	await _test_message_dialog(runner)
 	await _test_quit_dialog(runner)
+	_test_shaped_quit_dialog(runner)
 	await _test_control_panel(runner)
 	_test_module(runner)
 	_test_frame_hotspots(runner)
@@ -308,6 +316,21 @@ func _test_quit_dialog(runner: Node) -> void:
 	refused.no_keys = [KEY_N]
 	refused.on_key(KEY_N)
 	runner.assert_true(events == ["close"], "a mapped no key declines")
+	_free_flow(runner, parts)
+
+func _test_shaped_quit_dialog(runner: Node) -> void:
+	var parts = _flow(runner)
+	var events: Array = []
+	var dialog = ShapedQuitScreen.new()
+	dialog.question_line = "question"
+	dialog.close_requested.connect(func(): events.append("close"))
+	dialog.leave_requested.connect(func(): events.append("leave"))
+	parts.flow.push_overlay(dialog)
+	runner.assert_true(dialog.question == null and dialog.box != null and dialog.actors().size() == 3 and parts.channel.current == "question", "a quit dialog without a question picture still asks")
+	parts.flow.handle_input(EngineTestSupport.mouse_press(Vector2(2, 2)))
+	runner.assert_true(events.is_empty(), "a press beside a shaped quit button does nothing")
+	parts.flow.handle_input(EngineTestSupport.mouse_press(Vector2(6, 2)))
+	runner.assert_true(events == ["leave"], "a press on a shaped quit button answers")
 	_free_flow(runner, parts)
 
 func _test_control_panel(runner: Node) -> void:

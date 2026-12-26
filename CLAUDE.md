@@ -54,7 +54,7 @@ portal/                      Godot 4.7 project
   game/rr3/                  Reader Rabbit 3 module
   game/rrk/                  Reader Rabbit's Kindergarten module
   game/rrf/                  Reader Rabbit's 1st Grade module
-  game/rrs/                  Reader Rabbit's 2nd Grade module, created by later items
+  game/rrs/                  Reader Rabbit's 2nd Grade module
   retail/                    gitignored build output: registry.json + <game_id>.tlczip
 work/                        gitignored scratch: decomp, catalogs, reference captures
 dist/                        gitignored exports

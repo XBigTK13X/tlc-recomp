@@ -7,11 +7,14 @@ const NO_HANDLE = 0
 
 var pack: TlcPack = null
 var player: AudioStreamPlayer
+var seamless_loops = false
 var _handle = NO_HANDLE
 var _key = ""
 var _last_handle = NO_HANDLE
 var _muted = false
 var _paused = false
+var _held = false
+var _waiting = false
 var _looping = false
 var _registered_streams: Dictionary = {}
 
@@ -44,9 +47,11 @@ func play_stream(key: String, stream: AudioStreamWAV, loop: bool = false) -> int
 		_handle = handle
 		_key = key
 		_looping = loop
-		player.stream = _without_loop(stream)
-		player.play()
-		player.stream_paused = _paused
+		player.stream = TlcSoundPool.looped_copy(stream) if loop and seamless_loops else _without_loop(stream)
+		_waiting = _held
+		if not _waiting:
+			player.play()
+		_apply_pause()
 	if replaced_handle != NO_HANDLE:
 		finished.emit(replaced_handle, replaced_key)
 	if is_silent:
@@ -77,14 +82,28 @@ func is_muted() -> bool:
 
 func pause() -> void:
 	_paused = true
-	player.stream_paused = true
+	_apply_pause()
 
 func resume() -> void:
 	_paused = false
-	player.stream_paused = false
+	_apply_pause()
 
 func is_paused() -> bool:
 	return _paused
+
+func set_held(on: bool) -> void:
+	_held = on
+	_apply_pause()
+
+func is_held() -> bool:
+	return _held
+
+func _apply_pause() -> void:
+	if not _waiting:
+		player.stream_paused = _paused or _held
+	elif not _paused and not _held:
+		_waiting = false
+		player.play()
 
 static func _without_loop(stream: AudioStreamWAV) -> AudioStreamWAV:
 	if stream.loop_mode == AudioStreamWAV.LOOP_DISABLED:
@@ -97,6 +116,7 @@ func _release() -> void:
 	_handle = NO_HANDLE
 	_key = ""
 	_looping = false
+	_waiting = false
 	player.stop()
 	player.stream = null
 
@@ -106,7 +126,7 @@ func is_looping() -> bool:
 func _on_track_ended() -> void:
 	if _looping:
 		player.play()
-		player.stream_paused = _paused
+		_apply_pause()
 	else:
 		_complete_track()
 
