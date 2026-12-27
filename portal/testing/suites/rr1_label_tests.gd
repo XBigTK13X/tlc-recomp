@@ -30,8 +30,8 @@ func _start(runner: Node, save_name: String, level: int, demo_seen: bool):
 	var harness = Rr1TestSupport.start(runner, save_name, [PROFILE])
 	harness.module.session.set_active_profile(PROFILE)
 	harness.module.session.set_level(PROFILE, "label", level)
-	harness.module.hub_greeted = true
-	harness.module.label_demo_seen = demo_seen
+	harness.module.session.hub_greeted = true
+	harness.module.session.label_demo_seen = demo_seen
 	harness.goto_activity("label")
 	return harness
 
@@ -92,7 +92,7 @@ func _test_demo_skip_and_higher_level(runner: Node) -> void:
 		runner.assert_true(harness.base_script() == LABEL_SCREEN and harness.base().entered_from_demo, "the demo " + input + " skips to play")
 		harness.stop()
 	var harness = _start(runner, "label_level_two", 2, false)
-	runner.assert_true(harness.base_script() == LABEL_SCREEN and harness.module.label_demo_seen, "a first visit at level 2 goes straight to play and marks the demo seen")
+	runner.assert_true(harness.base_script() == LABEL_SCREEN and harness.module.session.label_demo_seen, "a first visit at level 2 goes straight to play and marks the demo seen")
 	harness.stop()
 
 func _test_round(runner: Node, level: int) -> void:
@@ -170,6 +170,11 @@ func _test_wrong_letters(runner: Node) -> void:
 func _test_help_dog_mat_escape(runner: Node) -> void:
 	var harness = _start_play(runner, "label_help", 1)
 	var screen = harness.base()
+	harness.click(DOG_POINT)
+	harness.press(KEY_F1)
+	_wait_accepting(harness)
+	harness.step(2)
+	runner.assert_true(screen.is_accepting() and screen.board.lit_can < 0, "help asked for while the dog talks is dropped")
 	harness.sounds.clear()
 	harness.press(KEY_F1)
 	harness.step()

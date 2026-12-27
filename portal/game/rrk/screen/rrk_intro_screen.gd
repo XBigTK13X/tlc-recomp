@@ -19,6 +19,7 @@ var handed_off = false
 func enter() -> void:
 	skip_allowed = start_stage == RrkIntroStages.FIRST_STAGE
 	hotspots.add_rect(CLICK_SPOT, full_screen())
+	default_cursor = RrkAssets.CURSOR_ARROW
 	hotspots.add_rect(SKIP_SPOT, Rect2i())
 	hotspots.add_rect(BACK_SPOT, Rect2i())
 	hotspots.bind_key(KEY_SPACE, SKIP_SPOT)

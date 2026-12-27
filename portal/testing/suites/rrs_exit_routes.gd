@@ -14,12 +14,11 @@ const JournalRoute = preload("res://testing/suites/rrs_exit_route_journal.gd")
 const EmailRoute = preload("res://testing/suites/rrs_exit_route_email.gd")
 const ClosingRoute = preload("res://testing/suites/rrs_exit_route_closing.gd")
 const PlacesRoute = preload("res://testing/suites/rrs_exit_route_places.gd")
-const PLACEHOLDER_ROUTES = ["placeholder_leave"]
 
 var module: RrsModule
 
 static func all_routes() -> Array:
-	return PLACEHOLDER_ROUTES + OpeningRoute.ROUTES + SignInRoute.ROUTES + WorldRoute.ROUTES + OverlayRoute.ROUTES + LeavingRoute.ROUTES + SkillwayRoute.ROUTES + MirrorRoute.ROUTES + MirrorHallRoute.ROUTES + RunwayRoute.ROUTES + ScienceRoute.ROUTES + JournalRoute.ROUTES + EmailRoute.ROUTES + ClosingRoute.ROUTES + PlacesRoute.ROUTES
+	return OpeningRoute.ROUTES + SignInRoute.ROUTES + WorldRoute.ROUTES + OverlayRoute.ROUTES + LeavingRoute.ROUTES + SkillwayRoute.ROUTES + MirrorRoute.ROUTES + MirrorHallRoute.ROUTES + RunwayRoute.ROUTES + ScienceRoute.ROUTES + JournalRoute.ROUTES + EmailRoute.ROUTES + ClosingRoute.ROUTES + PlacesRoute.ROUTES
 
 func leave(portal_host: Node, route: String) -> bool:
 	module = portal_host.module
@@ -31,16 +30,8 @@ func leave(portal_host: Node, route: String) -> bool:
 		module.leave_game()
 		_step_until(func(): return exited)
 		return exited
-	if route in OpeningRoute.ROUTES:
-		if not OpeningRoute.reach(module, clock, route):
-			return false
-	else:
-		module.flow.handle_input(EngineTestSupport.key_press(KEY_SPACE))
-		_step()
-		module.replace_screen("tower_room")
-		_step()
-		if not module.flow.base_screen() is RrsPlaceholderScreen:
-			return false
+	if not OpeningRoute.reach(module, clock, route):
+		return false
 	module.flow.handle_input(EngineTestSupport.key_press(KEY_ESCAPE))
 	_step()
 	if module.flow.top_screen() is RrsQuitQuestion:

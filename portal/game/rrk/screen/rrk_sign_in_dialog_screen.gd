@@ -20,6 +20,7 @@ func enter() -> void:
 		panel.set_placed_position(RrkAssets.SIGN_IN_PANEL_POSITION)
 		panel.show_cel(0)
 	hotspots.add_rect(BLOCK_SPOT, full_screen())
+	spot_cursors[BLOCK_SPOT] = RrkAssets.CURSOR_ARROW
 	hotspots.add_rect(FIRST_SPOT, first_rect)
 	hotspots.add_rect(SECOND_SPOT, second_rect)
 	hotspots.bind_key(KEY_ESCAPE, BACK_SPOT)

@@ -141,6 +141,9 @@ func _test_wrong_pick(runner: Node) -> void:
 		runner.assert_true([screen.word_sign.shown_label.text, screen.word_sign.blank_label.text] == prompt and screen.rules.try_count == 1, "L%d wrong pick leaves the sign and counts a try" % level)
 		harness.stop()
 
+func _resting(actor: TlcActor) -> bool:
+	return actor.is_active() and actor.track_index == Rr2Assets.SheetTrack.FIRST
+
 func _test_correct_pick(runner: Node) -> void:
 	for level in [0, 2]:
 		var harness = _start(runner, level)
@@ -160,6 +163,7 @@ func _test_correct_pick(runner: Node) -> void:
 		else:
 			var listed = screen.word_sign.list_labels[0]
 			runner.assert_true(listed.text == tile.text + screen.rules.current.shown and listed.anchor_point == Vector2i(310 - listed.measure(listed.text), 205) and screen.word_sign.blank_label.text == "____", "L2 lists the built word and shows the prompt again")
+			runner.assert_true(not screen.board.is_posing() and _resting(screen.board.head) and _resting(screen.board.body), "the rabbit rests again after its reaction")
 		harness.stop()
 
 func _test_selection_and_lock(runner: Node) -> void:

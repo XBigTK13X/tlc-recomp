@@ -6,6 +6,8 @@ signal ended
 const CUE_SAM = "sam"
 const CUE_VISITOR = "visitor"
 const CUE_VISITOR_LEAVES = "visitor_leaves"
+const CUE_PROP = "prop"
+const PAUSE_STEP_MILLISECONDS = 125
 
 var lips = RrsLips.new()
 var speaker = CUE_SAM
@@ -22,6 +24,7 @@ var _talking_actor: TlcActor = null
 var _talking_speaker = CUE_SAM
 var _rest_event = 0
 var _held_entries: Array = []
+var _pause_left = 0
 
 static func create(screen: RrsScreen, cue: Callable, is_busy: Callable, talker: Callable) -> RrsLineQueue:
 	var queue = RrsLineQueue.new()
@@ -39,6 +42,13 @@ func start(entries: Array) -> void:
 	_running = not entries.is_empty()
 	_continue()
 
+func start_after_clip(entries: Array) -> void:
+	if current_key == "":
+		start(entries)
+		return
+	_entries = entries
+	_next_entry = 0
+
 func stop() -> void:
 	if current_key != "":
 		_screen.stop_sound_key(current_key)
@@ -47,6 +57,7 @@ func stop() -> void:
 	_rest_mouth()
 	_entries = []
 	_next_entry = 0
+	_pause_left = 0
 	_running = false
 
 func is_running() -> bool:
@@ -76,6 +87,7 @@ func advance(milliseconds: int) -> void:
 	if _talking_actor != null:
 		lips.counts_only = _is_hidden(_talking_speaker)
 	lips.advance(milliseconds)
+	_pause_left = maxi(_pause_left - milliseconds, 0)
 	_continue()
 
 func is_talking(actor: TlcActor) -> bool:
@@ -92,7 +104,7 @@ func _continue() -> void:
 			if _screen.module.host.sound_pool.is_active(current_handle):
 				return
 			current_key = ""
-		if _is_busy.call():
+		if _pause_left > 0 or _is_busy.call():
 			return
 		if _next_entry >= _entries.size():
 			_running = false
@@ -102,11 +114,14 @@ func _continue() -> void:
 		_next_entry += 1
 		if entry.has("cue"):
 			_take_cue(str(entry.cue))
+		elif entry.has("pause"):
+			_pause_left = int(entry.pause) * PAUSE_STEP_MILLISECONDS
 		else:
 			_say(entry)
 
 func _take_cue(cue: String) -> void:
-	speaker = CUE_SAM if cue == CUE_SAM else CUE_VISITOR
+	if cue != CUE_PROP:
+		speaker = CUE_SAM if cue == CUE_SAM else CUE_VISITOR
 	_cue.call(cue)
 
 func _say(entry: Dictionary) -> void:

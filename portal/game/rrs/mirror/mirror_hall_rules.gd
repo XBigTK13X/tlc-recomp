@@ -22,6 +22,3 @@ static func dismisses_visitor(finished: bool, has_round: bool) -> bool:
 
 static func enter_leaves(finished: bool) -> bool:
 	return finished
-
-static func next_different(previous: int, drawn: int, count: int) -> int:
-	return (drawn + 1) % count if drawn == previous else drawn

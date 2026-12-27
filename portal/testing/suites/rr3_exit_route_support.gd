@@ -1,6 +1,5 @@
 extends "res://testing/suites/shell_exit_routes.gd"
 
-const PlaceholderScreen = preload("res://game/rr3/screen/rr3_placeholder_screen.gd")
 const PROFILE_NAME = "Stress"
 const MARKER_ACTIVITY = "whats_the_scoop"
 const MARKER_LEVEL = 2
@@ -149,10 +148,10 @@ func _enter_activity(activity: String) -> bool:
 		return true
 	if activity == PRESS:
 		return _show(module.show_press_board) and _screen() is Rr3PressScreen
-	return _screen() is PlaceholderScreen and _screen().activity == activity
+	return false
 
 func _is_activity() -> bool:
-	return _screen() is PlaceholderScreen or _screen() is Rr3ScoopScreen or _screen() is Rr3ScoopMovies or _screen() is Rr3ClueHoundsScreen or _screen() is Rr3SneakPeekScreen or _screen() is Rr3ClueHoundsMovies or _screen() is Rr3EdWordsScreen or _screen() is Rr3EdWordsMovies
+	return _screen() is Rr3ScoopScreen or _screen() is Rr3ScoopMovies or _screen() is Rr3ClueHoundsScreen or _screen() is Rr3SneakPeekScreen or _screen() is Rr3ClueHoundsMovies or _screen() is Rr3EdWordsScreen or _screen() is Rr3EdWordsMovies
 
 func _open_options() -> bool:
 	module.open_options()

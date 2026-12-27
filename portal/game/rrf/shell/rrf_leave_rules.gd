@@ -4,7 +4,7 @@ extends RefCounted
 enum BackAction { CLOSE, ASK, ROUTE, SCREEN, NOTHING }
 
 const HUB_SCREEN = "hub"
-const SCREEN_DECIDES = ["opening", "travel", "hour_movie", "options", "finale"]
+const SCREEN_DECIDES = ["opening", "travel", "options", "finale"]
 const CLOSING = ["remove_name", "sign_in_notice", "progress_picture", "yes_no"]
 const ASKING = ["sign_in", "hub"]
 const TO_HUB = ["progress_clock"]

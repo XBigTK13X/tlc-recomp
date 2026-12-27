@@ -1,9 +1,9 @@
 class_name RrsModule
 extends TlcShellModule
 
-const PlaceholderScreen = preload("res://game/rrs/screen/rrs_placeholder_screen.gd")
 const OpeningScreen = preload("res://game/rrs/screen/rrs_opening_screen.gd")
 const SignInScreen = preload("res://game/rrs/screen/rrs_sign_in_screen.gd")
+const TransitionScreen = preload("res://game/rrs/screen/rrs_transition_screen.gd")
 const WorldScreen = preload("res://game/rrs/screen/rrs_world_screen.gd")
 
 const MirrorScreen = preload("res://game/rrs/mirror/rrs_mirror_screen.gd")
@@ -13,6 +13,10 @@ const ScienceScreen = preload("res://game/rrs/science/rrs_science_screen.gd")
 const JournalScreen = preload("res://game/rrs/journal/rrs_journal_screen.gd")
 const EmailScreen = preload("res://game/rrs/email/rrs_email_screen.gd")
 
+const ActivityRoomScreen = preload("res://game/rrs/world/rrs_activity_room_screen.gd")
+const RunwayEntranceScreen = preload("res://game/rrs/runway/rrs_runway_entrance_screen.gd")
+const SkillwayEntranceScreen = preload("res://game/rrs/skillway/rrs_skillway_entrance_screen.gd")
+const TowerRoomScreen = preload("res://game/rrs/world/rrs_tower_room_screen.gd")
 const MovieScreen = preload("res://game/rrs/closing/rrs_movie_screen.gd")
 const ClosingRoomScreen = preload("res://game/rrs/closing/rrs_closing_room_screen.gd")
 
@@ -68,7 +72,7 @@ var _lips: Dictionary = {}
 var _history: Array = []
 
 static func launcher_art(pack: TlcPack) -> Texture2D:
-	var image = pack.background_in_palette_colors(RrsAssets.PLACEHOLDER_BACKGROUND, RrsAssets.PLACEHOLDER_PALETTE)
+	var image = pack.background_in_palette_colors(RrsAssets.SIGN_IN_BACKGROUND, RrsAssets.SIGN_IN_PALETTE)
 	if image == null:
 		return null
 	return ImageTexture.create_from_image(image)
@@ -169,8 +173,17 @@ func replace_overlay(screen_name: String) -> void:
 			_enter_route({"name": screen_name, "argument": 0}))
 
 func open_stop() -> void:
-	var closing = session.current_stop().get("screen", "") == CLOSING_SCREEN
-	replace_screen(CLOSING_SCREEN if closing else TRANSITION_SCREEN)
+	var stop = session.current_stop()
+	travel(str(stop.screen), int(stop.song))
+
+func travel(destination: String, argument: int = 0) -> bool:
+	if not BASE_SCREENS.has(destination):
+		return false
+	var row = _transition_row(destination, argument)
+	if row.is_empty():
+		return replace_screen(destination, argument)
+	_request(_enter_route.bind({"name": TRANSITION_SCREEN, "argument": argument, "destination": destination, "row": row}, false))
+	return true
 
 func replace_screen_with_overlay(screen_name: String, argument: int, overlay_name: String) -> bool:
 	if not is_known_screen(screen_name) or (overlay_name != "" and not OVERLAY_SCREENS.has(overlay_name)):
@@ -234,19 +247,53 @@ func _enter_route(route: Dictionary, remember: bool = true) -> void:
 	current_route = route
 	flow.goto(_build_screen(route))
 
+func _transition_row(destination: String, argument: int) -> Dictionary:
+	var table = words().table(RrsAssets.TABLE_TRANSITIONS)
+	return TransitionScreen.row_for(table, destination, argument, int(session.record().get("activity", 0)), session.random)
+
+func _transition_screen(route: Dictionary) -> RrsTransitionScreen:
+	var transition = TransitionScreen.new()
+	transition.module = self
+	if route.has("destination"):
+		transition.destination = route.destination
+		transition.argument = route.argument
+		transition.row = route.row
+	else:
+		var stop = session.current_stop()
+		transition.destination = str(stop.screen)
+		transition.argument = int(stop.song)
+		transition.row = _transition_row(transition.destination, transition.argument)
+	return transition
+
 func _build_screen(route: Dictionary) -> TlcScreen:
 	if route.name == FIRST_SCREEN:
 		var opening = OpeningScreen.new()
 		opening.module = self
 		return opening
 	if route.name == SIGN_IN_SCREEN:
-		var sign_in = SignInScreen.new()
-		sign_in.module = self
-		return sign_in
+		return _sign_in_screen()
 	if route.name == WORLD_SCREEN:
 		var world = WorldScreen.new()
 		world.module = self
 		return world
+	if route.name == TRANSITION_SCREEN and session.has_active():
+		return _transition_screen(route)
+	if route.name == RrsProgress.ENTRY_ACTIVITY_ROOM and session.has_active():
+		var activity_room = ActivityRoomScreen.new()
+		activity_room.module = self
+		return activity_room
+	if route.name == RrsProgress.ENTRY_RUNWAY and session.has_active():
+		var runway_entrance = RunwayEntranceScreen.new()
+		runway_entrance.module = self
+		return runway_entrance
+	if route.name == RrsProgress.ENTRY_SKILLWAY and session.has_active():
+		var skillway_entrance = SkillwayEntranceScreen.new()
+		skillway_entrance.module = self
+		return skillway_entrance
+	if route.name == RrsProgress.SCREEN_TOWER_ROOM and session.has_active():
+		var tower_room = TowerRoomScreen.new()
+		tower_room.module = self
+		return tower_room
 	if route.name == BEZEL_OVERLAY:
 		var bezel = BezelScreen.new()
 		bezel.module = self
@@ -303,12 +350,12 @@ func _build_screen(route: Dictionary) -> TlcScreen:
 		return _remove_dialog()
 	if route.name == FULL_SCREEN_NOTICE:
 		return _full_dialog()
-	var screen: RrsPlaceholderScreen = PlaceholderScreen.new()
-	screen.module = self
-	screen.screen_name = route.name
-	screen.argument = route.argument
-	screen.is_overlay = OVERLAY_SCREENS.has(route.name)
-	return screen
+	return _sign_in_screen()
+
+func _sign_in_screen() -> RrsSignInScreen:
+	var sign_in = SignInScreen.new()
+	sign_in.module = self
+	return sign_in
 
 func _quit_question() -> RrsQuitQuestion:
 	var question = QuitQuestion.new()

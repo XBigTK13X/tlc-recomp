@@ -56,6 +56,7 @@ func enter() -> void:
 	complete = session().counter(path) >= RrkGetYourBearingsRules.FULL_COUNTER
 	show_scene(RrkAssets.GET_YOUR_BEARINGS_BACKGROUND, RrkAssets.GET_YOUR_BEARINGS_BACKGROUND)
 	hotspots.add_rect(BACK_SPOT, RrkAssets.GET_YOUR_BEARINGS_BACK_REGION)
+	spot_cursors[BACK_SPOT] = RrkAssets.CURSOR_ARROW_WEST
 	hotspots.add_rect(GIGGLE_SPOT, RrkAssets.GET_YOUR_BEARINGS_GIGGLE_REGION)
 	hotspots.bind_key(KEY_ESCAPE, BACK_SPOT)
 	_build_scene()

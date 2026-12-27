@@ -9,6 +9,7 @@ func run(runner: Node) -> void:
 	_test_cap(runner)
 	_test_levels(runner)
 	_test_round_trip(runner)
+	_test_choices_per_profile(runner)
 	_test_corrupt_file(runner)
 	_clear_directory()
 
@@ -68,6 +69,22 @@ func _test_round_trip(runner: Node) -> void:
 	runner.assert_true(loaded.profile_names() == ["Amy"] and loaded.level("Amy", "label") == 4 and loaded.active_profile == "Amy" and not loaded.speech_enabled and loaded.sound_enabled and loaded.sort_speed == 3 and loaded.control_panel_opened_before, "a saved session loads back unchanged")
 	var stored = JSON.parse_string(FileAccess.get_file_as_string(session.save_path))
 	runner.assert_true(stored is Dictionary and stored.profiles.Amy.levels.keys().size() == 4 and stored.profiles.Amy.has("created_at"), "the file stores per-activity levels and a creation time")
+
+func _test_choices_per_profile(runner: Node) -> void:
+	_clear_directory()
+	var session = Rr1Session.load_from(SAVE_DIRECTORY)
+	session.create_profile("Amy")
+	session.create_profile("Bob")
+	session.set_active_profile("Amy")
+	var changed = {"speech_enabled": false, "sound_enabled": false, "sort_speed": 2, "control_panel_opened_before": true, "hub_greeted": true, "label_demo_seen": true}
+	for choice in changed:
+		session.set(choice, changed[choice])
+	session.save()
+	var loaded = Rr1Session.load_from(SAVE_DIRECTORY)
+	var kept = changed.keys().filter(func(choice): return loaded.get(choice) != changed[choice])
+	loaded.set_active_profile("Bob")
+	var shared = changed.keys().filter(func(choice): return loaded.get(choice) != Rr1Session.DEFAULT_CHOICES[choice])
+	runner.assert_true(kept.is_empty() and shared.is_empty(), "a second child keeps the defaults when the first one changes the toggles, lost " + str(kept) + " shared " + str(shared))
 
 func _test_corrupt_file(runner: Node) -> void:
 	_clear_directory()

@@ -67,11 +67,14 @@ func run(runner: Node) -> void:
 	_test_highlight(runner)
 	_test_north_region(runner)
 	_test_leaving(runner)
+	_test_read_back(runner)
+	_test_end_page(runner)
+	_test_saving(runner)
 
 func _open(runner: Node, intro_played: bool, stored: Array = [], music: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 	var harness = Harness.new()
-	harness.attach(runner, "rrk", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
+	harness.attach(runner, "rrk", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY, RrkAssets.NATIVE_SIZE)
 	harness.finishes_sounds = false
 	harness.module = RrkModule.new()
 	harness.start_module()
@@ -138,7 +141,7 @@ func _test_book_region(runner: Node) -> void:
 	harness.press_spot(Screen.SPOT_BOOK)
 	var prompts: Array = harness.module.words().table(RrkAssets.TABLE_CAMP_LIBRARY).character_prompts
 	var ok = harness.module.stage.background_key == RrkAssets.LIBRARY_BOOK_CHARACTER_BACKGROUND and screen.hotspots.input_locked
-	ok = ok and screen.pages.characters.all(func(player): return player.visible) and not screen.mattie.visible and screen.shelf_books.all(func(book): return not book.visible)
+	ok = ok and screen.pages.characters.all(func(player): return player.visible) and not screen.mattie.visible and screen.shelf_books.values().all(func(book): return not book.visible)
 	var music = harness.host.music_player
 	ok = ok and music != null and music.is_idle()
 	runner.assert_true(ok, "the book region shows the character page, locks input, and stops the music")
@@ -291,4 +294,106 @@ func _test_leaving(runner: Node) -> void:
 	harness.module.handle_back()
 	harness.step(CHANGE_TICKS)
 	runner.assert_true(harness.module.current_route.name == "entrance", "back from the shelf returns to the entrance")
+	_close(harness)
+
+func _open_read_back(runner: Node, stored: Array = [], printing: bool = false) -> Harness:
+	var harness = _open(runner, true, stored)
+	harness.module.session.set_printing_enabled(printing)
+	harness.press_spot(Screen.SPOT_BOOK)
+	harness.settle()
+	harness.press_spot(Pages.SPOT_CHARACTER + "2")
+	harness.settle()
+	for option in [1, 2, 0, 1]:
+		harness.press_spot(Pages.SPOT_OPTION + str(option))
+		harness.press_spot(Pages.SPOT_RIGHT)
+		if harness.screen().phase == Screen.Phase.PAGE:
+			_wait_for_turn(harness)
+			harness.settle()
+	return harness
+
+func _open_end_page(runner: Node, stored: Array = [], printing: bool = false) -> Harness:
+	var harness = _open_read_back(runner, stored, printing)
+	harness.settle()
+	harness.step_until(func(): return not harness.screen().hotspots.input_locked, SETTLE_LIMIT)
+	return harness
+
+func _test_read_back(runner: Node) -> void:
+	var harness = _open_read_back(runner)
+	var screen = harness.screen()
+	var spacer = RrkAssets.LIBRARY_SPACER_SOUND
+	var expected: Array = [spacer]
+	for page in 4:
+		expected.append_array([screen.rules.clip(page).sound, spacer])
+	var first_clip = screen.played_clips.size() - 1
+	var wrong: Array = []
+	for page in 4:
+		harness.finish_clip()
+		var shown = screen.pages.pictures.filter(func(picture): return picture != null).size()
+		if shown != page + 1 or _sentence_text(screen) != harness.pack.text(screen.rules.text_key(page)) or screen.narrator.highlighted != 1:
+			wrong.append(page)
+		if screen.phase != Screen.Phase.READ_BACK or not screen.hotspots.input_locked or screen.pages.right_arrow.visible or not screen.pages.icons.is_empty():
+			wrong.append("controls on %d" % page)
+		harness.finish_clip()
+	runner.assert_true(wrong.is_empty(), "each read-back sentence adds its picture and text while input is locked: " + str(wrong))
+	runner.assert_true(screen.played_clips.slice(first_clip) == expected and screen.phase == Screen.Phase.END_PAGE, "the read-back plays four sentences between spacers and opens the end page after the fourth")
+	_close(harness)
+	harness = _open_read_back(runner)
+	harness.finish_clip()
+	harness.press(KEY_ESCAPE)
+	var clips = harness.screen().played_clips.size()
+	harness.step(30)
+	runner.assert_true(harness.screen().phase == Screen.Phase.SHELF and harness.screen().played_clips.size() == clips and harness.screen().shelf_books.is_empty(), "escape during the read-back stops it and returns to the shelf")
+	_close(harness)
+
+func _test_end_page(runner: Node) -> void:
+	var harness = _open_end_page(runner, [], true)
+	var screen = harness.screen()
+	var reader = screen.reader
+	var ok = reader.the_end.runs[0].text == harness.pack.text(screen.rules.table.the_end) and reader.by_line.runs[0].text.ends_with(PLAYER_NAME)
+	ok = ok and screen.pages.sentence == null and screen.pages.pictures.all(func(picture): return picture == null)
+	runner.assert_true(ok and reader.print_button != null and reader.worm.visible, "the end page shows the end text, the by line, the print button, and the bookworm")
+	var variants: Array = []
+	var stuck: Array = []
+	for ii in 12:
+		harness.press_spot(RrkCampLibraryReader.SPOT_WORM)
+		if not screen.hotspots.input_locked or reader.worm.visible:
+			stuck.append(ii)
+		variants.append(reader.variant)
+		harness.step_until(func(): return not screen.hotspots.input_locked, SETTLE_LIMIT)
+		if not reader.worm.visible or screen.hotspots.input_locked:
+			stuck.append(ii)
+	var repeated = range(1, variants.size()).filter(func(index): return variants[index] == variants[index - 1])
+	runner.assert_true(stuck.is_empty() and repeated.is_empty(), "each bookworm click plays another trick and then rests: " + str(variants))
+	_close(harness)
+	harness = _open_end_page(runner)
+	runner.assert_true(harness.screen().reader.print_button == null and harness.screen().reader.worm.visible, "the end page has no print button with printing off")
+	_close(harness)
+
+func _test_saving(runner: Node) -> void:
+	var story = [2, 1, 2, 0, 1]
+	var harness = _open_end_page(runner)
+	var screen = harness.screen()
+	var lines: Array = harness.module.words().table(RrkAssets.TABLE_CAMP_LIBRARY).saved_lines
+	harness.press_spot(Pages.SPOT_NORTH)
+	runner.assert_true(screen.played_clips.back() == lines[0] and screen.phase == Screen.Phase.SAVING, "leaving the end page plays the saved line")
+	harness.settle()
+	var clean = screen.reader.the_end == null and screen.reader.worm == null and screen.phase == Screen.Phase.SHELF
+	var stored = RrkSession.load_from(SAVE_DIRECTORY)
+	stored.set_active_profile(PLAYER_NAME)
+	runner.assert_true(clean and screen.shelf_books.size() == 1 and stored.library_books()[0] == story, "the finished story is on the shelf and in the saved profile")
+	_close(harness)
+	var full: Array = []
+	for slot in 16:
+		full.append([0, 0, 0, 0, 0])
+	harness = _open_end_page(runner, full)
+	screen = harness.screen()
+	harness.press(KEY_ESCAPE)
+	runner.assert_true(screen.played_clips.back() == lines[1] and harness.module.session.library_books()[0] == story, "a full shelf replaces its first book and plays the full line")
+	harness.press(KEY_ESCAPE)
+	runner.assert_true(screen.phase == Screen.Phase.SHELF and screen.shelf_books.size() == 16 and harness.module.session.library_books()[1] == full[1], "a second escape skips the line and saves nothing more")
+	_close(harness)
+	harness = _open_end_page(runner)
+	var session = harness.module.session
+	harness.module.shutdown()
+	runner.assert_true(session.library_books()[0] == story, "closing the game on the end page keeps the story")
 	_close(harness)

@@ -147,6 +147,11 @@ func _row_center(row: int) -> Vector2:
 
 func _test_rows_and_play(runner: Node) -> void:
 	var harness = _sign_in(runner, "rows", ["Amy", "Bob", "Cat", "Dan"])
+	var session: Rr1Session = harness.module.session
+	session.set_active_profile("Cat")
+	session.sound_enabled = false
+	session.set_active_profile("Amy")
+	session.hub_greeted = true
 	var sign_in = harness.base()
 	runner.assert_true(sign_in.roster_view.label_texts() == [["Amy", Rr1Assets.SIGN_IN_COMPLETION_INK], ["Bob", Rr1Assets.SIGN_IN_ROSTER_INK], ["Cat", Rr1Assets.SIGN_IN_ROSTER_INK]], "three rows show with the first name highlighted")
 	harness.click(_row_center(2))
@@ -165,6 +170,9 @@ func _test_rows_and_play(runner: Node) -> void:
 	runner.assert_true(sign_in.roster.selected_name() == "Cat" and sign_in.roster_view.label_texts().has(["C", Rr1Assets.SIGN_IN_TYPED_INK]) and sign_in.roster_view.label_texts().has(["at", Rr1Assets.SIGN_IN_COMPLETION_INK]), "typing highlights the closest match with the typed part and the rest in separate inks")
 	harness.click(_button_center(SignInButton.PLAY))
 	harness.step_until(func(): return harness.base_script() == Rr1TestSupport.STATION_HUB_SCREEN, IDLE_TICK_LIMIT)
+	harness.step(2)
+	harness.settle_hub()
+	runner.assert_true(harness.sounds.has(Rr1Assets.HUB_FIRST_VISIT_GREETING) and harness.host.sound.is_category_muted(TlcSoundChannel.Category.EFFECT) and not harness.host.sound.is_category_muted(TlcSoundChannel.Category.SPEECH), "Play applies the child's own sound toggles and greets them even after another child was greeted")
 	runner.assert_true(harness.module.session.active_profile == "Cat" and harness.module.session.profile_count() == 4, "Play signs in the highlighted profile without adding one")
 	harness.stop()
 

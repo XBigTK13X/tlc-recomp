@@ -208,6 +208,7 @@ func _press_play() -> void:
 		session.create_profile(roster.pending_name())
 	session.set_active_profile(roster.selected_name())
 	session.save()
+	module.apply_sound_settings()
 	module.show_station_hub()
 
 func _start_exit() -> void:

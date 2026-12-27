@@ -54,6 +54,7 @@ func enter() -> void:
 	cards = RrkCanoeMatchCards.new(self)
 	reward = RrkCanoeMatchReward.new(self)
 	hotspots.add_rect(BACK_SPOT, RrkAssets.CANOE_MATCH_BACK_REGION)
+	spot_cursors[BACK_SPOT] = RrkAssets.CURSOR_ARROW_SOUTHWEST
 	hotspots.add_rect(GIGGLE_SPOT, RrkAssets.CANOE_MATCH_GIGGLE_REGION)
 	hotspots.bind_key(KEY_ESCAPE, BACK_SPOT)
 	refresh_music()

@@ -83,7 +83,7 @@ func _test_lessons(runner: Node) -> void:
 			return screen.phase == Rr2WordMineScreen.Phase.IDLE)
 		var heard = _heard(harness).filter(func(key): return not key.begins_with(Rr2Assets.WORD_MINE_TITLE_SOUNDS[0].left(-2)) or key == Rr2Assets.WORD_MINE_CART_LEAVES_SOUND or key == Rr2Assets.WORD_MINE_TYPING_SOUND)
 		runner.assert_true(done and _in_order(heard, wanted), "L%d lesson requests its sounds in order %s" % [level, str(heard)])
-		var normal = screen.rules.current != demo and _shown(screen.board.tiles) == screen.board.tiles.size() and screen.rules.try_count == 0 and screen.rules.correct_count == 0 and screen.board.body.track_index == 6
+		var normal = screen.rules.current != demo and _shown(screen.board.tiles) == screen.board.tiles.size() and screen.rules.try_count == 0 and screen.rules.correct_count == 0 and screen.board.body.track_index == Rr2Assets.SheetTrack.FIRST
 		runner.assert_true(normal and screen.word_sign.shown_label.ink == Rr2Assets.WORD_MINE_INK and not screen.hotspots.has_spot(Rr2WordMineScreen.SKIP_SPOT), "L%d lesson ends in a normal round with nothing counted" % level)
 		if level == 3:
 			runner.assert_true(typed.has("i") and typed.has("ir") and typed.has("irp"), "the L3 lesson types its letters on the sign %s" % str(typed))

@@ -110,8 +110,7 @@ class Harness:
 		step(2)
 
 	func on_room() -> bool:
-		var base = module.flow.base_screen()
-		return base is RrsPlaceholderScreen and base.screen_name == RrsProgress.ENTRY_ACTIVITY_ROOM
+		return module.flow.base_screen() is RrsActivityRoomScreen
 
 func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):

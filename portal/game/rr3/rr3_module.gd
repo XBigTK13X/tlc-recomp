@@ -1,7 +1,6 @@
 class_name Rr3Module
 extends TlcShellModule
 
-const PlaceholderScreen = preload("res://game/rr3/screen/rr3_placeholder_screen.gd")
 const SOUND_BANKS_ENTRY = "data/sound_banks.json"
 const TEXTS_ENTRY = "data/texts.json"
 
@@ -152,25 +151,23 @@ func show_activity(activity: String) -> void:
 		return
 	if activity == Rr3Session.activity_name(Rr3Assets.Activity.SCOOP):
 		change_screen(_scoop_movies.bind(Rr3ScoopMovies.Kind.INTRO, 0))
-	elif _clue_hounds_ready(activity):
+	elif activity == Rr3Session.activity_name(Rr3Assets.Activity.CLUE_HOUNDS):
 		change_screen(_clue_movies.bind(Rr3ClueHoundsMovies.Kind.INTRO, 0))
-	elif _sneak_peek_ready(activity):
+	elif activity == Rr3Session.activity_name(Rr3Assets.Activity.SNEAK_PEEK):
 		change_screen(_peek_movies.bind(Rr3SneakPeekMovies.Kind.INTRO, 0))
-	elif _ed_words_ready(activity):
+	elif activity == Rr3Session.activity_name(Rr3Assets.Activity.ED_WORDS):
 		change_screen(_ed_words_movies.bind(Rr3EdWordsMovies.Kind.INTRO, 0))
-	elif activity == Rr3MainMenuRules.PRINTING_PRESS:
-		change_screen(_press_movie)
 	else:
-		change_screen(_placeholder.bind(activity))
+		change_screen(_press_movie)
 
 func restart_activity(activity: String) -> void:
 	if activity == Rr3Session.activity_name(Rr3Assets.Activity.SCOOP):
 		change_screen(_scoop_screen.bind(true))
-	elif _clue_hounds_ready(activity):
+	elif activity == Rr3Session.activity_name(Rr3Assets.Activity.CLUE_HOUNDS):
 		change_screen(_clue_screen.bind(true))
-	elif _sneak_peek_ready(activity):
+	elif activity == Rr3Session.activity_name(Rr3Assets.Activity.SNEAK_PEEK):
 		change_screen(_peek_screen.bind(true))
-	elif _ed_words_ready(activity):
+	elif activity == Rr3Session.activity_name(Rr3Assets.Activity.ED_WORDS):
 		show_ed_words_board(false)
 	else:
 		show_activity(activity)
@@ -341,12 +338,6 @@ func _main_menu_screen() -> Rr3Screen:
 	screen.module = self
 	return screen
 
-func _placeholder(activity: String) -> Rr3Screen:
-	var screen = PlaceholderScreen.new()
-	screen.module = self
-	screen.activity = activity
-	return screen
-
 func _scoop_screen(restarted: bool) -> Rr3Screen:
 	var screen = Rr3ScoopScreen.new()
 	screen.module = self
@@ -359,9 +350,6 @@ func _scoop_movies(kind: Rr3ScoopMovies.Kind, old_level: int) -> Rr3Screen:
 	screen.kind = kind
 	screen.old_level = old_level
 	return screen
-
-func _clue_hounds_ready(activity: String) -> bool:
-	return activity == Rr3Session.activity_name(Rr3Assets.Activity.CLUE_HOUNDS) and not words().clue_stories(level(activity)).is_empty()
 
 func _clue_screen(restarted: bool) -> Rr3Screen:
 	var screen = Rr3ClueHoundsScreen.new()
@@ -376,9 +364,6 @@ func _clue_movies(kind: Rr3ClueHoundsMovies.Kind, old_level: int) -> Rr3Screen:
 	screen.old_level = old_level
 	return screen
 
-func _sneak_peek_ready(activity: String) -> bool:
-	return activity == Rr3Session.activity_name(Rr3Assets.Activity.SNEAK_PEEK) and not words().peek_stories(level(activity)).is_empty()
-
 func _peek_screen(restarted: bool) -> Rr3Screen:
 	var screen = Rr3SneakPeekScreen.new()
 	screen.module = self
@@ -391,9 +376,6 @@ func _peek_movies(kind: Rr3SneakPeekMovies.Kind, old_level: int) -> Rr3Screen:
 	screen.kind = kind
 	screen.old_level = old_level
 	return screen
-
-func _ed_words_ready(activity: String) -> bool:
-	return activity == Rr3Session.activity_name(Rr3Assets.Activity.ED_WORDS) and not words().ed_words_stories(level(activity)).is_empty()
 
 func _ed_words_screen(with_line: bool) -> Rr3Screen:
 	var screen = Rr3EdWordsScreen.new()

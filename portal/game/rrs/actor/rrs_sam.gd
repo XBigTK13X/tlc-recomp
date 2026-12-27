@@ -6,6 +6,7 @@ enum Motion { NONE, DROP, WALK, JUMP, LEAP, CROUCH }
 const SHEETS = {Motion.DROP: RrsAssets.SAM_START_SHEET, Motion.WALK: RrsAssets.SAM_WALK_SHEET, Motion.JUMP: RrsAssets.SAM_JUMP_SHEET, Motion.LEAP: RrsAssets.SAM_LEAP_SHEET, Motion.CROUCH: RrsAssets.SAM_CROUCH_SHEET}
 const START_POSITION = Vector2i(280, 300)
 const WIDTH = 84
+const HEIGHT = 161
 const LAYER = 100
 const HEAD_LAYER = 101
 const BODY_FIRST_EVENT = 2
@@ -105,7 +106,7 @@ func move_by(offset: int) -> void:
 func bounds() -> Rect2i:
 	if motion != Motion.NONE:
 		return _bounds(mover)
-	return _bounds(body).merge(_bounds(head))
+	return Rect2i(position, Vector2i(WIDTH, HEIGHT)).merge(_bounds(body))
 
 func show_mouth(event_index: int) -> void:
 	head.show_event(event_index)

@@ -13,7 +13,8 @@ const ANNOUNCEMENT = [ENTER, KIND, [5, 3, 3], NAME, [6, 3, 3], SOUND, [5, 3, 3],
 const SILENT_ANNOUNCEMENT = [ENTER, FISH]
 const LABEL_NAMING = [ENTER, KIND, [5, 3, 3], NAME, [6, 3, 3], SOUND, [5, 3, 3]]
 
-const CATCH_FACE_TRACKS = [3, 1]
+const CATCH_FACE_TRACK = 3
+const SETTLED_FACE_TRACK = 1
 
 const BLINK_LEFT = "blink_left"
 const BLINK_BOTH = "blink_both"

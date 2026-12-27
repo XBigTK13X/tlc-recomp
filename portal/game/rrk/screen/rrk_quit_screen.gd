@@ -26,6 +26,7 @@ func enter() -> void:
 	if no_head != null:
 		no_head.play_sequence(RrkAssets.QUIT_NO_SEQUENCE)
 	hotspots.add_rect(BLOCK_SPOT, full_screen())
+	spot_cursors[BLOCK_SPOT] = RrkAssets.CURSOR_ARROW
 	hotspots.add_rect(YES_SPOT, RrkAssets.QUIT_YES_RECT)
 	hotspots.add_rect(NO_SPOT, RrkAssets.QUIT_NO_RECT)
 	hotspots.add_rect(BACK_SPOT, Rect2i())

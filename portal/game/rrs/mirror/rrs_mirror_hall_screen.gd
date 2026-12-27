@@ -153,4 +153,4 @@ func _leave_by_door() -> void:
 	has_left = true
 	talker.stop()
 	session().advance()
-	module.replace_screen(RrsModule.PROGRESS_SCREEN)
+	module.travel(RrsModule.PROGRESS_SCREEN)

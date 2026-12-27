@@ -9,7 +9,6 @@ const STATION_HUB_SCREEN = "res://game/rr1/screen/station_hub_screen.gd"
 const MESSAGE_DIALOG = "res://game/rr1/overlay/message_dialog.gd"
 const QUIT_DIALOG = "res://game/rr1/overlay/quit_dialog.gd"
 const CONTROL_PANEL = "res://game/rr1/overlay/control_panel.gd"
-const ACTIVITY_PLACEHOLDER_SCREEN = "res://game/rr1/screen/activity_placeholder_screen.gd"
 const HUB_MAT_POINT = Vector2(470, 190)
 const PANEL_IDLE_TICK_LIMIT = 200
 const PANEL_TEST_PROFILE = "Tester"

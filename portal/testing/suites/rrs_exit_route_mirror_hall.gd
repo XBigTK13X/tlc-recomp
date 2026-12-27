@@ -51,7 +51,7 @@ static func reach(module: RrsModule, clock: TlcClock, route: String) -> bool:
 		DOOR_ROUTE:
 			module.flow.handle_input(EngineTestSupport.mouse_press(DOOR_POINT))
 			clock.step_ticks(2)
-			return module.flow.base_screen() is RrsProgressScreen
+			return module.flow.base_screen() is RrsTransitionScreen
 		BOARD_ROUTE:
 			module.flow.handle_input(EngineTestSupport.mouse_press(VISITOR_POINT))
 			clock.step_ticks(2)

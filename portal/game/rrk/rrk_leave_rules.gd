@@ -34,16 +34,12 @@ static func back_action(screen_name: String, state: Dictionary = {}) -> Dictiona
 			return _action("pop")
 		"pop":
 			return _action("close_pad")
-		"pop_education":
-			return _action("done")
 		"progress":
 			if state.get("page", "hub") == "hub":
 				return _action("goto", "campsite", 12)
 			return _action("done")
 		"dance_hall":
 			return _action("goto", "campsite", 13)
-		"team_screen":
-			return _action("goto", "sign_in")
 		"gateway", "entrance", "play_and_learn", "skill_site":
 			if state.get("own_back", false):
 				return _action("own_back")

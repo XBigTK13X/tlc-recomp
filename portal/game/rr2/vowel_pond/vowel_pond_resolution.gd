@@ -15,17 +15,11 @@ static func create(owner_screen: Rr2VowelPondScreen) -> Rr2VowelPondResolution:
 	return resolution
 
 func run(side: int, outcome: Rr2VowelPondRules.Outcome) -> void:
-	var sequence = screen.sequence
-	var board = screen.board
 	var correct = outcome == Rr2VowelPondRules.Outcome.CORRECT
 	screen.raccoon.rest()
-	var face = board.play_face(Rr2VowelPondBoard.Face.TALK, Rr2VowelPondScripts.CATCH_FACE_TRACKS[0])
-	screen.play_speech(Rr2Assets.vowel_pond_sound(screen.swimmers.fish.sound_id))
-	if not await sequence.until_held(face):
-		return
-	face.play(Rr2VowelPondScripts.CATCH_FACE_TRACKS[1])
-	if not await sequence.until_held(face):
-		return
+	if screen.speaks():
+		screen.board.play_face(Rr2VowelPondBoard.Face.TALK, Rr2VowelPondScripts.CATCH_FACE_TRACK)
+		screen.play_speech(Rr2Assets.vowel_pond_sound(screen.swimmers.fish.sound_id))
 	if not await catch_motion(side, correct):
 		return
 	if correct:
@@ -61,7 +55,6 @@ func _finish_correct(side: int) -> void:
 	var reaction = board.play_side_actor(board.reactions[kind], Rr2Assets.VOWEL_POND_REACTION_POSITIONS[kind], side, track)
 	if not await screen.sequence.until_finished(reaction):
 		return
-	board.rest_face()
 	if screen.rules.has_match_left():
 		screen.raccoon.put_away()
 		screen.swimmers.spawn()
@@ -78,11 +71,11 @@ func _finish_wrong(side: int) -> void:
 	var leaver = board.play_side_actor(board.wrong_leave, Rr2Assets.VOWEL_POND_WRONG_LEAVE_POSITIONS, side, side - 1)
 	if not await sequence.until_finished(leaver):
 		return
-	board.rest_face()
 	screen.swimmers.spawn()
-	screen.finish_resolution()
 	if screen.rules.consume_replay():
 		screen.announce()
+	else:
+		screen.finish_resolution()
 
 func _reward() -> void:
 	var sequence = screen.sequence
@@ -118,6 +111,7 @@ func _reward() -> void:
 	if not level_done:
 		screen.start_round()
 		return
+	board.wipe()
 	for line in Rr2Assets.VOWEL_POND_LEVEL_FINISHED_SPEECH[rules.level]:
 		if not await _say(line):
 			return

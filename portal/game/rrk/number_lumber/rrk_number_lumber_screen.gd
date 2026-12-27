@@ -48,6 +48,7 @@ func enter() -> void:
 	rules = RrkNumberLumberRules.new(rng, words().table(RrkAssets.TABLE_NUMBER_LUMBER))
 	show_scene(RrkAssets.NUMBER_LUMBER_BACKGROUND, RrkAssets.NUMBER_LUMBER_BACKGROUND)
 	hotspots.add_rect(BACK_SPOT, RrkAssets.NUMBER_LUMBER_BACK_REGION)
+	spot_cursors[BACK_SPOT] = RrkAssets.CURSOR_ARROW_SOUTHWEST
 	hotspots.add_rect(GIGGLE_SPOT, RrkAssets.NUMBER_LUMBER_GIGGLE_REGION)
 	hotspots.bind_key(KEY_ESCAPE, BACK_SPOT)
 	_build_scene()

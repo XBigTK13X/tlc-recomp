@@ -10,6 +10,7 @@ const MAT_SPOT = "mat"
 const PLAY_GAME_SPOT = "play_game"
 const HELP_CHOICE = "help"
 const DEMO_CHOICE = "demo"
+const SKIPPABLE = ["intro", "help", "hint"]
 const DEMO_KEYS = [KEY_D, KEY_E, KEY_M, KEY_O]
 const EFFECT_PRIORITY = 5
 
@@ -153,7 +154,7 @@ func _choose(choice: String) -> void:
 	pending_choice = choice
 	if busy and not skip_used:
 		skip_used = true
-		skip_requested = true
+		skip_requested = SKIPPABLE.has(running)
 
 func _dispatch(choice: String) -> void:
 	if CRATE_SPOTS.has(choice):

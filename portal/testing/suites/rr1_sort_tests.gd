@@ -46,7 +46,7 @@ func _start(runner: Node, save_name: String, level: int, tutorial_pending: bool,
 	session.set_sort_tutorial_pending(tutorial_pending)
 	session.set_sort_who_picks(who_picks)
 	session.sort_speed = speed
-	harness.module.hub_greeted = true
+	harness.module.session.hub_greeted = true
 	played = []
 	harness.host.sound.finished.connect(_on_sound_finished)
 	harness.goto_activity("sort")
@@ -85,7 +85,7 @@ func _test_entry_line_over_hub(runner: Node) -> void:
 	var harness = Rr1TestSupport.start(runner, "sort_entry", [PROFILE])
 	harness.module.session.set_active_profile(PROFILE)
 	harness.module.session.set_sort_tutorial_pending(false)
-	harness.module.hub_greeted = true
+	harness.module.session.hub_greeted = true
 	harness.goto_station_hub()
 	harness.settle_hub()
 	harness.finishes_sounds = false
@@ -124,8 +124,11 @@ func _test_tutorial_skip_and_return_visit(runner: Node) -> void:
 	var screen = harness.base()
 	_wait(harness, func(): return screen.phase == screen.Phase.TUTORIAL)
 	harness.step(5)
+	harness.press(KEY_F1)
 	harness.click(_point(Rr1Assets.SORT_PLAY_GAME_RECT))
 	var finished = _accepting(harness)
+	harness.step(2)
+	runner.assert_true(screen.is_accepting() and played.count(Rr1Assets.SORT_NO_CRATE_LINE) == 1, "help asked for in the tutorial adds nothing to its closing line")
 	runner.assert_true(finished and not played.has(Rr1Assets.SORT_TUTORIAL_LINES[7]) and not screen.hotspots.has_spot(screen.PLAY_GAME_SPOT) and screen.crate_state == screen.CrateState.IDLE, "Play Game skips the tutorial to play")
 	harness.press(KEY_ESCAPE)
 	harness.step()
@@ -363,7 +366,33 @@ func _test_mat_panel_changes(runner: Node) -> void:
 	harness.step_until(func(): return harness.panel() == null, STEP_LIMIT)
 	var opened = _wait(harness, func(): return screen.strip.waiting)
 	runner.assert_true(opened and played.has(Rr1Assets.SORT_NO_CRATE_RABBIT_CHILD_PICKS) and screen.strip.tile_count() == SortRules.letters_for_strip(3, harness.module.sort_masks()).size(), "switching to the child picking resets the round and opens the strip")
+	harness.click(Vector2(screen.strip.tile_rect(0).get_center()))
+	_waiting_crate(harness)
+	var child_letter = screen.chosen_letter
+	harness.click(_point(Rr1Assets.SORT_MAT_RECT))
+	harness.step()
+	harness.module.session.set_sort_who_picks(Rr1Session.SORT_RABBIT_PICKS)
+	harness.module.stage.random.seed = _seed_avoiding(child_letter, harness, screen)
+	harness.panel().close_panel()
+	harness.step_until(func(): return harness.panel() == null, STEP_LIMIT)
+	_accepting(harness)
+	runner.assert_true(child_letter != "" and screen.rabbit_picks() and screen.rules.pattern_letter != child_letter, "switching back to the Rabbit drops the child's letter " + child_letter)
+	harness.press(KEY_ESCAPE)
+	harness.step()
+	played.clear()
+	harness.goto_activity("sort")
+	harness.step_until(func(): return harness.base_script() == SORT_SCREEN, STEP_LIMIT)
+	_accepting(harness)
+	runner.assert_true(not played.is_empty() and not played.has(Rr1Assets.SORT_LEVEL_INSTRUCTIONS[2]), "coming back at the level set in the panel does not repeat its instructions " + str(played))
 	harness.stop()
+
+func _seed_avoiding(letter: String, harness, screen) -> int:
+	var random = RandomNumberGenerator.new()
+	for candidate in STEP_LIMIT:
+		random.seed = candidate
+		if SortRules.start_round(screen.level, "", harness.module.sort_words(), harness.module.sort_masks(), random, screen.used_words).pattern_letter != letter:
+			return candidate
+	return 0
 
 func _test_escape_releases(runner: Node) -> void:
 	var harness = _started_play(runner, "sort_escape")

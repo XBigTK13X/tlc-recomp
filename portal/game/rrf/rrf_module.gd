@@ -1,7 +1,6 @@
 class_name RrfModule
 extends TlcShellModule
 
-const PlaceholderScreen = preload("res://game/rrf/screen/rrf_placeholder_screen.gd")
 const OpeningScreen = preload("res://game/rrf/screen/rrf_opening_screen.gd")
 const SignInScreen = preload("res://game/rrf/screen/rrf_sign_in_screen.gd")
 const HubScreen = preload("res://game/rrf/screen/rrf_hub_screen.gd")
@@ -33,7 +32,7 @@ const FinaleScreen = preload("res://game/rrf/finale/rrf_finale_screen.gd")
 
 const FIRST_SCREEN = "opening"
 const BASE_SCREENS = ["opening", "sign_in", "hub", "travel", "progress_clock", "picture_spelling", "treehouse", "missing_words", "word_blends", "week_days", "store", "word_problems", "coin_counter", "animal_map", "workshop", "animal_riddles", "board_measure", "feelings", "studio", "missing_notes", "picture_painting", "finale"]
-const OVERLAY_SCREENS = ["remove_name", "sign_in_notice", "yes_no", "progress_picture", "hour_movie", "options"]
+const OVERLAY_SCREENS = ["remove_name", "sign_in_notice", "yes_no", "progress_picture", "options"]
 const CURSOR_ENTRY = "cursors/"
 const TRAVEL_SCREEN = "travel"
 const FINALE_SCREEN = "finale"
@@ -55,7 +54,7 @@ var _history: Array = []
 var _finished_leaving = false
 
 static func launcher_art(pack: TlcPack) -> Texture2D:
-	var image = pack.background_in_palette_colors(RrfAssets.PLACEHOLDER_BACKGROUND, RrfAssets.PLACEHOLDER_PALETTE)
+	var image = pack.background_in_palette_colors(RrfAssets.LAUNCHER_BACKGROUND, RrfAssets.LAUNCHER_PALETTE)
 	if image == null:
 		return null
 	return ImageTexture.create_from_image(image)
@@ -118,16 +117,19 @@ func clips() -> RrfClipLibrary:
 	return _clips
 
 func show_screen(screen_name: String) -> bool:
-	if not screen_names().has(screen_name):
+	if not _can_show(screen_name):
 		return false
 	_request(_enter_route.bind(screen_name))
 	return true
 
 func replace_screen(screen_name: String) -> bool:
-	if not screen_names().has(screen_name):
+	if not _can_show(screen_name):
 		return false
 	_request(_enter_route.bind(screen_name, false))
 	return true
+
+func _can_show(screen_name: String) -> bool:
+	return screen_names().has(screen_name) and (screen_name != TRAVEL_SCREEN or trip != null)
 
 func go_back() -> void:
 	if _history.is_empty():
@@ -325,12 +327,10 @@ func _build_screen(screen_name: String) -> RrfScreen:
 		var progress_clock = ProgressClockScreen.new()
 		progress_clock.module = self
 		return progress_clock
-	if screen_name == TRAVEL_SCREEN and trip != null:
-		var travel = TravelScreen.new()
-		travel.module = self
-		travel.trip = trip
-		return travel
-	return _placeholder(screen_name, false)
+	var travel = TravelScreen.new()
+	travel.module = self
+	travel.trip = trip
+	return travel
 
 func _build_overlay(screen_name: String) -> RrfScreen:
 	if screen_name == "progress_picture":
@@ -347,10 +347,8 @@ func _build_overlay(screen_name: String) -> RrfScreen:
 			box = QuestionBox.yes_no()
 		"remove_name":
 			box = QuestionBox.remove_name(words().ui_string(RrfAssets.UI_REMOVE_NAME_QUESTION), _name_to_remove())
-		"sign_in_notice":
-			box = QuestionBox.roster_full(words().ui_string(RrfAssets.UI_PLAYER_LIST_FULL))
 		_:
-			return _placeholder(screen_name, true)
+			box = QuestionBox.roster_full(words().ui_string(RrfAssets.UI_PLAYER_LIST_FULL))
 	box.module = self
 	box.answered.connect(_on_box_answered.bind(screen_name))
 	return box
@@ -373,13 +371,6 @@ func _on_box_answered(accepted: bool, screen_name: String) -> void:
 			leave_game()
 	else:
 		close_overlay_and_resume()
-
-func _placeholder(screen_name: String, overlay: bool) -> RrfScreen:
-	var screen: RrfPlaceholderScreen = PlaceholderScreen.new()
-	screen.module = self
-	screen.screen_name = screen_name
-	screen.is_overlay = overlay
-	return screen
 
 func _load_cursors() -> void:
 	for cursor_number in range(RrfAssets.CURSOR_NUMBER_FIRST, RrfAssets.CURSOR_NUMBER_LAST + 1):

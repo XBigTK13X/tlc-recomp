@@ -27,8 +27,8 @@ class Harness:
 
 	func top_name() -> String:
 		var screen = module.flow.top_screen()
-		if screen is RrsPlaceholderScreen:
-			return screen.screen_name
+		if screen is RrsTransitionScreen:
+			return "transition"
 		if screen is RrsQuitQuestion:
 			return "quit_question"
 		if screen is RrsBezel:
@@ -37,6 +37,8 @@ class Harness:
 			return "options"
 		if screen is RrsWorldScreen:
 			return "world"
+		if screen is RrsRoomScreen:
+			return module.current_route.name
 		if screen is RrsProgressScreen:
 			return "progress"
 		if screen is RrsMovieScreen:

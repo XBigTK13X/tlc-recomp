@@ -118,6 +118,7 @@ func _register_spots() -> void:
 		var player: RrkAnimationPlayer = buttons[button]
 		hotspots.add_predicate(button_spot(button), RrkAssets.DANCE_HALL_BUTTON_RECTS[button], player.current_cel_pixel)
 	hotspots.add_rect(BACK_SPOT, Rect2i(back_button.placed_position(), back_button.cel_regions[0].size))
+	spot_cursors[BACK_SPOT] = RrkAssets.CURSOR_ARROW_EAST
 	hotspots.bind_key(KEY_ESCAPE, BACK_SPOT)
 
 func _on_sound_finished(handle: int, _key: String) -> void:

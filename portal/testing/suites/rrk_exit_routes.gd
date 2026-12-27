@@ -16,6 +16,7 @@ const LadderRoutes = preload("res://testing/suites/rrk_exit_route_ladder.gd")
 const TurtleRoutes = preload("res://testing/suites/rrk_exit_route_turtle.gd")
 const ScrapbookRoutes = preload("res://testing/suites/rrk_exit_route_seasons_scrapbook.gd")
 const PaintingRoutes = preload("res://testing/suites/rrk_exit_route_playful_painting.gd")
+const LibraryRoutes = preload("res://testing/suites/rrk_exit_route_camp_library.gd")
 const BearingsRoutes = preload("res://testing/suites/rrk_exit_route_get_your_bearings.gd")
 const ClosingRoutes = preload("res://testing/suites/rrk_exit_route_closing.gd")
 const INTRO_PREFIX = "intro_stage_"
@@ -65,6 +66,7 @@ static func all_routes() -> Array:
 	routes.append_array(TurtleRoutes.ROUTES)
 	routes.append_array(ScrapbookRoutes.ROUTES)
 	routes.append_array(PaintingRoutes.ROUTES)
+	routes.append_array(LibraryRoutes.ROUTES)
 	routes.append_array(BearingsRoutes.ROUTES)
 	routes.append_array(ClosingRoutes.ROUTES)
 	return routes
@@ -125,6 +127,8 @@ func leave(portal_host: Node, route: String) -> bool:
 		return _leave_turtle_route(route)
 	if ScrapbookRoutes.ROUTES.has(route):
 		return _leave_scrapbook_route(route)
+	if LibraryRoutes.ROUTES.has(route):
+		return _leave_library_route(route)
 	if BearingsRoutes.ROUTES.has(route):
 		return _leave_bearings_route(route)
 	if ClosingRoutes.ROUTES.has(route):
@@ -554,6 +558,24 @@ func _leave_scrapbook_route(route: String) -> bool:
 	_step(2)
 	var screen = module.flow.base_screen()
 	if not screen is RrkSeasonsScrapbookScreen or not ScrapbookRoutes.reach(screen, route):
+		return false
+	module.leave_game()
+	_step_until(func(): return exited)
+	return exited
+
+func _leave_library_route(route: String) -> bool:
+	var session = module.session
+	session.create_profile(DIALOG_PROFILE)
+	session.set_active_profile(DIALOG_PROFILE)
+	session.set_printing_enabled(true)
+	session.set_library_book(0, LibraryRoutes.STORY)
+	if route != LibraryRoutes.INTRO_ROUTE:
+		session.mark_scene_e_intro_played(5)
+	if not _show(module.replace_screen.bind("play_and_learn", 5)):
+		return false
+	_step(2)
+	var screen = module.flow.base_screen()
+	if not screen is RrkCampLibraryScreen or not LibraryRoutes.reach(screen, module.host.sound_pool, route):
 		return false
 	module.leave_game()
 	_step_until(func(): return exited)

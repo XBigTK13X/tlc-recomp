@@ -31,6 +31,7 @@ func enter() -> void:
 	puzzle.screen = self
 	var config = puzzle.cast_config()
 	hotspots.add_rect(BACK_SPOT, config.back_region)
+	spot_cursors[BACK_SPOT] = RrkAssets.GATEWAY_BACK_CURSORS[path - 1]
 	cast = RrkGatewayCast.new()
 	cast.build(config, load_sheet, pool, played_clips)
 	_add_cast_spots()
@@ -212,6 +213,7 @@ func set_locked(value: bool) -> void:
 
 func _on_solved() -> void:
 	hotspots.add_rect(FORWARD_SPOT, puzzle.forward_region())
+	spot_cursors[FORWARD_SPOT] = RrkAssets.GATEWAY_FORWARD_CURSORS[path - 1]
 
 func _on_sound_finished(finished_handle: int, _key: String) -> void:
 	if cast != null:

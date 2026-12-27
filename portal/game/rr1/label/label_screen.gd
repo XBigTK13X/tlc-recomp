@@ -88,7 +88,9 @@ func on_tick() -> void:
 	if not is_top_screen() or not is_accepting():
 		return
 	if module.label_level() != rules.level:
-		_new_round(Rr1Words.NO_GROUP, true, ROUND_MARKER_PRIORITY)
+		_new_round(chosen_group if word_group_changed() else group_index, true, ROUND_MARKER_PRIORITY)
+	elif word_group_changed():
+		_new_round(chosen_group, false, ROUND_MARKER_PRIORITY)
 	elif _help_requested:
 		_help_requested = false
 		_help()
@@ -115,7 +117,7 @@ func on_hotspot(spot_name: String) -> void:
 func on_key(keycode: Key) -> void:
 	if keycode == KEY_ESCAPE:
 		module.show_station_hub()
-	elif keycode == KEY_F1:
+	elif keycode == KEY_F1 and is_accepting():
 		play_help()
 
 func _run_entry() -> void:
@@ -152,7 +154,8 @@ func _dog_say(key: String) -> bool:
 	rabbit.talk()
 	return await sequence.until_sound_idle()
 
-func _new_round(chosen_group: int, with_instructions: bool, marker_priority: int) -> void:
+func _new_round(requested_group: int, with_instructions: bool, marker_priority: int) -> void:
+	group_index = requested_group
 	_lock(PlayState.STARTING)
 	stop_sound()
 	_clear_selection()
@@ -161,7 +164,8 @@ func _new_round(chosen_group: int, with_instructions: bool, marker_priority: int
 	release_actor(celebration)
 	celebration = null
 	var words = module.words()
-	var dealt_group = chosen_group if chosen_group >= 0 and chosen_group < words.group_count() else words.random_group(stage.random)
+	dealt_group = requested_group if requested_group >= 0 and requested_group < words.group_count() else words.random_group(stage.random)
+	chosen_group = dealt_group
 	rules = LabelRules.deal(module.label_level(), words.group(dealt_group), stage.random)
 	round_count += 1
 	rabbit.set_paint_color(rules.paint_color)

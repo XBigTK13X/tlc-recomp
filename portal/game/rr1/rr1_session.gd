@@ -8,10 +8,46 @@ const SORT_SPEED_OFF = 0
 const SORT_RABBIT_PICKS = 0
 const SORT_CHILD_PICKS = 1
 
-var speech_enabled = true
-var sound_enabled = true
-var sort_speed = SORT_SPEED_OFF
-var control_panel_opened_before = false
+const DEFAULT_CHOICES = {
+	"speech_enabled": true,
+	"sound_enabled": true,
+	"sort_speed": SORT_SPEED_OFF,
+	"control_panel_opened_before": false,
+	"hub_greeted": false,
+	"label_demo_seen": false,
+}
+
+var speech_enabled: bool:
+	get:
+		return _choices().speech_enabled
+	set(value):
+		_choices().speech_enabled = value
+var sound_enabled: bool:
+	get:
+		return _choices().sound_enabled
+	set(value):
+		_choices().sound_enabled = value
+var sort_speed: int:
+	get:
+		return _choices().sort_speed
+	set(value):
+		_choices().sort_speed = value
+var control_panel_opened_before: bool:
+	get:
+		return _choices().control_panel_opened_before
+	set(value):
+		_choices().control_panel_opened_before = value
+var hub_greeted: bool:
+	get:
+		return _choices().hub_greeted
+	set(value):
+		_choices().hub_greeted = value
+var label_demo_seen: bool:
+	get:
+		return _choices().label_demo_seen
+	set(value):
+		_choices().label_demo_seen = value
+var _choices_without_profile: Dictionary = DEFAULT_CHOICES.duplicate()
 
 static func load_from(directory: String) -> Rr1Session:
 	var session = Rr1Session.new()
@@ -73,8 +109,12 @@ func set_sort_who_picks(value: int) -> void:
 	if has_profile(active_profile):
 		profiles[active_profile]["sort_who_picks"] = clampi(value, SORT_RABBIT_PICKS, SORT_CHILD_PICKS)
 
+func _choices() -> Dictionary:
+	return profiles[active_profile] if has_profile(active_profile) else _choices_without_profile
+
 func _new_profile_record() -> Dictionary:
 	var record = super()
+	record.merge(DEFAULT_CHOICES)
 	record.merge({"levels": default_levels(), "sort_tutorial_pending": true, "sort_who_picks": SORT_RABBIT_PICKS, "train_tutorial_pending": true})
 	return record
 
@@ -87,18 +127,7 @@ func _restored_profile_record(record: Dictionary) -> Dictionary:
 	var who_picks = clampi(int(record.get("sort_who_picks", SORT_RABBIT_PICKS)), SORT_RABBIT_PICKS, SORT_CHILD_PICKS)
 	var restored = super(record)
 	restored.merge({"levels": levels, "sort_tutorial_pending": bool(record.get("sort_tutorial_pending", true)), "sort_who_picks": who_picks, "train_tutorial_pending": bool(record.get("train_tutorial_pending", true))})
+	for choice in DEFAULT_CHOICES:
+		restored[choice] = type_convert(record.get(choice, DEFAULT_CHOICES[choice]), typeof(DEFAULT_CHOICES[choice]))
+	restored.sort_speed = clampi(restored.sort_speed, SORT_SPEED_OFF, SORT_SPEED_COUNT - 1)
 	return restored
-
-func _settings() -> Dictionary:
-	return {
-		"speech_enabled": speech_enabled,
-		"sound_enabled": sound_enabled,
-		"sort_speed": sort_speed,
-		"control_panel_opened_before": control_panel_opened_before,
-	}
-
-func _apply_settings(stored: Dictionary) -> void:
-	speech_enabled = bool(stored.get("speech_enabled", true))
-	sound_enabled = bool(stored.get("sound_enabled", true))
-	sort_speed = clampi(int(stored.get("sort_speed", SORT_SPEED_OFF)), SORT_SPEED_OFF, SORT_SPEED_COUNT - 1)
-	control_panel_opened_before = bool(stored.get("control_panel_opened_before", false))

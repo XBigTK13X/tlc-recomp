@@ -196,7 +196,8 @@ func on_key(keycode: Key) -> void:
 		module.session.save()
 		module.show_station_hub()
 	elif keycode == KEY_F1:
-		play_help()
+		if phase != Phase.TUTORIAL:
+			play_help()
 	elif is_accepting() and keycode == DEMO_KEYS[_demo_key_count]:
 		_demo_key_count += 1
 		if _demo_key_count == DEMO_KEYS.size():
@@ -236,7 +237,6 @@ func set_base_spots(enabled: bool, kept_spots: Array = []) -> void:
 func _run_entry() -> void:
 	pending_click = ""
 	if not module.session.sort_tutorial_pending() and level != module.last_sort_level:
-		module.last_sort_level = level
 		await run_level_instructions()
 	else:
 		await _run_intro()
@@ -265,6 +265,7 @@ func run_level_instructions() -> void:
 	skip_requested = false
 	generation += 1
 	level = module.sort_level()
+	module.last_sort_level = level
 	chosen_letter = ""
 	reset_machine()
 	new_round()
@@ -347,11 +348,10 @@ func _panel_returned() -> void:
 	generation += 1
 	close_strip()
 	reset_machine()
+	chosen_letter = ""
 	new_round()
 	await _run_lines([_no_crate_line(false)], false)
-	if rabbit_picks():
-		chosen_letter = ""
-	else:
+	if child_picks_letter():
 		await open_strip()
 
 func open_strip() -> void:

@@ -54,9 +54,9 @@ func open_page() -> void:
 	clear_page()
 	hide_characters()
 	_build_icons()
-	_build_pictures()
+	_build_pictures(rules.page)
 	_show_chosen_frame()
-	_show_sentence()
+	_show_sentence(rules.page)
 	refresh_arrows()
 
 func clear_page() -> void:
@@ -72,6 +72,10 @@ func clear_page() -> void:
 		screen.release_widget(sentence)
 		sentence = null
 
+func show_reading(page_index: int) -> void:
+	_build_pictures(page_index)
+	_show_sentence(page_index)
+
 func hide_all() -> void:
 	clear_page()
 	hide_characters()
@@ -81,9 +85,9 @@ func hide_all() -> void:
 func choose(option: int) -> bool:
 	if not rules.choose(option):
 		return false
-	_build_pictures()
+	_build_pictures(rules.page)
 	_show_chosen_frame()
-	_show_sentence()
+	_show_sentence(rules.page)
 	refresh_arrows()
 	return true
 
@@ -120,6 +124,7 @@ func add_spots() -> void:
 	var hotspots = screen.hotspots
 	hotspots.add_rect(SPOT_SENTENCE, RrkAssets.LIBRARY_SENTENCE_CLICK_RECT)
 	hotspots.add_rect(SPOT_NORTH, RrkAssets.LIBRARY_NORTH_RECT)
+	screen.spot_cursors[SPOT_NORTH] = RrkAssets.CURSOR_ARROW_NORTH
 	hotspots.add_rect(SPOT_LEFT, _rect_of(left_arrow))
 	hotspots.add_rect(SPOT_RIGHT, _rect_of(right_arrow))
 	for ii in icons.size():
@@ -127,6 +132,7 @@ func add_spots() -> void:
 
 func add_character_spots() -> void:
 	screen.hotspots.add_rect(SPOT_NORTH, RrkAssets.LIBRARY_NORTH_RECT)
+	screen.spot_cursors[SPOT_NORTH] = RrkAssets.CURSOR_ARROW_NORTH
 	for ii in characters.size():
 		screen.hotspots.add_rect(SPOT_CHARACTER + str(ii), _rect_of(characters[ii]))
 
@@ -161,11 +167,11 @@ func _picture_sheet(page_index: int) -> String:
 			return RrkAssets.library_animal_sheet(rules.place)
 	return RrkAssets.library_action_sheet(rules.character, rules.place)
 
-func _build_pictures() -> void:
+func _build_pictures(last_page: int) -> void:
 	for ii in pictures.size():
 		screen.free_player(pictures[ii])
 		pictures[ii] = null
-		if ii > rules.page or rules.chosen(ii) == RrkCampLibraryRules.NONE:
+		if ii > last_page or rules.chosen(ii) == RrkCampLibraryRules.NONE:
 			continue
 		var picture = screen.load_sheet(_picture_sheet(ii), RrkAssets.LIBRARY_LAYER_PICTURE_FIRST + ii)
 		if ii == 0:
@@ -181,10 +187,10 @@ func _show_chosen_frame() -> void:
 	if chosen != RrkCampLibraryRules.NONE:
 		show_box(chosen, true)
 
-func _show_sentence() -> void:
+func _show_sentence(page_index: int) -> void:
 	if sentence != null:
 		screen.release_widget(sentence)
-	var text = screen.module.host.pack.text(rules.text_key(rules.page))
+	var text = screen.module.host.pack.text(rules.text_key(page_index))
 	sentence = RrkTextBlock.make_words(face, text, RrkAssets.LIBRARY_INK_BLACK, RrkAssets.LIBRARY_TEXT_RECT.size.x, RrkAssets.LIBRARY_TEXT_RECT.position)
 	sentence.z_index = screen.layer_base + RrkAssets.LIBRARY_LAYER_TEXT
 	screen.add_widget(sentence)

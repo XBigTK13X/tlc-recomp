@@ -65,12 +65,6 @@ class Harness:
 		click(Vector2(box.hotspots.spot_rect(box.button_spot(button_name)).get_center()))
 		step(2)
 
-	func top_placeholder() -> String:
-		if module.flow.top_screen() is RrsQuitQuestion:
-			return "quit_question"
-		var top = module.flow.top_screen() as RrsPlaceholderScreen
-		return top.screen_name if top != null else ""
-
 	func playing(handle: int) -> bool:
 		return host.sound_pool.is_active(handle)
 
@@ -380,7 +374,7 @@ func _test_quit_and_idle(runner: Node) -> void:
 			"back":
 				harness.module.handle_back()
 		harness.step()
-		runner.assert_true(harness.top_placeholder() == "quit_question" and not harness.playing(harness.screen().instruction_handle), way + " asks to quit and stops the instruction")
+		runner.assert_true(harness.module.flow.top_screen() is RrsQuitQuestion and not harness.playing(harness.screen().instruction_handle), way + " asks to quit and stops the instruction")
 		harness.module.go_back()
 		harness.step(2)
 		runner.assert_true(harness.module.flow.overlays().is_empty() and harness.roster().typed == "Zed", way + " returns with the typed text")

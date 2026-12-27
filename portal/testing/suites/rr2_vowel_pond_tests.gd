@@ -174,12 +174,14 @@ func _test_fish_timing(runner: Node) -> void:
 	harness.click(_point(Rr2Assets.VOWEL_POND_SIDE_SPOTS[0]))
 	runner.assert_true(swimmers.current != second and second.actor.track_index == 2 and screen.rules.try_count == 0, "a side click makes the fish leave at once")
 	_ready(harness)
+	harness.step(20)
+	var moving = swimmers.is_waiting() and swimmers.current.actor.state == TlcActor.ActorState.PLAYING
+	runner.assert_true(moving and swimmers.wait_ticks_left == 30, "a waiting fish keeps moving")
 	harness.finishes_sounds = false
-	var held_ticks = swimmers.wait_ticks_left
 	harness.click(_point(Rr2Assets.VOWEL_POND_SIGN_SPOT))
 	var announcing = screen.phase == Rr2VowelPondScreen.Phase.ANNOUNCING
 	harness.step(5)
-	runner.assert_true(announcing and swimmers.wait_ticks_left == held_ticks, "the sign click repeats the announcement and holds the fish timer")
+	runner.assert_true(announcing and swimmers.wait_ticks_left == ticks, "the sign click repeats the announcement and gives the fish its full wait again")
 	harness.stop()
 
 func _test_inputs(runner: Node) -> void:
@@ -251,6 +253,8 @@ func _test_correct_catch(runner: Node) -> void:
 	var fish = screen.swimmers.fish
 	harness.played = []
 	var caught = _catch(harness, true)
+	var board = screen.board
+	runner.assert_true(board.net.state == TlcActor.ActorState.PLAYING and board.face(Rr2VowelPondBoard.Face.TALK).is_active(), "the net moves while the rabbit says the word")
 	_ready(harness)
 	var label = screen.board.list_words[0][0]
 	runner.assert_true(caught and harness.played.has(Rr2Assets.vowel_pond_sound(fish.sound_id)), "a correct catch says the word")
@@ -293,12 +297,16 @@ func _test_round_reward(runner: Node) -> void:
 		var added = 2 if level == 3 else 1
 		var board = screen.board
 		var wiped = [false]
+		var happy = [false]
 		harness.host.clock.ticked.connect(func(_tick_index):
-			if not board.mouse.is_active() and not board.net.is_active() and not board.ears.is_active() and _shown(board.faces + board.labels + board.shore_fish) == 0:
+			if screen.raccoon.is_running() and screen.phase == Rr2VowelPondScreen.Phase.RESOLVING:
+				happy[0] = board.face(Rr2VowelPondBoard.Face.HAPPY).is_active()
+			if board.cover != null and not board.mouse.is_active() and not board.net.is_active() and not board.ears.is_active() and _shown(board.faces + board.labels + board.shore_fish) == 0:
 				wiped[0] = true)
 		var finished = _catch_round(harness)
 		var restarted = screen.rules.left_words.is_empty() and screen.rules.item_count == added and _shown(board.shore_fish) == added and board.mouse.is_active()
-		var cleared = not board.list_words[0][0].visible and screen.raccoon.actor.is_active() != (level == 3)
+		runner.assert_true(happy[0], "the rabbit stays happy through the praise at level %d" % level)
+		var cleared = board.cover == null and not board.list_words[0][0].visible and screen.raccoon.actor.is_active() != (level == 3)
 		runner.assert_true(finished and wiped[0] and restarted and cleared, "level %d finishes a round with %d shore fish, wipes, and starts another" % [level, added])
 		harness.stop()
 
@@ -317,10 +325,15 @@ func _test_level_up(runner: Node) -> void:
 		var harness = _start(runner, level, 8 if level == 3 else 9, 2)
 		var screen = harness.screen()
 		harness.played = []
+		var blank_lines = {}
+		harness.host.sound.finished.connect(func(key):
+			if screen.board.cover != null:
+				blank_lines[key] = true)
 		var finished = _catch_round(harness)
 		var next_level = mini(level + 1, 3)
 		var lines = Rr2Assets.VOWEL_POND_LEVEL_FINISHED_SPEECH[level]
 		runner.assert_true(finished and _in_order(harness.played, [Rr2Assets.VOWEL_POND_FULL_SHORE_SPEECH, Rr2Assets.VOWEL_POND_GEM_SOUND, lines[0], lines[1]]) and not harness.played.has(Rr2Assets.VOWEL_POND_NEXT_GEM_SPEECH), "the third frog says the level lines %s" % str(harness.played))
+		runner.assert_true(blank_lines.has(lines[0]) and blank_lines.has(lines[1]) and screen.board.cover == null, "the screen is blank for the level lines")
 		var rebuilt = screen.rules.level == next_level and screen.board.level_digit.text == str(next_level + 1) and _shown(screen.board.gems) == 0
 		var saved = Rr2Session.load_from(SAVE_DIRECTORY)
 		runner.assert_true(rebuilt and saved.level(PROFILE_NAME, ACTIVITY) == next_level, "level %d rebuilds at level %d and saves it" % [level, next_level])
@@ -341,9 +354,11 @@ func _test_callback_and_label(runner: Node) -> void:
 	_ready(harness)
 	harness.played = []
 	harness.click(_point(Rr2Assets.VOWEL_POND_LABEL_SPOTS[0]))
+	harness.press(KEY_LEFT)
+	var locked = screen.phase == Rr2VowelPondScreen.Phase.ANNOUNCING and screen.rules.try_count == 0
 	var lines = screen.sound_lines(1)
-	var named = _wait(harness, func(): return _in_order(harness.played, [lines.kind, lines.name, lines.sound]))
-	runner.assert_true(named and screen.phase == Rr2VowelPondScreen.Phase.IDLE, "a label click names the sound")
+	var named = _wait(harness, func(): return screen.phase == Rr2VowelPondScreen.Phase.IDLE) and _in_order(harness.played, [lines.kind, lines.name, lines.sound])
+	runner.assert_true(locked and named, "a label click names the sound and holds the play until it is said")
 	harness.stop()
 	harness = _start(runner, 3)
 	screen = harness.screen()

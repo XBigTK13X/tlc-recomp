@@ -28,6 +28,7 @@ var cel_origin = Vector2i.ZERO
 var current_cel = -1
 var playing = false
 var paused = false
+var sound_handle = TlcSoundPool.NO_HANDLE
 
 var _sprite: Sprite2D
 var _remaining_milliseconds = 0
@@ -167,7 +168,7 @@ func _fire_events() -> void:
 		match int(event.type):
 			EventType.SOUND:
 				if sound_pool != null:
-					sound_pool.play(str(event.sound))
+					sound_handle = sound_pool.play(str(event.sound))
 			EventType.SCREEN:
 				screen_event.emit(int(event.value))
 			EventType.DELAY:

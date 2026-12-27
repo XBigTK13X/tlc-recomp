@@ -67,10 +67,12 @@ func build_hotspots() -> void:
 	screen.hotspots.add_rect(screen.MATTIE_SPOT, Rect2i(screen.mattie_player.cel_origin, screen.mattie_player.cel_regions[screen.mattie_player.current_cel].size))
 	screen.hotspots.add_rect(screen.BOAT_SPOT, Rect2i(screen.boat_player.cel_origin, screen.boat_player.cel_regions[screen.boat_player.current_cel].size))
 	screen.hotspots.add_rect(screen.LEAVE_SPOT, RrkAssets.COUNTING_LAKE_LEAVE_REGION)
+	screen.spot_cursors[screen.LEAVE_SPOT] = RrkAssets.CURSOR_ARROW_SOUTHWEST
 	screen.hotspots.add_rect(screen.SUBMIT_SPOT, RrkAssets.COUNTING_LAKE_SUBMIT_REGION)
 	screen.hotspots.add_rect(screen.GIGGLE_SPOT, RrkAssets.COUNTING_LAKE_GIGGLE_REGION)
 	screen.hotspots.add_rect(screen.ANIMAL_SPOT, RrkAssets.COUNTING_LAKE_ANIMAL_REGION)
 	screen.hotspots.add_rect(screen.THUNDER_SPOT, RrkAssets.COUNTING_LAKE_THUNDER_REGION)
 	screen.hotspots.add_rect(screen.REVEILLE_SPOT, RrkAssets.COUNTING_LAKE_REVEILLE_REGION)
 	screen.hotspots.add_rect(screen.ESCAPE_SPOT, Rect2i())
+	screen.spot_cursors[screen.ESCAPE_SPOT] = RrkAssets.CURSOR_ARROW
 	screen.hotspots.bind_key(KEY_ESCAPE, screen.ESCAPE_SPOT)

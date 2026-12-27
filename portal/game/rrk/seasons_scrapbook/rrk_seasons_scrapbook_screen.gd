@@ -154,6 +154,7 @@ func _add_spots() -> void:
 	for ii in SEASON_SPOTS.size():
 		hotspots.add_rect(SEASON_SPOTS[ii], RrkAssets.SCRAPBOOK_SEASON_RECTS[ii])
 	hotspots.add_rect(READER_SPOT, board.reader_rect())
+	spot_cursors[READER_SPOT] = RrkAssets.CURSOR_ARROW
 	hotspots.add_predicate(ITEM_SPOT, Rect2i(Vector2i.ZERO, RrkAssets.NATIVE_SIZE), func(point): return board != null and board.item_at(point) != null)
 	if session().printing_enabled():
 		hotspots.add_rect(PRINT_SPOT, Rect2i(print_sprite.cel_origin, print_sprite.cel_regions[0].size))

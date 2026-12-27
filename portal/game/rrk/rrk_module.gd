@@ -1,7 +1,6 @@
 class_name RrkModule
 extends TlcShellModule
 
-const PlaceholderScreen = preload("res://game/rrk/screen/rrk_placeholder_screen.gd")
 const IntroScreen = preload("res://game/rrk/screen/rrk_intro_screen.gd")
 const SignInScreen = preload("res://game/rrk/screen/rrk_sign_in_screen.gd")
 const PracticeScreen = preload("res://game/rrk/screen/rrk_practice_screen.gd")
@@ -33,19 +32,18 @@ const GetYourBearingsScreen = preload("res://game/rrk/get_your_bearings/rrk_get_
 const ClosingScreen = preload("res://game/rrk/closing/rrk_closing_screen.gd")
 
 const FIRST_SCREEN = "intro"
-const BASE_SCREENS = ["intro", "sign_in", "team_screen", "practice", "campsite", "owl_ride", "progress", "dance_hall", "closing", "trail", "gateway", "entrance", "play_and_learn", "skill_site", "site_cut"]
-const OVERLAY_SCREENS = ["sign_in_remove", "sign_in_replay", "supplies_list", "level_set", "pop", "pop_education", "quit_box", "spike_speed", "kids_screen"]
+const BASE_SCREENS = ["intro", "sign_in", "practice", "campsite", "owl_ride", "progress", "dance_hall", "closing", "trail", "gateway", "entrance", "play_and_learn", "skill_site", "site_cut"]
+const OVERLAY_SCREENS = ["sign_in_remove", "sign_in_replay", "supplies_list", "level_set", "pop", "quit_box", "spike_speed"]
 const PATH_SCREENS = ["trail", "gateway", "entrance", "play_and_learn", "skill_site"]
-const BUILT_TRAIL_PATHS = [1, 2, 3, 4, 5]
-const BUILT_PATHS = [1, 2, 3, 4, 5]
 
 var session: RrkSession = null
 var current_route: Dictionary = {}
 var _words: RrkWords = null
 var _history: Array = []
+var cursors: TlcCursors = null
 
 static func launcher_art(pack: TlcPack) -> Texture2D:
-	var image = pack.background_in_palette_colors(RrkAssets.PLACEHOLDER_BACKGROUND, RrkAssets.PLACEHOLDER_PALETTE)
+	var image = pack.background_in_palette_colors(RrkAssets.LAUNCHER_BACKGROUND, RrkAssets.LAUNCHER_PALETTE)
 	if image == null:
 		return null
 	return ImageTexture.create_from_image(image)
@@ -62,7 +60,21 @@ func native_size() -> Vector2i:
 func start(game_host: TlcGameHost) -> void:
 	session = RrkSession.load_from(game_host.save_directory)
 	start_shell(game_host)
+	_load_cursors()
 	_enter_route({"name": FIRST_SCREEN, "path": 0})
+
+func _process(_delta: float) -> void:
+	update_cursor()
+
+func update_cursor() -> void:
+	var top = flow.top_screen() if flow != null else null
+	if cursors == null or top == null:
+		return
+	if top is RrkCampScreen and top.cursor_hidden:
+		cursors.hide_cursor()
+		return
+	cursors.show_cursor()
+	cursors.set_cursor(top.shown_cursor())
 
 func handle_back() -> bool:
 	var top = flow.top_screen() if flow != null else null
@@ -84,15 +96,13 @@ func sign_in(profile_name: String) -> bool:
 	return true
 
 func show_screen(screen_name: String, path: int = 0) -> bool:
-	if not is_known_screen(screen_name):
-		return false
-	if PATH_SCREENS.has(screen_name) and not RrkProgress.valid_path(path):
+	if not _can_show(screen_name, path):
 		return false
 	_request(_enter_route.bind({"name": screen_name, "path": path}))
 	return true
 
 func replace_screen(screen_name: String, path: int = 0) -> bool:
-	if not is_known_screen(screen_name):
+	if not _can_show(screen_name, path):
 		return false
 	_request(_enter_route.bind({"name": screen_name, "path": path}, false))
 	return true
@@ -124,6 +134,9 @@ func show_intro(start_stage: int) -> bool:
 		return false
 	_request(_enter_route.bind({"name": "intro", "path": 0, "stage": start_stage}, false))
 	return true
+
+func _can_show(screen_name: String, path: int) -> bool:
+	return is_known_screen(screen_name) and (not PATH_SCREENS.has(screen_name) or RrkProgress.valid_path(path))
 
 func go_back() -> void:
 	if not flow.overlays().is_empty():
@@ -185,17 +198,17 @@ func _build_screen(route: Dictionary) -> RrkScreen:
 		var closing: RrkClosingScreen = ClosingScreen.new()
 		closing.module = self
 		return closing
-	if route.name == "trail" and BUILT_TRAIL_PATHS.has(route.path):
+	if route.name == "trail":
 		var trail: RrkTrailScreen = TrailScreen.new()
 		trail.module = self
 		trail.path = route.path
 		return trail
-	if route.name == "gateway" and BUILT_TRAIL_PATHS.has(route.path):
+	if route.name == "gateway":
 		var gateway: RrkGatewayScreen = GatewayScreen.new()
 		gateway.module = self
 		gateway.path = route.path
 		return gateway
-	if route.name == "entrance" and BUILT_PATHS.has(route.path):
+	if route.name == "entrance":
 		var entrance: RrkEntranceScreen = EntranceScreen.new()
 		entrance.module = self
 		entrance.path = route.path
@@ -253,12 +266,10 @@ func _build_screen(route: Dictionary) -> RrkScreen:
 		counting_lake.module = self
 		counting_lake.path = route.path
 		return counting_lake
-	if route.name == "site_cut" and route.path == RrkAssets.PathNumber.TWO:
-		var diner_cut: RrkDinerCutScreen = DinerCutScreen.new()
-		diner_cut.module = self
-		diner_cut.path = route.path
-		return diner_cut
-	return _placeholder(route, false)
+	var diner_cut: RrkDinerCutScreen = DinerCutScreen.new()
+	diner_cut.module = self
+	diner_cut.path = route.path
+	return diner_cut
 
 func _build_overlay(route: Dictionary) -> RrkScreen:
 	var dialog: RrkScreen = null
@@ -276,20 +287,21 @@ func _build_overlay(route: Dictionary) -> RrkScreen:
 		"level_set":
 			dialog = LevelSetScreen.new()
 			dialog.path = route.path
-		"spike_speed":
-			dialog = SpikeSpeedScreen.new()
 		_:
-			return _placeholder(route, true)
+			dialog = SpikeSpeedScreen.new()
 	dialog.module = self
 	return dialog
 
-func _placeholder(route: Dictionary, overlay: bool) -> RrkScreen:
-	var screen: RrkPlaceholderScreen = PlaceholderScreen.new()
-	screen.module = self
-	screen.screen_name = route.name
-	screen.path = route.path
-	screen.is_overlay = overlay
-	return screen
+func _load_cursors() -> void:
+	cursors = host.use_cursors()
+	cursors.set_palette(host.pack.palette_bytes(RrkAssets.CAMP_COMMON_PALETTE))
+	for ii in RrkAssets.CAMP_COMMON_CURSOR_COUNT:
+		var key = RrkAssets.common_cursor(ii)
+		var description = JSON.parse_string(host.pack.read_entry(TlcPack.resource_entry(RrkCursors.KIND, key, ".json")).get_string_from_utf8())
+		var image = Image.new()
+		if description is Dictionary and image.load_png_from_buffer(host.pack.read_entry(TlcPack.resource_entry(RrkCursors.KIND, key, ".png"))) == OK:
+			RrkCursors.add_to(cursors, RrkAssets.CURSOR_NAMES[ii], RrkSheetLoader.convert_description(description), image)
+	cursors.set_cursor(RrkAssets.CURSOR_ARROW)
 
 func _save_state() -> void:
 	if session != null:

@@ -122,11 +122,11 @@ func _test_rules(runner: Node) -> void:
 		runner.assert_eq(RrsMirrorHallRules.opening(finished, has_round), openings[ii], "row %d opening" % (ii + 1))
 		var given = [RrsMirrorHallRules.visitor_waits(finished, has_round), RrsMirrorHallRules.door_is_open(finished), RrsMirrorHallRules.board_is_open(finished, has_round), RrsMirrorHallRules.dismisses_visitor(finished, has_round), RrsMirrorHallRules.enter_leaves(finished)]
 		runner.assert_eq(given, answers[ii], "row %d visitor, door, board, dismissal, and Enter" % (ii + 1))
-	runner.assert_eq(RrsMirrorHallRules.next_different(3, 3, 4), 0, "3 after 3 gives 0")
-	runner.assert_eq(RrsMirrorHallRules.next_different(-1, 2, 4), 2, "with no previous line the draw counts")
+	runner.assert_eq(RrsRoomTalker.next_different(3, 3, 4), 0, "3 after 3 gives 0")
+	runner.assert_eq(RrsRoomTalker.next_different(-1, 2, 4), 2, "with no previous line the draw counts")
 	for previous in 4:
 		for drawn in 4:
-			runner.assert_true(RrsMirrorHallRules.next_different(previous, drawn, 4) != previous, "never the previous line")
+			runner.assert_true(RrsRoomTalker.next_different(previous, drawn, 4) != previous, "never the previous line")
 
 func _test_introduction(runner: Node, harness: Harness) -> void:
 	for level in [0, 5, 11]:
@@ -191,7 +191,7 @@ func _test_visitor_clicks(runner: Node, harness: Harness) -> void:
 	var order = int(harness.module.session.record().get("play_order_position", 0))
 	harness.press(KEY_ENTER)
 	harness.step(2)
-	runner.assert_true(harness.module.flow.base_screen() is RrsProgressScreen, "Enter leaves with the door open")
+	runner.assert_true(harness.module.flow.base_screen() is RrsTransitionScreen, "Enter leaves with the door open")
 	harness.enter(true)
 	var plain: Array = harness.module.words().table(RrsAssets.TABLE_ROOM_SPEECH).already_finished.sounds
 	var previous = ""
@@ -219,7 +219,8 @@ func _test_doors(runner: Node, harness: Harness) -> void:
 	harness.click(CLOSED_DOOR_POINT)
 	runner.assert_eq(session.record(), expected, "the open door advances once")
 	harness.step(2)
-	runner.assert_true(harness.module.flow.base_screen() is RrsProgressScreen, "and leaves for progress")
+	var transition = harness.module.flow.base_screen() as RrsTransitionScreen
+	runner.assert_true(transition != null and transition.destination == RrsModule.PROGRESS_SCREEN, "and leaves for progress through the transition")
 
 func _test_interrupts(runner: Node, harness: Harness) -> void:
 	harness.enter()

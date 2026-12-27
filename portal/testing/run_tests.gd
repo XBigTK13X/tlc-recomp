@@ -83,6 +83,9 @@ const RrsBezelTests = preload("res://testing/suites/rrs_bezel_tests.gd")
 const RrsOptionsTests = preload("res://testing/suites/rrs_options_tests.gd")
 const RrsProgressTests = preload("res://testing/suites/rrs_progress_tests.gd")
 const RrsLeavingTests = preload("res://testing/suites/rrs_leaving_tests.gd")
+const RrsEntrancesTests = preload("res://testing/suites/rrs_entrances_tests.gd")
+const RrsLevelEntrancesTests = preload("res://testing/suites/rrs_level_entrances_tests.gd")
+const RrsFirstStretchTests = preload("res://testing/suites/rrs_first_stretch_tests.gd")
 const RrfAssetsTests = preload("res://testing/suites/rrf_assets_tests.gd")
 const RrfOpeningTests = preload("res://testing/suites/rrf_opening_tests.gd")
 const RrfCharacterTests = preload("res://testing/suites/rrf_character_tests.gd")
@@ -175,6 +178,7 @@ const RrkSeasonsScrapbookRulesTests = preload("res://testing/suites/rrk_seasons_
 const RrkSeasonsScrapbookTests = preload("res://testing/suites/rrk_seasons_scrapbook_tests.gd")
 const RrkCampLibraryRulesTests = preload("res://testing/suites/rrk_camp_library_rules_tests.gd")
 const RrkCampLibraryTests = preload("res://testing/suites/rrk_camp_library_tests.gd")
+const RrkCampLibraryShelfTests = preload("res://testing/suites/rrk_camp_library_shelf_tests.gd")
 const RrkClosingRulesTests = preload("res://testing/suites/rrk_closing_rules_tests.gd")
 const RrkClosingTests = preload("res://testing/suites/rrk_closing_tests.gd")
 const RrkPlayfulPaintingRulesTests = preload("res://testing/suites/rrk_playful_painting_rules_tests.gd")
@@ -353,6 +357,9 @@ func _run_all() -> void:
 		RrsOptionsTests.new(),
 		RrsProgressTests.new(),
 		RrsLeavingTests.new(),
+		RrsEntrancesTests.new(),
+		RrsLevelEntrancesTests.new(),
+		RrsFirstStretchTests.new(),
 		RrfAssetsTests.new(),
 		RrfCharacterTests.new(),
 		RrfModuleTests.new(),
@@ -439,6 +446,7 @@ func _run_all() -> void:
 		RrkPlayfulPaintingRulesTests.new(),
 		RrkCampLibraryRulesTests.new(),
 		RrkCampLibraryTests.new(),
+		RrkCampLibraryShelfTests.new(),
 		RrkClosingRulesTests.new(),
 		RrkClosingTests.new(),
 		RrkPlayfulPaintingTests.new(),

@@ -20,6 +20,7 @@ func enter() -> void:
 	walker.sequence_finished.connect(_on_walk_finished)
 	walker.play_sequence(RrkAssets.trail_walk_sequence(path))
 	hotspots.add_predicate(SKIP_SPOT, Rect2i(Vector2i.ZERO, RrkAssets.NATIVE_SIZE), _is_clear_of_walker)
+	default_cursor = RrkAssets.CURSOR_ARROW
 
 func exit() -> void:
 	var music = module.host.music_player

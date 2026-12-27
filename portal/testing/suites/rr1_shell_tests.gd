@@ -10,6 +10,11 @@ const HEADLESS_BODY_CELS = [1, 2, 3, 4, 5, 6, 7, 18]
 const STANDING_CEL = 0
 const LINE_TICKS = 25
 const TURN_BACK_TICKS = 3
+const PortalTestSupport = preload("res://testing/suites/test_support.gd")
+const RETAIL_REGISTRY_PATH = "res://retail/registry.json"
+const WIDE_WINDOW = Vector2i(1280, 720)
+const ACTIVITY_TICK_LIMIT = 3000
+const HINT_TICKS = 40
 
 func run(runner: Node) -> void:
 	if Rr1TestSupport.EngineTestSupport.retail_pack() == null:
@@ -18,6 +23,7 @@ func run(runner: Node) -> void:
 	_test_walk_up_skip(runner)
 	_test_entrance_dialogue(runner)
 	_test_entrance_skip(runner)
+	await _test_hint_button(runner)
 
 func _test_boot_and_walk_up(runner: Node) -> void:
 	var counter = ErrorCounter.new()
@@ -126,3 +132,45 @@ func _test_entrance_skip(runner: Node) -> void:
 		harness.step()
 		runner.assert_true(harness.base_script() == Rr1TestSupport.SIGN_IN_SCREEN and sequence.is_cancelled() and sequence.pending_step_count() == 0 and harness.host.sound.current_key() != Rr1Assets.ENTRANCE_DIALOGUE[0], "a " + skip + " during the welcome cancels it and lands on Sign-In within one tick")
 		harness.stop()
+
+func _test_hint_button(runner: Node) -> void:
+	var window_size = runner.get_tree().root.size
+	runner.get_tree().root.size = WIDE_WINDOW
+	Portal.Registry.load_registry(RETAIL_REGISTRY_PATH)
+	var host = await PortalTestSupport.enter_game(runner, {"game_id": "rr1", "force_touch_hint": true})
+	if host == null:
+		runner.assert_true(false, "Reader Rabbit 1 starts in the portal for the hint button")
+		return
+	host.game_host.clock.pause()
+	await PortalTestSupport.wait_frames(runner, 3)
+	var session: Rr1Session = host.module.session
+	session.create_profile(Rr1TestSupport.PANEL_TEST_PROFILE)
+	session.set_active_profile(Rr1TestSupport.PANEL_TEST_PROFILE)
+	session.label_demo_seen = true
+	session.set_sort_tutorial_pending(false)
+	session.set_train_tutorial_pending(false)
+	var help_lines = {"match": Rr1Assets.MATCH_LEVEL_HINTS[0], "sort": Rr1Assets.SORT_NO_CRATE_LINE, "label": Rr1Assets.LABEL_LEVEL_HINTS[0][1], "train": Rr1Assets.TRAIN_HELP_LINE}
+	var silent: Array = []
+	for activity in help_lines:
+		host.module.show_station_hub()
+		_play_host(host, func(): return host.module.flow.base_screen().get_script().resource_path == Rr1TestSupport.STATION_HUB_SCREEN, HINT_TICKS)
+		host.module.show_activity(activity)
+		_play_host(host, func(): return host.module.flow.overlays().is_empty() and host.module.flow.base_screen().has_method("is_accepting") and host.module.flow.base_screen().is_accepting(), ACTIVITY_TICK_LIMIT)
+		PortalTestSupport.click_window(runner, host.hint_button.get_global_rect().get_center())
+		if not _play_host(host, func(): return false, HINT_TICKS).has(help_lines[activity]):
+			silent.append(activity)
+	runner.assert_true(host.hint_button.visible and silent.is_empty(), "the tablet ? button asks for help in Match, Sort, Label, and Train, silent in " + str(silent))
+	PortalTestSupport.clear_scene()
+	PortalTestSupport.use_fixture_registry()
+	runner.get_tree().root.size = window_size
+
+func _play_host(host: Node, finished: Callable, limit: int) -> Array:
+	var heard: Array = []
+	for ii in limit:
+		if finished.call():
+			break
+		host.game_host.clock.step_ticks(1)
+		if host.game_host.sound.is_playing():
+			heard.append(host.game_host.sound.current_key())
+			host.game_host.sound.notify_playback_finished()
+	return heard

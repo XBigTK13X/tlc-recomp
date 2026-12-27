@@ -23,7 +23,7 @@ class Harness:
 
 	func top_name() -> String:
 		var top = module.flow.top_screen()
-		return top.screen_name if top is RrkPlaceholderScreen or top is RrkQuitScreen else ""
+		return top.screen_name if top is RrkQuitScreen else ""
 
 	func press_spot(spot_name: String) -> void:
 		click(Vector2(screen().hotspots.spot_rect(spot_name).get_center()))

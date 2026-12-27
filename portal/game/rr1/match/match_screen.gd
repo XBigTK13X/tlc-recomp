@@ -66,6 +66,8 @@ func on_tick() -> void:
 		return
 	if module.match_level() != rules.level:
 		_change_level()
+	elif word_group_changed():
+		_change_word_group()
 	elif _help_requested:
 		_help_requested = false
 		_play_hint(true)
@@ -87,7 +89,7 @@ func on_hotspot(spot_name: String) -> void:
 func on_key(keycode: Key) -> void:
 	if keycode == KEY_ESCAPE:
 		module.show_station_hub()
-	elif keycode == KEY_F1:
+	elif keycode == KEY_F1 and is_accepting():
 		play_help()
 
 func _accept(state: PlayState) -> void:
@@ -102,9 +104,10 @@ func _lock(state: PlayState) -> void:
 	hotspots.set_enabled(MAT_SPOT, false)
 	hotspots.input_locked = true
 
-func _deal(chosen_group: int) -> void:
+func _deal(requested_group: int) -> void:
 	var words = module.words()
-	var dealt_group = chosen_group if chosen_group >= 0 and chosen_group < words.group_count() else words.random_group(stage.random)
+	dealt_group = requested_group if requested_group >= 0 and requested_group < words.group_count() else words.random_group(stage.random)
+	chosen_group = dealt_group
 	rules = MatchRules.start_round(module.match_level(), words.group(dealt_group), stage.random)
 	board.deal(rules)
 	deal_count += 1
@@ -238,10 +241,15 @@ func _play_hint(opens_pair: bool) -> void:
 	if await _reveal(partner_slot, 1):
 		await _resolve()
 
+func _change_word_group() -> void:
+	mat.show_still(Rr1Assets.SheetTrack.FIRST)
+	_deal(chosen_group)
+	_accept(PlayState.ACCEPT_FIRST)
+
 func _change_level() -> void:
 	_lock(PlayState.TALKING)
 	mat.show_still(Rr1Assets.SheetTrack.FIRST)
-	_deal(Rr1Words.NO_GROUP)
+	_deal(chosen_group if word_group_changed() else Rr1Words.NO_GROUP)
 	start_line(Rr1Assets.MATCH_LEVEL_INSTRUCTIONS[rules.level - 1])
 	head.resume()
 	if not await sequence.until_sound_idle():

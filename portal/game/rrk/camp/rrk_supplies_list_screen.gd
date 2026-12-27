@@ -28,6 +28,7 @@ func enter() -> void:
 	_build_counters()
 	for ii in RrkAssets.ITEMS_EDGE_REGIONS.size():
 		hotspots.add_rect(edge_spot(ii), RrkAssets.ITEMS_EDGE_REGIONS[ii])
+		spot_cursors[edge_spot(ii)] = edge_cursor(ii)
 	hotspots.bind_key(KEY_ESCAPE, POP_SPOT)
 	narration_handle = play_clip(RrkAssets.CAMP_SUPPLY_SOUND)
 

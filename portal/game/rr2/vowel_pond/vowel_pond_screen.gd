@@ -60,12 +60,12 @@ func reset_sequence() -> void:
 	sequence.cancel()
 	sequence = TlcSequence.create(flow.clock, stage.sound_channel)
 
-func start_round(repeat_group: bool = false) -> void:
+func start_round(repeat_group: bool = false, blanks: bool = true) -> void:
 	phase = Phase.RESOLVING
-	if await lay_out_round(rules.new_round.bind(repeat_group)):
+	if await lay_out_round(rules.new_round.bind(repeat_group), blanks):
 		begin_round()
 
-func lay_out_round(build: Callable) -> bool:
+func lay_out_round(build: Callable, blanks: bool = true) -> bool:
 	raccoon.stop()
 	swimmers.clear()
 	board.wipe()
@@ -73,7 +73,7 @@ func lay_out_round(build: Callable) -> bool:
 		push_error("Rr2VowelPondScreen: the word tables cannot fill a round at level " + str(rules.level))
 		_leave()
 		return false
-	if not await sequence.wait_ticks(WIPE_TICKS):
+	if blanks and not await sequence.wait_ticks(WIPE_TICKS):
 		return false
 	board.show_all()
 	return true
@@ -86,11 +86,7 @@ func begin_round() -> void:
 		announce()
 
 func announce() -> void:
-	phase = Phase.ANNOUNCING
-	hotspots.add_rect(SKIP_SPOT, FULL_SCREEN)
-	var steps = Rr2VowelPondScripts.ANNOUNCEMENT if speaks() else Rr2VowelPondScripts.SILENT_ANNOUNCEMENT
-	if await raccoon.run(steps, sound_lines(1)):
-		_finish_announcement()
+	_run_announcement(Rr2VowelPondScripts.ANNOUNCEMENT if speaks() else Rr2VowelPondScripts.SILENT_ANNOUNCEMENT, 1)
 
 func sound_lines(side: int) -> Dictionary:
 	var vowel = rules.vowel()
@@ -108,6 +104,8 @@ func sound_lines(side: int) -> Dictionary:
 
 func finish_resolution() -> void:
 	phase = Phase.IDLE
+	if speaks():
+		board.play_face(Rr2VowelPondBoard.Face.TALK, Rr2VowelPondScripts.SETTLED_FACE_TRACK)
 
 func advance_level() -> void:
 	save_progress()
@@ -151,9 +149,9 @@ func on_tick() -> void:
 		return
 	if phase == Phase.PANEL and is_top_screen():
 		_close_mouse()
-	swimmers.tick(phase == Phase.IDLE and is_top_screen())
+	swimmers.tick(phase == Phase.IDLE and is_top_screen(), phase == Phase.ANNOUNCING or phase == Phase.TEACHING)
 	raccoon.tick()
-	board.tick()
+	board.tick(phase == Phase.IDLE)
 	lessons.tick()
 
 func on_hotspot(spot_name: String) -> void:
@@ -229,7 +227,7 @@ func _build_play() -> void:
 	long_praise_due = false
 	_add_hotspots()
 	if flags & LESSON_HEARD_FLAG != 0 or not speaks():
-		start_round()
+		start_round(false, false)
 		return
 	session.set_activity_flags(profile_name, ACTIVITY, level, flags | LESSON_HEARD_FLAG)
 	session.save()
@@ -277,7 +275,7 @@ func _net(side: int) -> void:
 
 func _name_sound(side: int) -> void:
 	if speaks():
-		raccoon.run(Rr2VowelPondScripts.LABEL_NAMING, sound_lines(side))
+		_run_announcement(Rr2VowelPondScripts.LABEL_NAMING, side)
 
 func _skip() -> void:
 	if phase == Phase.TITLE:
@@ -292,10 +290,18 @@ func _skip() -> void:
 	stop_sound()
 	_finish_announcement()
 
+func _run_announcement(steps: Array, side: int) -> void:
+	phase = Phase.ANNOUNCING
+	hotspots.add_rect(SKIP_SPOT, FULL_SCREEN)
+	if await raccoon.run(steps, sound_lines(side)):
+		_finish_announcement()
+
 func _finish_announcement() -> void:
 	hotspots.remove(SKIP_SPOT)
 	swimmers.ensure_fish()
 	phase = Phase.IDLE
+	if speaks():
+		board.play_face(Rr2VowelPondBoard.Face.BLINK, Rr2Assets.SheetTrack.FIRST)
 
 func speaks() -> bool:
 	var channel: TlcSoundChannel = sound_channel()

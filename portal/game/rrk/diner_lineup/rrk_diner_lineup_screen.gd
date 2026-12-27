@@ -59,6 +59,7 @@ func enter() -> void:
 	rules = RrkDinerLineupRules.new(rng, table)
 	show_scene(RrkAssets.DINER_LINEUP_BACKGROUND, RrkAssets.DINER_LINEUP_BACKGROUND)
 	hotspots.add_rect(BACK_SPOT, RrkAssets.DINER_LINEUP_BACK_REGION)
+	spot_cursors[BACK_SPOT] = RrkAssets.CURSOR_ARROW_WEST
 	hotspots.add_rect(GIGGLE_SPOT, RrkAssets.DINER_LINEUP_GIGGLE_REGION)
 	hotspots.bind_key(KEY_ESCAPE, BACK_SPOT)
 	_build_props()

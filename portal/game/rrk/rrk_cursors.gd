@@ -1,6 +1,7 @@
 class_name RrkCursors
 extends RefCounted
 
+const KIND = "cursors"
 const HOT_SPOT_SEQUENCE = "HotSpot"
 
 static func add_to(cursors: TlcCursors, cursor_name: String, description: Dictionary, atlas_image: Image) -> void:

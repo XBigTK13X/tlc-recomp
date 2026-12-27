@@ -198,7 +198,7 @@ func _test_open_doors(runner: Node, harness: Harness) -> void:
 	screen.click(FIRST_DOOR_POINT)
 	harness.step(2)
 	var next = harness.module.flow.base_screen()
-	runner.assert_true(next is RrsPlaceholderScreen and next.screen_name == RrsModule.TRANSITION_SCREEN, "an open door leads to the transition")
+	runner.assert_true(next is RrsTransitionScreen, "an open door leads to the transition")
 	runner.assert_eq(int(harness.module.session.record().place), 1, "the door sets the place")
 	for door in harness.module.words().doors():
 		if not door.has("leads_to"):

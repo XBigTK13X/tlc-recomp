@@ -29,7 +29,7 @@ func _start(runner: Node, save_name: String, level: int = 1):
 	var harness = Rr1TestSupport.start(runner, save_name, [PROFILE])
 	harness.module.session.set_active_profile(PROFILE)
 	harness.module.session.set_level(PROFILE, "match", level)
-	harness.module.hub_greeted = true
+	harness.module.session.hub_greeted = true
 	harness.goto_activity("match")
 	return harness
 
@@ -184,7 +184,10 @@ func _test_hint_rabbit_mat_escape(runner: Node) -> void:
 	harness.sounds.clear()
 	harness.click(RABBIT_POINT)
 	runner.assert_true(screen.play_state == screen.PlayState.TALKING, "clicking the Rabbit starts the hint line")
+	harness.press(KEY_F1)
 	_wait_state(harness, screen.PlayState.ACCEPT_FIRST)
+	harness.step(2)
+	runner.assert_true(screen.play_state == screen.PlayState.ACCEPT_FIRST, "help asked for while the Rabbit talks is dropped")
 	runner.assert_true(harness.sounds.has(Rr1Assets.MATCH_LEVEL_HINTS[3]) and screen.rules.opened.is_empty(), "the Rabbit hint says MATCH 2013 and opens nothing")
 	harness.press(KEY_F1)
 	var hinted = harness.step_until(func(): return screen.rules.matches == 1 and screen.is_accepting(), STEP_LIMIT) >= 0

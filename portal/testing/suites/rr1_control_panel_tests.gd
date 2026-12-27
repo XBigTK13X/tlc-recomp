@@ -17,6 +17,7 @@ func run(runner: Node) -> void:
 	_test_first_open_and_layout(runner)
 	_test_activity_pages(runner)
 	_test_toggles(runner)
+	_test_word_group(runner)
 	_test_levels(runner)
 	_test_education(runner)
 	_test_help(runner)
@@ -31,7 +32,7 @@ func _start(runner: Node, save_name: String, opened_before: bool = true):
 	var session: Rr1Session = harness.module.session
 	session.set_active_profile(Rr1TestSupport.PANEL_TEST_PROFILE)
 	session.control_panel_opened_before = opened_before
-	harness.module.hub_greeted = true
+	harness.module.session.hub_greeted = true
 	harness.goto_station_hub()
 	harness.step()
 	return harness
@@ -107,6 +108,31 @@ func _test_activity_pages(runner: Node) -> void:
 		runner.assert_true(harness.base_script() == Rr1TestSupport.STATION_HUB_SCREEN, "MAIN MENU in " + activity + " returns to the hub")
 		harness.stop()
 
+func _test_word_group(runner: Node) -> void:
+	for activity in ["match", "label"]:
+		var harness = _start(runner, "panel_group_" + activity)
+		if activity == "match":
+			harness.module.show_match_play(Rr1Words.NO_GROUP)
+		else:
+			harness.module.show_label_play(true)
+		harness.step()
+		harness.step_until(func(): return harness.base().is_accepting(), Rr1TestSupport.PANEL_IDLE_TICK_LIMIT)
+		var screen = harness.base()
+		var first_group: int = screen.dealt_group
+		var next_group: int = (first_group + 1) % harness.module.words().group_count()
+		harness.module.open_control_panel(activity)
+		harness.wait_panel_idle()
+		harness.sounds.clear()
+		_press(harness, Rr1Assets.PANEL_WORD_GROUP_BUTTON)
+		runner.assert_true(harness.sounds.has(Rr1Assets.PANEL_WORD_GROUP_NAMES[first_group]) and _track(harness, Rr1Assets.PANEL_WORD_GROUP_BUTTON) == next_group, activity + " word group button says the shown group and moves to the next")
+		harness.click(OUTSIDE_POINT)
+		harness.step_until(func(): return harness.panel() == null and screen.dealt_group == next_group and screen.is_accepting(), Rr1TestSupport.PANEL_IDLE_TICK_LIMIT)
+		var records: Array = screen.rules.cards.map(func(card): return card.record) if activity == "match" else screen.rules.records
+		var group_records: Array = harness.module.words().group(next_group)
+		var strays = records.filter(func(record): return not group_records.has(record))
+		runner.assert_true(screen.dealt_group == next_group and not records.is_empty() and strays.is_empty(), activity + " deals the next round from the chosen group only")
+		harness.stop()
+
 func _test_toggles(runner: Node) -> void:
 	var harness = _open_from_hub(runner, "panel_toggles")
 	var sound = harness.host.sound
@@ -160,6 +186,7 @@ func _test_levels(runner: Node) -> void:
 	harness = _open_in_activity(runner, "panel_levels_activity", "train")
 	_press(harness, Rr1Assets.PANEL_LEVELS_BUTTON)
 	runner.assert_true(harness.panel_button(Rr1Assets.PANEL_TRAIN_LEVEL_ROWS[0]) != null, "LEVELS inside an activity opens that activity's page")
+	runner.assert_true(harness.panel_button(Rr1Assets.PANEL_BACK_A_PAGE_BUTTON) == null and harness.panel_button(Rr1Assets.PANEL_NEXT_PAGE_BUTTON) == null, "the levels page inside an activity has no BACK or NEXT")
 	harness.stop()
 
 func _test_education(runner: Node) -> void:

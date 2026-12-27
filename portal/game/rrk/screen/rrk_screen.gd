@@ -3,6 +3,14 @@ extends TlcShellScreen
 
 var module: RrkModule = null
 var allows_pop = false
+var default_cursor = RrkAssets.CURSOR_HAND
+var spot_cursors: Dictionary = {}
+
+func shown_cursor() -> String:
+	var spot_name = hotspots.hover_name()
+	if spot_name == "" or not hotspots.is_enabled(spot_name):
+		return RrkAssets.CURSOR_ARROW
+	return spot_cursors.get(spot_name, default_cursor)
 
 func session() -> RrkSession:
 	return module.session

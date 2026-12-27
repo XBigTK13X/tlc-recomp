@@ -24,6 +24,7 @@ var wrong_leave: TlcActor = null
 var shore_fish: Array[TlcActor] = []
 var gems: Array[TlcActor] = []
 var convert: TlcActor = null
+var cover: TlcInkRect = null
 
 static func create(owner_screen: Rr2VowelPondScreen, level: int) -> Rr2VowelPondBoard:
 	var board = Rr2VowelPondBoard.new()
@@ -38,6 +39,12 @@ func face(kind: Face) -> TlcActor:
 func rest_face() -> void:
 	_hide_faces()
 	faces[Face.BLINK].show_still(Rr2Assets.SheetTrack.FIRST)
+
+func shown_face() -> TlcActor:
+	for actor in faces:
+		if actor.is_active():
+			return actor
+	return null
 
 func play_face(kind: Face, track: int) -> TlcActor:
 	_hide_faces()
@@ -55,8 +62,13 @@ func wipe() -> void:
 	for words in list_words:
 		for label in words:
 			label.visible = false
+	if cover == null:
+		var ink = screen.darkest_ink_of(Rr2Assets.VOWEL_POND_PLAY_PALETTES[screen.rules.level])
+		cover = screen.add_widget(TlcInkRect.create(TlcShellScreen.FULL_SCREEN, ink, true))
 
 func show_all() -> void:
+	screen.release_widget(cover)
+	cover = null
 	var rules = screen.rules
 	mouse.show_still(Rr2Assets.SheetTrack.FIRST)
 	net.show_still(NET_SCOOP_TRACK)
@@ -97,8 +109,8 @@ func hide_shore_fish() -> void:
 	for actor in shore_fish:
 		actor.hide_actor()
 
-func tick() -> void:
-	if ears.is_active() and ears.state == TlcActor.ActorState.HELD:
+func tick(ears_move: bool) -> void:
+	if ears_move and ears.is_active() and ears.state == TlcActor.ActorState.HELD:
 		ears.play(Rr2Assets.SheetTrack.FIRST)
 
 func _hide_faces() -> void:

@@ -23,6 +23,7 @@ func enter() -> void:
 	level = module.session.practice_level(path)
 	_build_art()
 	hotspots.add_rect(CATCH_SPOT, full_screen())
+	spot_cursors[CATCH_SPOT] = RrkAssets.CURSOR_ARROW
 	for ii in buttons.size():
 		var button: RrkAnimationPlayer = buttons[ii]
 		hotspots.add_rect(level_spot(ii + 1), Rect2i(button.placed_position(), button.cel_regions[NORMAL_CEL].size))

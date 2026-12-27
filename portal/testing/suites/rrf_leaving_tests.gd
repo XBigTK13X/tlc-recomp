@@ -88,7 +88,7 @@ func _test_rules(runner: Node) -> void:
 	var expected = {
 		"opening": [action.SCREEN, ""], "sign_in": [action.ASK, ""], "remove_name": [action.CLOSE, ""],
 		"sign_in_notice": [action.CLOSE, ""], "hub": [action.ASK, ""], "travel": [action.SCREEN, ""],
-		"hour_movie": [action.SCREEN, ""], "progress_clock": [action.ROUTE, "hub"], "progress_picture": [action.CLOSE, ""],
+		"progress_clock": [action.ROUTE, "hub"], "progress_picture": [action.CLOSE, ""],
 		"options": [action.SCREEN, ""], "yes_no": [action.CLOSE, ""], "finale": [action.SCREEN, ""],
 		"picture_spelling": [action.ROUTE, "hub"], "week_days": [action.ROUTE, "hub"], "animal_map": [action.ROUTE, "hub"], "feelings": [action.ROUTE, "hub"],
 		"treehouse": [action.ROUTE, "hub"], "store": [action.ROUTE, "hub"], "workshop": [action.ROUTE, "hub"], "studio": [action.ROUTE, "hub"],

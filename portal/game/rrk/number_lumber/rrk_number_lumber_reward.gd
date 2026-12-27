@@ -164,6 +164,7 @@ func _await_answer() -> void:
 	offering = true
 	owl_handle = TlcSoundPool.NO_HANDLE
 	screen.hotspots.add_predicate(DECLINE_SPOT, Rect2i(Vector2i.ZERO, RrkAssets.NATIVE_SIZE), func(point): return not RrkAssets.NUMBER_LUMBER_BACK_REGION.has_point(point))
+	screen.spot_cursors[DECLINE_SPOT] = RrkAssets.CURSOR_ARROW
 	screen.hotspots.add_rect(OWL_SPOT, Rect2i(owl.cel_origin, owl.cel_regions[owl.current_cel].size))
 	screen.set_locked(false)
 

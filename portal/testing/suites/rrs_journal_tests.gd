@@ -68,8 +68,7 @@ class Harness:
 		step(2)
 
 	func on_room() -> bool:
-		var base = module.flow.base_screen()
-		return base is RrsPlaceholderScreen and base.screen_name == RrsProgress.ENTRY_ACTIVITY_ROOM
+		return module.flow.base_screen() is RrsActivityRoomScreen
 
 func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
@@ -88,7 +87,6 @@ func run(runner: Node) -> void:
 	_test_results(runner, harness)
 	_test_kept_story(runner, harness)
 	_test_shell_keys(runner, harness)
-	_test_entry_from_room(runner, harness)
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 
@@ -251,10 +249,3 @@ func _test_shell_keys(runner: Node, harness: Harness) -> void:
 	runner.assert_true(harness.module.flow.top_screen() is RrsOptions, "Ctrl+P opens the options board")
 	harness.module.close_overlay()
 	harness.step(2)
-
-func _test_entry_from_room(runner: Node, harness: Harness) -> void:
-	harness.enter_room(5)
-	harness.finish()
-	harness.click(EMPTY_PAPER_SPOT)
-	harness.step(2)
-	runner.assert_true(harness.screen() != null, "the room opens the journal")

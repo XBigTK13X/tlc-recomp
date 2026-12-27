@@ -4,7 +4,6 @@ const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 
 const SAVE_DIRECTORY = "user://test_rrk_intro/"
 const PACK_PATH = "res://retail/rrk.tlczip"
-const PLACEHOLDER_SCRIPT = "res://game/rrk/screen/rrk_placeholder_screen.gd"
 const CHANGE_TICKS = 3
 const STAGE_LIMIT = 4000
 const STEP_MILLISECONDS = 100

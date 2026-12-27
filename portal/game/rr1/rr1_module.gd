@@ -9,7 +9,6 @@ const StationHubScreen = preload("res://game/rr1/screen/station_hub_screen.gd")
 const MessageDialog = preload("res://game/rr1/overlay/message_dialog.gd")
 const QuitDialog = preload("res://game/rr1/overlay/quit_dialog.gd")
 const ControlPanel = preload("res://game/rr1/overlay/control_panel.gd")
-const ActivityPlaceholderScreen = preload("res://game/rr1/screen/activity_placeholder_screen.gd")
 const MatchIntroScreen = preload("res://game/rr1/match/match_intro_screen.gd")
 const MatchScreen = preload("res://game/rr1/match/match_screen.gd")
 const LabelIntroScreen = preload("res://game/rr1/label/label_intro_screen.gd")
@@ -29,8 +28,6 @@ const TRAIN_ACTIVITY = "train"
 const TRAIN_TABLE_TUTORIAL = "train_tutorial"
 
 var session: Rr1Session = null
-var hub_greeted = false
-var label_demo_seen = false
 var last_sort_level = Rr1Session.MIN_LEVEL
 var last_sort_celebration = 0
 var last_train_level = Rr1Session.MIN_LEVEL
@@ -45,7 +42,6 @@ static func launcher_art(pack: TlcPack) -> Texture2D:
 func start(game_host: TlcGameHost) -> void:
 	session = Rr1Session.load_from(game_host.save_directory)
 	start_shell(game_host)
-	apply_sound_settings()
 	flow.goto(_screen(BootScreen))
 
 func apply_sound_settings() -> void:
@@ -74,7 +70,8 @@ func show_activity(activity: String) -> void:
 	if activity == TRAIN_ACTIVITY:
 		_request(func(): flow.push_overlay(_screen(TrainEntryScreen)))
 		return
-	_request(func(): flow.goto(_activity_screen(activity)))
+	if activity == MATCH_ACTIVITY or activity == LABEL_ACTIVITY:
+		_request(func(): flow.goto(_activity_screen(activity)))
 
 func show_sort_play() -> void:
 	_request(func(): flow.goto(_screen(SortScreen)))
@@ -162,13 +159,9 @@ func _screen(screen_script: GDScript) -> Rr1Screen:
 func _activity_screen(activity: String) -> Rr1Screen:
 	if activity == MATCH_ACTIVITY:
 		return _screen(MatchIntroScreen)
-	if activity == LABEL_ACTIVITY:
-		var shows_demo = not label_demo_seen and label_level() == Rr1Session.MIN_LEVEL
-		label_demo_seen = true
-		return _screen(LabelIntroScreen) if shows_demo else _label_screen(false)
-	var screen = _screen(ActivityPlaceholderScreen)
-	screen.activity = activity
-	return screen
+	var shows_demo = not session.label_demo_seen and label_level() == Rr1Session.MIN_LEVEL
+	session.label_demo_seen = true
+	return _screen(LabelIntroScreen) if shows_demo else _label_screen(false)
 
 func _label_screen(from_demo: bool) -> Rr1Screen:
 	var screen = _screen(LabelScreen)

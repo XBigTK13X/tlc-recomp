@@ -6,7 +6,7 @@ const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const PACK_PATH = "res://retail/rr3.tlczip"
 const SAVE_DIRECTORY = "user://test_rr3_main_menu/"
 const PROFILE_NAME = "Amy"
-const PLACEHOLDER_SCREEN = "res://game/rr3/screen/rr3_placeholder_screen.gd"
+const MAIN_MENU_SCREEN = "res://game/rr3/screen/rr3_main_menu_screen.gd"
 const CLUE_MOVIES_SCREEN = "res://game/rr3/clue_hounds/clue_hounds_movies.gd"
 const PEEK_MOVIES_SCREEN = "res://game/rr3/sneak_peek/sneak_peek_movies.gd"
 const ED_WORDS_MOVIES_SCREEN = "res://game/rr3/ed_words/ed_words_movies.gd"
@@ -138,7 +138,7 @@ func _test_activities(runner: Node) -> void:
 			harness.key(KEY_ESCAPE)
 			runner.assert_true(harness.dialog() == null, label + " ignores input while picked")
 			harness.step(5)
-			runner.assert_true(cel_sprite.cel == Rr3Assets.MAIN_MENU_REST_CEL + ii and harness.base_script() != PLACEHOLDER_SCREEN, label + " restores the cel before leaving")
+			runner.assert_true(cel_sprite.cel == Rr3Assets.MAIN_MENU_REST_CEL + ii and harness.base_script() == MAIN_MENU_SCREEN, label + " restores the cel before leaving")
 			harness.step(3 + DISSOLVE_TICKS)
 			runner.assert_true(harness.base_script() == [SCOOP_SCREEN, CLUE_MOVIES_SCREEN, PEEK_MOVIES_SCREEN, ED_WORDS_MOVIES_SCREEN][ii] and harness.music() != Rr3Assets.MAIN_MENU_MUSIC, label + " enters its activity and stops the song")
 			harness.key(KEY_ESCAPE)

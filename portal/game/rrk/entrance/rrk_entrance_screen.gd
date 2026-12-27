@@ -28,9 +28,12 @@ func enter() -> void:
 	scene.screen = self
 	show_scene(scene.background(), scene.background())
 	hotspots.add_rect(CAMPSITE_SPOT, scene.campsite_region())
+	spot_cursors[CAMPSITE_SPOT] = RrkAssets.ENTRANCE_CAMPSITE_CURSORS[path - 1]
 	hotspots.add_rect(SITE_SPOT, scene.site_region())
+	spot_cursors[SITE_SPOT] = RrkAssets.ENTRANCE_SITE_CURSORS[path - 1]
 	if scene.learn_region().has_area():
 		hotspots.add_rect(LEARN_SPOT, scene.learn_region())
+		spot_cursors[LEARN_SPOT] = RrkAssets.ENTRANCE_LEARN_CURSOR
 	queue = RrkEntranceQueue.new()
 	props = RrkEntranceProps.new()
 	props.build(self, scene)

@@ -63,6 +63,7 @@ func run(runner: Node) -> void:
 	_test_announcements(runner)
 	_test_idle_reminder(runner)
 	_test_quit_and_pop(runner)
+	_test_cursors(runner)
 
 func _open(runner: Node, mode: int = 0, prepare: Callable = Callable()) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -308,4 +309,43 @@ func _test_quit_and_pop(runner: Node) -> void:
 	harness.module.flow.handle_input(event)
 	harness.step(CHANGE_TICKS)
 	runner.assert_true(harness.module.flow.top_screen() == harness.screen(), "Ctrl+P does nothing in practice")
+	_close(harness)
+
+func _cursor_over(harness: Harness, spot_name: String) -> String:
+	var hotspots = harness.module.flow.top_screen().hotspots
+	var rect = hotspots.spot_rect(spot_name)
+	for row in range(rect.position.y, rect.end.y, 4):
+		for column in range(rect.position.x, rect.end.x, 4):
+			if hotspots.spot_at(Vector2(column, row)) == spot_name:
+				return _cursor_at(harness, Vector2(column, row))
+	return "unreachable"
+
+func _cursor_at(harness: Harness, point: Vector2) -> String:
+	var event = InputEventMouseMotion.new()
+	event.position = point
+	harness.module.flow.handle_input(event)
+	harness.module.update_cursor()
+	return harness.host.cursors.current_name
+
+func _test_cursors(runner: Node) -> void:
+	var harness = _open(runner)
+	var shown: Array = []
+	for path in range(1, RrkAssets.PATH_COUNT + 1):
+		shown.append(_cursor_over(harness, RrkCampsiteScreen.sign_spot(path)))
+	runner.assert_true(shown == EXPECTED_CURSORS, "each campsite sign shows its arrow: " + str(shown))
+	var over_speaker = _cursor_over(harness, RrkCampsiteScreen.SPEAKER_SPOT)
+	var off_speaker = _cursor_at(harness, Vector2.ZERO)
+	runner.assert_true(over_speaker == "hand" and off_speaker == "arrow", "the hand shows over the speaker and the arrow returns off it: " + over_speaker + " then " + off_speaker)
+	harness.module.show_screen("supplies_list")
+	harness.step(CHANGE_TICKS)
+	var edges: Array = []
+	for edge in RrkAssets.ITEMS_EDGE_REGIONS.size():
+		edges.append(_cursor_over(harness, RrkSuppliesListScreen.edge_spot(edge)))
+	runner.assert_true(edges == ["arrow_w", "arrow_n", "arrow_e", "arrow_s"], "each supplies list edge shows its arrow: " + str(edges))
+	var missing = RrkAssets.CURSOR_NAMES.filter(func(cursor_name): return not harness.host.cursors.has_cursor(cursor_name))
+	runner.assert_true(missing.is_empty(), "every cursor loads from the pack: " + str(missing))
+	harness.module.show_screen("owl_ride", 1)
+	harness.step(CHANGE_TICKS)
+	harness.module.update_cursor()
+	runner.assert_true(harness.host.cursors.is_hidden, "the cursor hides during the owl ride")
 	_close(harness)

@@ -56,14 +56,14 @@ func _test_layout_and_greeting(runner: Node) -> void:
 	harness.module.show_sign_in()
 	harness.step()
 	harness.goto_station_hub()
-	runner.assert_true(harness.host.sound.current_key() != Rr1Assets.HUB_FIRST_VISIT_GREETING and harness.base().hub_state == harness.base().HubState.IDLE, "returning to the hub in the same run plays no greeting")
+	runner.assert_true(harness.host.sound.current_key() != Rr1Assets.HUB_FIRST_VISIT_GREETING and harness.base().hub_state == harness.base().HubState.IDLE, "the same child hears no greeting on returning to the hub")
 	harness.stop()
 
 func _test_portals(runner: Node) -> void:
 	for activity in PORTAL_POINTS:
 		for input in ["click", "key"]:
 			var harness = _hub(runner, "hub_portal")
-			harness.module.hub_greeted = true
+			harness.module.session.hub_greeted = true
 			harness.goto_station_hub()
 			harness.step()
 			if input == "click":
@@ -72,11 +72,10 @@ func _test_portals(runner: Node) -> void:
 				harness.press(PORTAL_KEYS[activity])
 			var sounds_before = harness.host.sound.current_key()
 			harness.step()
-			var arrived = harness.top_script() == DEMO_SCREENS[activity] if DEMO_SCREENS.has(activity) else harness.base_script() == Rr1TestSupport.ACTIVITY_PLACEHOLDER_SCREEN and harness.base().activity == activity
+			var arrived = harness.top_script() == DEMO_SCREENS[activity]
 			runner.assert_true(arrived and sounds_before == Rr1Assets.HUB_IDLE_LOOP and harness.host.sound.current_key() != Rr1Assets.HUB_IDLE_LOOP, "a portal " + input + " for " + activity + " stops the hub sound and enters the activity on the next tick")
-			if DEMO_SCREENS.has(activity):
-				harness.press(KEY_ESCAPE)
-				harness.step()
+			harness.press(KEY_ESCAPE)
+			harness.step()
 			harness.press(KEY_ESCAPE)
 			harness.step()
 			runner.assert_true(harness.base_script() == Rr1TestSupport.STATION_HUB_SCREEN, "Escape in " + activity + " returns to the hub")
@@ -84,7 +83,7 @@ func _test_portals(runner: Node) -> void:
 
 func _test_help_mat_and_escape(runner: Node) -> void:
 	var harness = _hub(runner, "hub_help")
-	harness.module.hub_greeted = true
+	harness.module.session.hub_greeted = true
 	harness.goto_station_hub()
 	harness.step()
 	var hub = harness.base()

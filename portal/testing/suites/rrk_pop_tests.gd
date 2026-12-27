@@ -5,6 +5,7 @@ const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const SAVE_DIRECTORY = "user://test_rrk_pop/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const CHANGE_TICKS = 3
+const PATH = 1
 const PLAYER_NAME = "Amy"
 const FRAME_MILLISECONDS = 125
 const FRAME_LIMIT = 40
@@ -77,7 +78,7 @@ func _open(runner: Node, base_screen: String, prepare: Callable = Callable()) ->
 	harness.module.session.set_active_profile(PLAYER_NAME)
 	if prepare.is_valid():
 		prepare.call(harness.module.session)
-	harness.module.replace_screen(base_screen, 0)
+	harness.module.replace_screen(base_screen, PATH if RrkModule.PATH_SCREENS.has(base_screen) else 0)
 	harness.step(CHANGE_TICKS)
 	return harness
 

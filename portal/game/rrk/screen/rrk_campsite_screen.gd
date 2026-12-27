@@ -245,6 +245,7 @@ func show_bubble() -> void:
 		bubble.visible = true
 	if not hotspots.has_spot(BUBBLE_SPOT):
 		hotspots.add_rect(BUBBLE_SPOT, full_screen())
+		spot_cursors[BUBBLE_SPOT] = RrkAssets.CURSOR_ARROW
 
 func hide_bubble() -> void:
 	if bubble != null:
@@ -347,4 +348,5 @@ func _build_hotspots() -> void:
 	hotspots.add_rect(SPEAKER_SPOT, Rect2i(cast.lenny.placed_position(), cast.lenny.cel_regions[0].size))
 	for path in range(1, RrkAssets.PATH_COUNT + 1):
 		hotspots.add_rect(sign_spot(path), RrkAssets.CAMPSITE_SIGN_REGIONS[path - 1])
+		spot_cursors[sign_spot(path)] = RrkAssets.CAMPSITE_SIGN_CURSORS[path - 1]
 	items.add_hotspots(hotspots)

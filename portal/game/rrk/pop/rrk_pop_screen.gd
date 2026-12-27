@@ -28,6 +28,7 @@ func enter() -> void:
 	eyes.show_cel(0)
 	eyes.sequence_finished.connect(_on_eyes_finished)
 	hotspots.add_rect(CATCH_SPOT, full_screen())
+	spot_cursors[CATCH_SPOT] = RrkAssets.CURSOR_ARROW
 	_add_predicate(EYES_SPOT, eyes)
 	for button_name in RrkAssets.POP_BUTTON_ORDER:
 		var button = load_sheet(RrkAssets.POP_BUTTON_SHEETS[button_name], RrkAssets.POP_BUTTON_LAYER)

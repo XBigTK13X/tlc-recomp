@@ -144,6 +144,4 @@ func _clear() -> void:
 func _restore_prompt() -> void:
 	screen.head_list.stop()
 	screen.word_sign.show_prompt(screen.rules.current, screen.rules.typed)
-	screen.board.set_head(Rr2Assets.SheetTrack.FIRST)
-	screen.board.set_body(Rr2Assets.SheetTrack.FIRST)
 	screen.board.set_selection(screen.rules.selected_tile)

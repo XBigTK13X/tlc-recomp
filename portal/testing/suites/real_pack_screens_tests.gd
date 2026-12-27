@@ -17,9 +17,9 @@ const KNOWN_GAPS = {
 	"rr1": [],
 	"rr2": [],
 	"rr3": [],
-	"rrk": ["team_screen", "kids_screen", "pop_education"],
-	"rrf": ["hour_movie"],
-	"rrs": ["transition", "tower_room", "runway_entrance", "skillway_entrance", "activity_room"],
+	"rrk": [],
+	"rrf": [],
+	"rrs": [],
 }
 
 class Harness:

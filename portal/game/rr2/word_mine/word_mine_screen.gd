@@ -79,6 +79,7 @@ func lock_input() -> void:
 
 func finish_lesson() -> void:
 	hotspots.remove(SKIP_SPOT)
+	board.rest_rabbit()
 	phase = Phase.IDLE
 
 func new_round() -> bool:
@@ -140,9 +141,11 @@ func sign_line() -> String:
 	return _record_line(target, 0)
 
 func finish_resolution() -> void:
+	board.rest_rabbit()
 	phase = Phase.IDLE
 
 func finish_correct_answer() -> void:
+	board.rest_rabbit()
 	if not rules.has_correct_tile_left():
 		start_round()
 		return

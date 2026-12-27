@@ -8,6 +8,7 @@ const STEP_LIMIT = 3000
 const PROFILE = Rr1TestSupport.PANEL_TEST_PROFILE
 const ENTRY_TICKS = 2
 const TUTORIAL_SKIP_TICKS = 20
+const LINE_HOLD_TICKS = 10
 
 var played: Array = []
 
@@ -22,6 +23,7 @@ func run(runner: Node) -> void:
 	_test_level_instructions(runner)
 	_test_complete_train(runner)
 	_test_wrong_picks(runner)
+	_test_early_click_keeps_hint(runner)
 	_test_rabbit_engine_help(runner)
 	_test_intro_skip_keeps_click(runner)
 	_test_mat_panel_level_change(runner)
@@ -39,7 +41,7 @@ func _start(runner: Node, save_name: String, level: int, tutorial_pending: bool)
 	session.set_active_profile(PROFILE)
 	session.set_level(PROFILE, "train", level)
 	session.set_train_tutorial_pending(tutorial_pending)
-	harness.module.hub_greeted = true
+	harness.module.session.hub_greeted = true
 	played = []
 	harness.host.sound.finished.connect(_on_sound_finished)
 	harness.goto_activity("train")
@@ -107,7 +109,7 @@ func _test_entry_sounds(runner: Node) -> void:
 	var harness = Rr1TestSupport.start(runner, "train_entry", [PROFILE])
 	harness.module.session.set_active_profile(PROFILE)
 	harness.module.session.set_train_tutorial_pending(false)
-	harness.module.hub_greeted = true
+	harness.module.session.hub_greeted = true
 	harness.goto_station_hub()
 	harness.settle_hub()
 	harness.finishes_sounds = false
@@ -216,6 +218,23 @@ func _test_wrong_picks(runner: Node) -> void:
 	runner.assert_true(departing and screen.board.departure_whole.sheet.key == Rr1Assets.TRAIN_DEPART_FAILED and screen.board.departure_cars.size() == 1 and _any_after(Rr1Assets.TRAIN_SECOND_WRONG_LINES, start) >= 0, "a second wrong pick jolts, plays a second-wrong line, and departs with the loaded car")
 	_idle(harness)
 	runner.assert_true(screen.rules.train_count == count + 1 and screen.rules.step == 1 and screen.rules.wrong_streak == 0, "a failed train starts a new train")
+	harness.stop()
+
+func _test_early_click_keeps_hint(runner: Node) -> void:
+	var harness = _start(runner, "train_early_click", 1, false)
+	var screen = harness.base()
+	_idle(harness)
+	harness.click(_crate_point((screen.rules.choices.winner_index + 1) % TrainBoard.SLOT_COUNT))
+	_wait(harness, func(): return screen.running == "jolt")
+	harness.click(_point(Rr1Assets.TRAIN_RABBIT_RECT))
+	harness.finishes_sounds = false
+	for ii in STEP_LIMIT:
+		harness.step()
+		if harness.host.sound.current_key() == Rr1Assets.TRAIN_FIRST_WRONG_RABBIT_LINE:
+			break
+		harness.host.sound.notify_playback_finished()
+	harness.step(LINE_HOLD_TICKS)
+	runner.assert_true(screen.running == "hint" and harness.host.sound.current_key() == Rr1Assets.TRAIN_FIRST_WRONG_RABBIT_LINE, "a click while the train jolts does not cut off the hint line that follows")
 	harness.stop()
 
 func _test_rabbit_engine_help(runner: Node) -> void:

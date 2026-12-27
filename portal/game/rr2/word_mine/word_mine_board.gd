@@ -252,6 +252,10 @@ func set_body(track: int) -> void:
 		set_head(Rr2Assets.SheetTrack.FIRST)
 	body.play(track)
 
+func rest_rabbit() -> void:
+	set_head(Rr2Assets.SheetTrack.FIRST)
+	set_body(Rr2Assets.SheetTrack.FIRST)
+
 func set_head(track: int) -> void:
 	_restore_body()
 	idle_head.hide_actor()

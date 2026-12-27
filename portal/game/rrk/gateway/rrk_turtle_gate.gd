@@ -236,6 +236,7 @@ func _add_spots() -> void:
 	screen.hotspots.add_predicate(PICTURE_SPOT, RrkAssets.P5_GATEWAY_PICTURE_REGION, _is_clear_of_crow)
 	screen.hotspots.add_rect(BUTTERFLY_SPOT, RrkAssets.P5_GATEWAY_BUTTERFLY_REGION)
 	screen.hotspots.add_predicate(CORRECT_SPOT, Rect2i(Vector2i.ZERO, RrkAssets.NATIVE_SIZE), _is_over_correct)
+	screen.spot_cursors[CORRECT_SPOT] = RrkAssets.CURSOR_ARROW_NORTH
 
 func _add_sprite_spot(spot_name: String, players: Array) -> void:
 	var bounds = _bounds(players[0])

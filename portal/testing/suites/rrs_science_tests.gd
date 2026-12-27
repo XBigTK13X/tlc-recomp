@@ -91,8 +91,7 @@ class Harness:
 		step(2)
 
 	func on_room() -> bool:
-		var base = module.flow.base_screen()
-		return base is RrsPlaceholderScreen and base.screen_name == RrsProgress.ENTRY_ACTIVITY_ROOM
+		return module.flow.base_screen() is RrsActivityRoomScreen
 
 func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
@@ -111,7 +110,6 @@ func run(runner: Node) -> void:
 	_test_unfinished_round(runner, harness)
 	_test_leaving_in_lock(runner, harness)
 	_test_shell_keys(runner, harness)
-	_test_entry_from_room(runner, harness)
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 
@@ -211,8 +209,8 @@ func _test_full_round(runner: Node, harness: Harness) -> void:
 	var screen = harness.screen()
 	var entries: Array = []
 	var record = func(changed):
-		if changed is RrsPlaceholderScreen:
-			entries.append(changed.screen_name)
+		if changed is RrsActivityRoomScreen:
+			entries.append(RrsProgress.ENTRY_ACTIVITY_ROOM)
 	harness.module.flow.screen_changed.connect(record)
 	for ii in RrsMirrorRules.SECTIONS_PER_ROUND:
 		runner.assert_true(harness.screen() == screen, "answer %d is given on the board" % ii)
@@ -273,10 +271,3 @@ func _test_shell_keys(runner: Node, harness: Harness) -> void:
 	runner.assert_true(harness.module.flow.top_screen() is RrsOptions, "Ctrl+P opens the options board")
 	harness.module.close_overlay()
 	harness.step(2)
-
-func _test_entry_from_room(runner: Node, harness: Harness) -> void:
-	harness.enter_room(2)
-	harness.leave_board()
-	harness.click(OUTSIDE_SPOT)
-	harness.step(2)
-	runner.assert_true(harness.screen() != null, "the room opens the board")

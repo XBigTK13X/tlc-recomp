@@ -39,6 +39,7 @@ func enter() -> void:
 	title.z_index = layer_base + RrkAssets.COUNTING_LAKE_DEPTH_BASE - layers.title
 	add_widget(title)
 	hotspots.add_rect(CATCH_SPOT, full_screen())
+	spot_cursors[CATCH_SPOT] = RrkAssets.CURSOR_ARROW
 	for value in buttons.size():
 		hotspots.add_rect(button_spot(value), button_rect(value))
 	hotspots.add_rect(DONE_SPOT, Rect2i(done_button.placed_position(), done_button.cel_regions[0].size))

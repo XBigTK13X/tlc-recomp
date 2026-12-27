@@ -91,6 +91,7 @@ func _build_sign_in() -> void:
 	sign_in_player = _add_player(RrkAssets.PRACTICE_SIGN_IN, RrkAssets.PRACTICE_BUTTON_LAYER, RrkAssets.PRACTICE_SIGN_IN_POSITION, 0)
 	if sign_in_player != null:
 		hotspots.add_rect(SIGN_IN_SPOT, Rect2i(RrkAssets.PRACTICE_SIGN_IN_POSITION, sign_in_player.cel_regions[0].size))
+		spot_cursors[SIGN_IN_SPOT] = RrkAssets.CURSOR_ARROW_WEST
 
 func _add_player(sheet_key: String, layer: int, position: Vector2i, cel: int) -> RrkAnimationPlayer:
 	var player = RrkSheetLoader.player(module.host.pack, sheet_key, null)

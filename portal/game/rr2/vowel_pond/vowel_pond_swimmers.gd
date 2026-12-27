@@ -105,13 +105,15 @@ func clear() -> void:
 	fish = null
 	state = State.GONE
 
-func tick(timer_runs: bool) -> void:
+func tick(timer_runs: bool, timer_restarts: bool) -> void:
 	if state == State.ENTERING and current.actor.state == TlcActor.ActorState.HELD:
 		state = State.WAITING
 		wait_ticks_left = Rr2Assets.VOWEL_POND_FISH_WAIT_TICKS
 		current.actor.play(WAIT_TRACK)
-	elif state == State.WAITING and timer_runs:
-		wait_ticks_left -= 1
+	elif state == State.WAITING and (timer_runs or timer_restarts):
+		if current.actor.state == TlcActor.ActorState.HELD:
+			current.actor.play(WAIT_TRACK)
+		wait_ticks_left = Rr2Assets.VOWEL_POND_FISH_WAIT_TICKS if timer_restarts else wait_ticks_left - 1
 		if wait_ticks_left <= 0:
 			let_go()
 	for pool in pools:

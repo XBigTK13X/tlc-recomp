@@ -109,6 +109,7 @@ func begin_print() -> void:
 
 func _add_spots() -> void:
 	hotspots.add_rect(PICTURE_SPOT, board.picture_rect())
+	spot_cursors[PICTURE_SPOT] = RrkAssets.CURSOR_ARROW
 	for ii in board.colors.size():
 		hotspots.add_rect(COLOR_SPOT_PREFIX + str(ii + 1), RrkPlayfulPaintingBoard.button_rect(board.colors[ii]))
 	hotspots.add_rect(ERASER_SPOT, RrkPlayfulPaintingBoard.button_rect(board.eraser))

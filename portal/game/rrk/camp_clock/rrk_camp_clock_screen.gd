@@ -52,6 +52,7 @@ func enter() -> void:
 	hotspots.add_rect(CLOCK_SPOT, CLOCK_REGION)
 	hotspots.add_rect(SPEAKER_SPOT, _cel_rect(speaker))
 	hotspots.add_rect(BACK_SPOT, _cel_rect(back))
+	spot_cursors[BACK_SPOT] = RrkAssets.CURSOR_ARROW_EAST
 	hotspots.bind_key(KEY_ESCAPE, BACK_SPOT)
 	_start_intro()
 

@@ -22,7 +22,7 @@ func run_lesson() -> void:
 	lesson_running = true
 	round_replaced = false
 	_begin_teaching()
-	if not await screen.lay_out_round(screen.rules.lesson_round):
+	if not await screen.lay_out_round(screen.rules.lesson_round, false):
 		return
 	var level = screen.rules.level
 	if await _run(Rr2VowelPondScripts.LESSONS[level], Rr2Assets.VOWEL_POND_LESSON_SPEECH[level]):
@@ -69,17 +69,14 @@ func stop_blink() -> void:
 		blinking_sides = 0
 
 func tick() -> void:
-	var face = screen.board.face(Rr2VowelPondBoard.Face.BLINK)
-	if not face.is_active():
+	face_blink_ms_left = maxi(0, face_blink_ms_left - TlcSequence.MILLISECONDS_PER_TICK)
+	var face = screen.board.shown_face()
+	if face_blink_ms_left > 0 or face == null or face.state == TlcActor.ActorState.PLAYING:
 		return
-	if face.state == TlcActor.ActorState.PLAYING:
-		return
-	if face.state != TlcActor.ActorState.IDLE:
-		face.show_still(Rr2Assets.SheetTrack.FIRST)
-	face_blink_ms_left -= TlcSequence.MILLISECONDS_PER_TICK
-	if face_blink_ms_left <= 0:
+	var announcing = screen.phase == Rr2VowelPondScreen.Phase.ANNOUNCING and face == screen.board.face(Rr2VowelPondBoard.Face.BLINK)
+	if screen.phase == Rr2VowelPondScreen.Phase.IDLE or announcing:
 		_schedule_face_blink()
-		face.play(Rr2Assets.SheetTrack.FIRST)
+		screen.board.play_face(Rr2VowelPondBoard.Face.BLINK, Rr2Assets.SheetTrack.FIRST)
 
 func _schedule_face_blink() -> void:
 	var spread = screen.stage.random.randi() % FACE_BLINK_SPREAD_MS

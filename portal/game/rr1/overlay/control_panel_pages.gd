@@ -13,6 +13,8 @@ static func main_page(panel) -> TlcControlPanelPage:
 	var help = _add_named_button(page, Rr1Assets.PANEL_HELP_BUTTON, toggle_track(session.speech_enabled))
 	var education = _add_named_button(page, Rr1Assets.PANEL_EDUCATION_BUTTON)
 	var levels = _add_named_button(page, Rr1Assets.PANEL_LEVELS_BUTTON)
+	if context == Rr1Module.MATCH_ACTIVITY or context == Rr1Module.LABEL_ACTIVITY:
+		_add_word_group_button(panel, page)
 	if context == SORT_CONTEXT:
 		var speed = page.add_button(Rr1Assets.PANEL_SORT_SPEED_BUTTON, Rr1Assets.PANEL_SETTING_BUTTON_POSITION, Rr1Assets.PANEL_SORT_SPEED_NAMES[session.sort_speed], session.sort_speed)
 		speed.action = func(button): _advance_sort_speed(panel, button)
@@ -73,6 +75,18 @@ static func _advance_sort_speed(panel, speed_button) -> void:
 	session.save()
 	panel.set_button_track(speed_button, speed)
 	speed_button.name_sound = Rr1Assets.PANEL_SORT_SPEED_NAMES[speed]
+
+static func _add_word_group_button(panel, page: TlcControlPanelPage) -> void:
+	var screen: Rr1Screen = panel.module.flow.base_screen()
+	if screen.chosen_group == Rr1Words.NO_GROUP:
+		return
+	var button = page.add_button(Rr1Assets.PANEL_WORD_GROUP_BUTTON, Rr1Assets.PANEL_SETTING_BUTTON_POSITION, Rr1Assets.PANEL_WORD_GROUP_NAMES[screen.chosen_group], screen.chosen_group)
+	button.action = func(pressed_button): _advance_word_group(panel, screen, pressed_button)
+
+static func _advance_word_group(panel, screen: Rr1Screen, group_button) -> void:
+	var group_index = screen.advance_word_group()
+	panel.set_button_track(group_button, group_index)
+	group_button.name_sound = Rr1Assets.PANEL_WORD_GROUP_NAMES[group_index]
 
 static func _add_who_picks_button(panel, page: TlcControlPanelPage) -> void:
 	var session: Rr1Session = panel.module.session

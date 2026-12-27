@@ -43,8 +43,8 @@ func on_tick() -> void:
 	if _help_requested:
 		_help_requested = false
 		_start_help()
-	if not module.hub_greeted:
-		module.hub_greeted = true
+	if not module.session.hub_greeted:
+		module.session.hub_greeted = true
 		_start_talking(Rr1Assets.HUB_FIRST_VISIT_GREETING)
 		rabbit.reset_when_sound_idle = true
 	var channel = sound_channel()
