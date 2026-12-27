@@ -201,6 +201,8 @@ func _test_line_frames(runner: Node) -> void:
 	runner.assert_true([0, 1, 2].map(func(line): return machine.line_frame(line)) == [4, 19, 4], "line pieces move by line")
 	_ticks(machine, 5)
 	runner.assert_true([0, 1, 2].map(func(line): return machine.line_frame(line)) == [1, 22, 1], "line frames wrap at 23")
+	machine.load_animals([])
+	runner.assert_true([0, 1, 2].map(func(line): return machine.line_frame(line)) == [1, 22, 1], "a new riddle does not move the belts")
 	machine.rush()
 	_ticks(machine, 1)
 	runner.assert_true([0, 1, 2].map(func(line): return machine.line_frame(line)) == [4, 19, 4], "line frames at rush speed")

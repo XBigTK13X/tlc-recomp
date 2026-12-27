@@ -1,5 +1,6 @@
 extends RefCounted
 
+const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 
 const SAVE_DIRECTORY = "user://test_rrk_pop/"
@@ -10,6 +11,7 @@ const PLAYER_NAME = "Amy"
 const FRAME_MILLISECONDS = 125
 const FRAME_LIMIT = 40
 const OUTSIDE_POINT = Vector2(8, 8)
+const PAD_ART_POINT = Vector2(306, 210)
 const ALLOWED_SCREENS = ["campsite", "gateway", "skill_site"]
 const DENIED_SCREENS = ["intro", "sign_in", "practice", "trail", "entrance", "play_and_learn", "supplies_list", "level_set", "owl_ride", "progress", "dance_hall", "closing", "quit_box", "pop"]
 const BOOK_PAGES = [6, 2, 4]
@@ -28,6 +30,9 @@ class Harness:
 
 	func base():
 		return module.flow.base_screen()
+
+	func release() -> void:
+		module.flow.handle_input(EngineTestSupport.mouse_press(OUTSIDE_POINT, MOUSE_BUTTON_LEFT, false))
 
 	func press_spot(spot_name: String) -> void:
 		click(Vector2(top().hotspots.spot_rect(spot_name).get_center()))
@@ -147,12 +152,16 @@ func _test_toggles(runner: Node) -> void:
 	var session = harness.module.session
 	var ok = pop.buttons["music"].current_cel == 0 and pop.buttons["print"].current_cel == 0
 	harness.press_spot("music")
+	ok = ok and pop.buttons["music"].current_cel == 3
+	harness.release()
 	ok = ok and not session.music_enabled() and pop.buttons["music"].current_cel == 2
 	ok = ok and pop.played_clips.back() == RrkAssets.pop_button_sound(RrkAssets.POP_CLIP_MUSIC_OFF)
 	harness.press_spot("music")
+	harness.release()
 	ok = ok and session.music_enabled() and pop.buttons["music"].current_cel == 0
 	ok = ok and pop.played_clips.back() == RrkAssets.pop_button_sound(RrkAssets.POP_CLIP_MUSIC_ON)
 	harness.press_spot("print")
+	harness.release()
 	ok = ok and not session.printing_enabled() and pop.buttons["print"].current_cel == 2
 	ok = ok and pop.played_clips.back() == RrkAssets.pop_button_sound(RrkAssets.POP_CLIP_PRINT_OFF)
 	runner.assert_true(ok and harness.top() is RrkPopScreen, "Music and Print toggle the stored value, the cel, and the clip, and the pad stays")
@@ -162,6 +171,13 @@ func _test_toggles(runner: Node) -> void:
 	_close(harness)
 
 func _test_close(runner: Node) -> void:
+	var open_pad = _open_pop(runner)
+	open_pad.click(PAD_ART_POINT)
+	open_pad.step(1)
+	var stays = not open_pad.top().closing
+	open_pad.step(140)
+	runner.assert_true(stays and open_pad.top().eyes.sequence_name == RrkAssets.SEQUENCE_EYES_BLINK, "a click on the pad art keeps POP open, and the eyes blink when nobody plays")
+	_close(open_pad)
 	for how in ["outside", "eyes", "escape", "back"]:
 		var harness = _open_pop(runner)
 		match how:
@@ -197,7 +213,7 @@ func _test_destinations(runner: Node) -> void:
 func _test_stop(runner: Node) -> void:
 	var harness = _open_pop(runner)
 	harness.press_spot("stop")
-	var quit_shown = harness.top() is RrkQuitScreen
+	var quit_shown = harness.top() is RrkQuitScreen and harness.top().yes_head.z_index > harness.top().box.z_index
 	harness.module.go_back()
 	harness.step(CHANGE_TICKS)
 	runner.assert_true(quit_shown and harness.top() is RrkPopScreen, "Stop pushes the quit box and No returns to the pad")

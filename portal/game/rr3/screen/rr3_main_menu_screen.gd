@@ -30,7 +30,7 @@ func enter() -> void:
 	_previous_step_milliseconds = stage.actor_step_milliseconds
 	if Rr3MainMenuRules.press_ready(finished):
 		_add_press_animation()
-	module.host.use_music_player().play(Rr3Assets.MAIN_MENU_MUSIC)
+	module.host.use_music_player().play(Rr3Assets.MAIN_MENU_MUSIC, true)
 	if module.session.voice_enabled():
 		start_line(Rr3Assets.MAIN_MENU_PROMPT_SOUND)
 		_prompting = true

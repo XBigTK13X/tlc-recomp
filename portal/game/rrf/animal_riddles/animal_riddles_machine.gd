@@ -54,7 +54,6 @@ func load_animals(animals_to_load: Array[Dictionary]) -> void:
 	_locks.resize(COLUMN_COUNT)
 	_locks.fill(0)
 	_line_frames.resize(LINE_COUNT)
-	_line_frames.fill(0)
 	_speed = SPEED
 	_last_launched = 0
 

@@ -132,10 +132,13 @@ func _test_campfire_intro(runner: Node) -> void:
 	harness.step_until(func(): return screen.rules.phase == Phase.CAMPFIRE_INTRO, FRAME_LIMIT)
 	var camp = screen.camp
 	var ok = camp.charlie_first.visible and camp.charlie_first.sequence_name == "Movie1" and camp.characters.mattie.visible and camp.kids.size() == 4
-	ok = ok and not screen.hotspots.has_spot(RrkClosingCamp.SPOT_STOP)
-	runner.assert_true(ok, "the campfire builds every sprite, Charlie's first clip plays, and input is locked")
+	runner.assert_true(ok, "the campfire builds every sprite and Charlie's first clip plays")
 	harness.step_until(func(): return camp.hops_started > 0, FRAME_LIMIT)
 	runner.assert_true(camp.hops_started >= 8 and camp.characters.reader.sequence_name == "StartHop", "the camp hops at the clip's event " + str(camp.hops_started))
+	var bear_hops = [0]
+	var kid_hops = [0]
+	camp.characters.baby_bear.sequence_finished.connect(func(name: String): bear_hops[0] += int(name == "Hop"))
+	camp.kids[1].sequence_finished.connect(func(name: String): kid_hops[0] += int(name == "Hop"))
 	harness.step_until(func(): return camp.characters.mattie.sequence_name == "Movie2", FRAME_LIMIT)
 	runner.assert_true(camp.characters.mattie.sequence_name == "Movie2" and not camp.charlie_first.visible, "Mattie's clip follows Charlie's first")
 	harness.step_until(func(): return camp.charlie_second.visible, FRAME_LIMIT)
@@ -143,7 +146,21 @@ func _test_campfire_intro(runner: Node) -> void:
 	harness.step_until(func(): return screen.rules.phase == Phase.FREE, FRAME_LIMIT)
 	ok = screen.rules.phase == Phase.FREE and camp.jumps_started >= 4 and camp.characters.babs.sequence_name == "StartJump"
 	ok = ok and screen.hotspots.has_spot(RrkClosingCamp.SPOT_STOP) and not screen.hotspots.input_locked and camp.charlie_idle.visible
-	runner.assert_true(ok, "the jump cheer unlocks free play")
+	runner.assert_true(ok, "the jump cheer opens free play")
+	runner.assert_true(bear_hops[0] == 5 and kid_hops[0] == 1, "Baby Bear hops five times and the talking kid hops too " + str([bear_hops, kid_hops]))
+	_close(harness)
+	_test_intro_clicks(runner)
+
+func _test_intro_clicks(runner: Node) -> void:
+	var harness = _open(runner)
+	var screen = harness.screen()
+	harness.press_anywhere()
+	harness.step_until(func(): return screen.camp.hops_started > 0, FRAME_LIMIT)
+	var fire_point = screen.camp.fire.cel_origin + Vector2i(30, 90)
+	runner.assert_true(screen.hotspots.spot_at(Vector2(fire_point)) == RrkClosingCamp.SPOT_FIRE, "the fire covers what sits behind it")
+	harness.click(Vector2(RrkAssets.NATIVE_SIZE) - Vector2(25, 75))
+	harness.step(3)
+	runner.assert_true(screen.rules.phase == Phase.SPIKE and not screen.camp.charlie_first.visible, "Stop works while Charlie is still talking")
 	_close(harness)
 
 func _story_sound_count(harness: Harness) -> int:
@@ -228,6 +245,13 @@ func _test_kids_and_charlie(runner: Node) -> void:
 	runner.assert_true(camp.kids[2].sequence_name == "Talk", "kid three talks too")
 	screen.on_hotspot(RrkClosingCamp.SPOT_CHARLIE)
 	runner.assert_true(camp.charlie_idle.sequence_name == "Movie4", "clicking Charlie replays his clip")
+	harness.step_until(func(): return camp.characters.reader.sequence_name == "StartJump", 60)
+	runner.assert_true(camp.characters.reader.sequence_name == "StartJump", "the camp cheers again after Charlie's clip")
+	screen.on_hotspot("kid_4")
+	harness.step_until(func(): return camp.star.visible, 60)
+	runner.assert_true(camp.star.visible, "a star shoots while kid four points")
+	harness.step_until(func(): return not camp.star.visible, 20)
+	runner.assert_true(not camp.star.visible, "the star is gone after its flight")
 	_close(harness)
 
 func _test_spike_and_certificate(runner: Node) -> void:
@@ -261,6 +285,8 @@ func _test_print(runner: Node) -> void:
 	screen.on_hotspot(RrkClosingCamp.SPOT_STOP)
 	harness.finish_spike_clips()
 	harness.step_until(func(): return screen.rules.phase == Phase.CERTIFICATE, FRAME_LIMIT)
+	runner.assert_true(screen.finale.name_label.visible and screen.finale.name_label.text == PLAYER_NAME, "the certificate shows the player's name")
+	harness.module.session.set_printing_enabled(false)
 	screen.on_hotspot(RrkClosingFinale.SPOT_PRINT)
 	var page: Image = screen.finale.certificate_page
 	var ok = screen.finale.print_job.is_open() and page != null and page.get_size() == RrkPrintPage.page_size(RrkAssets.PRINT_PAGE_RECT)
@@ -270,7 +296,7 @@ func _test_print(runner: Node) -> void:
 			for column in range(RrkClosingFinale.NAME_BOX_LEFT, RrkClosingFinale.NAME_BOX_LEFT + RrkClosingFinale.NAME_BOX_WIDTH):
 				if page.get_pixel(column, row) == Color.BLACK:
 					ink += 1
-	runner.assert_true(ok and ink > 0, "print builds one certificate page with the player's name")
+	runner.assert_true(ok and ink > 0, "print builds one certificate page with the player's name, also when printing is off")
 	harness.press(KEY_ESCAPE)
 	runner.assert_true(not screen.finale.print_job.is_open() and screen.rules.phase == Phase.CERTIFICATE, "Escape closes the preview and the certificate stays")
 	_close(harness)

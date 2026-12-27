@@ -28,10 +28,10 @@ func _init(owner_screen: RrkNumberLumberScreen) -> void:
 	screen = owner_screen
 
 func build() -> void:
-	jumper = _load(RrkAssets.NUMBER_LUMBER_BEAVER_JUMP)
-	runner = _load(RrkAssets.NUMBER_LUMBER_BEAVER_LOG)
-	carrier = _load(RrkAssets.NUMBER_LUMBER_TURTLE)
-	arrival = _load(RrkAssets.NUMBER_LUMBER_TURTLE)
+	jumper = _load(RrkAssets.NUMBER_LUMBER_BEAVER_JUMP, RrkAssets.NUMBER_LUMBER_JUMP_LAYER)
+	runner = _load(RrkAssets.NUMBER_LUMBER_BEAVER_LOG, RrkAssets.NUMBER_LUMBER_JUMP_LAYER)
+	carrier = _load(RrkAssets.NUMBER_LUMBER_TURTLE, RrkAssets.NUMBER_LUMBER_RIDE_LAYER)
+	arrival = _load(RrkAssets.NUMBER_LUMBER_TURTLE, RrkAssets.NUMBER_LUMBER_RIDE_LAYER)
 	jumper.sequence_finished.connect(_on_jumper_finished)
 	runner.sequence_finished.connect(_on_run_finished)
 	carrier.sequence_finished.connect(_on_carrier_finished)
@@ -141,8 +141,8 @@ func on_tick() -> void:
 	if handle != TlcSoundPool.NO_HANDLE and not screen.pool.is_active(handle):
 		_after_count()
 
-func _load(sheet_key: String) -> RrkAnimationPlayer:
-	var player = screen.load_sheet(sheet_key, RrkAssets.NUMBER_LUMBER_MOVING_LAYER)
+func _load(sheet_key: String, layer: int) -> RrkAnimationPlayer:
+	var player = screen.load_sheet(sheet_key, layer)
 	player.stop()
 	player.visible = false
 	return player

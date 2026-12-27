@@ -25,7 +25,6 @@ var bonus = false
 var offering = false
 var owl_elapsed = 0
 var owl_handle = TlcSoundPool.NO_HANDLE
-var _exit_waits = 0
 
 func _init(owner_screen: RrkDinerLineupScreen) -> void:
 	screen = owner_screen
@@ -35,7 +34,7 @@ func begin() -> void:
 	var step = screen.rules.reward_step(session.counter(screen.path), session.practice)
 	var rewarded = step == RrkDinerLineupRules.Reward.REWARD
 	bonus = rewarded and session.bonus_due(screen.path)
-	gopher = _load(RrkAssets.DINER_LINEUP_GOPHER, RrkAssets.DINER_LINEUP_GOPHER_LAYER)
+	gopher = _load(RrkAssets.DINER_LINEUP_GOPHER, RrkAssets.DINER_LINEUP_GOPHER_EXIT_LAYER)
 	gopher.sequence_finished.connect(_on_gopher_finished)
 	gopher.placement_entered.connect(_on_gopher_placement)
 	gopher.play_sequence(REWARD_SEQUENCE if rewarded else NO_REWARD_SEQUENCE)
@@ -124,39 +123,40 @@ func _after_lines() -> void:
 	var counter = screen.session().counter(screen.path)
 	if counter % RrkDinerLineupRules.SUPPLIES_PER_LEVEL != 0:
 		gopher.visible = false
-		exits = _load(RrkAssets.DINER_LINEUP_GOPHER_EXITS[screen.board.dealt.gopher_exit], RrkAssets.DINER_LINEUP_GOPHER_LAYER)
+		exits = _load(RrkAssets.DINER_LINEUP_GOPHER_EXITS[screen.board.dealt.gopher_exit], RrkAssets.DINER_LINEUP_GOPHER_EXIT_LAYER)
 		exits.sequence_finished.connect(func(_name): screen.new_round())
 		exits.play_sequence(EXIT_SEQUENCE)
 		return
-	var announce = screen.started_low
-	screen.started_low = false
-	_exit_waits = 2 if announce else 1
+	gopher.z_index = screen.layer_base + RrkAssets.DINER_LINEUP_GOPHER_LAYER
 	gopher.play_sequence(EXIT_LEVEL_SEQUENCE)
-	if announce:
-		var mattie = screen.mattie
-		var steps = mattie.line_steps([RrkAssets.DINER_LINEUP_MATTIE_EXIT_SOUND])
-		screen.queue.start([RrkDinerLineupQueue.segment(mattie, steps)], _finish_level_exit)
 
 func _finish_level_exit() -> void:
-	_exit_waits -= 1
-	if _exit_waits > 0:
-		return
 	gopher.visible = false
+	if not screen.started_low:
+		_offer_ride()
+		return
+	screen.started_low = false
+	var mattie = screen.mattie
+	var steps = mattie.line_steps([RrkAssets.DINER_LINEUP_MATTIE_EXIT_SOUND])
+	screen.queue.start([RrkDinerLineupQueue.segment(mattie, steps)], _offer_ride)
+
+func _offer_ride() -> void:
 	if screen.session().party_due():
 		screen.leave_to(CLOSING_SCREEN)
 		return
 	owl = _load(RrkAssets.DINER_LINEUP_OWL, RrkAssets.DINER_LINEUP_OWL_LAYER)
 	owl.sequence_finished.connect(_on_owl_finished)
 	owl.play_sequence(FLY_IN_SEQUENCE)
-	owl_handle = screen.play_clip(RrkAssets.DINER_LINEUP_OWL_SOUNDS[screen.board.dealt.voice])
 
 func _on_owl_finished(sequence_name: String) -> void:
-	var talking = screen.pool.is_active(owl_handle)
 	if sequence_name == FLY_AWAY_SEQUENCE:
 		screen.new_round()
 	elif sequence_name == END_TALK_SEQUENCE:
 		_await_answer()
 	elif sequence_name in [FLY_IN_SEQUENCE, TALK_SEQUENCE]:
+		if sequence_name == FLY_IN_SEQUENCE:
+			owl_handle = screen.play_clip(RrkAssets.DINER_LINEUP_OWL_SOUNDS[screen.board.dealt.voice])
+		var talking = screen.pool.is_active(owl_handle)
 		owl.play_sequence(TALK_SEQUENCE if talking else END_TALK_SEQUENCE)
 
 func _await_answer() -> void:

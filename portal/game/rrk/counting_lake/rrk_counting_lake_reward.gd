@@ -46,19 +46,17 @@ func build() -> void:
 		fish.append(player)
 
 func run_stage_end(end: Dictionary, old_stage: int) -> void:
-	var raced = screen.spike.is_shown()
 	var steps: Array = []
 	if end.spike_reset:
 		steps += screen.spike.rows_back_steps()
 	var level_end = bool(end.level_end)
-	var done: Callable = screen.next_board.bind(raced and bool(end.spike_reset), true)
+	screen.ready_due = bool(end.spike_reset)
+	var done: Callable = screen.next_board.bind(bool(end.spike_reset) and not level_end)
 	if level_end:
 		screen.instruct = true
 	if not end.reward:
 		steps += _gopher_steps(NO_REWARD_SEQUENCE)
 		screen.set_stage(int(end.stage))
-		if level_end:
-			done = screen.next_board.bind(false, true)
 		screen.run_steps(steps, done)
 		return
 	var level = screen.level
@@ -73,7 +71,7 @@ func run_stage_end(end: Dictionary, old_stage: int) -> void:
 		steps += cut.steps()
 		steps.append(RrkCountingLakeTalker.line_step(SING_LINE))
 		screen.set_stage(0)
-		screen.run_steps(steps, _after_bonus.bind(raced))
+		screen.run_steps(steps, _after_bonus)
 		return
 	steps += RrkCountingLakeTalker.line_steps(RrkCountingLakeRules.reward_lines(level, reward_stage))
 	if level_end:
@@ -154,11 +152,11 @@ func _award(reward_stage: int, bonus: bool) -> void:
 	session.award_supply(screen.path)
 	pending_item = screen.items[floori(reward_stage / 2.0) - 1]
 
-func _after_bonus(raced: bool) -> void:
+func _after_bonus() -> void:
 	if screen.session().party_due():
 		screen.leave_to(CLOSING_SCREEN)
 		return
-	screen.next_board(raced, true)
+	screen.next_board()
 
 func _after_level_end() -> void:
 	if screen.session().party_due():

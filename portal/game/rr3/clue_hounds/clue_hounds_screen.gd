@@ -108,10 +108,17 @@ func on_hotspot(spot_name: String) -> void:
 	elif spot_name == SPEAKER_SPOT:
 		_read_sentence()
 	elif spot_name == SIGN_SPOT:
+		if not module.session.voice_enabled():
+			return
 		_request = Request.SIGN
 		phase = Phase.BUSY
 	else:
-		_toggle(spot_name.trim_prefix(WORD_SPOT_PREFIX).to_int())
+		var word = spot_name.trim_prefix(WORD_SPOT_PREFIX).to_int()
+		for ii in focus_item_count():
+			if _focus_words(ii).has(word):
+				focus = ii
+		_toggle(word)
+		_show_focus()
 
 func on_pointer(event: InputEventMouse) -> bool:
 	if phase != Phase.FEEDBACK:
@@ -283,6 +290,7 @@ func _start_deadline() -> void:
 
 func _run_story() -> bool:
 	phase = Phase.BUSY
+	frame.show_meter(0)
 	if not rules.new_story():
 		_leave()
 		return false

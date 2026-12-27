@@ -82,6 +82,7 @@ func enter() -> void:
 		_add_figure(RIGHT_TIMER, RrfAssets.QUESTION_RIGHT_FIGURE_SHEET, RrfAssets.QUESTION_RIGHT_FIGURE_MILLISECONDS)
 	if message != "":
 		_add_message()
+	_show_pointed_choice()
 
 func exit() -> void:
 	_pool.stop_all()
@@ -111,12 +112,12 @@ func on_pointer(event: InputEventMouse) -> bool:
 		if pressed:
 			_send()
 		return true
-	for choice in choices:
-		var over = choice.region.has_point(pointer_position)
-		choice.actor.show_frame(0, RrfAssets.QuestionButtonFrame.PRESSED if over else RrfAssets.QuestionButtonFrame.REST)
-		if over and pressed:
-			_answer(choice.accepted)
-			break
+	_show_pointed_choice()
+	if pressed:
+		for choice in choices:
+			if choice.region.has_point(pointer_position):
+				_answer(choice.accepted)
+				break
 	return true
 
 func on_key_event(event: InputEventKey) -> bool:
@@ -173,6 +174,11 @@ func _add_message() -> void:
 	label = TlcTextBlock.create(font, runs, message_rect.size.x, message_rect.position, 0)
 	label.place(message_rect.position + Vector2i(0, (message_rect.size.y - label.text_size().y) / 2))
 	add_widget(label)
+
+func _show_pointed_choice() -> void:
+	for choice in choices:
+		var is_pointed = choice.region.has_point(pointer_position)
+		choice.actor.show_frame(0, RrfAssets.QuestionButtonFrame.PRESSED if is_pointed else RrfAssets.QuestionButtonFrame.REST)
 
 func _show_keyed(keyed: Choice) -> void:
 	for choice in choices:

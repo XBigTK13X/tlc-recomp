@@ -121,9 +121,7 @@ func _test_print(runner: Node) -> void:
 	harness.press_spot(TlcPrintPreview.BLOCK_SPOT)
 	runner.assert_true(saved and colored and not screen.print_job.is_open(), "Save writes the hub page and a click closes the message")
 	harness.press_spot(RrkProgressScreen.site_spot(1))
-	harness.press_spot(RrkProgressScreen.PRINT_SPOT) if screen.hotspots.has_spot(RrkProgressScreen.PRINT_SPOT) and screen.hotspots.is_enabled(RrkProgressScreen.PRINT_SPOT) else null
-	runner.assert_true(not screen.print_job.is_open(), "the report page has no hub print button")
-	screen.begin_print()
+	harness.press_spot(RrkProgressScreen.PRINT_SPOT)
 	harness.step(2)
 	harness.press(KEY_ENTER)
 	harness.step(2)

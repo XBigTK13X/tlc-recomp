@@ -131,7 +131,7 @@ func _on_sheet_sound(code: int, event: TlcAnimationEvent) -> void:
 		if channel.is_playing_key(_effect):
 			channel.stop()
 		return
-	if code != Rr3Assets.EVENT_SOUND_START or _is_sounding(voice):
+	if code != Rr3Assets.EVENT_SOUND_START or voice != "":
 		return
 	var key = module.bank_sound(Rr3Assets.ED_WORDS_MOVIE_BANK, event.offset_x)
 	if key != "":

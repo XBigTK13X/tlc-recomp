@@ -41,6 +41,7 @@ const QUESTION_SCREEN = "yes_no"
 var session: RrfSession = null
 var cursors: TlcCursors = null
 var random_pick = RrfRandomPick.new()
+var pointer_position = Vector2i.ZERO
 var current_screen = ""
 var previous_screen = ""
 var trip: RrfTrip = null

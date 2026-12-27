@@ -68,6 +68,7 @@ func enter() -> void:
 	pierre.player.visible = false
 	mattie = _build_talker(MATTIE_SPOT, "M", RrkAssets.DINER_LINEUP_MATTIE_LAYER)
 	board.add_spots()
+	hotspots.add_rect(LIST_SPOT, Rect2i(level_list.cel_origin, level_list.cel_regions[level_list.current_cel].size))
 	reward = RrkDinerLineupReward.new(self)
 	started_low = session().counter(path) < LOW_COUNTER
 	refresh_music()
@@ -327,9 +328,8 @@ func _judge() -> void:
 		_speak(pierre, pierre.line_steps([RrkAssets.DINER_LINEUP_PIERRE_HINT_SOUND]) + _sign_steps("hint", sides), unlock)
 
 func _build_props() -> void:
-	level_list = load_sheet(RrkAssets.DINER_LINEUP_LIST, RrkAssets.DINER_LINEUP_PROP_LAYER)
+	level_list = load_sheet(RrkAssets.DINER_LINEUP_LIST, RrkAssets.DINER_LINEUP_LIST_LAYER)
 	RrkDinerLineupBoard.place(level_list, RrkAssets.DINER_LINEUP_LIST_SEQUENCE, 0)
-	hotspots.add_rect(LIST_SPOT, Rect2i(level_list.cel_origin, level_list.cel_regions[level_list.current_cel].size))
 	supplies = load_sheet(RrkAssets.DINER_LINEUP_ITEMS, RrkAssets.DINER_LINEUP_PROP_LAYER)
 	banjo = load_sheet(RrkAssets.DINER_LINEUP_BANJO, RrkAssets.DINER_LINEUP_PROP_LAYER)
 	RrkDinerLineupBoard.place(banjo, RrkAssets.DINER_LINEUP_ITEMS_SEQUENCE, 0)

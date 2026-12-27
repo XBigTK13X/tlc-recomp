@@ -42,7 +42,7 @@ func lenny_limit() -> int:
 	return RrkLakeEntranceRules.LENNY_LIMIT
 
 func default_layer() -> int:
-	return _depth(RrkAssets.P5_ENTRANCE_DEFAULT_LAYER)
+	return RrkAssets.P5_ENTRANCE_DEFAULT_LAYER
 
 func prop_table() -> Array:
 	return RrkAssets.P5_ENTRANCE_PROPS
@@ -75,26 +75,26 @@ func idle_repeats() -> bool:
 	return true
 
 func build() -> void:
-	waterfall = screen.load_sheet(RrkAssets.P5_ENTRANCE_WATERFALL, _depth(RrkAssets.P5_ENTRANCE_WATERFALL_LAYER))
+	waterfall = screen.load_sheet(RrkAssets.P5_ENTRANCE_WATERFALL, RrkAssets.P5_ENTRANCE_WATERFALL_LAYER)
 	waterfall.play_sequence("DefSeq")
 	barrel = screen.load_sheet(RrkAssets.P5_ENTRANCE_BARREL, default_layer())
 	_stand(barrel, "DefSeq")
-	squirrel = _hidden(RrkAssets.P5_ENTRANCE_SQUIRREL, _depth(RrkAssets.P5_ENTRANCE_SQUIRREL_LAYER))
+	squirrel = _hidden(RrkAssets.P5_ENTRANCE_SQUIRREL, RrkAssets.P5_ENTRANCE_SQUIRREL_LAYER)
 	squirrel.sequence_finished.connect(_on_squirrel_finished)
 	canoe_one = _hidden(RrkAssets.P5_ENTRANCE_CANOE, default_layer())
 	_stand(canoe_one, "DefSeq", 0)
-	canoe_two = _hidden(RrkAssets.P5_ENTRANCE_CANOE, _depth(RrkAssets.P5_ENTRANCE_CANOE_TWO_LAYER))
+	canoe_two = _hidden(RrkAssets.P5_ENTRANCE_CANOE, RrkAssets.P5_ENTRANCE_CANOE_TWO_LAYER)
 	_stand(canoe_two, "DefSeq", 1)
 	canoe_one.visible = false
 	canoe_two.visible = false
-	var reader_layer = _depth(RrkAssets.P5_ENTRANCE_READER_LAYER)
+	var reader_layer = RrkAssets.P5_ENTRANCE_READER_LAYER
 	reader_arrives = _hidden(RrkAssets.P5_ENTRANCE_READER_ARRIVES, reader_layer)
 	reader_host = _hidden(RrkAssets.P5_ENTRANCE_READER_HOST, reader_layer)
 	reader_clicked = _hidden(RrkAssets.P5_ENTRANCE_READER_CLICKED, reader_layer)
 	waver = _hidden(RrkAssets.P5_ENTRANCE_READER_WAVES, reader_layer)
 	idle_reader = _hidden(RrkAssets.P5_ENTRANCE_READER_IDLE, reader_layer)
 	paddler = _hidden(RrkAssets.P5_ENTRANCE_READER_PADDLES, reader_layer)
-	mattie = _hidden(RrkAssets.P5_ENTRANCE_MAT, _depth(RrkAssets.P5_ENTRANCE_MAT_LAYER))
+	mattie = _hidden(RrkAssets.P5_ENTRANCE_MAT, RrkAssets.P5_ENTRANCE_MAT_LAYER)
 	mattie_cut = _hidden(RrkAssets.P5_ENTRANCE_MAT_CUT, default_layer())
 	reader_cut = _hidden(RrkAssets.P5_ENTRANCE_READER_CUT, default_layer())
 	talkers = {
@@ -285,9 +285,6 @@ func _on_squirrel_finished(_sequence_name: String) -> void:
 
 func _is_first_visit() -> bool:
 	return not screen.session().visited(VISITED_INDEX)
-
-func _depth(layer: int) -> int:
-	return RrkAssets.P5_ENTRANCE_DEPTH_BASE - layer
 
 func _hidden(sheet_key: String, layer: int) -> RrkAnimationPlayer:
 	var player: RrkAnimationPlayer = screen.load_sheet(sheet_key, layer)

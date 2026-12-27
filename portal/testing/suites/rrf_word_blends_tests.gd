@@ -264,7 +264,7 @@ func _test_hint_and_explanation(runner: Node, harness: Harness) -> void:
 func _test_rounds(runner: Node, harness: Harness) -> void:
 	var questions: Array = []
 	for round_number in [0, 1, 2]:
-		for ii in RrfAssets.WORD_BLENDS_WORDS_PER_ROUND:
+		for ii in RrfWordBlendsRules.WORDS_PER_ROUND:
 			if not harness.wait():
 				break
 			if round_number == 0:

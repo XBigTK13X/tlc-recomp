@@ -52,6 +52,7 @@ func enter() -> void:
 	is_first_greeting = _first_visit_flag() and mouse_host.place_data(arrival).is_empty()
 	state = State.GREETING
 	mouse_host.greet(arrival, is_first_greeting)
+	_hover_options()
 	refresh_cursor()
 
 func exit() -> void:

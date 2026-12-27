@@ -277,6 +277,7 @@ func _baby_line(clip: String) -> Dictionary:
 
 func _find(cell: Vector2i) -> void:
 	found = true
+	board.hide_container(cell)
 	board.hint([cell])
 	board.show_clock(cell)
 	reward.find()

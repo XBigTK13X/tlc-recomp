@@ -103,7 +103,9 @@ func _test_sounds(runner: Node) -> void:
 	runner.assert_true(screen.prompt_handle >= 0 and pool.is_active(screen.prompt_handle), "the prompt clip plays at entry")
 	harness.hover_spot(RrkPracticeScreen.spot_for(0))
 	runner.assert_true(screen.played_clips == [RrkAssets.PRACTICE_SITE_SOUNDS[4]], "hovering button 0 plays the path 5 clip")
+	var hovered = screen.buttons[0].current_cel == 2
 	harness.hover_spot("sign_in")
+	runner.assert_true(hovered and screen.buttons[0].current_cel == 0, "a practice button lights up only while the mouse is over it")
 	harness.hover_spot(RrkPracticeScreen.spot_for(0))
 	runner.assert_true(screen.played_clips == [RrkAssets.PRACTICE_SITE_SOUNDS[4], RrkAssets.PRACTICE_SITE_SOUNDS[4]], "a second hover replays the same clip")
 	harness.hover_spot(RrkPracticeScreen.spot_for(4))

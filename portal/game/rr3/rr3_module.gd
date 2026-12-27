@@ -130,10 +130,10 @@ func sign_in(profile_name: String) -> bool:
 	return true
 
 func apply_sound_settings() -> void:
-	var muted = not session.sound_enabled()
-	host.sound.set_category_muted(TlcSoundChannel.Category.SPEECH, muted)
-	host.sound.set_category_muted(TlcSoundChannel.Category.EFFECT, muted)
-	host.use_music_player().set_muted(muted)
+	var volume = 1.0 if session.sound_enabled() else 0.0
+	host.sound.set_category_muted(TlcSoundChannel.Category.EFFECT, not session.sound_enabled())
+	host.sound.player.volume_linear = volume
+	host.use_music_player().player.volume_linear = volume
 
 func level(activity: String) -> int:
 	return session.level(session.active_profile, activity)

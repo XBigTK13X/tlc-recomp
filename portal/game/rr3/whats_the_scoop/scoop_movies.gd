@@ -78,7 +78,7 @@ func _run_deadline() -> bool:
 
 func _start_second_part() -> void:
 	stop_sound()
-	module.host.use_music_player().play(Rr3Assets.SCOOP_MUSIC, true)
+	module.host.use_music_player().play(Rr3Assets.SCOOP_MUSIC)
 	show_scene(Rr3Assets.SCOOP_MOVIE_PALETTE, Rr3Assets.SCOOP_MOVIE_BACKGROUND)
 
 func _play_variant(movie_variant: int) -> bool:

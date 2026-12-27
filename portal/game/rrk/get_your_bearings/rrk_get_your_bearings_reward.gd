@@ -81,7 +81,6 @@ func offer() -> void:
 	owl = screen.load_sheet(RrkAssets.GET_YOUR_BEARINGS_OWL, RrkAssets.GET_YOUR_BEARINGS_OWL_LAYER)
 	owl.sequence_finished.connect(_on_owl_finished)
 	owl.play_sequence(FLY_IN_SEQUENCE)
-	owl_handle = screen.play_clip(RrkAssets.CAMP_COMMON_BIRD_SOUNDS[0])
 
 func accept() -> void:
 	_close_offer()
@@ -184,10 +183,12 @@ func _on_gopher_placement(sequence_name: String, _index: int) -> void:
 func _on_owl_finished(sequence_name: String) -> void:
 	if sequence_name == FLY_AWAY_SEQUENCE:
 		_after_decline()
-	elif sequence_name == FLY_IN_SEQUENCE or (sequence_name == OWL_TALK_SEQUENCE and screen.pool.is_active(owl_handle)):
+	elif sequence_name == FLY_IN_SEQUENCE:
+		owl_handle = screen.play_clip(RrkAssets.CAMP_COMMON_BIRD_SOUNDS[0])
 		owl.play_sequence(OWL_TALK_SEQUENCE)
 	elif sequence_name == OWL_TALK_SEQUENCE:
-		owl.play_sequence(OWL_IDLE_SEQUENCE)
+		owl.play_sequence(OWL_TALK_SEQUENCE if screen.pool.is_active(owl_handle) else OWL_IDLE_SEQUENCE)
+	elif not offering:
 		_await_answer()
 
 func _await_answer() -> void:

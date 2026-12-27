@@ -221,7 +221,6 @@ func _refresh() -> void:
 func _add_hotspots() -> void:
 	for row in RrkAssets.SIGN_IN_ROW_COUNT:
 		hotspots.add_rect(ROW_PREFIX + str(row), RrkAssets.SIGN_IN_ROW_RECTS[row])
-		spot_cursors[ROW_PREFIX + str(row)] = RrkAssets.CURSOR_ARROW
 	var names: Array = [RrkSignInView.UP_ARROW, RrkSignInView.DOWN_ARROW, RrkSignInView.DELETE_BUTTON, RrkSignInView.SPACE_BUTTON]
 	names.append_array(RrkSignInView.button_names())
 	for ii in RrkAssets.SIGN_IN_LETTER_COUNT:

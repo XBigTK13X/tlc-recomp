@@ -39,7 +39,7 @@ func build(gateway: RrkGatewayScreen) -> void:
 	ladder.anchor = RrkAnimationPlayer.Anchor.TOP_LEFT
 	_place_ladder()
 	for piece in RrkAssets.P4_GATEWAY_TREE_CELS:
-		trees.append(_still(RrkAssets.P4_GATEWAY_TREES, RrkAssets.P4_GATEWAY_TREE_LAYER, piece.position, piece.cel))
+		trees.append(_still(RrkAssets.P4_GATEWAY_TREES, piece.layer, piece.position, piece.cel))
 	pole = _still(RrkAssets.P4_GATEWAY_POLE, RrkAssets.P4_GATEWAY_POLE_LAYER, RrkAssets.P4_GATEWAY_POLE_POSITION, 0)
 	for move in HEIGHT_MOVES + SIDE_MOVES:
 		if rules.allows(move):
@@ -63,6 +63,7 @@ func cast_config() -> Dictionary:
 		"lenny_sequences": RrkAssets.P4_GATEWAY_LENNY_SEQUENCES,
 		"props": RrkAssets.P4_GATEWAY_PROPS,
 		"back_region": RrkAssets.P4_GATEWAY_BACK_REGION,
+		"back_region_layer": RrkAssets.P4_GATEWAY_BACK_REGION_LAYER,
 	}
 
 func forward_region() -> Rect2i:

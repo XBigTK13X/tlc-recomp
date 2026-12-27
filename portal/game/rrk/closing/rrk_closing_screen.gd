@@ -58,7 +58,7 @@ func handle_back() -> void:
 	if leaving:
 		return
 	match rules.phase:
-		RrkClosingRules.Phase.FREE:
+		RrkClosingRules.Phase.CAMPFIRE_INTRO, RrkClosingRules.Phase.FREE:
 			_stop()
 		RrkClosingRules.Phase.STORY:
 			stories.end_story()
@@ -88,13 +88,14 @@ func on_hotspot(spot_name: String) -> void:
 		return
 	if finale.on_hotspot(spot_name):
 		return
-	if rules.phase != RrkClosingRules.Phase.FREE:
+	if not [RrkClosingRules.Phase.CAMPFIRE_INTRO, RrkClosingRules.Phase.FREE].has(rules.phase):
 		return
 	if camp.on_hotspot(spot_name):
 		return
 	if spot_name == RrkClosingCamp.SPOT_STOP:
 		_stop()
 	elif RrkClosingCamp.SOUND_CHARACTERS.has(spot_name):
+		camp.end_intro()
 		stories.begin(rules.character_clicked(spot_name))
 
 func _start_crickets() -> void:
@@ -143,6 +144,7 @@ func _on_far_fire_finished(_sequence_name: String) -> void:
 	camp.start_intro()
 
 func _stop() -> void:
+	camp.end_intro()
 	if rules.stop_pressed():
 		finale.begin_spike()
 

@@ -69,10 +69,13 @@ func answer(runs: Array[TlcTextBlock.Run], clips: Array[String], praise_cel: int
 	else:
 		screen.board.show_praise(praise_cel)
 		effect = Rr3Assets.CLUE_HOUNDS_SOLVED_EFFECT
-	if not screen.module.session.voice_enabled():
-		screen.play_effect(effect)
+	var voiced = screen.module.session.voice_enabled()
+	if not voiced:
+		screen.play_effect(Rr3Assets.CLUE_HOUNDS_HOST_EFFECT)
 	if not await screen.sequence.wait_ms(Rr3Assets.ACTIVITY_POINT_MILLISECONDS):
 		return false
+	if not voiced:
+		screen.play_effect(effect)
 	var talk = screen.board.play_sheet(Rr3Assets.CLUE_HOUNDS_RIGHT_TALK, Rr3Assets.SheetTrack.FIRST, HOST_SOUND_BASE)
 	right.visible = false
 	var entries: Array = []

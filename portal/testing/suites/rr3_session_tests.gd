@@ -125,7 +125,7 @@ func _test_module(runner: Node) -> void:
 	harness.module = Rr3Module.new()
 	harness.start_module()
 	var module = harness.module
-	runner.assert_true(not module.back_exits_game() and harness.host.sound.is_category_muted(TlcSoundChannel.Category.SPEECH) and harness.host.music_player.is_muted(), "the RR3 module applies the saved sound setting and handles back itself")
+	runner.assert_true(not module.back_exits_game() and harness.host.sound.player.volume_linear == 0.0 and harness.host.music_player.player.volume_linear == 0.0, "the RR3 module applies the saved sound setting and handles back itself")
 	runner.assert_true(module.sign_in("Amy") and not module.words().scoop_parts(0).is_empty() and module.words().sentence_part_label("where") != "", "sign-in works and the pack tables load through the module")
 	module.show_main_menu()
 	harness.step(CHANGE_TICKS)

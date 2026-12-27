@@ -27,7 +27,7 @@ const REMINDER_VALUES = 3
 const REMINDER_MATTIE = 1
 const REMINDER_CHARLIE = 2
 const REMINDER_RETRIES = 8
-const IDLE_REMINDER_TICKS = 150
+const IDLE_REMINDER_TICKS = 80
 
 var mode = 0
 var cast: RrkCampsiteCast = null
@@ -340,13 +340,18 @@ func _build_fixtures(loader: Callable) -> void:
 	fixtures[LITTLE_POP_SPOT] = loader.call(RrkAssets.CAMPSITE_LITTLE_POP, RrkAssets.CAMPSITE_FIXTURE_LAYER)
 
 func _build_hotspots() -> void:
-	hotspots.add_rect(MATTIE_SPOT, cast.idle_rect(RrkCampsiteCast.Side.MATTIE))
-	hotspots.add_rect(CHARLIE_SPOT, cast.idle_rect(RrkCampsiteCast.Side.CHARLIE))
+	for layer in RrkAssets.CAMPSITE_FIXTURE_LAYER + 1:
+		items.add_hotspots(hotspots, layer)
+		if layer == RrkAssets.CAMPSITE_MATTIE_LAYER:
+			hotspots.add_rect(MATTIE_SPOT, cast.idle_rect(RrkCampsiteCast.Side.MATTIE))
+		if layer == RrkAssets.CAMPSITE_CHARLIE_LAYER:
+			hotspots.add_rect(CHARLIE_SPOT, cast.idle_rect(RrkCampsiteCast.Side.CHARLIE))
+		for path in range(1, RrkAssets.PATH_COUNT + 1):
+			if RrkAssets.CAMPSITE_SIGN_Z[path - 1] == layer:
+				hotspots.add_rect(sign_spot(path), RrkAssets.CAMPSITE_SIGN_REGIONS[path - 1])
+				spot_cursors[sign_spot(path)] = RrkAssets.CAMPSITE_SIGN_CURSORS[path - 1]
 	for spot_name in [JUKEBOX_SPOT, LIST_SPOT, LITTLE_POP_SPOT]:
 		var player: RrkAnimationPlayer = fixtures[spot_name]
 		hotspots.add_rect(spot_name, Rect2i(player.placed_position(), player.cel_regions[0].size))
 	hotspots.add_rect(SPEAKER_SPOT, Rect2i(cast.lenny.placed_position(), cast.lenny.cel_regions[0].size))
-	for path in range(1, RrkAssets.PATH_COUNT + 1):
-		hotspots.add_rect(sign_spot(path), RrkAssets.CAMPSITE_SIGN_REGIONS[path - 1])
-		spot_cursors[sign_spot(path)] = RrkAssets.CAMPSITE_SIGN_CURSORS[path - 1]
-	items.add_hotspots(hotspots)
+	add_button_face(LITTLE_POP_SPOT, fixtures[LITTLE_POP_SPOT], 0, true)

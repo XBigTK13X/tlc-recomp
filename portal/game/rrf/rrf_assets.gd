@@ -41,7 +41,6 @@ const REMOVE_NAME_BOX_SHEET = "5027"
 const ROSTER_FULL_BOX_SHEET = "5028"
 const ROSTER_FULL_BUTTON_SHEET = "5029"
 const NOTICE_FONT = "5026"
-const NOTICE_TEXT = "5030"
 
 const CURSOR_DIRECTORY = "EXE"
 const CURSOR_GROUP_BASE = 1998
@@ -424,7 +423,6 @@ const MISSING_WORDS_LIST_LAYER = 3
 const MISSING_WORDS_PAGE_TURN_LAYER = 4
 const MISSING_WORDS_OWL_LAYER = 5
 const MISSING_WORDS_CARRIED_LAYER = 30
-const MISSING_WORDS_PAGES_PER_STORY = 4
 const MISSING_WORDS_TOUCH_DRAG_DISTANCE = 24
 const MISSING_WORDS_TOUCH_BLANK_MARGIN = 6
 const WORD_BLENDS_PALETTE = "1100"
@@ -456,7 +454,6 @@ const WORD_BLENDS_REWARD_LAYER = 21
 const WORD_BLENDS_FIGURE_LAYER = 22
 const WORD_BLENDS_SLIDE_STEP = 16
 const WORD_BLENDS_SLIDE_STEPS = 12
-const WORD_BLENDS_WORDS_PER_ROUND = 4
 const WORD_BLENDS_HELD_POSE = 3
 
 const PROGRESS_CLOCK_FIELD_HOUR_MOVIES = "hour_movies"
@@ -733,9 +730,6 @@ static func movie_entry(movie_key: String) -> String:
 
 static func cursor_key(cursor_number: int) -> String:
 	return CURSOR_DIRECTORY + "/" + str(CURSOR_GROUP_BASE + cursor_number)
-
-static func rounds_mark_frame(rounds_done: int) -> int:
-	return rounds_done - 1
 
 const TABLE_BOARD_MEASURE = "board_measure"
 const BOARD_MEASURE_PALETTE = "3100"

@@ -58,6 +58,9 @@ func clock_layer() -> int:
 func default_layer() -> int:
 	return RrkAssets.P1_ENTRANCE_DEFAULT_LAYER
 
+func spot_layers() -> Dictionary:
+	return {MATTIE_SPOT: RrkAssets.P1_ENTRANCE_MAT_LAYER, READER_SPOT: default_layer()}
+
 func prop_table() -> Array:
 	return RrkAssets.P1_ENTRANCE_PROPS
 

@@ -37,6 +37,7 @@ func enter() -> void:
 	_pool.priority_interrupts = true
 	_welcome_queue = table[RrfAssets.SIGN_IN_FIELD_WELCOME_SOUNDS].duplicate()
 	_play_welcome()
+	refresh_cursor()
 
 func exit() -> void:
 	_stop_sounds()
@@ -150,6 +151,7 @@ func resumed_from_overlay() -> void:
 func _resume() -> void:
 	_busy = false
 	buttons.release()
+	refresh_cursor()
 
 func _click_row(row: int) -> void:
 	if _busy or roster.has_pending() or roster.top + row >= roster.count():

@@ -29,6 +29,7 @@ func on_tick() -> void:
 	pass
 
 func on_pointer(event: InputEventMouse) -> bool:
+	pointer_position = Vector2i(event.position)
 	if RrfMovieInput.skips_with_pointer(event):
 		_close()
 	return true

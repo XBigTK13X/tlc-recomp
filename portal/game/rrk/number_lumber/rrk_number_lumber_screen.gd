@@ -179,7 +179,7 @@ func cross() -> void:
 	set_locked(true)
 	phase = Phase.CROSSING
 	_crossing_waits = CROSSING_PARTS
-	river.waiting_jetski.visible = false
+	babs.jumper.visible = false
 	river.riding_jetski.visible = true
 	river.riding_jetski.play_sequence(_exit_sequence())
 
@@ -255,14 +255,13 @@ func _exit_sequence() -> String:
 
 func _on_ride_placement(_sequence_name: String, _index: int) -> void:
 	if RrkAssets.NUMBER_LUMBER_RIDE_HIDE_CELS.has(river.riding_jetski.current_cel):
-		babs.jumper.visible = false
+		river.waiting_jetski.visible = false
 
 func _on_ride_finished(sequence_name: String) -> void:
 	if sequence_name != _exit_sequence():
 		river.riding_jetski.visible = false
 		_finish_crossing_part()
 		return
-	babs.jumper.visible = false
 	river.riding_jetski.play_sequence("EnterLeft" if river.is_long() else "EnterRight")
 	talking_babs.perform([RrkNumberLumberTalker.step(FAR_SHORE)], _finish_crossing_part)
 	river.sink(_finish_crossing_part)

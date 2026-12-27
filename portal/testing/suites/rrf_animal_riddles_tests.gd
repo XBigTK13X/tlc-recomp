@@ -194,7 +194,9 @@ func _test_press(runner: Node, harness: Harness) -> void:
 	harness.button(2)
 	runner.assert_true(harness.effects().size() == count, "no second press while a button is down")
 	harness.step()
-	runner.assert_true(not board.is_button_down() and board.pressed_actors[1].drawn_cels.is_empty() and not board.button_actors[1].drawn_cels.is_empty(), "up after one tick")
+	runner.assert_true(not board.is_button_down() and not board.pressed_actors[1].drawn_cels.is_empty(), "other buttons work after one tick, the picture stays")
+	harness.step()
+	runner.assert_true(board.pressed_actors[1].drawn_cels.is_empty() and not board.button_actors[1].drawn_cels.is_empty(), "up after two ticks")
 
 func _test_flaps(runner: Node, harness: Harness) -> void:
 	harness.wait()
@@ -278,6 +280,8 @@ func _test_cursors(runner: Node, harness: Harness) -> void:
 	runner.assert_true(screen.cursor_at(strip) == 8 and screen.cursor_at(button) == 3, "while waiting")
 	runner.assert_true(screen.cursor_at(Vector2i(harness.point_of("progress"))) == 3 and screen.cursor_at(Vector2i(60, 45)) == 3, "progress and Babs")
 	runner.assert_true(screen.cursor_at(Vector2i(300, 200)) == 2, "background")
+	harness.click_spot("babs")
+	runner.assert_true(harness.state() == State.SPEAKING and screen.cursor_at(button) == 2 and screen.cursor_at(strip) == 8, "while speaking")
 
 func _test_exits(runner: Node, harness: Harness) -> void:
 	for way in ["strip", "escape", "back"]:

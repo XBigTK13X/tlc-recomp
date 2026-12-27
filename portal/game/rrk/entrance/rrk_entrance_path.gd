@@ -54,6 +54,9 @@ func lenny_layer() -> int:
 func idle_draws() -> int:
 	return RrkEntranceRules.IDLE_DRAWS
 
+func spot_layers() -> Dictionary:
+	return {}
+
 func prop_table() -> Array:
 	return []
 

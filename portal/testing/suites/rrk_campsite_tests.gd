@@ -64,6 +64,7 @@ func run(runner: Node) -> void:
 	_test_idle_reminder(runner)
 	_test_quit_and_pop(runner)
 	_test_cursors(runner)
+	_test_draw_order(runner)
 
 func _open(runner: Node, mode: int = 0, prepare: Callable = Callable()) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -348,4 +349,22 @@ func _test_cursors(runner: Node) -> void:
 	harness.step(CHANGE_TICKS)
 	harness.module.update_cursor()
 	runner.assert_true(harness.host.cursors.is_hidden, "the cursor hides during the owl ride")
+	_close(harness)
+
+func _test_draw_order(runner: Node) -> void:
+	var harness = _open(runner, 0, func(session):
+		for path in range(1, RrkAssets.PATH_COUNT + 1):
+			session.set_counter(path, RrkProgress.SUPPLY_MAX))
+	var screen = harness.module.flow.base_screen()
+	var charlie = screen.hotspots.spot_rect(RrkCampsiteScreen.CHARLIE_SPOT)
+	var hidden = 0
+	for row in range(charlie.position.y, charlie.end.y, 4):
+		for column in range(charlie.position.x, charlie.end.x, 4):
+			hidden += int(screen.hotspots.spot_at(Vector2(column, row)).begins_with("item_1"))
+	runner.assert_true(hidden == 0, "a full camp behind Charlie does not take his clicks")
+	screen.show_bubble()
+	var above = 0
+	for player in screen._players:
+		above += int(player != screen.bubble and player.z_index >= screen.bubble.z_index)
+	runner.assert_true(above == 0, "the speech bubble is drawn in front of the whole camp")
 	_close(harness)

@@ -24,6 +24,12 @@ class Harness:
 		played.append(key)
 		played_ticks.append(host.clock.tick_count)
 
+	func step(count: int = 1) -> void:
+		for ii in count:
+			super.step(1)
+			if finishes_sounds:
+				finish_voices()
+
 	func wait_phase(phase: Rr3SneakPeekScreen.Phase) -> bool:
 		return step_until(func(): return screen() != null and screen().phase == phase, STEP_LIMIT) >= 0
 
@@ -251,6 +257,7 @@ func _test_wrong(runner: Node) -> void:
 	harness.answer(false)
 	harness.wait_phase(Rr3SneakPeekScreen.Phase.FEEDBACK)
 	var board = screen.board
+	runner.assert_true(harness.pose(screen.hosts.left) == Rr3Assets.SNEAK_PEEK_LEFT_LEAVE.back(), "the left host leaves before the feedback")
 	runner.assert_true(screen.hosts.right_standing and harness.pose(screen.hosts.right) == Rr3Assets.SNEAK_PEEK_RIGHT_STANDING, "the right host appears")
 	runner.assert_true(board.bubble.visible and Vector2i(board.bubble.position) == Rr3Assets.SNEAK_PEEK_BUBBLE_POSITION and not board.plate.visible, "the bubble replaces the plate")
 	runner.assert_true(harness.bubble_text() == harness.wording("peek_chosen_order", parts), "the bubble names the chosen order")
@@ -263,6 +270,7 @@ func _test_wrong(runner: Node) -> void:
 	harness.click(Vector2(250, 100))
 	harness.waiting()
 	runner.assert_true(not board.bubble.visible and board.plate.visible and harness.pose(screen.hosts.right) == Rr3Assets.SNEAK_PEEK_RIGHT_REST, "a click closes the feedback")
+	runner.assert_true(screen.frame.prompt_index == Rr3Assets.SNEAK_PEEK_PROMPT_CHOOSE, "the choose prompt returns")
 	runner.assert_true(screen.rules.focus == chosen and board.highlight.rect == board.highlight_rect(chosen) and harness.played.has(harness.line(Rr3Assets.SNEAK_PEEK_PROMPT_PART_VOICES[0])), "the question returns with focus kept and its voices")
 	harness.stop()
 

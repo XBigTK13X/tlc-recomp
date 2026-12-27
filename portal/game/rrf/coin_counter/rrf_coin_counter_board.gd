@@ -7,7 +7,7 @@ const REST_FRAME = 0
 const GREEN_FRAME = 0
 const PRESSED_FRAME = 1
 const RED_FRAME = 2
-const PRESS_TICKS = 1
+const PRESS_TICKS = 2
 const MOVING_HAT_SHEET = "2160"
 
 var things: Array[TlcActor] = []

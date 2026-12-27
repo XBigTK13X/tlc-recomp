@@ -38,8 +38,8 @@ func step() -> bool:
 	return true
 
 func _apply() -> void:
-	if step_number >= 1 and step_number < _rows.size():
-		for values in _rows[step_number]:
+	if step_number >= 1 and step_number <= _rows.size():
+		for values in _rows[step_number - 1]:
 			_copy(Rect2i(int(values[0]), int(values[1]), int(values[2]), int(values[3])))
 		_page.set_image(_shown)
 	if step_number == _rows.size() - 1:

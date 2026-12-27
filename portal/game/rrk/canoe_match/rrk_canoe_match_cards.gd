@@ -91,7 +91,7 @@ static func _digit_entry(table: Dictionary, sheet: String, digit: int, column: S
 func _init(owner_screen: RrkCampScreen) -> void:
 	screen = owner_screen
 	for cell in RrkCanoeMatchRules.CARD_COUNT:
-		var tarp = screen.load_sheet(RrkAssets.CANOE_MATCH_TARPS, RrkAssets.CANOE_MATCH_TARP_LAYER - cell % ROW_COUNT)
+		var tarp = screen.load_sheet(RrkAssets.CANOE_MATCH_TARPS, RrkAssets.CANOE_MATCH_TARP_LAYER + cell % ROW_COUNT)
 		tarps.append(tarp)
 		pictures.append([])
 		_rest(cell)

@@ -4,7 +4,6 @@ extends RrkCampScreen
 const CATCH_SPOT = "catch"
 const DONE_SPOT = "done"
 const LEVEL_PREFIX = "level_"
-const SELECTED_CEL = 1
 const NORMAL_CEL = 0
 
 var path = 1
@@ -27,6 +26,7 @@ func enter() -> void:
 	for ii in buttons.size():
 		var button: RrkAnimationPlayer = buttons[ii]
 		hotspots.add_rect(level_spot(ii + 1), Rect2i(button.placed_position(), button.cel_regions[NORMAL_CEL].size))
+		add_button_face(level_spot(ii + 1), button, NORMAL_CEL)
 	hotspots.add_rect(DONE_SPOT, Rect2i(done_button.placed_position(), done_button.cel_regions[0].size))
 	hotspots.bind_key(KEY_ESCAPE, DONE_SPOT)
 	place_arrow(level)
@@ -62,8 +62,6 @@ func choose(level_number: int) -> bool:
 func place_arrow(level_number: int) -> void:
 	var placement = arrow.sequences[RrkAssets.SEQUENCE_LEVEL_POSITIONS[level_number - 1]].placements[0]
 	arrow.set_placed_position(Vector2i(int(placement.x), int(placement.y)))
-	for ii in buttons.size():
-		buttons[ii].show_cel(SELECTED_CEL if ii + 1 == level_number else NORMAL_CEL)
 
 func arrow_position() -> Vector2i:
 	return arrow.placed_position()

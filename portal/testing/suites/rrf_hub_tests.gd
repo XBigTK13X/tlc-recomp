@@ -48,6 +48,11 @@ class Harness:
 	func press_spot(spot_name: String) -> void:
 		click(Vector2(screen().hotspots.spot_rect(spot_name).get_center()))
 
+	func point_at(point: Vector2) -> void:
+		var event = InputEventMouseMotion.new()
+		event.position = point
+		module.flow.handle_input(event)
+
 	func move_to(spot_name: String) -> void:
 		var event = InputEventMouseMotion.new()
 		event.position = Vector2(screen().hotspots.spot_rect(spot_name).get_center()) if spot_name != "" else Vector2(5, 5)
@@ -68,7 +73,7 @@ func run(runner: Node) -> void:
 		return
 	for test_name in [
 		"_test_arrivals", "_test_first_visit", "_test_interrupts", "_test_hours", "_test_hints", "_test_regions",
-		"_test_doors", "_test_farewell", "_test_idle", "_test_ambient", "_test_music", "_test_overlays",
+		"_test_doors", "_test_farewell", "_test_idle", "_test_ambient", "_test_music", "_test_overlays", "_test_pointer_moves_elsewhere",
 	]:
 		var harness = _open(runner)
 		call(test_name, runner, harness)
@@ -265,6 +270,38 @@ func _test_music(runner: Node, harness: Harness) -> void:
 	harness.settle()
 	harness.press_spot("store")
 	runner.assert_true(harness.playing(screen.travel_handle) and not harness.playing(screen.loop_handle), "the travel music stops the loop")
+
+func _test_pointer_moves_elsewhere(runner: Node, harness: Harness) -> void:
+	harness.arrive("sign_in")
+	harness.settle()
+	var screen = harness.screen()
+	harness.press_spot("options")
+	harness.step(CHANGE_TICKS + 1)
+	harness.point_at(Vector2(screen.hotspots.spot_rect("treehouse").get_center()))
+	harness.module.handle_back()
+	harness.step(CHANGE_TICKS)
+	runner.assert_true(screen.options_button.pose == RrfAssets.HubOptionsPose.REST, "the options button rests when the pointer left it on the board")
+	runner.assert_true(harness.module.cursors.current_name == "5" and screen.doors.frames.treehouse > 0, "the hub sees the pointer where the board left it")
+	harness.point_at(Vector2(RrfAssets.QUESTION_RIGHT_REGION.get_center()))
+	harness.module.handle_back()
+	harness.step()
+	var box = harness.module.flow.top_screen() as RrfQuestionBox
+	runner.assert_true(box != null and box.choice_named("no").actor.drawn_cels.back().cel == box.choice_named("no").actor.sheet.frame_front_cel(0, RrfAssets.QuestionButtonFrame.PRESSED).code, "a box that opens under the pointer shows its button pressed")
+	harness.press(KEY_N)
+	harness.finish_voices()
+	harness.step(CHANGE_TICKS)
+	harness.module.travel_home("treehouse", true)
+	harness.step()
+	harness.point_at(Vector2(_spot_center("store")))
+	harness.module.handle_back()
+	harness.step(CHANGE_TICKS + 2)
+	runner.assert_true(harness.screen() != null and harness.screen().doors.frames.store > 0, "the hub sees where the pointer went during the movie")
+
+func _spot_center(spot_name: String) -> Vector2i:
+	for region in RrfAssets.HUB_REGIONS:
+		if region.spot == spot_name:
+			return region.rect.get_center()
+	return Vector2i.ZERO
 
 func _test_overlays(runner: Node, harness: Harness) -> void:
 	harness.arrive("treehouse")

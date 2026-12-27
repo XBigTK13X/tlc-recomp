@@ -6,6 +6,7 @@ const POP_SPOT = "edge_0"
 
 var pictures: Array = []
 var bonus_pictures: Array = []
+var labels: Array = []
 var counters: Array = []
 var narration_handle = TlcSoundPool.NO_HANDLE
 
@@ -38,6 +39,7 @@ func exit() -> void:
 	free_players()
 	pictures.clear()
 	bonus_pictures.clear()
+	labels.clear()
 	counters.clear()
 	uncover_scene()
 
@@ -51,22 +53,23 @@ func edge_cursor(edge_index: int) -> String:
 func _build_pictures() -> void:
 	var session = module.session
 	for path in range(1, RrkAssets.PATH_COUNT + 1):
-		pictures.append(_still(RrkAssets.CAMP_SUPPLY_LIST, RrkAssets.ITEMS_PICTURE_LAYER, site_frame(path, session.counter(path))))
-		bonus_pictures.append(_still(RrkAssets.CAMP_SUPPLY_LIST, RrkAssets.ITEMS_PICTURE_LAYER, bonus_frame(path, session.bonus(path))))
+		pictures.append(_still(RrkAssets.CAMP_SUPPLY_LIST, RrkAssets.ITEMS_PICTURE_LAYER, RrkAssets.ITEMS_PICTURE_POSITIONS[path - 1], site_frame(path, session.counter(path))))
+		bonus_pictures.append(_still(RrkAssets.CAMP_SUPPLY_LIST, RrkAssets.ITEMS_BONUS_LAYER, RrkAssets.ITEMS_BONUS_POSITIONS[path - 1], bonus_frame(path, session.bonus(path))))
 
 func _build_counters() -> void:
 	var session = module.session
-	for path in range(1, RrkAssets.PATH_COUNT + 1):
-		var player = load_sheet(RrkAssets.CAMP_SUPPLY_COUNTER, RrkAssets.ITEMS_COUNTER_LAYER)
-		if player != null:
-			var placement = player.sequences[RrkAssets.SEQUENCE_ITEMS_POSITIONS[path - 1]].placements[0]
-			player.set_placed_position(Vector2i(int(placement.x), int(placement.y)))
-			player.show_cel(counter_cel(session.counter(path), session.bonus(path)))
-		counters.append(player)
+	for ii in RrkAssets.PATH_COUNT:
+		var label = load_sheet(RrkAssets.CAMP_SUPPLY_COUNTER, RrkAssets.ITEMS_COUNTER_LAYER)
+		var placement = label.sequences[RrkAssets.SEQUENCE_ITEMS_POSITIONS[ii]].placements[0]
+		var label_position = Vector2i(int(placement.x), int(placement.y))
+		label.set_placed_position(label_position)
+		label.show_cel(int(placement.frame))
+		labels.append(label)
+		counters.append(_still(RrkAssets.CAMP_SUPPLY_COUNTER, RrkAssets.ITEMS_COUNTER_LAYER, label_position + RrkAssets.ITEMS_COUNTER_OFFSET, counter_cel(session.counter(ii + 1), session.bonus(ii + 1))))
 
-func _still(sheet_key: String, layer: int, cel: int) -> RrkAnimationPlayer:
+func _still(sheet_key: String, layer: int, position: Vector2i, cel: int) -> RrkAnimationPlayer:
 	var player = load_sheet(sheet_key, layer)
 	if player != null:
-		player.set_placed_position(Vector2i.ZERO)
+		player.set_placed_position(position)
 		player.show_cel(cel)
 	return player

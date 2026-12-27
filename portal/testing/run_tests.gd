@@ -185,6 +185,7 @@ const RrkPlayfulPaintingRulesTests = preload("res://testing/suites/rrk_playful_p
 const RrkPlayfulPaintingTests = preload("res://testing/suites/rrk_playful_painting_tests.gd")
 const RrkCampClockRulesTests = preload("res://testing/suites/rrk_camp_clock_rules_tests.gd")
 const RrkCampClockTests = preload("res://testing/suites/rrk_camp_clock_tests.gd")
+const RrkActivityDepthTests = preload("res://testing/suites/rrk_activity_depth_tests.gd")
 const RrkNumberLumberRulesTests = preload("res://testing/suites/rrk_number_lumber_rules_tests.gd")
 const RrkNumberLumberTests = preload("res://testing/suites/rrk_number_lumber_tests.gd")
 const RrkNumberLumberPartTwoTests = preload("res://testing/suites/rrk_number_lumber_part_two_tests.gd")
@@ -452,6 +453,7 @@ func _run_all() -> void:
 		RrkPlayfulPaintingTests.new(),
 		RrkCampClockRulesTests.new(),
 		RrkCampClockTests.new(),
+		RrkActivityDepthTests.new(),
 		RrkNumberLumberRulesTests.new(),
 		RrkNumberLumberTests.new(),
 		RrkNumberLumberPartTwoTests.new(),

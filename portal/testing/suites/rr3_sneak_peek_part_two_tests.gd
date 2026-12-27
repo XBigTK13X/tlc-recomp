@@ -14,6 +14,7 @@ func run(runner: Node) -> void:
 	_test_award(runner)
 	_test_cartoon_focus(runner)
 	_test_cartoons(runner)
+	_test_cartoon_sounds(runner)
 	_test_cartoon_cels(runner)
 	_test_readings(runner)
 	_test_next_story(runner)
@@ -154,7 +155,7 @@ func _test_award(runner: Node) -> void:
 	runner.assert_true(screen.cartoon.buttons.all(func(sprite): return sprite.visible) and _button_cels(screen) == [10, 9, 17] and screen.frame.prompt_index == Rr3Assets.SNEAK_PEEK_PROMPT_CARTOON, "three buttons show with CARTOON pressed " + str(_button_cels(screen)))
 	for ii in 3:
 		runner.assert_true(_spot(screen, ii) == Rr3Assets.SNEAK_PEEK_BUTTON_RECTS[ii], "a button answers taps")
-	runner.assert_true(harness.played.has(harness.effect(Rr3Assets.SNEAK_PEEK_EFFECT_BUTTON_MOVE)) and not harness.host.text_entry_active, "buttons appear with their effect and no text entry")
+	runner.assert_true(harness.played.count(harness.effect(Rr3Assets.SNEAK_PEEK_EFFECT_BUTTON_MOVE)) == 3 and not harness.host.text_entry_active, "buttons appear one by one with their effect and no text entry")
 	harness.press(KEY_ESCAPE)
 	harness.step(3)
 	runner.assert_true(harness.module.flow.base_screen() is Rr3MainMenuScreen and session.round_count(PROFILE_NAME, PEEK) == 3 and session.is_finished(PROFILE_NAME, PEEK), "leaving keeps the counter and story")
@@ -201,6 +202,18 @@ func _test_cartoons(runner: Node) -> void:
 		runner.assert_true(sheets == wanted and checked, "set %d plays %s with its palette, bank, and offset" % [set_index, str(sheets)])
 		runner.assert_true(backgrounds == cartoon_set.backgrounds.slice(0, wanted.size()), "set %d uses its backgrounds %s" % [set_index, str(backgrounds)])
 		runner.assert_true(screen.frame.prompt_index == Rr3Assets.SNEAK_PEEK_PROMPT_DONE and screen.stage.palette_key == Rr3Assets.SNEAK_PEEK_PALETTE and screen.board.page_block != null, "the story page returns")
+	harness.stop()
+
+func _test_cartoon_sounds(runner: Node) -> void:
+	var harness = _start(runner)
+	var screen = _reach_menu(harness)
+	screen.rules.story.set = 0
+	screen.rules.story.cartoon = 1
+	harness.click_rect(_spot(screen, Rr3SneakPeekCartoon.CartoonButton.CARTOON))
+	harness.finishes_sounds = false
+	runner.assert_true(harness.step_until(func(): return screen.cartoon.effects.playing_handles().size() > 1, STEP_LIMIT) >= 0, "cartoon effects sound together")
+	harness.press(KEY_ESCAPE)
+	runner.assert_true(screen.cartoon.effects.is_idle(), "Escape stops them")
 	harness.stop()
 
 func _test_cartoon_cels(runner: Node) -> void:

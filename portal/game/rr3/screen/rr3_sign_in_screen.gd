@@ -41,8 +41,9 @@ func enter() -> void:
 		roster.begin_new()
 		_open_keyboard()
 	_refresh()
-	module.host.use_music_player().play(Rr3Assets.MAIN_MENU_MUSIC)
-	start_line(Rr3Assets.SIGN_IN_PROMPT_SOUND)
+	module.host.use_music_player().play(Rr3Assets.MAIN_MENU_MUSIC, true)
+	if module.session.voice_enabled():
+		start_line(Rr3Assets.SIGN_IN_PROMPT_SOUND)
 	_prompting = true
 
 func exit() -> void:

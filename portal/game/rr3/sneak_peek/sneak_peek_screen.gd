@@ -45,6 +45,7 @@ func enter() -> void:
 
 func exit() -> void:
 	stop_sound()
+	cartoon.effects.stop_all()
 	board.release()
 
 func options_screen_name() -> String:
@@ -169,6 +170,7 @@ func _leave() -> void:
 	phase = Phase.LEAVING
 	sequence.cancel()
 	stop_sound()
+	cartoon.effects.stop_all()
 	module.show_main_menu()
 
 func await_request(waiting_phase: Phase) -> bool:
@@ -255,10 +257,6 @@ func _show_new_story_card() -> bool:
 
 func _run_question() -> bool:
 	phase = Phase.BUSY
-	if rules.points > 0:
-		frame.show_meter(rules.points)
-	else:
-		frame.show_prompt(Rr3Assets.SNEAK_PEEK_PROMPT_CHOOSE)
 	board.show_choices(rules.choices, rules.focus)
 	_add_spots()
 	var with_intro = _intro_pending and rules.question_kind() == Rr3SneakPeekRules.Kind.ORDER
@@ -267,6 +265,10 @@ func _run_question() -> bool:
 	if not module.session.voice_enabled():
 		play_effect(Rr3Assets.SNEAK_PEEK_EFFECT_QUESTION)
 	while true:
+		if rules.points > 0:
+			frame.show_meter(rules.points)
+		else:
+			frame.show_prompt(Rr3Assets.SNEAK_PEEK_PROMPT_CHOOSE)
 		board.show_plate(question_text())
 		if module.session.voice_enabled() and not await hosts.ask(entries):
 			return false
@@ -279,6 +281,8 @@ func _run_question() -> bool:
 			return false
 		if outcome == Rr3SneakPeekRules.Outcome.CORRECT:
 			return await _reward()
+		if hosts.left_standing and not await hosts.leave_left():
+			return false
 		if not await sequence.wait_ticks(Rr3Assets.SNEAK_PEEK_CHOICE_DELAY_TICKS):
 			return false
 		if not await _explain(outcome):

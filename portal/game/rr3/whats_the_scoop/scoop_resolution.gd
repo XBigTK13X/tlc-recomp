@@ -66,12 +66,12 @@ func _wrong(outcome: Rr3ScoopRules.Outcome, desk: int, phrase: Rr3ScoopPhrase) -
 func _reveal() -> bool:
 	var board = screen.board
 	board.clear_phrase()
-	var reveal = board.play_sheet(Rr3Assets.SCOOP_REVEAL, Rr3ScoopBoard.FRONT_LAYER, REVEAL_SOUND_BASE)
 	var departure = board.play_sheet(Rr3Assets.SCOOP_PHRASE_DEPARTURE, Rr3ScoopBoard.FRONT_LAYER, Rr3Assets.SCOOP_DEPARTURE_SOUND_BASE)
-	if not await screen.sequence.until_finished(reveal):
-		return false
 	if not await screen.sequence.until_finished(departure):
 		return false
-	screen.release_actor(reveal)
 	screen.release_actor(departure)
+	var reveal = board.play_sheet(Rr3Assets.SCOOP_REVEAL, Rr3ScoopBoard.FRONT_LAYER, REVEAL_SOUND_BASE)
+	if not await screen.sequence.until_finished(reveal):
+		return false
+	screen.release_actor(reveal)
 	return true

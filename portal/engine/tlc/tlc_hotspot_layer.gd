@@ -59,6 +59,9 @@ func clear() -> void:
 	_pressed_name = ""
 	_hover_name = ""
 
+func order_by(depth_of: Callable) -> void:
+	_spots.sort_custom(func(back, front): return depth_of.call(back.name) < depth_of.call(front.name))
+
 func has_spot(spot_name: String) -> bool:
 	for spot in _spots:
 		if spot.name == spot_name:

@@ -164,11 +164,11 @@ func _test_toggles(runner: Node) -> void:
 			var stored = Rr3Session.load_from(SAVE_DIRECTORY)
 			var off = not stored.sound_enabled() if command == Rr3OptionsRules.SOUND else not stored.voice_enabled()
 			runner.assert_true(off and harness.top() is Rr3OptionsScreen, screen_name + " turns off and saves " + command)
-		runner.assert_true(harness.host.use_music_player().is_muted(), screen_name + " sound off mutes the music")
+		runner.assert_true((harness.host.use_music_player().player.volume_linear == 0.0), screen_name + " sound off mutes the music")
 		for command in Rr3OptionsScreen.TOGGLES:
 			harness.press_spot(command + Rr3OptionsScreen.ON_SUFFIX)
 		var restored = Rr3Session.load_from(SAVE_DIRECTORY)
-		runner.assert_true(restored.sound_enabled() and restored.voice_enabled() and not harness.host.use_music_player().is_muted(), screen_name + " turns both back on")
+		runner.assert_true(restored.sound_enabled() and restored.voice_enabled() and not (harness.host.use_music_player().player.volume_linear == 0.0), screen_name + " turns both back on")
 		harness.stop()
 
 func _test_level_grid(runner: Node) -> void:

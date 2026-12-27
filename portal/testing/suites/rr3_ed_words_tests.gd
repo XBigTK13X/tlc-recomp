@@ -175,8 +175,10 @@ func _test_part_input(runner: Node) -> void:
 	harness = _start(runner)
 	harness.answer(true)
 	runner.assert_true(harness.screen().rules.phase != Rr3EdWordsRules.Phase.PART or harness.screen().phase == Rr3EdWordsScreen.Phase.BUSY, "a click is taken")
-	harness.step(1)
-	runner.assert_true(harness.screen().rules.phase == Rr3EdWordsRules.Phase.PHRASE, "a click chooses at once")
+	harness.step(Rr3Assets.ED_WORDS_PART_CLICK_TICKS - 2)
+	runner.assert_true(harness.screen().rules.phase == Rr3EdWordsRules.Phase.PART and harness.screen().board.highlight != null, "a click shows the choice first")
+	harness.step(3)
+	runner.assert_true(harness.screen().rules.phase == Rr3EdWordsRules.Phase.PHRASE, "a click chooses after 500 ms")
 	harness.stop()
 
 func _test_wrong(runner: Node) -> void:
@@ -196,6 +198,7 @@ func _test_wrong(runner: Node) -> void:
 	runner.assert_true(clips.all(func(clip): return harness.played.has(clip)), "the feedback clips play " + str(clips))
 	harness.click_rect(Rr3Assets.ED_WORDS_CLOSE_RECTS[0])
 	runner.assert_true(harness.wait_phase(Rr3EdWordsScreen.Phase.PART), "a click closes the feedback")
+	runner.assert_true(screen.board.focused == Rr3EdWordsBoard.NO_FOCUS and screen.board.highlight == null, "the buttons return without a highlight")
 	runner.assert_true(not screen.board.bubble.visible and screen.rabbit.actor == null and screen.rules.wrong_tries == 1, "the rabbit leaves and the try counts")
 	harness.answer(false)
 	harness.wait_phase(Rr3EdWordsScreen.Phase.LINE)
@@ -228,6 +231,7 @@ func _test_voice_off(runner: Node) -> void:
 	harness.answer(false)
 	var bubble_effect = harness.effect(Rr3Assets.ED_WORDS_EFFECT_BUBBLE)
 	runner.assert_true(harness.step_until(func(): return harness.played.has(bubble_effect), STEP_LIMIT) >= 0, "voice off plays effect 12")
+	runner.assert_true(harness.screen().rabbit.actor.track_index == Rr3Assets.ED_WORDS_FEEDBACK_TRACKS[0], "the rabbit rests before it talks")
 	harness.wait_phase(Rr3EdWordsScreen.Phase.FEEDBACK)
 	runner.assert_true(not harness.played.any(func(key): return key.begins_with(Rr3Assets.ED_WORDS_VOICE_CONTAINER + ":")), "voice off speaks nothing")
 	harness.stop()
@@ -241,7 +245,7 @@ func _test_phrase(runner: Node) -> void:
 	runner.assert_true(harness.joined(board.label_block) == harness.module.words().ed_words_box_label(part), "the box label names the correct part")
 	runner.assert_true(board.row_blocks.size() == 3 and harness.joined(board.row_blocks[0]) == screen.rules.phrase_options()[0], "two phrases and the type line show")
 	runner.assert_true(harness.joined(board.row_blocks[2]) == harness.wording(Rr3Assets.ED_WORDS_TYPE_OWN_STRING, part), "the type-own line shows")
-	runner.assert_true(board.focused == Rr3EdWordsBoard.NO_FOCUS and screen.frame.prompt_index == Rr3Assets.ED_WORDS_PROMPT_PHRASE, "no highlight and prompt 11")
+	runner.assert_true(board.focused == 0 and board.row_fills[0].ink == 160 and screen.frame.prompt_index == Rr3Assets.ED_WORDS_PROMPT_PHRASE, "the first phrase is highlighted with prompt 11")
 	harness.press(KEY_UP)
 	runner.assert_true(board.focused == 2 and board.row_fills[2].ink == 160, "Up wraps the highlight")
 	harness.press(KEY_DOWN)
@@ -257,6 +261,8 @@ func _test_phrase(runner: Node) -> void:
 	runner.assert_true(screen.frame.meter_pieces.size() == 1, "points are 500 ms apart")
 	harness.step(2)
 	runner.assert_true(screen.frame.meter_pieces.size() == 2 and screen.rules.filled == [phrase], "the second point follows")
+	harness.step(10)
+	runner.assert_true(screen.rules.sentence_index == 0 and board.blank_fill.visible, "the last point rests with the blank still marked")
 	harness.stop()
 
 func _test_typing(runner: Node) -> void:
@@ -264,7 +270,7 @@ func _test_typing(runner: Node) -> void:
 	harness.to_typing()
 	var screen = harness.screen()
 	var field = screen.board.field
-	runner.assert_true(harness.host.text_entry_active and field != null, "text entry opens")
+	runner.assert_true(harness.host.text_entry_active and field != null and screen.frame.prompt_index == Rr3Assets.ED_WORDS_PROMPT_TYPING, "text entry opens with prompt 12")
 	harness.type_text("Ab c")
 	harness.press(KEY_BACKSPACE)
 	runner.assert_true(field.text == "Ab " and harness.played.has(harness.effect(Rr3Assets.ED_WORDS_EFFECT_KEY)), "typing keeps case and plays effect 6")

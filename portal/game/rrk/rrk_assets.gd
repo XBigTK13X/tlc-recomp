@@ -145,8 +145,8 @@ const PRACTICE_BUTTON_POSITIONS = [Vector2i(86, 14), Vector2i(497, 21), Vector2i
 const PRACTICE_BUTTON_SITES = [5, 4, 1, 2, 3]
 const PRACTICE_SIGN_POSITIONS = [Vector2i(180, 53), Vector2i(433, 27), Vector2i(208, 164), Vector2i(171, 286), Vector2i(507, 261)]
 const PRACTICE_SIGN_IN_POSITION = Vector2i(3, 391)
-const PRACTICE_SIGN_LAYER = 14
-const PRACTICE_BUTTON_LAYER = 15
+const PRACTICE_SIGN_LAYER = 15
+const PRACTICE_BUTTON_LAYER = 14
 const PRACTICE_CELS_PER_BUTTON = 3
 
 const DINER_LINEUP_LIBRARY = "Path2D"
@@ -207,6 +207,8 @@ const DINER_LINEUP_OWL_MILLISECONDS = 30000
 const DINER_LINEUP_GOPHER_ITEM_FRAME = 15
 const DINER_LINEUP_GOPHER_HIDE_FRAME = 7
 const DINER_LINEUP_GOPHER_LAYER = 120
+const DINER_LINEUP_GOPHER_EXIT_LAYER = 185
+const DINER_LINEUP_LIST_LAYER = 189
 const DINER_LINEUP_OWL_LAYER = 150
 const DINER_LINEUP_CUT_LAYER = 100
 const DINER_LINEUP_CUT_MOUTH_POSITION = Vector2i(216, 111)
@@ -299,19 +301,19 @@ const CAMPSITE_SIGN_NARRATION_FIRST = 100007
 const CAMPSITE_SIGN_NARRATION_COUNT = 5
 const CAMPSITE_SIGN_REGIONS = [Rect2i(344, 140, 133, 116), Rect2i(18, 182, 111, 141), Rect2i(94, 311, 168, 148), Rect2i(505, 225, 135, 158), Rect2i(140, 105, 111, 141)]
 const CAMPSITE_SIGN_CURSORS = ["arrow_ne", "arrow_w", "arrow_sw", "arrow_se", "arrow_nw"]
-const CAMPSITE_SIGN_Z = [40, 35, 25, 25, 40]
-const CAMPSITE_WALK_Z = [35, 34, 20, 20, 35]
-const CAMPSITE_ITEM_Z = [45, 20, 25, 25, 45]
-const CAMPSITE_PATH_FOUR_ITEM_Z = [40, 25, 25, 25, 40, 25]
+const CAMPSITE_SIGN_Z = [10, 15, 25, 25, 10]
+const CAMPSITE_WALK_Z = [15, 16, 30, 30, 15]
+const CAMPSITE_ITEM_Z = [5, 30, 25, 25, 5]
+const CAMPSITE_PATH_FOUR_ITEM_Z = [10, 25, 25, 25, 10, 25]
 const CAMPSITE_ITEM_SHEET_FIRST = [26, 30, 34, 38, 44]
 const CAMPSITE_ITEM_COUNTS = [4, 4, 4, 6, 4]
 const CAMPSITE_MATTIE_SHEET_NUMBERS = [24, 14, 16, 17, 18, 19, 20, 21, 23, 22, 15]
 const CAMPSITE_CHARLIE_SHEET_NUMBERS = [3, 4, 5, 6, 7, 8, 9, 10, 0, 0, 2]
-const CAMPSITE_MATTIE_LAYER = 35
-const CAMPSITE_CHARLIE_LAYER = 30
-const CAMPSITE_OWL_LAYER = 30
-const CAMPSITE_FIXTURE_LAYER = 20
-const CAMPSITE_BUBBLE_LAYER = 2
+const CAMPSITE_MATTIE_LAYER = 15
+const CAMPSITE_CHARLIE_LAYER = 20
+const CAMPSITE_OWL_LAYER = 20
+const CAMPSITE_FIXTURE_LAYER = 30
+const CAMPSITE_BUBBLE_LAYER = 48
 
 const CAMP_COMMON_STORY_SOUND_FIRST = 100011
 const CAMP_COMMON_STORY_SOUND_COUNT = 24
@@ -337,6 +339,8 @@ const CURSOR_HAND = "hand"
 const CURSOR_NAMES = [CURSOR_ARROW_EAST, CURSOR_ARROW_NORTH, CURSOR_ARROW_NORTHEAST, CURSOR_ARROW_NORTHWEST, CURSOR_ARROW_SOUTH, CURSOR_ARROW_SOUTHEAST, CURSOR_ARROW_SOUTHWEST, CURSOR_ARROW_WEST, CURSOR_ARROW, CURSOR_HAND]
 const GATEWAY_BACK_CURSORS = [CURSOR_ARROW_SOUTHWEST, CURSOR_ARROW_EAST, CURSOR_ARROW_SOUTHEAST, CURSOR_ARROW_SOUTH, CURSOR_ARROW_SOUTH]
 const GATEWAY_FORWARD_CURSORS = [CURSOR_ARROW_NORTHEAST, CURSOR_ARROW_WEST, CURSOR_ARROW, CURSOR_ARROW_NORTH, CURSOR_ARROW_NORTH]
+const ENTRANCE_DEPTH_BASE = 160
+const ENTRANCE_REGION_LAYER = 10
 const ENTRANCE_CAMPSITE_CURSORS = [CURSOR_ARROW_WEST, CURSOR_ARROW_EAST, CURSOR_ARROW_WEST, CURSOR_ARROW_WEST, CURSOR_ARROW_WEST]
 const ENTRANCE_SITE_CURSORS = [CURSOR_ARROW_SOUTHEAST, CURSOR_ARROW_NORTH, CURSOR_ARROW_EAST, CURSOR_ARROW_EAST, CURSOR_ARROW_SOUTHEAST]
 const ENTRANCE_LEARN_CURSOR = CURSOR_ARROW_NORTH
@@ -358,8 +362,12 @@ const CAMP_OWL_PALETTES = ["BirdRide:200001", "BirdRide:200002"]
 const ITEMS_SITE_FIRST_FRAMES = [0, 13, 26, 39, 62]
 const ITEMS_BONUS_FRAMES = [52, 56, 58, 54, 60]
 const ITEMS_COUNTER_FIRST_CEL = 5
-const ITEMS_PICTURE_LAYER = 12
-const ITEMS_COUNTER_LAYER = 9
+const ITEMS_PICTURE_POSITIONS = [Vector2i(406, 35), Vector2i(38, 55), Vector2i(26, 291), Vector2i(412, 287), Vector2i(213, 153)]
+const ITEMS_BONUS_POSITIONS = [Vector2i(458, 132), Vector2i(20, 51), Vector2i(26, 290), Vector2i(586, 381), Vector2i(375, 255)]
+const ITEMS_COUNTER_OFFSET = Vector2i(0, 12)
+const ITEMS_PICTURE_LAYER = 1
+const ITEMS_COUNTER_LAYER = 4
+const ITEMS_BONUS_LAYER = 3
 const ITEMS_EDGE_REGIONS = [Rect2i(0, 0, 40, 480), Rect2i(40, 0, 560, 40), Rect2i(600, 0, 40, 480), Rect2i(40, 420, 560, 60)]
 const ITEMS_EDGE_CURSORS = ["arrow_w", "arrow_n", "arrow_e", "arrow_s"]
 const LEVEL_SET_ARROW = 0
@@ -377,9 +385,9 @@ const OWL_RIDE_FINISH = "Finish"
 const OWL_RIDE_CAMPSITE_OFFSET = 6
 const QUIT_BOX = "Exit:2"
 const QUIT_BOX_POSITION = Vector2i(164, 87)
-const QUIT_BOX_LAYER = 2
+const QUIT_BOX_LAYER = 1
 const QUIT_HEADS = "Exit:1"
-const QUIT_HEAD_LAYER = 1
+const QUIT_HEAD_LAYER = 2
 const QUIT_YES_SEQUENCE = "Yes"
 const QUIT_NO_SEQUENCE = "No"
 const QUIT_YES_POSITION = Vector2i(241, 147)
@@ -434,6 +442,7 @@ const POP_TOPICS_PAGE_FIRST_CEL = 0
 const PROGRESS_SITE_BUTTON_POSITIONS = [Vector2i(25, 110), Vector2i(25, 150), Vector2i(25, 190), Vector2i(25, 230), Vector2i(25, 270)]
 const PROGRESS_BAR_POSITIONS = [Vector2i(230, 114), Vector2i(230, 154), Vector2i(230, 194), Vector2i(230, 234), Vector2i(230, 274)]
 const PROGRESS_SMALL_BUTTON_POSITIONS = {"print": Vector2i(300, 350), "chart": Vector2i(400, 350), "back": Vector2i(500, 350)}
+const PROGRESS_REPORT_PRINT_POSITION = Vector2i(410, 350)
 const PROGRESS_SMALL_BUTTON_CELS = {"print": 10, "chart": 12, "back": 14}
 const PROGRESS_DONE_POSITION = Vector2i(560, 388)
 const PROGRESS_GO_BACK_POSITION = Vector2i(520, 350)
@@ -531,12 +540,12 @@ const DANCE_HALL_SONGS = [
 	{"button": 6, "clip": "JukeBox:100012", "dance": "Dance7"},
 ]
 const DANCE_HALL_INSTRUMENT_POSITIONS = [Vector2i(510, 197), Vector2i(6, 38), Vector2i(25, 296)]
-const DANCE_HALL_BACK_LAYER = 12
-const DANCE_HALL_BUTTON_LAYER = 11
-const DANCE_HALL_INSTRUMENT_LAYER = 3
-const DANCE_HALL_BUBBLE_LAYER = 4
-const DANCE_HALL_TABLE_LAYER = 2
-const DANCE_HALL_DANCER_LAYER = 1
+const DANCE_HALL_BACK_LAYER = 2
+const DANCE_HALL_BUTTON_LAYER = 1
+const DANCE_HALL_INSTRUMENT_LAYERS = [6, 5, 4]
+const DANCE_HALL_BUBBLE_LAYER = 3
+const DANCE_HALL_TABLE_LAYER = 7
+const DANCE_HALL_DANCER_LAYER = 8
 
 const TRAIL_SHEET_NUMBER = 1
 const TRAIL_BACKGROUND_NUMBER = 200001
@@ -701,7 +710,6 @@ const P5_ENTRANCE_SITE_REGION = Rect2i(400, 350, 239, 129)
 const P5_ENTRANCE_LEARN_REGION = Rect2i(130, 70, 220, 230)
 const P5_ENTRANCE_BARREL_REGION = Rect2i(540, 55, 99, 215)
 const P5_ENTRANCE_SQUIRREL_REGION = Rect2i(442, 135, 37, 48)
-const P5_ENTRANCE_DEPTH_BASE = 160
 const P5_ENTRANCE_PLANT_LAYER = 40
 const P5_ENTRANCE_MAT_LAYER = 50
 const P5_ENTRANCE_READER_LAYER = 50
@@ -710,9 +718,9 @@ const P5_ENTRANCE_DEFAULT_LAYER = 100
 const P5_ENTRANCE_SQUIRREL_LAYER = 101
 const P5_ENTRANCE_WATERFALL_LAYER = 150
 const P5_ENTRANCE_PROPS = [
-	{"name": "sneeze", "sheet": P5_ENTRANCE_SNEEZE, "layer": P5_ENTRANCE_DEPTH_BASE - P5_ENTRANCE_DEFAULT_LAYER, "sequence": "DefSeq"},
-	{"name": "yawn", "sheet": P5_ENTRANCE_YAWN, "layer": P5_ENTRANCE_DEPTH_BASE - P5_ENTRANCE_DEFAULT_LAYER, "sequence": "DefSeq"},
-	{"name": "plant", "sheet": P5_ENTRANCE_PLANT, "layer": P5_ENTRANCE_DEPTH_BASE - P5_ENTRANCE_PLANT_LAYER, "sequence": "DefSeq"},
+	{"name": "sneeze", "sheet": P5_ENTRANCE_SNEEZE, "layer": P5_ENTRANCE_DEFAULT_LAYER, "sequence": "DefSeq"},
+	{"name": "yawn", "sheet": P5_ENTRANCE_YAWN, "layer": P5_ENTRANCE_DEFAULT_LAYER, "sequence": "DefSeq"},
+	{"name": "plant", "sheet": P5_ENTRANCE_PLANT, "layer": P5_ENTRANCE_PLANT_LAYER, "sequence": "DefSeq"},
 ]
 
 const P4_TRAIL_WALK_SEQUENCE = "away"
@@ -756,22 +764,23 @@ const P4_GATEWAY_MAT_POSITION = Vector2i(116, 287)
 const P4_GATEWAY_CROW_POSITION = Vector2i(452, 189)
 const P4_GATEWAY_LENNY_POSITION = Vector2i(35, 97)
 const P4_GATEWAY_POLE_POSITION = Vector2i(461, 277)
-const P4_GATEWAY_TREE_CELS = [{"cel": 0, "position": Vector2i(80, 0)}, {"cel": 1, "position": Vector2i(445, 0)}, {"cel": 2, "position": Vector2i(534, 262)}]
+const P4_GATEWAY_TREE_CELS = [{"cel": 0, "position": Vector2i(80, 0), "layer": 4}, {"cel": 1, "position": Vector2i(445, 0), "layer": 7}, {"cel": 2, "position": Vector2i(534, 262), "layer": 6}]
 const P4_GATEWAY_ARROW_SHEETS = [P4_GATEWAY_UP, P4_GATEWAY_DOWN, P4_GATEWAY_LEFT, P4_GATEWAY_RIGHT]
 const P4_GATEWAY_ARROW_POSITIONS = [Vector2i(466, 290), Vector2i(466, 356), Vector2i(435, 327), Vector2i(491, 327)]
 const P4_GATEWAY_LADDER_X = [140, 220, 302, 380, 460]
 const P4_GATEWAY_LADDER_BOTTOM = 321
 const P4_GATEWAY_BACK_REGION = Rect2i(0, 380, 340, 80)
 const P4_GATEWAY_FORWARD_REGION = Rect2i(250, 70, 200, 230)
-const P4_GATEWAY_GOAT_LAYER = 1
-const P4_GATEWAY_LADDER_LAYER = 2
-const P4_GATEWAY_TREE_LAYER = 3
-const P4_GATEWAY_POLE_LAYER = 4
-const P4_GATEWAY_ARROW_LAYER = 5
-const P4_GATEWAY_LENNY_LAYER = 6
-const P4_GATEWAY_CROW_LAYER = 7
-const P4_GATEWAY_MAT_LAYER = 8
-const P4_GATEWAY_ANIMAL_LAYER = 9
+const P4_GATEWAY_LADDER_LAYER = 1
+const P4_GATEWAY_GOAT_LAYER = 2
+const P4_GATEWAY_MAT_LAYER = 3
+const P4_GATEWAY_MOOSE_LAYER = 5
+const P4_GATEWAY_POLE_LAYER = 8
+const P4_GATEWAY_BACK_REGION_LAYER = 9
+const P4_GATEWAY_ARROW_LAYER = 10
+const P4_GATEWAY_LENNY_LAYER = 10
+const P4_GATEWAY_CROW_LAYER = 11
+const P4_GATEWAY_ANIMAL_LAYER = 12
 const P4_GATEWAY_MAT_SEQUENCES = {"enter": "Enter", "start_talk": "StartTalk", "talk": "Talk", "end_talk": "TailWag", "rest": "TailWag", "idle": "TailWag", "back": "GoBack", "forward": "GoToCave"}
 const P4_GATEWAY_CROW_SEQUENCES = {"talk": "talk", "rest": "Idle", "cheer": "Excited", "leave": "FlyAway"}
 const P4_GATEWAY_CROW_EXCITE_SEQUENCE = "GetExcited"
@@ -779,7 +788,7 @@ const P4_GATEWAY_LENNY_SEQUENCES = {"start": "Blink", "talk": "Position", "rest"
 const P4_GATEWAY_PROPS = [
 	{"name": "frog", "sheet": P4_GATEWAY_FROG, "position": Vector2i(572, 417), "layer": P4_GATEWAY_ANIMAL_LAYER, "sequences": ["Animate"], "alternates": false, "once": true, "follows": true},
 	{"name": "goat", "sheet": P4_GATEWAY_GOAT, "position": Vector2i(301, 29), "layer": P4_GATEWAY_GOAT_LAYER, "sequences": ["Animate"], "alternates": false, "once": true, "follows": true},
-	{"name": "moose", "sheet": P4_GATEWAY_MOOSE, "position": Vector2i(67, 276), "layer": P4_GATEWAY_ANIMAL_LAYER, "sequences": ["Animate"], "alternates": false, "once": true, "follows": true},
+	{"name": "moose", "sheet": P4_GATEWAY_MOOSE, "position": Vector2i(67, 276), "layer": P4_GATEWAY_MOOSE_LAYER, "sequences": ["Animate"], "alternates": false, "once": true, "follows": true},
 	{"name": "bird", "sheet": P4_GATEWAY_BIRD, "position": Vector2i(0, 0), "layer": P4_GATEWAY_ANIMAL_LAYER, "sequences": ["bird"], "alternates": false, "once": true, "region": Rect2i(10, 270, 50, 50)},
 	{"name": "squirrel", "sheet": P4_GATEWAY_SQUIRREL, "position": Vector2i(676, 333), "layer": P4_GATEWAY_ANIMAL_LAYER, "sequences": ["Animate"], "alternates": false, "once": true, "region": Rect2i(580, 200, 59, 80)},
 ]
@@ -826,9 +835,9 @@ const P3_GATEWAY_MAT_SEQUENCES = {"enter": "Enter", "start_talk": "StartTalk", "
 const P3_GATEWAY_CROW_SEQUENCES = {"talk": "Talk", "rest": "Idle", "look": "Look", "cheer": "Excited", "scold": "SayWrong", "leave": "FlyAway"}
 const P3_GATEWAY_LENNY_SEQUENCES = {"start": "StartTalk", "talk": "Talk", "rest": "Idle"}
 const P3_GATEWAY_PROPS = [
-	{"name": "turtle", "sheet": P3_GATEWAY_TURTLE, "position": Vector2i(541, 205), "layer": 30, "sequences": ["Animate"], "alternates": false, "once": true, "follows": true},
+	{"name": "turtle", "sheet": P3_GATEWAY_TURTLE, "position": Vector2i(541, 205), "layer": 20, "sequences": ["Animate"], "alternates": false, "once": true, "follows": true},
 	{"name": "rope", "sheet": P3_GATEWAY_ROPE, "position": Vector2i(399, 0), "layer": 30, "sequences": ["Animate"], "alternates": false, "once": true, "follows": true},
-	{"name": "frog", "sheet": P3_GATEWAY_FROG, "position": Vector2i(100, 211), "layer": 30, "sequences": ["Animate"], "alternates": false, "once": true, "follows": true},
+	{"name": "frog", "sheet": P3_GATEWAY_FROG, "position": Vector2i(100, 211), "layer": 20, "sequences": ["Animate"], "alternates": false, "once": true, "follows": true},
 	{"name": "squirrel", "sheet": P3_GATEWAY_SQUIRREL, "position": Vector2i(614, 333), "layer": 30, "sequences": ["Click1", "Click2", "Click3"], "alternates": true, "once": true, "follows": true},
 ]
 
@@ -882,14 +891,14 @@ const P1_GATEWAY_PROPS = [
 	{"name": "owl", "sheet": P1_GATEWAY_OWL, "position": Vector2i(0, 67), "layer": 3, "sequences": ["Default"], "alternates": false},
 	{"name": "wood", "sheet": P1_GATEWAY_WOOD, "position": Vector2i(522, 69), "layer": 3, "sequences": ["One", "Two"], "alternates": false},
 	{"name": "spider", "sheet": P1_GATEWAY_SPIDER, "position": Vector2i(57, 213), "layer": 3, "sequences": ["One", "Two"], "alternates": true},
-	{"name": "fish", "sheet": P1_GATEWAY_FISH, "position": Vector2i(330, 381), "layer": 5, "sequences": ["Jump"], "alternates": false},
+	{"name": "fish", "sheet": P1_GATEWAY_FISH, "position": Vector2i(330, 381), "layer": 8, "sequences": ["Jump"], "alternates": false},
 ]
 const P1_GATEWAY_GATE_LAYER = 1
 const P1_GATEWAY_LOCK_LAYER = 4
-const P1_GATEWAY_KEY_LAYER = 5
+const P1_GATEWAY_KEY_LAYER = 7
 const P1_GATEWAY_LENNY_LAYER = 3
-const P1_GATEWAY_CROW_LAYER = 6
-const P1_GATEWAY_MAT_LAYER = 7
+const P1_GATEWAY_CROW_LAYER = 5
+const P1_GATEWAY_MAT_LAYER = 6
 const P1_ENTRANCE_BUCKET = "Path1C:1"
 const P1_ENTRANCE_CANTEEN = "Path1C:2"
 const P1_ENTRANCE_CLOCK = "Path1C:3"
@@ -1135,10 +1144,11 @@ const P2_REACTION_PICTURE_POSITION = Vector2i(112, 33)
 const P2_REACTION_READER_POSITION = Vector2i(4, 49)
 const P2_REACTION_FLASH_MILLISECONDS = [10500, 12500, 13000, 15000]
 const P2_REACTION_AUTO_MILLISECONDS = 500
-const P2_REACTION_PICTURE_LAYER = 95
+const P2_REACTION_PICTURE_LAYER = 105
 const P2_REACTION_SCREEN_LAYER = 100
-const P2_REACTION_READER_LAYER = 90
-const P2_REACTION_DEFAULT_LAYER = 100
+const P2_REACTION_READER_LAYER = 110
+const P2_REACTION_LIGHT_LAYER = 190
+const P2_REACTION_EXIT_LAYER = 191
 const P2_REACTION_CLICK = 0
 const P2_REACTION_AUTO = 1
 const P2_REACTION_ENDINGS = 2
@@ -1204,9 +1214,10 @@ const CANOE_MATCH_POEM_POSITION = Vector2i(545, 403)
 const CANOE_MATCH_BACK_REGION = Rect2i(0, 420, 175, 40)
 const CANOE_MATCH_GIGGLE_REGION = Rect2i(486, 412, 39, 19)
 const CANOE_MATCH_NUMBER_DROP = 7
-const CANOE_MATCH_TARP_LAYER = 20
-const CANOE_MATCH_CHARACTER_LAYER = 10
-const CANOE_MATCH_PROP_LAYER = 6
+const CANOE_MATCH_TARP_LAYER = 4
+const CANOE_MATCH_READER_LAYER = 12
+const CANOE_MATCH_MATTIE_LAYER = 13
+const CANOE_MATCH_PROP_LAYER = 10
 const CANOE_MATCH_REWARD_LAYER = 30
 const CANOE_MATCH_GOPHER_ITEM_FRAME = 19
 const CANOE_MATCH_OWL_MILLISECONDS = 30000
@@ -1490,13 +1501,17 @@ const NUMBER_LUMBER_RIDE_HIDE_CELS = [79, 54]
 const NUMBER_LUMBER_GRID_LAYERS = [4, 5, 6]
 const NUMBER_LUMBER_RIPPLE_LAYER = 5
 const NUMBER_LUMBER_SIGN_LAYER = 5
+const NUMBER_LUMBER_DISC_LAYER = 5
 const NUMBER_LUMBER_PIECE_LAYER = 6
 const NUMBER_LUMBER_GRASS_LAYER = 7
 const NUMBER_LUMBER_BABS_LAYER = 8
 const NUMBER_LUMBER_MATTIE_LAYER = 9
-const NUMBER_LUMBER_BUTTON_LAYER = 10
-const NUMBER_LUMBER_MOVING_LAYER = 10
-const NUMBER_LUMBER_OWL_LAYER = 11
+const NUMBER_LUMBER_GOPHER_LAYER = 10
+const NUMBER_LUMBER_JUMP_LAYER = 11
+const NUMBER_LUMBER_BUTTON_LAYER = 12
+const NUMBER_LUMBER_JETSKI_LAYER = 12
+const NUMBER_LUMBER_RIDE_LAYER = 13
+const NUMBER_LUMBER_OWL_LAYER = 14
 const NUMBER_LUMBER_ITEM_POSITIONS = [Vector2i(396, 322), Vector2i(396, 322), Vector2i(361, 322), Vector2i(375, 397), Vector2i(355, 363), Vector2i(355, 355), Vector2i(375, 384), Vector2i(375, 370), Vector2i(375, 370), Vector2i(358, 384), Vector2i(358, 367), Vector2i(358, 367), Vector2i(403, 340)]
 const NUMBER_LUMBER_BONUS_FRAME = 12
 const NUMBER_LUMBER_SPECIAL_ITEM_POSITION = Vector2i(0, 309)
@@ -1596,7 +1611,7 @@ const LIBRARY_HOVER_MS = 3000
 const LIBRARY_HINT_MS = 6000
 const LIBRARY_HINT_SECOND_MS = 10000
 const LIBRARY_HINT_SHELF_MS = 5000
-const LIBRARY_LAYER_MATTIE = 5
+const LIBRARY_LAYER_MATTIE = 40
 const LIBRARY_LAYER_BOOKS = 20
 const LIBRARY_LAYER_SHELF_HIGHLIGHT = 30
 const LIBRARY_LAYER_CENTIPEDE_STILL = 32
@@ -1608,7 +1623,7 @@ const LIBRARY_CENTIPEDE = "Path5E:27"
 const LIBRARY_CENTIPEDE_STILL = "Path5E:28"
 const LIBRARY_LAYER_PICTURE_FIRST = 10
 const LIBRARY_LAYER_ICON = 14
-const LIBRARY_LAYER_FRAME = 15
+const LIBRARY_LAYER_FRAME = 13
 const LIBRARY_LAYER_CHOICE = 15
 const LIBRARY_LAYER_ARROW = 16
 const LIBRARY_LAYER_TEXT = 17
@@ -1665,6 +1680,8 @@ const COUNTING_LAKE_COMBS = {2: "path5d:14", 3: "path5d:15", 4: "path5d:16", 5: 
 const COUNTING_LAKE_RING_OFFSETS = [Vector2i(0, -4), Vector2i(0, -6), Vector2i(2, 4)]
 const COUNTING_LAKE_VARIANT_RING_OFFSETS = [Vector2i(0, 0), Vector2i(-1, 3), Vector2i(0, 4)]
 const COUNTING_LAKE_COMB_RING_OFFSET = Vector2i(0, -8)
+const COUNTING_LAKE_PAIR_RING_OFFSET = Vector2i(2, -4)
+const COUNTING_LAKE_SPIKE_REST_MILLISECONDS = 125
 const COUNTING_LAKE_DEPTH_BASE = 160
 const COUNTING_LAKE_MATTIE_LAYER = 11
 const COUNTING_LAKE_BOAT_LAYER = 43

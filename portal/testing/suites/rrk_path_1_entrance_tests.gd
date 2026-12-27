@@ -61,6 +61,7 @@ func run(runner: Node) -> void:
 	_test_first_visit(runner)
 	_test_later_visit(runner)
 	_test_site_arrival(runner)
+	_test_depth(runner)
 	_test_mattie(runner)
 	_test_campsite_exit(runner)
 	_test_site_exit(runner)
@@ -152,6 +153,18 @@ func _test_site_arrival(runner: Node) -> void:
 	harness.settle()
 	var no_reader = entrance.scene.readers.values().all(func(player): return not player.visible)
 	runner.assert_true(first and entered and no_reader, "T5 a due story plays before EnterD with no reader")
+	_close(harness)
+
+func _test_depth(runner: Node) -> void:
+	var harness = _open(runner, _visited, Arrival.SKILL_SITE)
+	var screen = harness.screen()
+	var mattie: RrkAnimationPlayer = screen.scene.matties[RrkCampEntrance.MATTIE_WALKER]
+	var tree: RrkAnimationPlayer = screen.props.props.tree.player
+	var hidden_by = screen.props.props.values().filter(func(prop): return prop.player.z_index >= mattie.z_index)
+	runner.assert_true(hidden_by.is_empty() and tree.z_index < screen.props.props.rock.player.z_index, "Mattie walks in front of the camp's things, and the tree stands behind them")
+	var trunk = Vector2(70, 216)
+	var tree_covers = Rect2i(tree.cel_origin, tree.cel_regions[tree.current_cel].size).has_point(Vector2i(trunk))
+	runner.assert_true(tree_covers and screen.hotspots.spot_at(trunk) == RrkEntranceScreen.CAMPSITE_SPOT, "the way to the campsite lies over the tree")
 	_close(harness)
 
 func _test_mattie(runner: Node) -> void:

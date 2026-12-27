@@ -103,10 +103,10 @@ func _build_board() -> void:
 	reader.set_placed_position(RrkAssets.P2_REACTION_READER_POSITION)
 	reader.sequence_finished.connect(_on_reader_finished)
 	instructions = load_sheet(RrkAssets.P2_REACTION_SCREEN, RrkAssets.P2_REACTION_SCREEN_LAYER)
-	exit_sprite = load_sheet(RrkAssets.P2_REACTION_EXIT, RrkAssets.P2_REACTION_DEFAULT_LAYER)
+	exit_sprite = load_sheet(RrkAssets.P2_REACTION_EXIT, RrkAssets.P2_REACTION_EXIT_LAYER)
 	_show_exit(0)
 	for ii in 2:
-		var light = load_sheet(RrkAssets.P2_REACTION_LIGHT, RrkAssets.P2_REACTION_DEFAULT_LAYER)
+		var light = load_sheet(RrkAssets.P2_REACTION_LIGHT, RrkAssets.P2_REACTION_LIGHT_LAYER)
 		var placement: Dictionary = light.sequences.values()[0].placements[ii]
 		light.set_placed_position(Vector2i(int(placement.x), int(placement.y)))
 		light.show_cel(ii)

@@ -24,12 +24,14 @@ func run(rounds_after: int) -> bool:
 	var held = _hold_last_frame(strip)
 	if not await _slide_token(rounds_after):
 		return false
-	var stamp: TlcActor = play_sheet.call(Rr3Assets.ACTIVITY_AWARD_STAMPS[frame.activity], Rr3Assets.ACTIVITY_AWARD_STAMP_SOUND_BASE)
-	if not await screen.sequence.until_finished(stamp):
-		return false
-	screen.release_actor(stamp)
+	for sheet_key in [Rr3Assets.ACTIVITY_AWARD_STAMPS[frame.activity], Rr3Assets.ACTIVITY_AWARD_SHEETS[1]]:
+		var stamp: TlcActor = play_sheet.call(sheet_key, Rr3Assets.ACTIVITY_AWARD_STAMP_SOUND_BASE)
+		if not await screen.sequence.until_finished(stamp):
+			return false
+		screen.release_actor(stamp)
 	screen.release_actor(held)
 	frame.show_tokens(rounds_after)
+	frame.show_meter(0)
 	return true
 
 func _hold_last_frame(actor: TlcActor) -> TlcActor:

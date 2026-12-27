@@ -11,6 +11,7 @@ const EXIT_LEVEL_SEQUENCE = "ExitLevel"
 const EXIT_PREFIX = "Exit"
 const FLY_IN_SEQUENCE = "Flyin"
 const OWL_TALK_SEQUENCE = "Talk"
+const OWL_IDLE_SEQUENCE = "Idle"
 const FLY_AWAY_SEQUENCE = "FlyAway"
 const BABS_TALK_SEQUENCE = "Talk"
 const BABS_PAUSE_SEQUENCE = "Pause"
@@ -55,7 +56,7 @@ func begin() -> void:
 	var rewarded = step == RrkNumberLumberRules.Reward.SUPPLY
 	bonus = rewarded and session.bonus_due(screen.path)
 	_awarded = false
-	gopher = screen.load_sheet(RrkAssets.NUMBER_LUMBER_GOPHER, RrkAssets.NUMBER_LUMBER_MOVING_LAYER)
+	gopher = screen.load_sheet(RrkAssets.NUMBER_LUMBER_GOPHER, RrkAssets.NUMBER_LUMBER_GOPHER_LAYER)
 	gopher.sequence_finished.connect(_on_gopher_finished)
 	gopher.placement_entered.connect(_on_gopher_placement)
 	gopher.play_sequence(REWARD_SEQUENCE if rewarded else NO_REWARD_SEQUENCE)
@@ -150,14 +151,16 @@ func _offer_owl() -> void:
 	owl = screen.load_sheet(RrkAssets.NUMBER_LUMBER_OWL, RrkAssets.NUMBER_LUMBER_OWL_LAYER)
 	owl.sequence_finished.connect(_on_owl_finished)
 	owl.play_sequence(FLY_IN_SEQUENCE)
-	owl_handle = screen.play_clip(RrkAssets.CAMP_COMMON_BIRD_SOUNDS[0])
 
 func _on_owl_finished(sequence_name: String) -> void:
 	if sequence_name == FLY_AWAY_SEQUENCE:
 		_next_board()
-	elif sequence_name == FLY_IN_SEQUENCE or screen.pool.is_active(owl_handle):
+	elif sequence_name == FLY_IN_SEQUENCE:
+		owl_handle = screen.play_clip(RrkAssets.CAMP_COMMON_BIRD_SOUNDS[0])
 		owl.play_sequence(OWL_TALK_SEQUENCE)
-	else:
+	elif sequence_name == OWL_TALK_SEQUENCE:
+		owl.play_sequence(OWL_TALK_SEQUENCE if screen.pool.is_active(owl_handle) else OWL_IDLE_SEQUENCE)
+	elif not offering:
 		_await_answer()
 
 func _await_answer() -> void:

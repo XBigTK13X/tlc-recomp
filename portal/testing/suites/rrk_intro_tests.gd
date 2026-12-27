@@ -127,22 +127,48 @@ func _test_layout(runner: Node) -> void:
 		runner.assert_true(harness.module.stage.background_key == LAYOUT[stage_number][0] and harness.module.stage.palette_key == LAYOUT[stage_number][0], "stage " + str(stage_number) + " shows its backdrop and palette")
 		runner.assert_true(harness.sheets() == expected, "stage " + str(stage_number) + " builds exactly its actors")
 		_close(harness)
+	_test_big_list(runner)
+	_test_dark_room(runner)
+
+func _test_big_list(runner: Node) -> void:
 	var harness = _open(runner, RrkIntroStages.LIST_STAGE)
-	var layers: Array = []
-	for player in harness.intro().players:
-		if player.z_index != 0:
-			layers.append(player.z_index)
-	runner.assert_true(layers == [-5, -6, -7, -8, -9], "stage 11 puts the five list panels on layers -5 to -9")
+	var intro = harness.intro()
+	var timer = intro._player(RrkAssets.INTRO_DUMMY)
+	var lit_items: Array = []
+	var started_plain = _list_cels(intro) == [0, 0, 0]
+	var guard = 0
+	while guard < STAGE_LIMIT and timer.placement_index < 13:
+		guard += 1
+		intro.advance_animation(STEP_MILLISECONDS)
+		var lit = 0
+		for sheet in RrkAssets.INTRO_SPECS:
+			lit += intro._player(sheet).current_cel
+		if lit_items.is_empty() or lit_items[-1] != lit:
+			lit_items.append(lit)
+	runner.assert_true(started_plain and lit_items == [0, 1, 2, 3, 4, 5] and _list_cels(intro) == [1, 1, 2], "the big list starts plain and lights up one supply at a time")
+	runner.assert_true(not timer.visible and intro._player(RrkAssets.INTRO_SPECS[0]).z_index > intro._player(RrkAssets.INTRO_LIST_ENTRIES[0]).z_index, "the supplies are drawn over their list panels and the timer actor stays hidden")
 	_close(harness)
-	harness = _open(runner)
-	harness.intro().begin_stage(3)
-	var lit_shown = false
-	for ii in 80:
-		harness.intro().advance_animation(125)
+
+func _list_cels(intro: RrkIntroScreen) -> Array:
+	return [intro._player(RrkAssets.INTRO_LIST_ENTRIES[0]).current_cel, intro._player(RrkAssets.INTRO_SPECS[0]).current_cel, intro._player(RrkAssets.INTRO_LABELS[0]).current_cel]
+
+func _test_dark_room(runner: Node) -> void:
+	var harness = _open(runner)
+	var intro = harness.intro()
+	intro.begin_stage(RrkIntroStages.LIT_ROOM_STAGE)
+	var mattie = intro._player(RrkIntroStages.LIT_ROOM_SHEET)
+	var switch_event = -1
+	for event in mattie._events:
+		if event.sound.ends_with(":100027"):
+			switch_event = int(event.frame)
+	var lit_at = -1
+	var guard = 0
+	while guard < STAGE_LIMIT and lit_at < 0:
+		guard += 1
+		intro.advance_animation(STEP_MILLISECONDS)
 		if harness.module.stage.background_key == RrkAssets.INTRO_STORY_BACKGROUNDS[1]:
-			lit_shown = true
-			break
-	runner.assert_true(lit_shown, "stage 3 swaps to the lit room backdrop during Mat01")
+			lit_at = mattie.placement_index
+	runner.assert_true(lit_at == switch_event + 1, "the dark room lights up right after the light switch clicks")
 	_close(harness)
 
 func _test_clicks(runner: Node) -> void:

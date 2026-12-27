@@ -5,6 +5,15 @@ var module: RrkModule = null
 var allows_pop = false
 var default_cursor = RrkAssets.CURSOR_HAND
 var spot_cursors: Dictionary = {}
+var button_faces = RrkButtonFaces.new()
+
+func add_button_face(spot_name: String, player: RrkAnimationPlayer, base_cel: int, hovers: bool = false) -> void:
+	button_faces.connect_to(hotspots)
+	button_faces.add(spot_name, player, base_cel, hovers)
+
+func set_frozen(frozen: bool) -> void:
+	super(frozen)
+	button_faces.release()
 
 func shown_cursor() -> String:
 	var spot_name = hotspots.hover_name()

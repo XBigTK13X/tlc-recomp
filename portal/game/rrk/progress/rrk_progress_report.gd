@@ -34,6 +34,7 @@ func open(owner: RrkCampScreen, face: RrkTextFace, site: int) -> void:
 	body.z_index = screen.layer_base + RrkAssets.PROGRESS_TEXT_LAYER
 	screen.add_widget(body)
 	screen.hotspots.add_rect(GO_BACK_SPOT, Rect2i(go_back.placed_position(), go_back.cel_regions[0].size))
+	screen.add_button_face(GO_BACK_SPOT, go_back, 0)
 
 func close() -> void:
 	screen.hotspots.remove(GO_BACK_SPOT)

@@ -49,8 +49,10 @@ func enter() -> void:
 	rules = RrkCanoeMatchRules.new(rng, _table())
 	show_scene(RrkAssets.CANOE_MATCH_BACKGROUND, RrkAssets.CANOE_MATCH_BACKGROUND)
 	_build_props()
-	mattie = _build_talker(RrkAssets.CANOE_MATCH_MATTIE, MATTIE_SPOT)
-	reader = _build_talker(RrkAssets.CANOE_MATCH_READER, READER_SPOT)
+	mattie = _build_talker(RrkAssets.CANOE_MATCH_MATTIE, RrkAssets.CANOE_MATCH_MATTIE_LAYER)
+	reader = _build_talker(RrkAssets.CANOE_MATCH_READER, RrkAssets.CANOE_MATCH_READER_LAYER)
+	_add_character_spot(READER_SPOT, reader.player)
+	_add_character_spot(MATTIE_SPOT, mattie.player)
 	cards = RrkCanoeMatchCards.new(self)
 	reward = RrkCanoeMatchReward.new(self)
 	hotspots.add_rect(BACK_SPOT, RrkAssets.CANOE_MATCH_BACK_REGION)
@@ -216,18 +218,20 @@ func _any(keys: Array) -> String:
 	return keys[rng.randi_range(0, keys.size() - 1)]
 
 func _build_props() -> void:
+	supplies = load_sheet(RrkAssets.CANOE_MATCH_ITEMS, RrkAssets.CANOE_MATCH_PROP_LAYER)
 	var list = load_sheet(RrkAssets.CANOE_MATCH_LIST, RrkAssets.CANOE_MATCH_PROP_LAYER)
 	list.set_placed_position(RrkAssets.CANOE_MATCH_LIST_POSITION)
 	hotspots.add_rect(LIST_SPOT, Rect2i(list.cel_origin, list.cel_regions[list.current_cel].size))
-	supplies = load_sheet(RrkAssets.CANOE_MATCH_ITEMS, RrkAssets.CANOE_MATCH_PROP_LAYER)
 	poem = load_sheet(RrkAssets.CANOE_MATCH_POEM, RrkAssets.CANOE_MATCH_PROP_LAYER)
 	poem.set_placed_position(RrkAssets.CANOE_MATCH_POEM_POSITION)
 
-func _build_talker(sheet_key: String, spot_name: String) -> RrkCanoeMatchTalker:
-	var player = load_sheet(sheet_key, RrkAssets.CANOE_MATCH_CHARACTER_LAYER)
+func _build_talker(sheet_key: String, layer: int) -> RrkCanoeMatchTalker:
+	var player = load_sheet(sheet_key, layer)
 	player.play_sequence(RrkCanoeMatchTalker.REST)
-	hotspots.add_rect(spot_name, Rect2i(player.cel_origin, player.cel_regions[player.current_cel].size))
 	return RrkCanoeMatchTalker.new(self, player)
+
+func _add_character_spot(spot_name: String, player: RrkAnimationPlayer) -> void:
+	hotspots.add_rect(spot_name, Rect2i(player.cel_origin, player.cel_regions[player.current_cel].size))
 
 func _refresh_supplies() -> void:
 	var practice = session().practice

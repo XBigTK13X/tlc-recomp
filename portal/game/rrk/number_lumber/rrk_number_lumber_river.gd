@@ -37,10 +37,10 @@ func build() -> void:
 		ripple.play_sequence(sequence_name)
 	level_sign = screen.load_sheet(RrkAssets.NUMBER_LUMBER_LEVEL_SIGN, RrkAssets.NUMBER_LUMBER_SIGN_LAYER)
 	level_sign.set_placed_position(RrkAssets.NUMBER_LUMBER_LEVEL_SIGN_POSITION)
-	disc = screen.load_sheet(RrkAssets.NUMBER_LUMBER_SPINNER, RrkAssets.NUMBER_LUMBER_BUTTON_LAYER)
+	disc = screen.load_sheet(RrkAssets.NUMBER_LUMBER_SPINNER, RrkAssets.NUMBER_LUMBER_DISC_LAYER)
 	disc.set_placed_position(RrkAssets.NUMBER_LUMBER_DISC_POSITION)
-	waiting_jetski = screen.load_sheet(RrkAssets.NUMBER_LUMBER_JETSKI, RrkAssets.NUMBER_LUMBER_MOVING_LAYER)
-	riding_jetski = screen.load_sheet(RrkAssets.NUMBER_LUMBER_JETSKI, RrkAssets.NUMBER_LUMBER_MOVING_LAYER)
+	waiting_jetski = screen.load_sheet(RrkAssets.NUMBER_LUMBER_JETSKI, RrkAssets.NUMBER_LUMBER_JETSKI_LAYER)
+	riding_jetski = screen.load_sheet(RrkAssets.NUMBER_LUMBER_JETSKI, RrkAssets.NUMBER_LUMBER_JETSKI_LAYER)
 
 func lay(next_board: RrkNumberLumberBoard) -> void:
 	_clear()

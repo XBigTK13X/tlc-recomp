@@ -138,6 +138,7 @@ func _build_hub() -> void:
 
 func _add_rect(spot_name: String, player: RrkAnimationPlayer, cel: int) -> void:
 	hotspots.add_rect(spot_name, Rect2i(player.placed_position(), player.cel_regions[cel].size))
+	add_button_face(spot_name, player, cel)
 
 func _show_view(new_view: String) -> void:
 	view = new_view
@@ -149,6 +150,11 @@ func _show_view(new_view: String) -> void:
 		hotspots.set_enabled(site_spot(site), hub)
 	for button_name in small_buttons:
 		hotspots.set_enabled(button_name, hub)
+	var print_button: RrkAnimationPlayer = small_buttons[PRINT_SPOT]
+	print_button.visible = view != VIEW_CHART
+	print_button.set_placed_position(RrkAssets.PROGRESS_REPORT_PRINT_POSITION if view == VIEW_REPORT else RrkAssets.PROGRESS_SMALL_BUTTON_POSITIONS[PRINT_SPOT])
+	hotspots.set_rect(PRINT_SPOT, Rect2i(print_button.placed_position(), print_button.cel_regions[RrkAssets.PROGRESS_SMALL_BUTTON_CELS[PRINT_SPOT]].size))
+	hotspots.set_enabled(PRINT_SPOT, view != VIEW_CHART)
 	done_button.visible = not hub
 	hotspots.set_enabled(DONE_SPOT, not hub)
 	if hub:

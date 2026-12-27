@@ -67,6 +67,7 @@ func _test_layout(runner: Node) -> void:
 func _test_buttons(runner: Node) -> void:
 	var harness = _open(runner)
 	var hall: RrkDanceHallScreen = harness.top()
+	runner.assert_true(hall.dancer.z_index > hall.table.z_index, "the dancer stands in front of the turntable")
 	var ok = true
 	for button in BUTTON_COUNT:
 		var rect: Rect2i = RrkAssets.DANCE_HALL_BUTTON_RECTS[button]

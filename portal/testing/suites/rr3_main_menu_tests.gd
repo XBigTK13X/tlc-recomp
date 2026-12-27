@@ -215,7 +215,8 @@ func _test_press_ready(runner: Node) -> void:
 func _test_sound_control(runner: Node) -> void:
 	var harness = _menu(runner)
 	harness.click_rect(Rr3Assets.MAIN_MENU_SOUND_TOGGLE_RECT)
-	runner.assert_true(harness.dialog() == null and not harness.module.session.sound_enabled() and harness.menu().sound_control.cel == Rr3Assets.MAIN_MENU_SOUND_OFF_CEL and harness.host.use_music_player().is_muted(), "the sound control mutes with no question")
+	runner.assert_true(harness.dialog() == null and not harness.module.session.sound_enabled() and harness.menu().sound_control.cel == Rr3Assets.MAIN_MENU_SOUND_OFF_CEL and harness.host.use_music_player().player.volume_linear == 0.0, "the sound control mutes with no question")
+	runner.assert_true(harness.music() == Rr3Assets.MAIN_MENU_MUSIC and harness.host.use_music_player().is_looping(), "the looped song keeps running in silence")
 	harness.click_rect(Rr3Assets.MAIN_MENU_SOUND_TOGGLE_RECT)
 	runner.assert_true(Rr3Session.load_from(SAVE_DIRECTORY).sound_enabled() and harness.menu().sound_control.cel == Rr3Assets.MAIN_MENU_SOUND_ON_CEL, "the sound control restores and saves")
 	harness.stop()

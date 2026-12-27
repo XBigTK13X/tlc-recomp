@@ -10,6 +10,7 @@ var screen: RrkCampScreen = null
 var player: RrkAnimationPlayer = null
 var handle = TlcSoundPool.NO_HANDLE
 var active = false
+var rests_when_idle = true
 var _clips: Array = []
 var _start_sequence = ""
 var _talk_sequence = ""
@@ -80,7 +81,7 @@ func _finish() -> void:
 
 func _on_sequence_finished(sequence_name: String) -> void:
 	if not active:
-		if sequence_name != REST:
+		if rests_when_idle and sequence_name != REST:
 			player.play_sequence(REST)
 	elif _starting:
 		if sequence_name == _start_sequence:

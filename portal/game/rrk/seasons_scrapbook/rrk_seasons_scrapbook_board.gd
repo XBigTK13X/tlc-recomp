@@ -22,13 +22,13 @@ var _grab_offset = Vector2i.ZERO
 func _init(owner_screen: RrkCampScreen, board_rules: RrkSeasonsScrapbookRules) -> void:
 	screen = owner_screen
 	rules = board_rules
+	reader = screen.load_sheet(RrkAssets.SCRAPBOOK_READER, RrkAssets.SCRAPBOOK_LAYER)
 	sun = _hidden(RrkAssets.SCRAPBOOK_SUN)
 	water = _hidden(RrkAssets.SCRAPBOOK_WATER)
 	for sheet_key in RrkAssets.SCRAPBOOK_ANIMATIONS:
 		animations.append(_hidden(sheet_key))
 	leaves = _hidden(RrkAssets.SCRAPBOOK_LEAVES)
 	squirrel = _hidden(RrkAssets.SCRAPBOOK_SQUIRREL)
-	reader = screen.load_sheet(RrkAssets.SCRAPBOOK_READER, RrkAssets.SCRAPBOOK_LAYER)
 	for ii in TRAY_SIZE:
 		tray.append(_hidden(RrkAssets.SCRAPBOOK_CLIPART))
 

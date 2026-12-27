@@ -265,6 +265,9 @@ func _test_reading_and_turn(runner: Node, harness: Harness) -> void:
 	var flap_frames: Array = []
 	var old_list: TlcActor = harness.board().list_actors[0]
 	var list_changed_at = -1
+	var second_part = Rect2i(318 - harness.page().origin.x, 26 - harness.page().origin.y, 54, 34)
+	var old_part = harness.page().image.get_region(second_part).get_data()
+	var uncovered_at = -1
 	while screen.state == TURNING and ticks < 20:
 		var flap = screen.page_turn.flap
 		if flap.is_active():
@@ -273,8 +276,11 @@ func _test_reading_and_turn(runner: Node, harness: Harness) -> void:
 		runner.assert_true(rules.carried() == NOTHING, "presses are ignored during the turn")
 		harness.step()
 		ticks += 1
+		if uncovered_at < 0 and harness.page().image.get_region(second_part).get_data() != old_part:
+			uncovered_at = ticks
 		if list_changed_at < 0 and harness.board().list_actors[0] != old_list:
 			list_changed_at = ticks
+	runner.assert_true(uncovered_at == 2, "the second step uncovers the second part of the page " + str(uncovered_at))
 	runner.assert_true(ticks == TURN_TICKS and flap_frames == range(6), "seven ticks, flap frames " + str([ticks, flap_frames]))
 	runner.assert_true(screen.state == WAITING and harness.board().list_actors.size() == rules.choices().size() and list_changed_at == 5, "the new list from step 5 " + str(list_changed_at))
 	runner.assert_true(screen.talk.requested.is_empty() and harness.page().image.get_data() == harness.page().render(NOTHING).get_data(), "the new page without a voice")

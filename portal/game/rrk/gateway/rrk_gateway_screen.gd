@@ -30,11 +30,10 @@ func enter() -> void:
 	puzzle = _new_puzzle()
 	puzzle.screen = self
 	var config = puzzle.cast_config()
-	hotspots.add_rect(BACK_SPOT, config.back_region)
 	spot_cursors[BACK_SPOT] = RrkAssets.GATEWAY_BACK_CURSORS[path - 1]
 	cast = RrkGatewayCast.new()
 	cast.build(config, load_sheet, pool, played_clips)
-	_add_cast_spots()
+	_add_spots(config)
 	puzzle.build(self)
 	puzzle.solved.connect(_on_solved)
 	hotspots.bind_key(KEY_ESCAPE, BACK_SPOT)
@@ -177,16 +176,33 @@ func lock_line() -> void:
 	set_locked(true)
 	cast.then(set_locked.bind(false))
 
-func _add_cast_spots() -> void:
+func _add_spots(config: Dictionary) -> void:
+	var layers = {BACK_SPOT: layer_base + config.get("back_region_layer", 0), LENNY_SPOT: cast.lenny.z_index, CROW_SPOT: cast.crow.z_index, MATTIE_SPOT: cast.mattie.z_index}
 	for prop_name in cast.props:
-		var prop: Dictionary = cast.props[prop_name]
-		if prop.follows:
-			hotspots.add_predicate(prop_name, Rect2i(Vector2i.ZERO, RrkAssets.NATIVE_SIZE), _is_over.bind(prop.player))
-		else:
-			hotspots.add_rect(prop_name, cast.prop_rect(prop_name))
-	hotspots.add_rect(LENNY_SPOT, Rect2i(cast.lenny.placed_position(), cast.lenny.cel_regions[0].size))
-	hotspots.add_predicate(CROW_SPOT, Rect2i(Vector2i.ZERO, RrkAssets.NATIVE_SIZE), _is_over.bind(cast.crow))
-	hotspots.add_predicate(MATTIE_SPOT, Rect2i(Vector2i.ZERO, RrkAssets.NATIVE_SIZE), _is_over.bind(cast.mattie))
+		layers[prop_name] = cast.props[prop_name].player.z_index
+	var spot_names = layers.keys()
+	spot_names.sort_custom(func(left, right): return layers[left] < layers[right])
+	for spot_name in spot_names:
+		_add_spot(spot_name, config)
+
+func _add_spot(spot_name: String, config: Dictionary) -> void:
+	match spot_name:
+		BACK_SPOT:
+			hotspots.add_rect(BACK_SPOT, config.back_region)
+		LENNY_SPOT:
+			hotspots.add_rect(LENNY_SPOT, Rect2i(cast.lenny.placed_position(), cast.lenny.cel_regions[0].size))
+		CROW_SPOT:
+			_add_following_spot(CROW_SPOT, cast.crow)
+		MATTIE_SPOT:
+			_add_following_spot(MATTIE_SPOT, cast.mattie)
+		_:
+			if cast.props[spot_name].follows:
+				_add_following_spot(spot_name, cast.props[spot_name].player)
+			else:
+				hotspots.add_rect(spot_name, cast.prop_rect(spot_name))
+
+func _add_following_spot(spot_name: String, player: RrkAnimationPlayer) -> void:
+	hotspots.add_predicate(spot_name, Rect2i(Vector2i.ZERO, RrkAssets.NATIVE_SIZE), _is_over.bind(player))
 
 func _is_over(point: Variant, player: RrkAnimationPlayer) -> bool:
 	if not player.visible or player.current_cel < 0:

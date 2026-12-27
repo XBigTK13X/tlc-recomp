@@ -162,6 +162,16 @@ func _test_layout(runner: Node) -> void:
 	harness = _start(runner, 0, 0, true, false)
 	harness.waiting()
 	runner.assert_true(not harness.button_shown(Rr3Assets.CLUE_HOUNDS_SPEAKER_BUTTON) and harness.played.has(harness.effect(Rr3Assets.CLUE_HOUNDS_SENTENCE_EFFECT)) and harness.played.has(harness.effect(Rr3Assets.CLUE_HOUNDS_HOST_EFFECT)), "voice off has no speaker and plays effects")
+	harness.played.clear()
+	harness.click_rect(Rr3Assets.CLUE_HOUNDS_SIGN_REGION)
+	runner.assert_true(harness.screen().phase == Rr3ClueHoundsScreen.Phase.WAITING, "voice off makes the sign do nothing")
+	harness.done()
+	harness.wait_phase(Rr3ClueHoundsScreen.Phase.FEEDBACK)
+	var host_index = harness.played.find(harness.effect(Rr3Assets.CLUE_HOUNDS_HOST_EFFECT))
+	var bubble_index = harness.played.find(harness.effect(Rr3Assets.CLUE_HOUNDS_BUBBLE_EFFECT))
+	runner.assert_true(host_index >= 0 and bubble_index > host_index and harness.played_ticks.back() - harness.played_ticks[harness.played.size() - 1 - (bubble_index - host_index)] >= 5, "voice off sounds the host, then the bubble 500 ms later")
+	harness.press(KEY_ENTER)
+	harness.waiting()
 	harness.module.set_voice(true)
 	harness.step(5)
 	runner.assert_true(harness.button_shown(Rr3Assets.CLUE_HOUNDS_SPEAKER_BUTTON) and harness.screen().hotspots.has_spot(Rr3ClueHoundsScreen.SPEAKER_SPOT) and harness.played.has(harness.effect(Rr3Assets.CLUE_HOUNDS_BUTTON_EFFECT)), "turning voice on brings the speaker up")
@@ -201,6 +211,8 @@ func _test_selection(runner: Node) -> void:
 		var wanted: Array = Array(screen.rules.sentence.group_words(screen.rules.sentence.word_groups[5])) if level == 0 else [5]
 		runner.assert_true(selected == wanted and screen.board.story_text.highlights.size() == wanted.size(), "level %d click selects %s" % [level, str(wanted)])
 		runner.assert_true(screen.board.story_text.labels[5].ink == Rr3Assets.CLUE_HOUNDS_PAPER_INK and harness.played.has(harness.effect(Rr3Assets.CLUE_HOUNDS_TOGGLE_EFFECT)), "a selected word is highlighted with a sound")
+		harness.press(KEY_RIGHT)
+		runner.assert_true(screen.focus == (screen.rules.sentence.word_groups[5] + 1 if level == 0 else 6), "level %d keys go on from the clicked word" % level)
 		harness.stop()
 
 func _test_reading(runner: Node) -> void:
@@ -320,10 +332,11 @@ func _test_new_story(runner: Node) -> void:
 	var first_story = screen.rules.story_index
 	for ii in Rr3ClueHoundsRules.SENTENCE_COUNT:
 		harness.fail_sentence()
+	runner.assert_true(harness.prompt() == Rr3Assets.ACTIVITY_PROMPT_GO_ON, "a third empty try says go on")
 	runner.assert_true(harness.step_until(func(): return harness.module.flow.top_screen() is Rr3InstructionDialog, STEP_LIMIT) >= 0, "a story under ten points gives the second instruction")
 	harness.played.clear()
 	harness.press(KEY_ENTER)
-	runner.assert_true(harness.step_until(func(): return screen.board.card != null, STEP_LIMIT) >= 0 and not screen.board.paper.visible, "the new story card comes up over a cleared room")
+	runner.assert_true(harness.step_until(func(): return screen.board.card != null, STEP_LIMIT) >= 0 and not screen.board.paper.visible and harness.prompt() == Rr3ActivityFrame.NO_PROMPT, "the new story card comes up over a cleared room and bar")
 	runner.assert_true(harness.step_until(func(): return harness.live_actor(Rr3Assets.CLUE_HOUNDS_NEW_STORY) != null, STEP_LIMIT) >= 0 and harness.played.has(harness.effect(Rr3Assets.CLUE_HOUNDS_CARD_EFFECT)), "the story animation follows the card")
 	harness.waiting()
 	runner.assert_true(screen.rules.story_index != first_story and screen.rules.points == 0 and screen.board.card == null, "a new story starts from no points")

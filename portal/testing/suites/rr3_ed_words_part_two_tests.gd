@@ -58,11 +58,13 @@ func _test_intro(runner: Node) -> void:
 		runner.assert_true(movies.sound_channel().is_playing_key(clip) and harness.module.host.use_music_player().is_idle(), "intro %d speaks its clip without music" % level)
 		harness.finishes_sounds = true
 		var groups_seen = {}
+		harness.played.clear()
 		var reached = harness.step_until(func():
 			if _movies(harness) != null:
 				groups_seen[_movies(harness).group_index] = true
 			return harness.screen() != null and harness.screen().phase != Rr3EdWordsScreen.Phase.BUSY, MOVIE_STEP_LIMIT) >= 0
 		runner.assert_true(reached and groups_seen.size() == expected.groups.size(), "intro %d plays every group and reaches the board" % level)
+		runner.assert_true(not harness.played.any(func(key): return key.begins_with("SOUNDFX:")), "intro %d holds its effects back while voice is on" % level)
 		harness.stop()
 
 func _test_intro_skips(runner: Node) -> void:

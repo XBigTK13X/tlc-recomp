@@ -11,11 +11,13 @@ const LETTER_PREFIX = "letter_"
 const LETTER_COUNT = 27
 const SPACE_INDEX = 26
 const PRESSED_OFFSET = 1
+const PRESS_TICKS = 2
 
 var _actors: Dictionary = {}
 var _rest_frames: Dictionary = {}
 var _pressed_name = ""
 var _held = false
+var _ticks_left = 0
 
 static func letter_name(index: int) -> String:
 	return LETTER_PREFIX + str(index)
@@ -43,6 +45,7 @@ func press(button_name: String, held: bool = false) -> void:
 	release()
 	_pressed_name = button_name
 	_held = held
+	_ticks_left = PRESS_TICKS
 	_show(button_name, PRESSED_OFFSET)
 
 func release() -> void:
@@ -52,7 +55,10 @@ func release() -> void:
 	_held = false
 
 func on_tick() -> void:
-	if not _held:
+	if _held:
+		return
+	_ticks_left -= 1
+	if _ticks_left <= 0:
 		release()
 
 func pressed_name() -> String:

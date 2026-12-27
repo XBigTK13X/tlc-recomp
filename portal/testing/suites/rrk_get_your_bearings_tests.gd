@@ -162,7 +162,7 @@ func _test_find(runner: Node) -> void:
 	var first_round = screen.current_round
 	var start = screen.played_clips.size()
 	screen.choose(first_round.hiding)
-	runner.assert_true(screen.locked and screen.board.clock.current_cel >= 0, "S5 the find locks and shows the clock")
+	runner.assert_true(screen.locked and screen.board.clock.current_cel >= 0 and not screen.board.containers[first_round.hiding].visible, "S5 the find locks and shows the clock in place of its container")
 	runner.assert_true(screen.board.clock.placed_position() == RrkGetYourBearingsRules.clock_point(1, first_round.hiding), "S5 clock at the cell")
 	runner.assert_true(harness.play_until(func(): return screen.papa.sequence_name == "Yawn2"), "S5 Papa yawns")
 	runner.assert_true(harness.play_until(func(): return screen.current_round != first_round), "S5 a new board")

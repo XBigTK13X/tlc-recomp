@@ -153,8 +153,10 @@ func _test_pictures(runner: Node) -> void:
 	harness.finishes_sounds = true
 	harness.click_rect(Rr3Assets.CLUE_HOUNDS_BUTTON_RECTS[Rr3Assets.CLUE_HOUNDS_STORY_BUTTON])
 	runner.assert_true(_waiting_view(harness, Rr3ClueHoundsMystery.View.REREAD) and mystery.pictures.is_empty(), "the story button rereads")
+	harness.played.clear()
 	harness.press(KEY_ENTER)
 	runner.assert_true(_waiting_view(harness, Rr3ClueHoundsMystery.View.PICTURES) and mystery.focus == 3 and mystery.pictures.size() == 4, "the pictures return with the focus kept")
+	runner.assert_true(harness.played.has(Rr3Assets.clue_question_voice(0, screen.rules.story_index)), "and the question is asked again")
 	harness.press(KEY_RIGHT)
 	runner.assert_true(mystery.focus == 4 and screen.board.button_marks[Rr3Assets.CLUE_HOUNDS_STORY_BUTTON].visible, "Right reaches the story button")
 	harness.done()

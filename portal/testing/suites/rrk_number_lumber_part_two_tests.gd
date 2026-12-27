@@ -151,7 +151,7 @@ func _test_owl(runner: Node) -> void:
 	var screen = harness.screen()
 	_cross_for_reward(harness)
 	runner.assert_true(harness.play_until(func(): return screen.reward.offering), "E5 the owl offers a ride")
-	runner.assert_true(not screen.locked and screen.reward.owl.sequence_name == "Talk", "E5 input unlocks after the owl talks")
+	runner.assert_true(not screen.locked and screen.reward.owl.sequence_name == "Idle", "E5 input unlocks after the owl talks")
 	var first = screen.board
 	for ii in 400:
 		screen.advance_animation(Routes.FRAME_MILLISECONDS)

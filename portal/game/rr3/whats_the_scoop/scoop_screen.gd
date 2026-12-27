@@ -121,7 +121,7 @@ func _answer(desk: int) -> void:
 	_choice = desk
 
 func _request_replay() -> void:
-	if not module.session.voice_enabled() or not module.session.sound_enabled():
+	if not module.session.voice_enabled():
 		return
 	phase = Phase.BUSY
 	_replay_requested = true

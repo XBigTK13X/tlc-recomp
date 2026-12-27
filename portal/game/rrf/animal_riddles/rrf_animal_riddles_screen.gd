@@ -90,7 +90,7 @@ func cursor_at(point: Vector2i) -> int:
 	var spot = hotspots.spot_at(Vector2(point))
 	if spot == EXIT_SPOT:
 		return RrfAssets.CLOCK_EXIT_CURSOR
-	if state != State.WAITING and state != State.SPEAKING:
+	if state != State.WAITING:
 		return RrfAssets.CursorNumber.ARROW
 	for region in RrfAssets.ANIMAL_RIDDLES_REGIONS:
 		if region.spot == spot:
@@ -214,7 +214,7 @@ func _show_button(column: int) -> void:
 func _press(column: int) -> void:
 	if board.is_button_down():
 		return
-	board.press_button(column)
+	board.press_button(column, RrfAnimalRiddlesBoard.CLICK_TICKS)
 	_play_effect(RrfAssets.ANIMAL_RIDDLES_BUTTON_SOUND)
 	var pressed = machine.press(column)
 	board.open_flaps(column, pressed.opened)

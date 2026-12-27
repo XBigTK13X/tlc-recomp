@@ -130,7 +130,10 @@ func _enter(harness: Harness) -> void:
 	harness.key(KEY_SPACE)
 
 func _test_layout(runner: Node, harness: Harness) -> void:
-	_enter(harness)
+	harness.module.replace_screen(SCREEN_NAME)
+	harness.step(CHANGE_TICKS)
+	runner.assert_true(harness.clipboard().sheet_key == RrfAssets.WORD_PROBLEMS_TWO_SHEET and harness.clipboard().sign_actor.drawn_cels.is_empty(), "no sign before the first story")
+	harness.key(KEY_SPACE)
 	var screen = harness.screen()
 	var board = harness.board()
 	var stage = screen.stage
@@ -235,7 +238,9 @@ func _test_entry(runner: Node, harness: Harness) -> void:
 	runner.assert_true(harness.answer_box() == 1 and harness.playing_keys().has(RrfAssets.WORD_PROBLEMS_UP_SOUND), "up counts and sounds")
 	runner.assert_true(harness.clipboard().button_frames.up == 1, "up is pressed")
 	harness.step()
-	runner.assert_true(harness.clipboard().button_frames.up == 0, "and rests after one tick")
+	runner.assert_true(harness.clipboard().button_frames.up == 1, "a press just before a tick is seen")
+	harness.step()
+	runner.assert_true(harness.clipboard().button_frames.up == 0, "and rests after two ticks")
 	harness.key(KEY_DOWN)
 	runner.assert_true(harness.answer_box() == 19 and harness.playing_keys().has(RrfAssets.WORD_PROBLEMS_DOWN_SOUND), "down wraps to 19")
 	harness.key(KEY_BACKSPACE)

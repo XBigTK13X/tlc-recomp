@@ -14,6 +14,7 @@ var players: Array = []
 var timed_players: Array = []
 var movie_active = false
 var lit_room_shown = false
+var phone_picked_up = false
 var handed_off = false
 
 func enter() -> void:
@@ -76,6 +77,7 @@ func begin_stage(stage_number: int) -> void:
 	_free_players()
 	current_stage = stage_number
 	lit_room_shown = false
+	phone_picked_up = false
 	if stage_number == RrkIntroStages.HAND_OFF_STAGE:
 		_hand_off_to_sign_in()
 		return
@@ -97,12 +99,18 @@ func _build_actors(stage_number: int) -> void:
 		if player == null:
 			continue
 		stage.actor_layer.add_child(player)
-		player.z_index = entry.layer
+		player.z_index = entry.layer - players.size()
 		player.set_placed_position(entry.position)
 		var sequence_name = entry.sequence
 		if sequence_name.is_empty() or not player.has_sequence(sequence_name):
 			sequence_name = str(player.sequences.keys()[0])
-		player.play_sequence(sequence_name)
+		if stage_number == RrkIntroStages.LIST_STAGE and not entry.timed:
+			player.show_cel(0)
+		else:
+			player.play_sequence(sequence_name)
+		player.visible = entry.sheet != RrkAssets.INTRO_DUMMY
+		if entry.sheet == RrkAssets.INTRO_DUMMY:
+			player.placement_entered.connect(_on_list_placement)
 		player.set_meta("sheet", entry.sheet)
 		players.append(player)
 		if entry.timed:
@@ -132,7 +140,7 @@ func _on_movie_finished() -> void:
 func _check_progress() -> void:
 	if handed_off or current_stage == RrkIntroStages.MOVIE_STAGE:
 		return
-	_check_lit_room()
+	_check_dark_room()
 	for player in timed_players:
 		if player.playing:
 			return
@@ -142,13 +150,34 @@ func _check_progress() -> void:
 			return
 	begin_stage(current_stage + 1)
 
-func _check_lit_room() -> void:
-	if current_stage != RrkIntroStages.LIT_ROOM_STAGE or lit_room_shown:
+func _check_dark_room() -> void:
+	if current_stage != RrkIntroStages.LIT_ROOM_STAGE:
 		return
+	var mattie_cel = _player(RrkIntroStages.LIT_ROOM_SHEET).current_cel
+	if mattie_cel >= RrkIntroStages.LIT_ROOM_CEL and not lit_room_shown:
+		lit_room_shown = true
+		show_scene(RrkIntroStages.LIT_ROOM_BACKGROUND, RrkIntroStages.LIT_ROOM_BACKGROUND)
+	if mattie_cel >= RrkIntroStages.PHONE_PICKUP_CEL and not phone_picked_up:
+		phone_picked_up = true
+		var phone = _player(RrkAssets.INTRO_PHONE_CLIPS[0])
+		phone.show_cel(RrkIntroStages.PHONE_OFF_HOOK_CEL)
+		phone.set_placed_position(RrkIntroStages.PHONE_OFF_HOOK_POSITION)
+
+func _on_list_placement(_sequence_name: String, placement: int) -> void:
+	if placement == RrkIntroStages.LIST_REVEAL_PLACEMENT:
+		for ii in RrkAssets.INTRO_LABELS.size():
+			_player(RrkAssets.INTRO_LIST_ENTRIES[ii]).show_cel(1)
+			_player(RrkAssets.INTRO_LABELS[ii]).show_cel(1)
+	var item = RrkIntroStages.LIST_ITEM_PLACEMENTS.find(placement)
+	if item >= 0:
+		_player(RrkAssets.INTRO_LABELS[item]).show_cel(2)
+		_player(RrkAssets.INTRO_SPECS[item]).show_cel(1)
+
+func _player(sheet_key: String) -> RrkAnimationPlayer:
 	for player in players:
-		if player.get_meta("sheet") == RrkIntroStages.LIT_ROOM_SHEET and player.placement_index >= RrkIntroStages.LIT_ROOM_PLACEMENT:
-			lit_room_shown = true
-			show_scene(RrkIntroStages.LIT_ROOM_BACKGROUND, RrkIntroStages.LIT_ROOM_BACKGROUND)
+		if player.get_meta("sheet") == sheet_key:
+			return player
+	return null
 
 func _hand_off_to_sign_in() -> void:
 	if handed_off:

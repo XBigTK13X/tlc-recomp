@@ -28,8 +28,8 @@ static func explain(screen: Rr3ClueHoundsScreen, outcome: Rr3ClueHoundsRules.Out
 	var clips = Rr3Assets.clue_feedback_voices(feedback, part, rules.needed_words)
 	if not await screen.hosts.answer(screen.board.feedback_runs(feedback, part), clips):
 		return false
-	var revealed = outcome == Rr3ClueHoundsRules.Outcome.REVEALED
-	screen.frame.show_prompt(Rr3Assets.ACTIVITY_PROMPT_GO_ON if revealed else Rr3Assets.ACTIVITY_PROMPT_TRY_AGAIN)
+	var is_last = outcome == Rr3ClueHoundsRules.Outcome.REVEALED or rules.try_index >= Rr3ClueHoundsRules.TRY_LIMIT
+	screen.frame.show_prompt(Rr3Assets.ACTIVITY_PROMPT_GO_ON if is_last else Rr3Assets.ACTIVITY_PROMPT_TRY_AGAIN)
 	if not await screen.await_close():
 		return false
 	return await screen.hosts.dismiss()

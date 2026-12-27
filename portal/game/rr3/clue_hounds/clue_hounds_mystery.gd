@@ -99,25 +99,18 @@ func _run_mystery() -> bool:
 	screen.rules.start_mystery()
 	caption_variant = screen.rules.pick_caption_variant()
 	focus = 0
-	if not await _reread():
-		return false
-	_show_pictures(true)
 	var story: Dictionary = screen.words.clue_stories(screen.rules.level)[screen.rules.story_index]
 	var question_voice = Rr3Assets.clue_question_voice(screen.rules.level, screen.rules.story_index)
-	if not await screen.hosts.ask(question_voice, story.question, true):
+	if not await _reread_and_ask(question_voice, story.question):
 		return false
-	screen.frame.show_prompt(Rr3Assets.CLUE_HOUNDS_PROMPT_MYSTERY)
 	while true:
 		if not await _wait_for_request():
 			return false
 		screen.play_effect(Rr3Assets.CLUE_HOUNDS_PRESS_EFFECT)
 		if _request == Request.STORY:
 			_clear_view()
-			if not await _reread():
+			if not await _reread_and_ask(question_voice, story.question):
 				return false
-			_show_pictures(false)
-			screen.board.show_question(story.question)
-			screen.frame.show_prompt(Rr3Assets.CLUE_HOUNDS_PROMPT_MYSTERY)
 			continue
 		var outcome = screen.rules.choose_picture(focus if focus < pictures.size() else -1)
 		if outcome == Rr3ClueHoundsRules.MysteryOutcome.CORRECT:
@@ -132,6 +125,13 @@ func _run_mystery() -> bool:
 			return false
 		screen.frame.show_prompt(Rr3Assets.CLUE_HOUNDS_PROMPT_MYSTERY)
 	return false
+
+func _reread_and_ask(question_voice: String, question: String) -> bool:
+	if not await _reread():
+		return false
+	_show_pictures()
+	screen.frame.show_prompt(Rr3Assets.CLUE_HOUNDS_PROMPT_MYSTERY)
+	return await screen.hosts.ask(question_voice, question, true)
 
 func _solve() -> bool:
 	screen.board.clear_sign()
@@ -198,7 +198,7 @@ func _show_story() -> void:
 	var runs: Array[TlcTextBlock.Run] = [TlcTextBlock.text_run(" ".join(sentences), Rr3Assets.CLUE_HOUNDS_STORY_TEXT_INK)]
 	story_block = _block(runs, Rr3Assets.CLUE_HOUNDS_STORY_TEXT_POSITION, Rr3Assets.CLUE_HOUNDS_STORY_TEXT_WIDTH)
 
-func _show_pictures(animated: bool) -> void:
+func _show_pictures() -> void:
 	view = View.PICTURES
 	screen.board.paper.visible = true
 	for ii in screen.rules.picture_order.size():
@@ -208,9 +208,9 @@ func _show_pictures(animated: bool) -> void:
 		screen.board.mystery_holder.add_child(sprite)
 		pictures.append(sprite)
 		screen.hotspots.add_rect(PICTURE_SPOT_PREFIX + str(ii), box)
-	_add_button(Rr3Assets.CLUE_HOUNDS_DONE_BUTTON, Rr3ClueHoundsScreen.DONE_SPOT, animated)
-	_add_button(Rr3Assets.CLUE_HOUNDS_STORY_BUTTON, STORY_SPOT, animated)
-	_add_speaker(animated)
+	_add_button(Rr3Assets.CLUE_HOUNDS_DONE_BUTTON, Rr3ClueHoundsScreen.DONE_SPOT, true)
+	_add_button(Rr3Assets.CLUE_HOUNDS_STORY_BUTTON, STORY_SPOT, true)
+	_add_speaker(true)
 	_show_tab()
 
 func _add_speaker(animated: bool) -> void:

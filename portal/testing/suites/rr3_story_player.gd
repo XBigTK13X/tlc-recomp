@@ -6,6 +6,11 @@ var module: Rr3Module
 var mistakes = 0
 var cartoon_watched = false
 
+func step(count: int = 1) -> void:
+	for ii in count:
+		super.step(1)
+		finish_voices()
+
 func top() -> TlcScreen:
 	return module.flow.top_screen()
 

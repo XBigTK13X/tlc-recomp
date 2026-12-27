@@ -91,7 +91,7 @@ func _test_natural_order(runner: Node) -> void:
 	runner.assert_true(harness.module.dissolve.covered_tile_count() == 0, "the dissolve uncovers the new screen")
 	harness.host.sound.notify_playback_finished()
 	harness.step(2 + DISSOLVE_TICKS)
-	runner.assert_true(harness.segment() == Rr3Assets.OpeningSegment.TITLES and harness.shows(Rr3Assets.OPENING_TITLE_PALETTE, Rr3Assets.OPENING_TITLE_BACKGROUND) and harness.music_key() == Rr3Assets.OPENING_SECOND_MUSIC, "the titles follow and the song keeps playing")
+	runner.assert_true(harness.segment() == Rr3Assets.OpeningSegment.TITLES and harness.shows(Rr3Assets.OPENING_TITLE_PALETTE, Rr3Assets.OPENING_TITLE_BACKGROUND) and harness.music_key() == Rr3Assets.OPENING_SECOND_MUSIC and harness.host.use_music_player().is_looping(), "the titles follow and the song keeps playing")
 	for ii in TICK_LIMIT:
 		if harness.segment() != Rr3Assets.OpeningSegment.TITLES:
 			break

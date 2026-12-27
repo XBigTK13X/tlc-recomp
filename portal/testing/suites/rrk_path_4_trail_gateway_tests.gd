@@ -26,6 +26,7 @@ func run(runner: Node) -> void:
 	_test_solve(runner)
 	_test_leaving(runner)
 	_test_clicks(runner)
+	_test_depth(runner)
 	_test_animals(runner)
 	_test_idle(runner)
 	_test_pop(runner)
@@ -281,6 +282,14 @@ func _test_clicks(runner: Node) -> void:
 			positions.append([session.lenny_position(), gateway.played_clips.back()])
 		runner.assert_true(unlocked and positions == [[limit, RrkAssets.lenny_trivia_sound(limit - 1)], [1, RrkAssets.lenny_trivia_sound(0)]], "T13 Lenny advances and wraps without locking")
 		_close(harness)
+
+func _test_depth(runner: Node) -> void:
+	var harness = _open(runner, "gateway", _visited)
+	var gateway = harness.screen()
+	harness.settle()
+	var spots = [gateway.hotspots.spot_at(Vector2(125, 320)), gateway.hotspots.spot_at(Vector2(170, 360)), gateway.hotspots.spot_at(Vector2(170, 400))]
+	runner.assert_true(spots == ["moose", RrkGatewayScreen.MATTIE_SPOT, RrkGatewayScreen.BACK_SPOT], "the moose stands before Mattie, and the way back lies over her feet " + str(spots))
+	_close(harness)
 
 func _test_animals(runner: Node) -> void:
 	var harness = _open(runner, "gateway", _visited)

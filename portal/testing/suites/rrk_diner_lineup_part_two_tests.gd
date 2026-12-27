@@ -103,6 +103,13 @@ func _test_level_exit(runner: Node) -> void:
 		var screen = harness.screen()
 		_rewarding(harness)
 		var start = screen.played_clips.size()
+		if counter < 3:
+			harness.play_until(func(): return screen.played_clips.has(RrkAssets.DINER_LINEUP_MATTIE_EXIT_SOUND))
+			runner.assert_true(not screen.reward.gopher.visible and not screen.supplies.visible, "E4 Mattie speaks after the gopher leaves with the supplies")
+		harness.play_until(func(): return screen.reward.owl != null)
+		var silent = screen.reward.owl_handle == TlcSoundPool.NO_HANDLE
+		harness.play_until(func(): return screen.reward.owl.sequence_name != "FlyIn")
+		runner.assert_true(silent and screen.reward.owl.sequence_name == "Talk" and screen.pool.is_active(screen.reward.owl_handle), "E4 the owl flies in silently and calls while it talks, counter %d" % counter)
 		var offered = harness.play_until(func(): return screen.reward.offering)
 		var announced = screen.played_clips.slice(start).count(RrkAssets.DINER_LINEUP_MATTIE_EXIT_SOUND)
 		runner.assert_true(offered and screen.reward.exits == null and not screen.supplies.visible, "E4 counter %d ends the level with the owl" % (counter + 1))

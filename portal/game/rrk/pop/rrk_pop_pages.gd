@@ -91,6 +91,7 @@ func _build() -> void:
 		buttons[button_name] = button
 		var bounds = Rect2i(button.placed_position(), button.cel_regions[0].size)
 		screen.hotspots.add_predicate(spot_for(button_name), bounds, func(point): return button.current_cel_pixel(Vector2(point)))
+		screen.add_button_face(spot_for(button_name), button, 0)
 
 func _show_page() -> void:
 	var placement = art.sequences[RrkAssets.SEQUENCE_POP_PAGES[book_index() + 1]].placements[page]

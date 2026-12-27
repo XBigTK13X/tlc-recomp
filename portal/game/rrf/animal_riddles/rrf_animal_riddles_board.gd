@@ -7,6 +7,8 @@ const NEXT_LOG_DISTANCE = 502
 const NONE = -1
 const FIRST_TRACK = 0
 const REST_FRAME = 0
+const SHOW_TICKS = 1
+const CLICK_TICKS = 2
 
 var log_actor: TlcActor = null
 var next_log_actor: TlcActor = null
@@ -20,6 +22,8 @@ var claw_front_actors: Array[TlcActor] = []
 var button_actors: Array[TlcActor] = []
 var pressed_actors: Array[TlcActor] = []
 var pressed_button = NONE
+var _pressed_ticks = 0
+var _blocks_presses = false
 var flap_frames: Array[int] = []
 var animal_layers: Array[int] = []
 var boxes: Array[Rect2i] = []
@@ -37,10 +41,12 @@ static func grid_offset(line: int, column: int) -> Vector2i:
 	return Vector2i(step.x * column - RrfAssets.ANIMAL_RIDDLES_GRID_SLANT * line, step.y * line)
 
 func is_button_down() -> bool:
-	return pressed_button != NONE
+	return _blocks_presses
 
-func press_button(column: int) -> void:
+func press_button(column: int, ticks: int = SHOW_TICKS) -> void:
 	pressed_button = column
+	_pressed_ticks = ticks
+	_blocks_presses = true
 	_show_buttons()
 
 func open_flaps(column: int, lines: Array[int]) -> void:
@@ -48,7 +54,10 @@ func open_flaps(column: int, lines: Array[int]) -> void:
 		_show_flap(line * RrfAnimalRiddlesMachine.COLUMN_COUNT + column, REST_FRAME)
 
 func step_fixtures() -> void:
-	release_button()
+	_blocks_presses = false
+	_pressed_ticks -= 1
+	if _pressed_ticks <= 0:
+		release_button()
 	for flap in flap_frames.size():
 		if flap_frames[flap] == NONE:
 			continue
@@ -60,7 +69,8 @@ func step_fixtures() -> void:
 			flap_frames[flap] = NONE
 
 func release_button() -> void:
-	if is_button_down():
+	_blocks_presses = false
+	if pressed_button != NONE:
 		pressed_button = NONE
 		_show_buttons()
 

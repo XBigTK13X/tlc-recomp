@@ -41,8 +41,7 @@ func build(add_player: Callable, session: RrkSession) -> void:
 	for path in range(1, RrkAssets.PATH_COUNT + 1):
 		var list: Array = []
 		for index in RrkAssets.CAMPSITE_ITEM_COUNTS[path - 1]:
-			var layer = RrkAssets.CAMPSITE_PATH_FOUR_ITEM_Z[index] if path == PATH_FOUR else RrkAssets.CAMPSITE_ITEM_Z[path - 1]
-			var player = add_player.call(RrkAssets.campsite_item_sheet(path, index), layer)
+			var player = add_player.call(RrkAssets.campsite_item_sheet(path, index), layer_for(path, index))
 			if player != null:
 				player.visible = false
 			list.append(player)
@@ -51,10 +50,13 @@ func build(add_player: Callable, session: RrkSession) -> void:
 		cycles[path] = 0
 		_show(path, shown_indexes(path, stages[path]))
 
-func add_hotspots(hotspots: TlcHotspotLayer) -> void:
+static func layer_for(path: int, index: int) -> int:
+	return RrkAssets.CAMPSITE_PATH_FOUR_ITEM_Z[index] if path == PATH_FOUR else RrkAssets.CAMPSITE_ITEM_Z[path - 1]
+
+func add_hotspots(hotspots: TlcHotspotLayer, layer: int) -> void:
 	for path in range(1, RrkAssets.PATH_COUNT + 1):
 		for index in sprites[path].size():
-			if sprites[path][index] != null:
+			if sprites[path][index] != null and layer_for(path, index) == layer:
 				hotspots.add_predicate(spot_for(path, index), Rect2i(Vector2i.ZERO, RrkAssets.NATIVE_SIZE), _hit.bind(path, index))
 
 func shown_stage(path: int) -> int:

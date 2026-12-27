@@ -3,6 +3,8 @@ extends RrkCampScreen
 
 const CATCH_SPOT = "catch"
 const EYES_SPOT = "eyes"
+const PAD_SPOT = "pad"
+const IDLE_BLINK_TICKS = 130
 const QUIT_SCREEN = "quit_box"
 const DESTINATIONS = ["menu", "sign_in", "progress", "education"]
 const DESTINATION_CLIPS = {"menu": RrkAssets.POP_CLIP_MENU, "sign_in": RrkAssets.POP_CLIP_SIGN_IN, "progress": RrkAssets.POP_CLIP_PROGRESS, "education": RrkAssets.POP_CLIP_EDUCATION}
@@ -16,6 +18,7 @@ var pages: RrkPopPages = null
 var pending = ""
 var pending_handle = TlcSoundPool.NO_HANDLE
 var closing = false
+var _idle_ticks = 0
 
 func enter() -> void:
 	freezes_screens_below = true
@@ -29,6 +32,8 @@ func enter() -> void:
 	eyes.sequence_finished.connect(_on_eyes_finished)
 	hotspots.add_rect(CATCH_SPOT, full_screen())
 	spot_cursors[CATCH_SPOT] = RrkAssets.CURSOR_ARROW
+	_add_predicate(PAD_SPOT, pad)
+	spot_cursors[PAD_SPOT] = RrkAssets.CURSOR_ARROW
 	_add_predicate(EYES_SPOT, eyes)
 	for button_name in RrkAssets.POP_BUTTON_ORDER:
 		var button = load_sheet(RrkAssets.POP_BUTTON_SHEETS[button_name], RrkAssets.POP_BUTTON_LAYER)
@@ -36,6 +41,7 @@ func enter() -> void:
 		button.show_cel(0)
 		buttons[button_name] = button
 		_add_predicate(button_name, button)
+		add_button_face(button_name, button, 0)
 	for toggle_name in RrkAssets.POP_TOGGLES:
 		_show_toggle(toggle_name)
 	pages = RrkPopPages.new()
@@ -54,7 +60,16 @@ func exit() -> void:
 	pad = null
 	eyes = null
 
+func on_tick() -> void:
+	_idle_ticks += 1
+	if _idle_ticks < IDLE_BLINK_TICKS:
+		return
+	_idle_ticks = 0
+	if not closing and not eyes.playing:
+		eyes.play_sequence(RrkAssets.SEQUENCE_EYES_BLINK)
+
 func on_hotspot(spot_name: String) -> void:
+	_idle_ticks = 0
 	if pages.on_hotspot(spot_name):
 		return
 	if spot_name == CATCH_SPOT or spot_name == EYES_SPOT:
@@ -114,7 +129,7 @@ func save_profile() -> void:
 		module.session.save()
 
 func _show_toggle(toggle_name: String) -> void:
-	buttons[toggle_name].show_cel(RrkPopRules.toggle_cel(RrkPopRules.toggle_enabled(module.session, toggle_name)))
+	button_faces.set_base(toggle_name, RrkPopRules.toggle_cel(RrkPopRules.toggle_enabled(module.session, toggle_name)))
 
 func _add_predicate(spot_name: String, player: RrkAnimationPlayer) -> void:
 	var bounds = Rect2i(player.placed_position(), player.cel_regions[0].size)

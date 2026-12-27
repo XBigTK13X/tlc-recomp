@@ -10,7 +10,7 @@ const FRAME_MILLISECONDS = 125
 const FRAME_LIMIT = 120
 const FIRST_FRAMES = [0, 13, 26, 39, 62]
 const BONUS_FRAMES = [52, 56, 58, 54, 60]
-const COUNTER_POSITIONS = [Vector2i(406, 18), Vector2i(26, 20), Vector2i(26, 250), Vector2i(450, 250), Vector2i(260, 118)]
+const LABEL_POSITIONS = [Vector2i(406, 18), Vector2i(26, 20), Vector2i(26, 250), Vector2i(450, 250), Vector2i(260, 118)]
 const ARROW_POSITIONS = [Vector2i(202, 237), Vector2i(272, 237), Vector2i(342, 237), Vector2i(413, 237)]
 const EDGE_POINTS = [Vector2(10, 240), Vector2(320, 10), Vector2(630, 240), Vector2(320, 470)]
 const ART_POINT = Vector2(320, 240)
@@ -96,10 +96,16 @@ func _test_list_frames(runner: Node) -> void:
 			ok = screen.pictures[ii].current_cel == FIRST_FRAMES[ii] + state[0]
 			ok = ok and screen.bonus_pictures[ii].current_cel == BONUS_FRAMES[ii] + flag
 			ok = ok and screen.counters[ii].current_cel == 5 + state[0] + flag
-			ok = ok and screen.counters[ii].placed_position() == COUNTER_POSITIONS[ii]
-			ok = ok and screen.pictures[ii].placed_position() == Vector2i.ZERO
+			ok = ok and screen.labels[ii].current_cel == ii and screen.labels[ii].placed_position() == LABEL_POSITIONS[ii]
+			ok = ok and screen.counters[ii].placed_position() == LABEL_POSITIONS[ii] + Vector2i(0, 12)
+			ok = ok and screen.pictures[ii].z_index < screen.bonus_pictures[ii].z_index and screen.bonus_pictures[ii].z_index < screen.counters[ii].z_index
+			for jj in ii:
+				ok = ok and not _bounds(screen.pictures[ii]).intersects(_bounds(screen.pictures[jj]).grow(-60))
 		runner.assert_true(ok, "supplies_list shows picture, bonus, and counter cels for counter " + str(state[0]) + " and flag " + str(state[1]))
 		_close(harness)
+
+func _bounds(player: RrkAnimationPlayer) -> Rect2i:
+	return Rect2i(player.placed_position(), player.cel_regions[player.current_cel].size)
 
 func _test_list_edges(runner: Node) -> void:
 	for ii in EDGE_POINTS.size():

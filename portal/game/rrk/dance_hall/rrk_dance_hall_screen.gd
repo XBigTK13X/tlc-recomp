@@ -95,8 +95,8 @@ func _stop_song() -> void:
 func _build_art() -> void:
 	dancer = load_sheet(RrkAssets.DANCE_HALL_DANCER, RrkAssets.DANCE_HALL_DANCER_LAYER)
 	table = load_sheet(RrkAssets.DANCE_HALL_TABLE, RrkAssets.DANCE_HALL_TABLE_LAYER)
-	for sheet in RrkAssets.DANCE_HALL_INSTRUMENTS:
-		instruments.append(load_sheet(sheet, RrkAssets.DANCE_HALL_INSTRUMENT_LAYER))
+	for ii in RrkAssets.DANCE_HALL_INSTRUMENTS.size():
+		instruments.append(load_sheet(RrkAssets.DANCE_HALL_INSTRUMENTS[ii], RrkAssets.DANCE_HALL_INSTRUMENT_LAYERS[ii]))
 	for ii in RrkAssets.DANCE_HALL_BUBBLES.size():
 		var bubble = load_sheet(RrkAssets.DANCE_HALL_BUBBLES[ii], RrkAssets.DANCE_HALL_BUBBLE_LAYER)
 		bubble.play_sequence(RrkAssets.DANCE_HALL_BUBBLE_SEQUENCES[ii])
@@ -117,8 +117,10 @@ func _register_spots() -> void:
 	for button in buttons.size():
 		var player: RrkAnimationPlayer = buttons[button]
 		hotspots.add_predicate(button_spot(button), RrkAssets.DANCE_HALL_BUTTON_RECTS[button], player.current_cel_pixel)
+		add_button_face(button_spot(button), player, RrkDanceHallRules.button_cel(button), true)
 	hotspots.add_rect(BACK_SPOT, Rect2i(back_button.placed_position(), back_button.cel_regions[0].size))
 	spot_cursors[BACK_SPOT] = RrkAssets.CURSOR_ARROW_EAST
+	add_button_face(BACK_SPOT, back_button, 0, true)
 	hotspots.bind_key(KEY_ESCAPE, BACK_SPOT)
 
 func _on_sound_finished(handle: int, _key: String) -> void:

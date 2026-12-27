@@ -36,7 +36,7 @@ static func ring_cel(round_data: RrkCountingLakeRound, piece: RrkCountingLakePie
 
 static func ring_offset(round_data: RrkCountingLakeRound, piece: RrkCountingLakePiece) -> Vector2i:
 	if round_data.level == 3:
-		return RrkAssets.COUNTING_LAKE_COMB_RING_OFFSET
+		return RrkAssets.COUNTING_LAKE_PAIR_RING_OFFSET if piece.size == 2 else RrkAssets.COUNTING_LAKE_COMB_RING_OFFSET
 	if piece.sheet_variant > 1:
 		return RrkAssets.COUNTING_LAKE_VARIANT_RING_OFFSETS[piece.kind]
 	return RrkAssets.COUNTING_LAKE_RING_OFFSETS[piece.kind]

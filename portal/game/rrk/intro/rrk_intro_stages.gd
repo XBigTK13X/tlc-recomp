@@ -8,11 +8,16 @@ const FIRST_TOUR_STAGE = 9
 const LIST_STAGE = 11
 const CAMPSITE_STAGE = 13
 const LAST_SKIPPABLE_STAGE = 8
-const LIT_ROOM_PLACEMENT = 6
+const LIT_ROOM_CEL = 6
+const PHONE_PICKUP_CEL = 12
+const PHONE_OFF_HOOK_CEL = 6
+const PHONE_OFF_HOOK_POSITION = Vector2i(10, 235)
 const LIT_ROOM_BACKGROUND = RrkAssets.INTRO_STORY_BACKGROUNDS[1]
 const LIT_ROOM_STAGE = 3
 const LIT_ROOM_SHEET = RrkAssets.INTRO_MATTIE_CLIPS[0]
-const LIST_LAYERS = [-5, -6, -7, -8, -9]
+const SPEC_LAYERS = [50, 60, 70, 80, 90]
+const LIST_REVEAL_PLACEMENT = 3
+const LIST_ITEM_PLACEMENTS = [8, 9, 10, 11, 12]
 
 const TOUR_STILLS = [
 	[RrkAssets.INTRO_LITTLE_POP, "", Vector2i(299, 417)],
@@ -55,11 +60,11 @@ static func actors(stage: int) -> Array:
 		9:
 			return [_timed(RrkAssets.INTRO_MATTIE_CLIPS[4], "Mat06", Vector2i(201, 192)), _timed(RrkAssets.INTRO_CHARLIE_CLIPS[2], "Charlie06", Vector2i(335, 163))]
 		10:
-			return _tour_stills() + [_timed(RrkAssets.INTRO_CHARLIE_CLIPS[3], "Charlie07", Vector2i(0, 0)), _timed(RrkAssets.INTRO_MATTIE_CLIPS[5], "Mat07", Vector2i(21, 158))]
+			return [_timed(RrkAssets.INTRO_CHARLIE_CLIPS[3], "Charlie07", Vector2i(0, 0)), _timed(RrkAssets.INTRO_MATTIE_CLIPS[5], "Mat07", Vector2i(21, 158))] + _tour_stills()
 		11:
 			return _list_actors()
 		12:
-			return _tour_stills(true) + [_timed(RrkAssets.INTRO_CHARLIE_CLIPS[4], "Charlie08", Vector2i(22, 134)), _timed(RrkAssets.INTRO_MATTIE_CLIPS[6], "Mat08", Vector2i(244, 123))]
+			return [_timed(RrkAssets.INTRO_CHARLIE_CLIPS[4], "Charlie08", Vector2i(22, 134)), _timed(RrkAssets.INTRO_MATTIE_CLIPS[6], "Mat08", Vector2i(244, 123))] + _tour_stills(true)
 	return []
 
 static func _timed(sheet_key: String, sequence_name: String, start: Vector2i) -> Dictionary:
@@ -79,9 +84,9 @@ static func _tour_stills(with_list: bool = false) -> Array:
 static func _list_actors() -> Array:
 	var list: Array = []
 	for ii in 5:
-		list.append(_still(RrkAssets.INTRO_LIST_ENTRIES[ii], LIST_POSITIONS[ii], LIST_LAYERS[ii]))
+		list.append(_still(RrkAssets.INTRO_LIST_ENTRIES[ii], LIST_POSITIONS[ii]))
 	for ii in 5:
-		list.append(_still(RrkAssets.INTRO_SPECS[ii], SPEC_POSITIONS[ii]))
+		list.append(_still(RrkAssets.INTRO_SPECS[ii], SPEC_POSITIONS[ii], SPEC_LAYERS[ii]))
 	for ii in 5:
 		list.append(_still(RrkAssets.INTRO_LABELS[ii], LABEL_POSITIONS[ii]))
 	list.append(_timed(RrkAssets.INTRO_DUMMY, "Dummy", Vector2i(0, 0)))

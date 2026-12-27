@@ -225,7 +225,6 @@ func _next_problem() -> void:
 func _deal() -> void:
 	rules.deal(session().level(ACTIVITY), session().rounds(ACTIVITY))
 	board.lay(rules.problem(), rules.groups())
-	clipboard.set_problem(rules.problem())
 
 func _greet() -> void:
 	state = State.GREETING
@@ -257,6 +256,7 @@ func _cut() -> void:
 
 func _tell() -> void:
 	state = State.TELLING
+	clipboard.set_problem(rules.problem())
 	talk.say(rules.new_story())
 	talk.add_action(board.roll_in())
 	talk.play_track(RrfAssets.WORD_PROBLEMS_PEEK_TRACK)

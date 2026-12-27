@@ -89,7 +89,7 @@ func _run_logo() -> void:
 
 func _enter_second() -> void:
 	show_scene(Rr3Assets.OPENING_SECOND_PALETTE, Rr3Assets.OPENING_SECOND_BACKGROUND)
-	module.host.use_music_player().play(Rr3Assets.OPENING_SECOND_MUSIC)
+	module.host.use_music_player().play(Rr3Assets.OPENING_SECOND_MUSIC, true)
 	start_script(_run_second)
 
 func _run_second() -> void:

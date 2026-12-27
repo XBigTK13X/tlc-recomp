@@ -93,6 +93,7 @@ func stop_race() -> void:
 		screen.pool.stop(loop_handle)
 		loop_handle = TlcSoundPool.NO_HANDLE
 	spike.paused = false
+	spike.frame_time_milliseconds = RrkAssets.COUNTING_LAKE_SPIKE_REST_MILLISECONDS
 
 func reset() -> void:
 	stop_race()

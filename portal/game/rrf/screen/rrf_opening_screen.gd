@@ -53,6 +53,7 @@ func on_key_event(event: InputEventKey) -> bool:
 	return true
 
 func on_pointer(event: InputEventMouse) -> bool:
+	pointer_position = Vector2i(event.position)
 	var button = event as InputEventMouseButton
 	if button == null or not button.pressed or not SKIP_BUTTONS.has(button.button_index):
 		return true

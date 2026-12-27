@@ -18,7 +18,6 @@ const BUOY_SPOT = "buoy_"
 const SUPPLY_LIST_SCREEN = "supplies_list"
 const LEVEL_SET_SCREEN = "level_set"
 const SPIKE_SPEED_SCREEN = "spike_speed"
-const PATH_SCREEN = "entrance"
 const PRACTICE_SCREEN = "practice"
 const REST = "Rest"
 const ENTER_SEQUENCE = "Enter"
@@ -61,6 +60,7 @@ var lake_stage = 0
 var rounds_in_stage = 0
 var wrong_count = 0
 var instruct = false
+var ready_due = true
 var locked = false
 var leaving = false
 var idle_elapsed = 0
@@ -94,7 +94,7 @@ func enter() -> void:
 	if intro.welcome_due():
 		session().mark_intro_played(path)
 		steps += intro.welcome_steps()
-	_run(steps + intro.prompt_steps(true))
+	_run(steps + intro.prompt_steps())
 
 func exit() -> void:
 	if pool != null and pool.finished.is_connected(_on_sound_finished):
@@ -170,7 +170,7 @@ func on_hotspot(spot_name: String) -> void:
 		SUBMIT_SPOT, BOAT_SPOT:
 			_submit()
 		MATTIE_SPOT:
-			_run(intro.prompt_steps(false))
+			_run(intro.prompt_steps())
 		LIST_SPOT:
 			module.show_screen(LEVEL_SET_SCREEN if session().practice else SUPPLY_LIST_SCREEN, path)
 		SPIKE_SPOT:
@@ -233,12 +233,12 @@ func run_steps(steps: Array, done: Callable = Callable()) -> void:
 func set_stage(stage_number: int) -> void:
 	lake_stage = stage_number
 
-func next_board(again: bool = false, ready: bool = false) -> void:
+func next_board(again: bool = false) -> void:
 	_deal()
 	var steps: Array = []
 	if again:
 		steps.append(RrkCountingLakeTalker.line_step(AGAIN_LINE % rng.randi_range(1, AGAIN_LINE_VARIANTS)))
-	_run(steps + intro.prompt_steps(ready))
+	_run(steps + intro.prompt_steps())
 
 func after_prompt() -> void:
 	spike.start(session().spike_speed(), level, lake_stage)
@@ -249,7 +249,7 @@ func start_new_level() -> void:
 	rounds_in_stage = 0
 	instruct = true
 	refresh_items()
-	next_board(false, true)
+	next_board()
 
 func ensure_special_item() -> RrkAnimationPlayer:
 	if special_item == null:
@@ -301,7 +301,7 @@ func _submit() -> void:
 		instruct = true
 	if step.clear:
 		board.return_all()
-	_run(steps + intro.prompt_steps(false))
+	_run(steps + intro.prompt_steps())
 
 func _counting_steps() -> Array:
 	var steps: Array = []
@@ -334,7 +334,7 @@ func _on_spike_won() -> void:
 	steps += spike.dump_steps()
 	steps.append(RrkCountingLakeTalker.call_step(_reset_after_spike))
 	steps += spike.rows_back_steps()
-	_run(steps, next_board.bind(false, true))
+	_run(steps, next_board)
 
 func _reset_after_spike() -> void:
 	rounds_in_stage = 0
@@ -355,11 +355,9 @@ func _apply_overlay_results() -> void:
 	if speed != seen_speed:
 		seen_speed = speed
 		intro.end_demo()
-		var steps: Array = []
-		if spike.is_shown():
-			steps = spike.dump_steps() + [RrkCountingLakeTalker.call_step(spike.reset)]
-		rounds_in_stage = 0
-		_run(steps, next_board.bind(false, true))
+		if speed == 0:
+			spike.reset()
+		_run(spike.rows_back_steps(), next_board)
 	elif session().practice and session().level(path) != level:
 		intro.end_demo()
 		level = session().level(path)
@@ -368,7 +366,7 @@ func _apply_overlay_results() -> void:
 		instruct = true
 		spike.reset()
 		refresh_items()
-		next_board(false, true)
+		next_board()
 
 func refresh_items() -> void:
 	var counter = session().counter(path)
@@ -408,7 +406,7 @@ func _leave_now() -> void:
 	if session().practice:
 		module.replace_screen(PRACTICE_SCREEN)
 	elif not module.return_from_site():
-		module.replace_screen(PATH_SCREEN, path)
+		module.show_entrance(path, RrkEntranceRules.Arrival.SKILL_SITE, RrkEntranceRules.Arrival.SKILL_SITE, true)
 
 func _any(keys: Array) -> String:
 	return keys[rng.randi_range(0, keys.size() - 1)]

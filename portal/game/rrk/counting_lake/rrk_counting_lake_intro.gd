@@ -26,13 +26,13 @@ func welcome_steps() -> Array:
 	lines.append(HELP_LINE)
 	return RrkCountingLakeTalker.line_steps(lines)
 
-func prompt_steps(with_ready: bool) -> Array:
+func prompt_steps() -> Array:
 	var steps: Array = []
 	if screen.instruct:
 		screen.instruct = false
 		steps += instruction_steps()
-		with_ready = true
-	if with_ready:
+	if screen.ready_due:
+		screen.ready_due = false
 		steps.append(RrkCountingLakeTalker.line_step(READY_LINE))
 	steps += RrkCountingLakeTalker.line_steps(RrkCountingLakeRules.prompt_lines(screen.card_round))
 	steps.append(RrkCountingLakeTalker.call_step(screen.after_prompt))

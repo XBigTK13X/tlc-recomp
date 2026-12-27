@@ -38,10 +38,24 @@ func enter() -> void:
 	props = RrkEntranceProps.new()
 	props.build(self, scene)
 	scene.build()
+	_order_spots()
 	hotspots.bind_key(KEY_ESCAPE, CAMPSITE_SPOT)
 	hotspots.entered.connect(_on_entered)
 	refresh_music()
 	_arrive()
+
+func load_sheet(sheet_key: String, retail_layer: int) -> RrkAnimationPlayer:
+	return super(sheet_key, RrkAssets.ENTRANCE_DEPTH_BASE - retail_layer)
+
+func _order_spots() -> void:
+	var layers = scene.spot_layers()
+	if layers.is_empty():
+		return
+	layers[RrkEntranceProps.LENNY_SPOT] = scene.lenny_layer()
+	layers[RrkEntranceProps.CLOCK_SPOT] = scene.clock_layer()
+	for prop in scene.prop_table():
+		layers[prop.name] = prop.layer
+	hotspots.order_by(func(spot_name): return -layers.get(spot_name, RrkAssets.ENTRANCE_REGION_LAYER + 0.5))
 
 func _path_object() -> RrkEntrancePath:
 	match path:

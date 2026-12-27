@@ -26,12 +26,12 @@ func enter() -> void:
 	pool = module.host.use_sound_pool()
 	speed = clampi(module.session.spike_speed(), 0, RrkAssets.SEQUENCE_SPIKE_SPEEDS.size() - 1)
 	var layers: Dictionary = RrkAssets.COUNTING_LAKE_SPEED_LAYERS
-	load_sheet(RrkAssets.SPIKE_SPEED_BACKDROP, layers.backdrop)
-	load_sheet(RrkAssets.SPIKE_SPEED_BAR, layers.bar)
-	done_button = load_sheet(RrkAssets.SPIKE_SPEED_DONE, layers.done)
-	pointer = load_sheet(RrkAssets.SPIKE_SPEED_POINTER, layers.pointer)
+	_sheet(RrkAssets.SPIKE_SPEED_BACKDROP, layers.backdrop)
+	_sheet(RrkAssets.SPIKE_SPEED_BAR, layers.bar)
+	done_button = _sheet(RrkAssets.SPIKE_SPEED_DONE, layers.done)
+	pointer = _sheet(RrkAssets.SPIKE_SPEED_POINTER, layers.pointer)
 	for value in RrkAssets.SEQUENCE_SPIKE_SPEEDS.size():
-		var button = load_sheet(RrkAssets.SPIKE_SPEED_BUTTON, layers.button)
+		var button = _sheet(RrkAssets.SPIKE_SPEED_BUTTON, layers.button)
 		_place(button, RrkAssets.SEQUENCE_SPIKE_SPEEDS[value])
 		buttons.append(button)
 	face = RrkTextFace.create(module.host.pack.font_file(RrkAssets.SIGN_IN_FONT), TEXT_SIZE)
@@ -89,6 +89,9 @@ func choose(value: int) -> bool:
 func button_rect(value: int) -> Rect2i:
 	var button: RrkAnimationPlayer = buttons[value]
 	return Rect2i(button.placed_position(), button.cel_regions[NORMAL_CEL].size)
+
+func _sheet(sheet_key: String, retail_layer: int) -> RrkAnimationPlayer:
+	return load_sheet(sheet_key, RrkAssets.COUNTING_LAKE_DEPTH_BASE - retail_layer)
 
 func _place(player: RrkAnimationPlayer, sequence_name: String) -> void:
 	var placement: Dictionary = player.sequences[sequence_name].placements[0]

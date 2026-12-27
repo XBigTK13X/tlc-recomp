@@ -20,7 +20,7 @@ var speaking = false
 var line_pending = false
 var _request: Request = Request.NONE
 var _chosen = -1
-var _chosen_by_key = false
+var _choice_delay = 0
 var _cut = false
 
 func enter() -> void:
@@ -103,14 +103,15 @@ func on_hotspot(spot_name: String) -> void:
 		_ask_for(Request.DONE)
 	elif spot_name.begins_with(PART_SPOT_PREFIX) and phase == Phase.PART:
 		var position_index = spot_name.trim_prefix(PART_SPOT_PREFIX).to_int()
+		var delay = 0 if board.focused == position_index else Rr3Assets.ED_WORDS_PART_CLICK_TICKS
 		rules.part_focus = position_index
 		board.show_button_focus(position_index)
-		_choose(Request.PART, position_index, false)
+		_choose(Request.PART, position_index, delay)
 	elif spot_name.begins_with(ROW_SPOT_PREFIX) and phase == Phase.PHRASE:
 		var row = spot_name.trim_prefix(ROW_SPOT_PREFIX).to_int()
 		rules.phrase_focus = row
 		board.show_row_focus(row)
-		_choose(Request.ROW, row, false)
+		_choose(Request.ROW, row)
 
 func on_pointer(event: InputEventMouse) -> bool:
 	if phase == Phase.PAGE:
@@ -141,14 +142,14 @@ func on_key(keycode: Key) -> void:
 	match phase:
 		Phase.PART:
 			if is_enter:
-				_choose(Request.PART, rules.part_focus, true)
+				_choose(Request.PART, rules.part_focus, Rr3Assets.ED_WORDS_PART_DELAY_TICKS)
 			elif keycode == KEY_LEFT:
 				board.show_button_focus(rules.move_part_focus(-1))
 			elif keycode == KEY_RIGHT:
 				board.show_button_focus(rules.move_part_focus(1))
 		Phase.PHRASE:
 			if is_enter:
-				_choose(Request.ROW, rules.phrase_focus, true)
+				_choose(Request.ROW, rules.phrase_focus)
 			elif keycode == KEY_UP:
 				board.show_row_focus(rules.move_phrase_focus(-1))
 			elif keycode == KEY_DOWN:
@@ -187,9 +188,9 @@ func _ask_for(next_request: Request) -> void:
 	_request = next_request
 	phase = Phase.BUSY
 
-func _choose(next_request: Request, choice: int, by_key: bool) -> void:
+func _choose(next_request: Request, choice: int, delay_ticks: int = 0) -> void:
 	_chosen = choice
-	_chosen_by_key = by_key
+	_choice_delay = delay_ticks
 	_ask_for(next_request)
 
 func _leave() -> void:
@@ -264,7 +265,6 @@ func _run_sentence() -> bool:
 			if not await play_lines([0, clip], Phase.INTRO_LINE):
 				return false
 			phase = Phase.BUSY
-	board.show_parts(rules.choices)
 	_add_spots(PART_SPOT_PREFIX, Rr3Assets.ED_WORDS_PART_BUTTON_RECTS)
 	while rules.phase == Rr3EdWordsRules.Phase.PART:
 		if not await _try_part():
@@ -278,11 +278,12 @@ func _show_progress(prompt_index: int) -> void:
 		frame.show_prompt(prompt_index)
 
 func _try_part() -> bool:
+	board.show_parts(rules.choices)
 	_show_progress(Rr3Assets.ED_WORDS_PROMPT_PART)
 	if not await await_request(Phase.PART):
 		return false
 	play_effect(Rr3Assets.ED_WORDS_EFFECT_CHOSEN)
-	if _chosen_by_key and not await sequence.wait_ticks(Rr3Assets.ED_WORDS_PART_DELAY_TICKS):
+	if not await sequence.wait_ticks(_choice_delay):
 		return false
 	var outcome = rules.choose_part(_chosen)
 	if outcome == Rr3EdWordsRules.Outcome.CORRECT:
@@ -304,6 +305,7 @@ func _run_phrase() -> bool:
 	var rows = rules.phrase_options()
 	rows.append(words.ui_string(Rr3Assets.ED_WORDS_TYPE_OWN_STRING).replace("%s", _part_label(rules.correct_part())))
 	board.show_phrases(words.ed_words_box_label(rules.correct_part()), rows)
+	board.show_row_focus(rules.phrase_focus)
 	_add_spots(ROW_SPOT_PREFIX, Rr3Assets.ED_WORDS_PHRASE_ROW_RECTS)
 	_show_progress(Rr3Assets.ED_WORDS_PROMPT_PHRASE)
 	if not await await_request(Phase.PHRASE):
@@ -315,24 +317,25 @@ func _run_phrase() -> bool:
 			return false
 	else:
 		rules.choose_phrase(_chosen)
-	board.show_story(rules.story_segments(), false)
 	var earned = rules.earned_points()
 	for ii in earned:
 		play_effect(Rr3Assets.ED_WORDS_EFFECT_POINT)
 		frame.show_meter(rules.points - earned + ii + 1)
 		if not await sequence.wait_ms(Rr3Assets.ACTIVITY_POINT_MILLISECONDS):
 			return false
-	return true
+	return earned == 0 or await sequence.wait_ms(Rr3Assets.ED_WORDS_AFTER_POINTS_MILLISECONDS)
 
 func _run_typing() -> bool:
 	var field = board.open_field(Rr3EdWordsRules.TYPED_ROW)
 	field.key_accepted.connect(play_effect.bind(Rr3Assets.ED_WORDS_EFFECT_KEY))
 	field.submitted.connect(func(_value): _ask_for(Request.TYPED))
 	field.open_keyboard(module.host)
+	frame.show_prompt(Rr3Assets.ED_WORDS_PROMPT_TYPING)
 	if not await await_request(Phase.TYPING):
 		return false
 	board.close_field()
 	rules.type_phrase(field.text)
+	frame.show_meter(rules.points - rules.earned_points())
 	return true
 
 func _run_page() -> bool:

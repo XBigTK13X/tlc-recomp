@@ -11,7 +11,8 @@ const PICTURE_POSITIONS = [Vector2i(14, 56), Vector2i(223, 56), Vector2i(432, 56
 const PICTURE_SIZE = Vector2i(195, 197)
 const CLOCK_REGION = Rect2i(250, 280, 145, 155)
 const FIXTURE_LAYER = 6
-const DEFAULT_LAYER = 10
+const PICTURE_LAYER = 5
+const SPEAKER_LAYER = 10
 const SPIN_SEQUENCE = "Spin"
 const GO_SEQUENCE = "Go"
 const HOUR_SEQUENCE = "Hour"
@@ -41,7 +42,7 @@ func enter() -> void:
 	rng.randomize()
 	rules = RrkCampClockRules.create(words().table(RrkAssets.TABLE_CAMP_CLOCK), rng)
 	show_scene(RrkAssets.P1_CLOCK_BACKGROUND, RrkAssets.P1_CLOCK_BACKGROUND)
-	speaker = load_sheet(RrkAssets.P1_CLOCK_SPEAKER, DEFAULT_LAYER)
+	speaker = load_sheet(RrkAssets.P1_CLOCK_SPEAKER, SPEAKER_LAYER)
 	dial = load_sheet(RrkAssets.P1_CLOCK_DIAL, FIXTURE_LAYER)
 	back = load_sheet(RrkAssets.P1_CLOCK_BACK, FIXTURE_LAYER)
 	talker = RrkCampClockTalker.new(self, speaker)
@@ -170,7 +171,7 @@ func _show_pictures(sets: Array[int]) -> void:
 	pictures.clear()
 	shown_sets = sets
 	for ii in sets.size():
-		var picture = load_sheet(RrkAssets.clock_picture_sheet(sets[ii]), DEFAULT_LAYER)
+		var picture = load_sheet(RrkAssets.clock_picture_sheet(sets[ii]), PICTURE_LAYER)
 		picture.set_placed_position(PICTURE_POSITIONS[ii])
 		picture.show_cel(int(picture.sequences[GO_SEQUENCE].placements[0].frame))
 		picture.sequence_finished.connect(_on_picture_finished.bind(ii))

@@ -6,7 +6,11 @@ const IDLE_MILLISECONDS = 50000
 const AMBIENT_MILLISECONDS = 30000
 
 var module: RrfModule = null
-var pointer_position = Vector2i.ZERO
+var pointer_position: Vector2i:
+	get:
+		return module.pointer_position
+	set(new_position):
+		module.pointer_position = new_position
 var _timers: Dictionary = {}
 var _idle = RrfRepeatingTimer.create(IDLE_MILLISECONDS)
 

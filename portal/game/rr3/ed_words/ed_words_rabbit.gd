@@ -24,6 +24,8 @@ func feedback(text: String, entries: Array, prompt_index: int) -> bool:
 		screen.play_effect(Rr3Assets.ED_WORDS_EFFECT_BUBBLE)
 	screen.board.show_bubble(text)
 	screen.frame.show_prompt(prompt_index)
+	if not await screen.sequence.wait_ms(Rr3Assets.ED_WORDS_BUBBLE_MILLISECONDS):
+		return false
 	if not await _talk(Rr3Assets.ED_WORDS_FEEDBACK_TRACKS[1], entries if voiced else []):
 		return false
 	return await _dismiss(Rr3Assets.ED_WORDS_FEEDBACK_TRACKS[2])

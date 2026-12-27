@@ -12,7 +12,7 @@ const DIGITS_PER_NUMBER = 2
 const NUMBER_COUNT = 4
 const ANSWER_SLOT = 3
 const THREE_AMOUNTS = 3
-const BUTTON_TICKS = 1
+const BUTTON_TICKS = 2
 const TEN = 10
 const FIELD_TWO_PLACES = "two_places"
 const FIELD_THREE_PLACES = "three_places"
@@ -140,6 +140,7 @@ func _build() -> void:
 	sheet_actor = _screen.create_actor(RrfAssets.WORD_PROBLEMS_TWO_SHEET, RrfAssets.WORD_PROBLEMS_SHEET_LAYER)
 	_show_sheet(RrfAssets.WORD_PROBLEMS_TWO_SHEET)
 	sign_actor = _screen.create_actor(RrfAssets.WORD_PROBLEMS_SIGN_SHEET, RrfAssets.WORD_PROBLEMS_DIGIT_LAYER)
+	sign_actor.show_frame(FIRST_TRACK, HIDDEN)
 	for ii in NUMBER_COUNT * DIGITS_PER_NUMBER:
 		digits.append(_screen.create_actor(RrfAssets.WORD_PROBLEMS_DIGIT_SHEETS[0], RrfAssets.WORD_PROBLEMS_DIGIT_LAYER))
 	digit_sheets.resize(digits.size())

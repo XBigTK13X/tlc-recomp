@@ -265,7 +265,7 @@ func _test_wrong_count(runner: Node) -> void:
 		if attempt < 2:
 			runner.assert_true(screen.rules.boat_pieces(screen.card_round).size() == 1 and screen.wrong_count == attempt + 1, "C6 wrong answer " + str(attempt + 1) + " keeps the boat and counts")
 			_moved(harness, [_wrong_index(screen)])
-	runner.assert_true(screen.rules.boat_pieces(screen.card_round).is_empty() and screen.wrong_count == 0 and not screen.instruct and harness.clips().count(RrkAssets.counting_lake_sound("MATINSPICKUPGROUP")) == 2, "C6 the third wrong answer returns the pieces and plays the instruction again")
+	runner.assert_true(screen.rules.boat_pieces(screen.card_round).is_empty() and screen.wrong_count == 0 and not screen.instruct and harness.clips().count(RrkAssets.counting_lake_sound("MATINSPICKUPGROUP")) == 2 and harness.clips().count(RrkAssets.counting_lake_sound("RRREADY")) == 1, "C6 the third wrong answer returns the pieces and plays the instruction again")
 	_close(harness)
 	harness = _open(runner, 1)
 	screen = harness.screen()

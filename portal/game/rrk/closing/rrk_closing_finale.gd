@@ -12,7 +12,7 @@ const PRINT_KIND = "certificate"
 const NAME_ROW = 240
 const NAME_BOX_WIDTH = 190
 const NAME_BOX_LEFT = 220
-const TEXT_INK = 1
+const TEXT_INK = 255
 
 var screen: RrkCampScreen = null
 var rules: RrkClosingRules = null
@@ -28,6 +28,7 @@ var clip_handle = TlcSoundPool.NO_HANDLE
 var clips_played = 0
 var credits_elapsed = 0
 var certificate_page: Image = null
+var name_label: RrkTextLabel = null
 var finished: Callable = Callable()
 var protected_handle = TlcSoundPool.NO_HANDLE
 
@@ -72,7 +73,7 @@ func on_hotspot(spot_name: String) -> bool:
 	return false
 
 func begin_print() -> void:
-	if print_job.is_open() or not screen.session().printing_enabled():
+	if print_job.is_open():
 		return
 	certificate_page = _compose_certificate()
 	print_job.open(screen, face, PRINT_KIND, certificate_page)
@@ -94,6 +95,7 @@ func finish_certificate() -> void:
 	for player in [print_button, done_button, spike, far_fire]:
 		if player != null:
 			player.visible = false
+	name_label.visible = false
 	rules.begin_credits()
 	credits_elapsed = 0
 	_show_credit_page()
@@ -136,6 +138,9 @@ func _build_certificate() -> void:
 	screen.hotspots.clear()
 	screen.hotspots.add_rect(SPOT_PRINT, bounds(print_button))
 	screen.hotspots.add_rect(SPOT_DONE, bounds(done_button))
+	screen.add_button_face(SPOT_PRINT, print_button, 0)
+	screen.add_button_face(SPOT_DONE, done_button, 0)
+	_show_name(screen.session().active_profile)
 	screen.hotspots.input_locked = false
 	certificate_handle = screen.play_clip(RrkAssets.closing_sound(RrkAssets.CLOSING_CERT_INDEX))
 
@@ -148,11 +153,20 @@ func _compose_certificate() -> Image:
 	_stamp_name(page, screen.session().active_profile)
 	return page
 
+func _name_left(text: String) -> int:
+	return (NAME_BOX_WIDTH - face.measure(text)) / 2 + NAME_BOX_LEFT
+
+func _show_name(profile_name: String) -> void:
+	var point = Vector2i(_name_left(profile_name), NAME_ROW + face.ascent())
+	name_label = RrkTextLabel.make(face, profile_name, TEXT_INK, point)
+	name_label.z_index = screen.layer_base + LAYER_BUTTON
+	screen.add_widget(name_label)
+
 func _stamp_name(page: Image, profile_name: String) -> void:
 	if profile_name == "":
 		return
 	var rendered = face.rendered_text(profile_name, TEXT_INK, false)
-	var left = (NAME_BOX_WIDTH - rendered.measured_width) / 2 + NAME_BOX_LEFT
+	var left = _name_left(profile_name)
 	var baseline = NAME_ROW + RrkAssets.PRINT_MARGIN + face.ascent()
 	var origin = Vector2i(left, baseline) - rendered.anchor
 	var pixels = rendered.image.get_data()

@@ -3,6 +3,7 @@ extends "res://testing/suites/rrk_counting_lake_tests.gd"
 const PATH = 5
 const SLOW = 1
 const FAST = 2
+const SPIKE_WALK_MILLISECONDS = 200
 
 func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
@@ -25,6 +26,9 @@ func _use_speed(speed: int) -> Callable:
 
 func _clip_count(harness: Harness, sound_name: String) -> int:
 	return harness.clips().count(RrkAssets.counting_lake_sound(sound_name))
+
+func _again_count(harness: Harness) -> int:
+	return ["RRDOAGAIN1", "RRDOAGAIN2", "RRDOAGAIN3"].map(func(name): return _clip_count(harness, name)).reduce(func(sum, count): return sum + count)
 
 func _answer_right(harness: Harness) -> void:
 	_bubbles_done(harness)
@@ -111,9 +115,12 @@ func _test_spike_wins(runner: Node) -> void:
 	screen.spike.spike.sequence_finished.emit(RrkCountingLakeSpike.ARCADE_SEQUENCE)
 	var cleared = screen.board.entries.is_empty() and screen.locked
 	var dumped = harness.play_until(func(): return screen.spike.spike.sequence_name == RrkCountingLakeSpike.DUMP_SEQUENCE)
+	var slow_dump = screen.spike.spike.frame_time_milliseconds > SPIKE_WALK_MILLISECONDS
 	var back = harness.play_until(func(): return screen.spike.spike.sequence_name == "GoBack5")
+	var slow_back = screen.spike.spike.frame_time_milliseconds > SPIKE_WALK_MILLISECONDS
 	harness.settle()
 	runner.assert_true(cleared and dumped and back and _clip_count(harness, "RRDOAGAINSPIKE") == 1 and screen.card_round != first_round, "C7 Spike winning clears the board, dumps, rows back, and deals a new board")
+	runner.assert_true(not slow_dump and not slow_back and _clip_count(harness, "RRREADY") == 1, "C7 Spike dumps and rows back at normal speed, and only the prompt follows")
 	runner.assert_true(screen.lake_stage == 2 and screen.rounds_in_stage == 0 and harness.module.session.counter(PATH) == 0 and screen.spike.racing, "C7 the stage restarts at the even stage, nothing is saved, and the race starts again")
 	_close(harness)
 
@@ -137,12 +144,20 @@ func _test_speed_dialog(runner: Node) -> void:
 	harness.step(CHANGE_TICKS)
 	runner.assert_true(harness.module.flow.top_screen() == screen and screen.card_round != first_round and screen.seen_speed == 2, "C7 Done closes the dialog and a changed speed deals a new board")
 	harness.settle()
-	runner.assert_true(screen.spike.racing, "C7 the new speed starts the race after the prompt")
+	runner.assert_true(screen.spike.racing and _clip_count(harness, "RRREADY") == 1, "C7 the new speed starts the race after the prompt")
 	harness.press_spot(RrkCountingLakeScreen.SPIKE_SPOT)
 	harness.step(CHANGE_TICKS)
 	harness.module.handle_back()
 	harness.step(CHANGE_TICKS)
 	runner.assert_true(harness.module.flow.top_screen() == screen, "C7 back closes the speed dialog")
+	screen.rounds_in_stage = 1
+	harness.module.session.set_spike_speed(SLOW)
+	harness.step(CHANGE_TICKS)
+	runner.assert_true(screen.spike.spike.sequence_name.begins_with(RrkCountingLakeSpike.GO_BACK_PREFIX) and screen.spike.is_shown(), "C7 a new speed sends Spike back to the start")
+	harness.settle()
+	harness.module.session.set_spike_speed(0)
+	harness.step(CHANGE_TICKS)
+	runner.assert_true(not screen.spike.is_shown() and screen.rounds_in_stage == 1, "C7 speed 0 hides Spike at once and keeps the finished round")
 	_close(harness)
 
 func _test_reward(runner: Node) -> void:
@@ -156,7 +171,11 @@ func _test_reward(runner: Node) -> void:
 	harness.settle()
 	var lines = _clip_count(harness, "RRREWARDRAFT") == 1 and _clip_count(harness, "MATTHANKS") == 1 and _clip_count(harness, "RRREWARDFIND") == 1
 	runner.assert_true(shown and saved and lines and screen.items[0].current_cel == 0 and not screen.gopher.visible, "C7 a reward saves counter + 1, shows the item cel, and speaks the table lines")
-	runner.assert_true(screen.lake_stage == 2 and screen.rounds_in_stage == 0 and _clip_count(harness, "RRDOAGAIN1") + _clip_count(harness, "RRDOAGAIN2") + _clip_count(harness, "RRDOAGAIN3") == 0 and _clip_count(harness, "RRRECYCLESORT") == 1, "C7 the reward recycles, moves to the next stage, and deals again")
+	runner.assert_true(screen.lake_stage == 2 and screen.rounds_in_stage == 0 and _again_count(harness) == 1 and _clip_count(harness, "RRREADY") == 2 and _clip_count(harness, "RRRECYCLESORT") == 1, "C7 the reward recycles, moves to the next stage, and deals again")
+	_stage_end_ready(harness, 2)
+	_answer_right(harness)
+	harness.settle()
+	runner.assert_true(screen.lake_stage == 3 and _again_count(harness) == 1 and _clip_count(harness, "RRREADY") == 2, "C7 the first half of a supply ends with the prompt only")
 	_close(harness)
 
 func _test_bonus(runner: Node) -> void:
