@@ -3,7 +3,7 @@ extends RefCounted
 const TestSupport = preload("res://testing/suites/test_support.gd")
 const RETAIL_REGISTRY_PATH = "res://retail/registry.json"
 const PACK_PATHS = ["res://retail/rrs.tlczip", "res://retail/rr1.tlczip"]
-const BUILT_FOR_A_PLAYER = ["skillway", "mirror_hall", "mirror", "runway", "science"]
+const BUILT_FOR_A_PLAYER = ["skillway", "mirror_hall", "mirror", "runway", "science", "song", "closing"]
 
 func run(runner: Node) -> void:
 	if not FileAccess.file_exists(RETAIL_REGISTRY_PATH) or not PACK_PATHS.all(func(path): return FileAccess.file_exists(path)):
@@ -35,7 +35,7 @@ func _check_routes(runner: Node, host) -> void:
 	runner.assert_true(host.game_host.sound_pool.voice_count == RrsModule.VOICE_COUNT, "RRS has its voices")
 	runner.assert_true(module.cursors != null and module.cursors.current_name == RrsAssets.SHELL_CURSOR, "the base screen sets the cursor")
 	for screen_name in RrsModule.screen_names():
-		if screen_name == RrsModule.FIRST_SCREEN:
+		if screen_name in [RrsModule.FIRST_SCREEN, RrsModule.CLOSING_ROOM_SCREEN]:
 			continue
 		runner.assert_true(module.show_screen(screen_name), screen_name + " is a route")
 		host.game_host.clock.ticked.emit(0)

@@ -1,5 +1,6 @@
 from pipeline.games.rrs import (
     board_tables,
+    email_tables,
     entrance_tables,
     journal_tables,
     mirror_tables,
@@ -20,6 +21,7 @@ ACTIVITY_MODULES = (
     runway_tables,
     science_tables,
     journal_tables,
+    email_tables,
 )
 
 

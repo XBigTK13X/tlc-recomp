@@ -2,6 +2,7 @@ import pytest
 
 from pipeline.games.rrs import (
     board_tables,
+    email_tables,
     data_tables,
     entrance_tables,
     journal_tables,
@@ -56,6 +57,7 @@ def test_file_lists_match_the_research_layout():
         "Runway": runway_tables.FILES,
         "Science": science_tables.FILES,
         "Writing": journal_tables.FILES,
+        "EMail": email_tables.FILES,
         "Progress": board_tables.PROGRESS_FILES,
     }
     assert files == {name: retail_layout.SCREEN_FILES[name] for name in files}

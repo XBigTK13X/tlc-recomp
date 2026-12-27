@@ -9,7 +9,7 @@ from pipeline.games.rrs import (
     skillway_tables,
     table_readers,
 )
-from pipeline.tests import rrs_journal_image, rrs_runway_image, rrs_science_image
+from pipeline.tests import rrs_email_image, rrs_journal_image, rrs_runway_image, rrs_science_image
 from pipeline.tests.test_rrs_compositions import composition_blob
 from pipeline.tests.test_rrs_sequences import SMALL_CEL, sequence_blob
 from pipeline.tests.test_rrs_texts import text_blob
@@ -25,6 +25,7 @@ SKILLWAY_HEAP_VA = 0x00498000
 MIRROR_HEAP_VA = 0x0049C000
 SCIENCE_HEAP_VA = 0x0049E000
 JOURNAL_HEAP_VA = 0x0049F000
+EMAIL_HEAP_VA = 0x0049F800
 RESOURCE_NUMBERS = range(1, 30000)
 FIRST_SLIDE = 700
 OPTIONS_BOARD = 800
@@ -85,6 +86,7 @@ SITE_VALUES = {
     **rrs_runway_image.SITE_VALUES,
     **rrs_science_image.SITE_VALUES,
     **rrs_journal_image.SITE_VALUES,
+    **rrs_email_image.SITE_VALUES,
 }
 
 
@@ -321,8 +323,9 @@ def table_writes():
 def all_writes():
     science = rrs_science_image.science_writes(Heap(SCIENCE_HEAP_VA))
     journal = rrs_journal_image.journal_writes(Heap(JOURNAL_HEAP_VA))
+    email = rrs_email_image.email_writes(Heap(EMAIL_HEAP_VA))
     activities = {**skillway_writes(), **mirror_writes(), **rrs_runway_image.runway_writes(), **science, **journal}
-    return {**site_writes(), **speech_writes(), **activities, **table_writes()}
+    return {**site_writes(), **speech_writes(), **activities, **email, **table_writes()}
 
 
 def make_loaded():
@@ -346,6 +349,7 @@ def make_loaded():
     rrs_runway_image.add_runway_resources(resources)
     rrs_science_image.add_science_resources(resources)
     rrs_journal_image.add_journal_resources(resources)
+    rrs_email_image.add_email_resources(resources)
     movies = {name.partition(".")[0].lower(): b"" for name in MOVIE_NAMES}
     return {"resources": resources, "movies": movies}
 

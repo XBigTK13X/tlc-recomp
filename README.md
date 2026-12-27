@@ -2,7 +2,7 @@
 
 This project ports Learning Company games that do not run well under Wine, DOSBox, and similar layers to modern platforms. The result is one Godot 4.7 portal that ships as a Linux binary and an Android APK, with a launcher for every game you own.
 
-Reader Rabbit's 2nd Grade (`rrs`) is in progress and not yet playable.
+Reader Rabbit's 2nd Grade (`rrs`) is in progress: the sign-in, the world, the activities, and the closing are built, but the tower room, the transitions, and the entrance screens are still placeholders.
 
 No copyrighted material is provided. The games are reimplemented as readable GDScript, and their art, sound, and data are extracted at build time from your own retail copies.
 
@@ -45,6 +45,15 @@ For Reader Rabbit's 1st Grade (`rrf`), `retail_path` can be any of:
 
 The pipeline needs `RRF.EXE`, `RRF.INI`, and `EDATA_HD.DF` in the disc root, plus `EDATA_CD.DF` in `DATA/` and the 35 Smacker movies in `DATA/MOVIES/` (`OPENING`, `TRANSIT`, `CLOCKHRS`, and `FINALE` folders). An installed copy works only if it also holds `DATA/`. File name case does not matter. The pack, `rrf.tlczip`, is about 237 MB (uncompressed audio and the transcoded movies; a smaller format is decided after the walkthrough).
 
+For Reader Rabbit's 2nd Grade (`rrs`), `retail_path` can be any of:
+- the disc root copied as-is, for example `airef/games/rrs/`, which holds two directories the pipeline reads: `RR2G/` and `DATA/` (with `DATA/SKILLWAY/`)
+- a folder that contains both `RR2G/` and `DATA/`
+- the disc image, for example `airef/games/rrs.iso`
+
+The pipeline needs `RR2GW32.EXE` in `RR2G/`; `RR2G.INI`, 28 `.RSC` resource files, and six `.SMK` movies (`RRINTR2`, `COMETS`, `OPENS`, `SONG1`, `SONG2`, `CLOSING`) in `DATA/`; and `SW01.RSC` through `SW30.RSC` in `DATA/SKILLWAY/`. File name case does not matter. The 16-bit `RR2GW16.EXE` is not used. The retail files are named `RR2G*`, but this is not Reader Rabbit 2. The pack, `rrs.tlczip`, is about 175 MB.
+
+The retail Record and Playback feature of the journal, which records the player's voice, is not ported: its controls are hidden and no microphone is used.
+
 ### 2. Configure `build.json`
 Copy `example-build.json` to `build.json` (gitignored). For each game, set `retail_path` (relative to the repo root or absolute) and `enabled`. Games that are disabled, or that have no retail path, are skipped and stay disabled in the launcher.
 
@@ -53,6 +62,8 @@ Reader Rabbit 3 also needs `fluidsynth` on `PATH` and a General MIDI soundfont t
 Reader Rabbit's Kindergarten needs `ffmpeg` and `ffprobe` on `PATH`, with the `libtheora` and `libvorbis` encoders, to turn the intro movie (`surf.smk`) into Ogg Theora video. It also needs a TrueType serif font such as Times New Roman or Liberation Serif: set `font_path` on the `rrk` entry. The retail libraries are read with `olefile`, which `uv sync` installs. The extraction reports a clear error when any of these is missing.
 
 Reader Rabbit's 1st Grade needs `ffmpeg` and `ffprobe` on `PATH`, with the `libtheora` and `libvorbis` encoders, to turn its Smacker movies into Ogg Theora video. It needs no font or soundfont.
+
+Reader Rabbit's 2nd Grade likewise needs `ffmpeg` and `ffprobe` on `PATH`, with the `libtheora` and `libvorbis` encoders, for its six movies, and no font or soundfont.
 
 ### 3. Extract resources into packs
 ```
@@ -70,6 +81,7 @@ uv run python -m pipeline.games.rr2.extract <retail_path> portal/retail/rr2.tlcz
 uv run python -m pipeline.games.rr3.extract <retail_path> portal/retail/rr3.tlczip work/catalog/rr3
 uv run python -m pipeline.games.rrk.extract <retail_path> portal/retail/rrk.tlczip work/catalog/rrk
 uv run python -m pipeline.games.rrf.extract <retail_path> portal/retail/rrf.tlczip work/catalog/rrf
+uv run python -m pipeline.games.rrs.extract <retail_path> portal/retail/rrs.tlczip work/catalog/rrs
 ```
 The `rr3` extractor reads `soundfont_path` and the `rrk` extractor reads `font_path` from `build.json`. If you build a pack this way, also run `pipeline.build_portal` so `registry.json` lists it.
 

@@ -34,6 +34,7 @@ RETAIL_TABLES = {
     "runway",
     "science",
     "journal",
+    "email",
     "progress",
     "bezel",
     "options",

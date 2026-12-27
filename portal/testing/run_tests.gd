@@ -63,7 +63,11 @@ const RrsRunwayPartTwoTests = preload("res://testing/suites/rrs_runway_part_two_
 const RrsJournalRulesTests = preload("res://testing/suites/rrs_journal_rules_tests.gd")
 const RrsJournalTests = preload("res://testing/suites/rrs_journal_tests.gd")
 const RrsJournalPartTwoTests = preload("res://testing/suites/rrs_journal_part_two_tests.gd")
+const RrsEmailRulesTests = preload("res://testing/suites/rrs_email_rules_tests.gd")
+const RrsEmailTests = preload("res://testing/suites/rrs_email_tests.gd")
+const RrsEmailPartTwoTests = preload("res://testing/suites/rrs_email_part_two_tests.gd")
 const RrsModuleTests = preload("res://testing/suites/rrs_module_tests.gd")
+const RrsClosingTests = preload("res://testing/suites/rrs_closing_tests.gd")
 const RrsOpeningTests = preload("res://testing/suites/rrs_opening_tests.gd")
 const RrsSessionTests = preload("res://testing/suites/rrs_session_tests.gd")
 const RrsTextLayoutTests = preload("res://testing/suites/rrs_text_layout_tests.gd")
@@ -326,7 +330,11 @@ func _run_all() -> void:
 		RrsJournalRulesTests.new(),
 		RrsJournalTests.new(),
 		RrsJournalPartTwoTests.new(),
+		RrsEmailRulesTests.new(),
+		RrsEmailTests.new(),
+		RrsEmailPartTwoTests.new(),
 		RrsModuleTests.new(),
+		RrsClosingTests.new(),
 		RrsOpeningTests.new(),
 		RrsSessionTests.new(),
 		RrsTextLayoutTests.new(),

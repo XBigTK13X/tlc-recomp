@@ -11,17 +11,20 @@ const MirrorHallRoute = preload("res://testing/suites/rrs_exit_route_mirror_hall
 const RunwayRoute = preload("res://testing/suites/rrs_exit_route_runway.gd")
 const ScienceRoute = preload("res://testing/suites/rrs_exit_route_science.gd")
 const JournalRoute = preload("res://testing/suites/rrs_exit_route_journal.gd")
+const EmailRoute = preload("res://testing/suites/rrs_exit_route_email.gd")
+const ClosingRoute = preload("res://testing/suites/rrs_exit_route_closing.gd")
+const PlacesRoute = preload("res://testing/suites/rrs_exit_route_places.gd")
 const PLACEHOLDER_ROUTES = ["placeholder_leave"]
 
 var module: RrsModule
 
 static func all_routes() -> Array:
-	return PLACEHOLDER_ROUTES + OpeningRoute.ROUTES + SignInRoute.ROUTES + WorldRoute.ROUTES + OverlayRoute.ROUTES + LeavingRoute.ROUTES + SkillwayRoute.ROUTES + MirrorRoute.ROUTES + MirrorHallRoute.ROUTES + RunwayRoute.ROUTES + ScienceRoute.ROUTES + JournalRoute.ROUTES
+	return PLACEHOLDER_ROUTES + OpeningRoute.ROUTES + SignInRoute.ROUTES + WorldRoute.ROUTES + OverlayRoute.ROUTES + LeavingRoute.ROUTES + SkillwayRoute.ROUTES + MirrorRoute.ROUTES + MirrorHallRoute.ROUTES + RunwayRoute.ROUTES + ScienceRoute.ROUTES + JournalRoute.ROUTES + EmailRoute.ROUTES + ClosingRoute.ROUTES + PlacesRoute.ROUTES
 
 func leave(portal_host: Node, route: String) -> bool:
 	module = portal_host.module
 	_begin(portal_host)
-	var reachers = [SignInRoute, WorldRoute, OverlayRoute, LeavingRoute, SkillwayRoute, MirrorRoute, MirrorHallRoute, RunwayRoute, ScienceRoute, JournalRoute].filter(func(script): return route in script.ROUTES)
+	var reachers = [SignInRoute, WorldRoute, OverlayRoute, LeavingRoute, SkillwayRoute, MirrorRoute, MirrorHallRoute, RunwayRoute, ScienceRoute, JournalRoute, EmailRoute, ClosingRoute, PlacesRoute].filter(func(script): return route in script.ROUTES)
 	if not reachers.is_empty():
 		if not reachers[0].reach(module, clock, route):
 			return false

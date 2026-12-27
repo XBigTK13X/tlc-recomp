@@ -39,6 +39,8 @@ class Harness:
 			return "world"
 		if screen is RrsProgressScreen:
 			return "progress"
+		if screen is RrsMovieScreen:
+			return module.current_route.name
 		if screen is RrsMirrorScreen:
 			return "mirror"
 		if screen is RrsRunwayScreen:
@@ -47,6 +49,8 @@ class Harness:
 			return "science"
 		if screen is RrsJournalScreen:
 			return "journal"
+		if screen is RrsEmailScreen:
+			return "email"
 		return "sign_in" if screen is RrsSignInScreen else ""
 
 	func advance(milliseconds: int, times: int = 1) -> void:

@@ -23,8 +23,8 @@
 - **Tablet UX:** Great. Play is taps and dragging, and sign-in has on-screen letter buttons, so no system keyboard is needed. Paintings are kept in the player's profile and reopened in the game.
 
 ### Reader Rabbit 2nd Grade (`./Reader Rabbit/RR 2nd`)
-- **Pipeline Reuse:** Tier 1 (~85–95% reuse). Same `PMAP`/`ASEQ` engine and Ghidra PE decompilation flow.
-- **Tablet UX:** Great. Point-and-click adventure and puzzle screens with minimal optional typing.
+- **Pipeline Reuse:** Tier 2. Borland C++ `OM++` engine with NE resource files (`ASEQ`, `COMB`, `RRGB`, `LIPS`, `TEXT`, `NFNT`, `WAVE`); no `PMAP`. 640x480, six Smacker movies transcoded at build time.
+- **Tablet UX:** Good. Point-and-click screens and drag or tap pieces in e-mail; walking, jumping, and steering use held arrow keys and Space, so they need on-screen buttons; typed names and a typed journal story need the on-screen keyboard. Printing saves a PNG; voice recording is not ported.
 
 ---
 

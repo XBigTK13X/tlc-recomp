@@ -6,7 +6,7 @@ One Godot 4.7 project that ships as a single Linux binary and a single Android A
 The retail decompilation is a research source only. None of its code, function numbers, global addresses, or state-struct layout appear in the new game.
 
 ## Active Checklist
-RR1 is complete. RR2 (`rr2`), Reader Rabbit 3 (`rr3`), Reader Rabbit's Kindergarten (`rrk`), and Reader Rabbit's 1st Grade (`rrf`) are built and await the user's walkthroughs (`RR2-38`, `RR3-45`, `RRK-76`, `RRF-73`). The active checklist is Reader Rabbit's 2nd Grade (`rrs`): `airef/rrs/checklist/`, session prompts `airef/rrs/prompt/` (start from `00-common.md`). Work only the `RRS-NN` item or items named by the session prompt (or the earliest unchecked item if none was named), then stop. `rr2` is Reader Rabbit 2; `rrs` is Reader Rabbit's 2nd Grade, whose retail files are named `RR2G*`. The RRF checklist is `airef/rrf/checklist/`, prompts `airef/rrf/prompt/`. The RRK checklist is `airef/rrk/checklist/`, prompts `airef/rrk/prompt/`. The RR3 and RR2 checklists and RR1 round-4 docs stay as models.
+RR1 is complete. RR2 (`rr2`), Reader Rabbit 3 (`rr3`), Reader Rabbit's Kindergarten (`rrk`), and Reader Rabbit's 1st Grade (`rrf`) are built and await the user's walkthroughs (`RR2-38`, `RR3-45`, `RRK-76`, `RRF-73`); pack size (`RRK-77`, `RRF-74`) waits for those. The active checklist is Reader Rabbit's 2nd Grade (`rrs`), still in progress: the tower room, transitions, and entrances are placeholders (`RRS-15b` part two, `RRS-20`, `RRS-21`), leftovers wait for the user's answers (`RRS-72`), and the walkthrough (`RRS-75`) and pack size (`RRS-76`) follow. It is in `airef/rrs/checklist/`, session prompts `airef/rrs/prompt/` (start from `00-common.md`). Work only the `RRS-NN` item or items named by the session prompt (or the earliest unchecked item if none was named), then stop. `rr2` is Reader Rabbit 2; `rrs` is Reader Rabbit's 2nd Grade, whose retail files are named `RR2G*`. The RRF checklist is `airef/rrf/checklist/`, prompts `airef/rrf/prompt/`. The RRK checklist is `airef/rrk/checklist/`, prompts `airef/rrk/prompt/`. The RR3 and RR2 checklists and RR1 round-4 docs stay as models.
 
 The RR1 round-4 docs (`airef/rr1/round-4/`, specs in `spec/`) are reference material only: read them by section when an RR2 item cites them as the model.
 
@@ -30,7 +30,7 @@ pipeline/                    Python extraction pipeline
   games/rr3/                 RR3 fingerprint, extraction, data tables, research dumps
   games/rrk/                 RRK fingerprint, OLE library extraction, data tables, research dumps
   games/rrf/                 RRF fingerprint, .DF container extraction, movies, data tables, research dumps
-  games/rrs/                 RRS fingerprint, loader, research dumps; the rest created by later items
+  games/rrs/                 RRS fingerprint, NE resource readers, data tables, extraction, research dumps
   tests/
 tools/
   decomp.sh                  research only: headless Ghidra -> work/decomp/
@@ -44,7 +44,7 @@ tools/
   api_digest.py              public GDScript API digest -> work/digest/
   rr1_context.sh             regenerate RR1 digests and per-activity research briefs
   rr2_context.sh             regenerate RR2 digests and per-area research briefs
-  game_context.sh            generic form of the two above: tools/game_context.sh <rr1|rr2|rr3|rrk|rrf>
+  game_context.sh            generic form of the two above: tools/game_context.sh <rr1|rr2|rr3|rrk|rrf|rrs>
 portal/                      Godot 4.7 project
   engine/tlc/                shared TLC runtime for all games
   script/                    launcher, game host, and portal singletons

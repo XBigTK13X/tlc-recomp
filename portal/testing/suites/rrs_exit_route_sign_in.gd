@@ -10,8 +10,10 @@ const BACK_WELCOME_ROUTE = "sign_in_welcome_back"
 const REMOVE_ROUTE = "sign_in_remove"
 const FULL_ROUTE = "sign_in_full"
 const QUIT_ROUTE = "sign_in_quit_question"
-const ROUTES = [EMPTY_ROUTE, CHOSEN_ROUTE, PENDING_ROUTE, INSTRUCTION_ROUTE, NEW_WELCOME_ROUTE, BACK_WELCOME_ROUTE, REMOVE_ROUTE, FULL_ROUTE, QUIT_ROUTE]
+const HELD_ROUTE = "sign_in_row_held"
+const ROUTES = [EMPTY_ROUTE, CHOSEN_ROUTE, PENDING_ROUTE, INSTRUCTION_ROUTE, NEW_WELCOME_ROUTE, BACK_WELCOME_ROUTE, REMOVE_ROUTE, FULL_ROUTE, QUIT_ROUTE, HELD_ROUTE]
 const PLAYER = "Exit Route"
+const ROW_SCAN_STEP = 8
 
 static func reach(module: RrsModule, clock: TlcClock, route: String) -> bool:
 	var session = module.session
@@ -28,6 +30,8 @@ static func reach(module: RrsModule, clock: TlcClock, route: String) -> bool:
 	match route:
 		EMPTY_ROUTE:
 			return screen.roster.is_lone_blank()
+		HELD_ROUTE:
+			return _hold_row(module, screen)
 		CHOSEN_ROUTE:
 			return screen.roster.selected_name() == PLAYER
 		INSTRUCTION_ROUTE:
@@ -51,6 +55,16 @@ static func reach(module: RrsModule, clock: TlcClock, route: String) -> bool:
 			screen.ask_to_quit()
 	clock.step_ticks(2)
 	return not module.flow.overlays().is_empty()
+
+static func _hold_row(module: RrsModule, screen: RrsSignInScreen) -> bool:
+	for height in RrsAssets.NATIVE_SIZE.y:
+		for width in range(0, RrsAssets.NATIVE_SIZE.x, ROW_SCAN_STEP):
+			if screen.row_at(Vector2i(width, height)) != RrsSignInScreen.NO_ROW:
+				var touch = EngineTestSupport.mouse_press(Vector2(width, height))
+				touch.device = InputEvent.DEVICE_ID_EMULATION
+				module.flow.handle_input(touch)
+				return screen._held_row != RrsSignInScreen.NO_ROW
+	return false
 
 static func _key(module: RrsModule, keycode: Key) -> void:
 	var event = EngineTestSupport.key_press(keycode)

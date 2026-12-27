@@ -11,6 +11,10 @@ const MirrorHallScreen = preload("res://game/rrs/mirror/rrs_mirror_hall_screen.g
 const RunwayScreen = preload("res://game/rrs/runway/rrs_runway_screen.gd")
 const ScienceScreen = preload("res://game/rrs/science/rrs_science_screen.gd")
 const JournalScreen = preload("res://game/rrs/journal/rrs_journal_screen.gd")
+const EmailScreen = preload("res://game/rrs/email/rrs_email_screen.gd")
+
+const MovieScreen = preload("res://game/rrs/closing/rrs_movie_screen.gd")
+const ClosingRoomScreen = preload("res://game/rrs/closing/rrs_closing_room_screen.gd")
 
 const BezelScreen = preload("res://game/rrs/overlay/rrs_bezel.gd")
 const OptionsScreen = preload("res://game/rrs/overlay/rrs_options.gd")
@@ -28,8 +32,12 @@ const MIRROR_HALL_SCREEN = "mirror_hall"
 const RUNWAY_SCREEN = "runway"
 const SCIENCE_SCREEN = "science"
 const JOURNAL_SCREEN = "journal"
+const EMAIL_SCREEN = "email"
+const SONG_SCREEN = "song"
+const CLOSING_SCREEN = "closing"
+const CLOSING_ROOM_SCREEN = "closing_room"
 const BEZEL_SCREENS = ["world", "activity_room", "tower_room", "mirror_hall", "runway_entrance", "skillway_entrance", "skillway"]
-const NO_OPTIONS_SCREENS = ["opening", "sign_in", "transition", "runway"]
+const NO_OPTIONS_SCREENS = ["opening", "sign_in", "transition", "runway", "song", "closing", "closing_room"]
 const TEXTS_ENTRY = "data/texts.json"
 const SIGN_IN_SCREEN = "sign_in"
 const QUIT_SCREEN = "quit_question"
@@ -41,7 +49,7 @@ const REMOVE_YES = "yes"
 const REMOVE_NO = "no"
 const NOTICE_OK = "ok"
 const DIALOG_TEXT_INK = 0
-const BASE_SCREENS = ["opening", "sign_in", "transition", "world", "song", "closing", "tower_room", "runway_entrance", "skillway_entrance", "activity_room", "progress", "skillway", "mirror_hall", "mirror", "runway", "science", "journal", "email"]
+const BASE_SCREENS = ["opening", "sign_in", "transition", "world", "song", "closing", "tower_room", "runway_entrance", "skillway_entrance", "activity_room", "progress", "skillway", "mirror_hall", "mirror", "runway", "science", "journal", "email", "closing_room"]
 const OVERLAY_SCREENS = ["sign_in_remove", "sign_in_full", "bezel", "options", "quit_question"]
 const COMPOSITIONS_ENTRY = "data/compositions.json"
 const LIPS_ENTRY = "data/lips.json"
@@ -161,7 +169,17 @@ func replace_overlay(screen_name: String) -> void:
 			_enter_route({"name": screen_name, "argument": 0}))
 
 func open_stop() -> void:
-	replace_screen(TRANSITION_SCREEN)
+	var closing = session.current_stop().get("screen", "") == CLOSING_SCREEN
+	replace_screen(CLOSING_SCREEN if closing else TRANSITION_SCREEN)
+
+func replace_screen_with_overlay(screen_name: String, argument: int, overlay_name: String) -> bool:
+	if not is_known_screen(screen_name) or (overlay_name != "" and not OVERLAY_SCREENS.has(overlay_name)):
+		return false
+	_request(func():
+		_enter_route({"name": screen_name, "argument": argument}, false)
+		if overlay_name != "":
+			_enter_route({"name": overlay_name, "argument": 0}))
+	return true
 
 func show_cursor() -> void:
 	if cursors != null:
@@ -265,6 +283,20 @@ func _build_screen(route: Dictionary) -> TlcScreen:
 		var journal = JournalScreen.new()
 		journal.module = self
 		return journal
+	if route.name == EMAIL_SCREEN and session.has_active():
+		var email = EmailScreen.new()
+		email.module = self
+		return email
+	if (route.name == SONG_SCREEN or route.name == CLOSING_SCREEN) and session.has_active():
+		var movie = MovieScreen.new()
+		movie.module = self
+		movie.closes = route.name == CLOSING_SCREEN
+		movie.song_number = route.argument
+		return movie
+	if route.name == CLOSING_ROOM_SCREEN:
+		var closing_room = ClosingRoomScreen.new()
+		closing_room.module = self
+		return closing_room
 	if route.name == QUIT_SCREEN:
 		return _quit_question()
 	if route.name == REMOVE_SCREEN:

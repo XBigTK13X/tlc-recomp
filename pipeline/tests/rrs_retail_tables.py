@@ -25,6 +25,7 @@ def check_all(tables, loaded):
     check_retail_runway(tables["runway"], loaded)
     check_retail_science(tables["science"])
     check_retail_journal(tables["journal"])
+    check_retail_email(tables["email"])
     check_retail_result_sounds(loaded)
     check_retail_boards(tables)
 
@@ -177,6 +178,37 @@ def check_retail_journal(journal):
     assert {key.partition(":")[0] for key in [*region_keys, *(step["sound"] for step in steps)]} == {"JPICSPCH"}
     assert len(set(journal["region_markers"])) == 6
     assert journal["word_list"] == "JOURNAL:3299"
+
+
+def check_retail_email(email):
+    levels = email["levels"]
+    assert [level["composition"] for level in levels] == [f"EMAIL:{3401 + level}" for level in range(3)]
+    assert [level["text"] for level in levels] == [f"EMAIL:{3451 + level}" for level in range(3)]
+    assert [level["section"] for level in levels] == [1, 2, 3]
+    assert {level["music"] for level in levels} == {"EMAIL:3411"}
+    assert [level["word_count"] for level in levels] == [6] * 3
+    assert [[tray["first_event"] for tray in level["trays"]] for level in levels] == [[2, 2], [8, 2], [8, 8]]
+    assert [[level["blank_sides"].count(side) for side in ("left", "right")] for level in levels] == [[3, 3]] * 3
+    accepted_counts = [[len(events) for events in level["accepted"]] for level in levels]
+    assert accepted_counts == [[1, 3, 1, 1, 2, 3], [1, 2, 4, 1, 1, 3], [5, 4, 4, 1, 3, 2]]
+    clips = [[step for step in steps if "sound" in step] for steps in email["introductions"]]
+    assert [len(steps) for steps in clips] == [8, 5, 5]
+    assert [sum("lips" in step for step in steps) for steps in clips] == [2] * 3
+    cues = ["arrive", "gesture_greet", "talk", "gesture_offer", "leave", "sam"]
+    assert [[step["cue"] for step in steps if "cue" in step] for steps in email["introductions"]] == [cues] * 3
+    assert [len(steps) for steps in email["return_lines"]] == [4, 5, 5]
+    counts = [[len(lists) for lists in email[name]] for name in ("idle_lines", "help_lines", "helper_lines")]
+    assert counts == [[2] * 3, [4] * 3, [5] * 3]
+    assert [sum("lips" in step for step in steps) for steps in email["verdicts"]] == [1, 3]
+    assert [step["cue"] for step in email["reminder"] if "cue" in step] == ["sam"]
+    assert len(email["reminder"]) == 3
+    wrong_lines = email["wrong_lines"]
+    wrong_keys = [lines[side] for lines in wrong_lines for side in ("left", "right")]
+    assert (len(wrong_keys), len(set(wrong_keys))) == (6, 3)
+    assert wrong_lines[0]["right"] == wrong_lines[1]["right"]
+    assert all(lines["left"] != lines["right"] for lines in wrong_lines)
+    assert len(set(email["incomplete_lines"])) == 2
+    assert {key.partition(":")[0] for key in [*wrong_keys, *email["incomplete_lines"]]} == {"EMSPCH"}
 
 
 def check_retail_result_sounds(loaded):
