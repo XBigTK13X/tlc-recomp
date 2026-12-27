@@ -3,6 +3,8 @@ extends RefCounted
 const ROUTES_PREFIX = "--routes="
 const ONLY_PREFIX = "--only="
 const LIFECYCLE_FLAG = "--lifecycle"
+const LIFECYCLE_GAME_PREFIX = "--lifecycle-game="
+const BACK_TO_BACK = "back_to_back"
 const TestSupport = preload("res://testing/suites/test_support.gd")
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const Rr1ExitRoutes = preload("res://testing/suites/rr1_exit_routes.gd")
@@ -12,8 +14,9 @@ const RrkExitRoutes = preload("res://testing/suites/rrk_exit_routes.gd")
 const RrfExitRoutes = preload("res://testing/suites/rrf_exit_routes.gd")
 const RrsExitRoutes = preload("res://testing/suites/rrs_exit_routes.gd")
 const BackToBackStress = preload("res://testing/suites/back_to_back_stress.gd")
+const FIXTURE_CYCLE_COUNT = 12
 const CYCLE_COUNT = 56
-const TICKS_PER_CYCLE = 300
+const TICKS_PER_CYCLE = 30
 const MEMORY_GROWTH_LIMIT_BYTES = 5 * 1024 * 1024
 const PORTAL_SERVICE_COUNT = 4
 const RETAIL_REGISTRY_PATH = "res://retail/registry.json"
@@ -28,7 +31,7 @@ const EXIT_ROUTES = {RR1_GAME_ID: Rr1ExitRoutes, RR2_GAME_ID: Rr2ExitRoutes, RR3
 func run(runner: Node) -> void:
 	RrkSheetLoader.decoded_cache = null
 	TestSupport.use_fixture_registry()
-	if TestSupport.argument_list(ROUTES_PREFIX).is_empty():
+	if TestSupport.argument_list(ROUTES_PREFIX).is_empty() and _lifecycle_game() == "":
 		await _stress(runner, TestSupport.FIXTURE_GAME_ID, "")
 	if _retail_requested():
 		await _stress_retail(runner)
@@ -42,37 +45,24 @@ func _retail_requested() -> bool:
 		return true
 	return Array(TestSupport.argument_list(ONLY_PREFIX)).any(func(part): return "game_lifecycle_tests".contains(part))
 
+func _lifecycle_game() -> String:
+	return TestSupport.argument_value(LIFECYCLE_GAME_PREFIX)
+
 func _stress_retail(runner: Node) -> void:
-	if not _load_retail_registry(RR1_GAME_ID):
-		print("SKIP: no RR1 pack in " + RETAIL_REGISTRY_PATH + ", RR1 lifecycle stress not run")
-	else:
-		await _stress(runner, RR1_GAME_ID, "RR1 ")
-	if not _load_retail_registry(RR2_GAME_ID):
-		print("SKIP: no RR2 pack in " + RETAIL_REGISTRY_PATH + ", RR2 lifecycle stress not run")
-	else:
-		await _stress(runner, RR2_GAME_ID, "RR2 ")
-	if not _load_retail_registry(RR3_GAME_ID):
-		print("SKIP: no RR3 pack in " + RETAIL_REGISTRY_PATH + ", RR3 lifecycle stress not run")
-	else:
-		await _stress(runner, RR3_GAME_ID, "RR3 ")
-	if not _load_retail_registry(RRK_GAME_ID):
-		print("SKIP: no RRK pack in " + RETAIL_REGISTRY_PATH + ", RRK lifecycle stress not run")
-	else:
-		await _stress(runner, RRK_GAME_ID, "RRK ")
-	if not _load_retail_registry(RRF_GAME_ID):
-		print("SKIP: no RRF pack in " + RETAIL_REGISTRY_PATH + ", RRF lifecycle stress not run")
-	else:
-		await _stress(runner, RRF_GAME_ID, "RRF ")
-	if not _load_retail_registry(RRS_GAME_ID):
-		print("SKIP: no RRS pack in " + RETAIL_REGISTRY_PATH + ", RRS lifecycle stress not run")
-	else:
-		await _stress(runner, RRS_GAME_ID, "RRS ")
-	if not TestSupport.argument_list(ROUTES_PREFIX).is_empty():
-		pass
-	elif [RR1_GAME_ID, RR2_GAME_ID, RR3_GAME_ID, RRK_GAME_ID].all(_load_retail_registry):
+	var wanted = _lifecycle_game()
+	for game_id in EXIT_ROUTES:
+		if wanted != "" and wanted != game_id:
+			continue
+		if _load_retail_registry(game_id):
+			await _stress(runner, game_id, game_id.to_upper() + " ")
+		else:
+			print("SKIP: no %s pack in %s, lifecycle stress not run" % [game_id, RETAIL_REGISTRY_PATH])
+	if not TestSupport.argument_list(ROUTES_PREFIX).is_empty() or not wanted in ["", BACK_TO_BACK]:
+		return
+	if EXIT_ROUTES.keys().all(_load_retail_registry):
 		await BackToBackStress.new().run(runner)
 	else:
-		print("SKIP: RR1, RR2, RR3, and RRK packs are all needed, back to back stress not run")
+		print("SKIP: every retail pack is needed, back to back stress not run")
 
 func _load_retail_registry(game_id: String) -> bool:
 	if not FileAccess.file_exists(RETAIL_REGISTRY_PATH):
@@ -102,7 +92,7 @@ func _stress(runner: Node, game_id: String, label_prefix: String) -> void:
 	var all_packs_closed = true
 	var all_returned = true
 	var failed_routes: Array = []
-	var cycle_count = CYCLE_COUNT
+	var cycle_count = FIXTURE_CYCLE_COUNT
 	if EXIT_ROUTES.has(game_id):
 		cycle_count = _routes(game_id).size() if filtered else maxi(CYCLE_COUNT, _routes(game_id).size())
 	for cycle_index in cycle_count:

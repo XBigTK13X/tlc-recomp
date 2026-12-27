@@ -2,7 +2,10 @@
 
 This project ports Learning Company games that do not run well under Wine, DOSBox, and similar layers to modern platforms. The result is one Godot 4.7 portal that ships as a Linux binary and an Android APK, with a launcher for every game you own.
 
-Reader Rabbit's 2nd Grade (`rrs`) is in progress: the sign-in, the world, the activities, and the closing are built, but the tower room, the transitions, and the entrance screens are still placeholders.
+Six Reader Rabbit games have a first port: 1, 2, 3, Kindergarten, 1st Grade, and 2nd Grade. Known gaps:
+- Reader Rabbit 3: Clue Hounds, Sneak Peek, and Ed Words open a placeholder because their story data is not extracted yet, so the Printing Press cannot be reached either.
+- Reader Rabbit's Kindergarten: in Camp Library a story can be made but not read back or saved.
+- Reader Rabbit's 2nd Grade: the tower room, the transitions, the activity rooms, and the Runway and Skillway entrances are placeholders.
 
 No copyrighted material is provided. The games are reimplemented as readable GDScript, and their art, sound, and data are extracted at build time from your own retail copies.
 

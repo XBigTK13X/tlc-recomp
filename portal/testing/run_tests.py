@@ -28,6 +28,9 @@ def parse_test_output(output_text):
         elif line_text.startswith("PASS: "):
             passed_count += 1
             pending_logs = []
+        elif line_text.startswith("PASSED: "):
+            passed_count += int(line_text.split()[1])
+            pending_logs = []
         elif line_text.startswith("SKIP: ") or line_text.startswith("TIME: "):
             pending_logs = []
         elif line_text.startswith("FAIL: "):
@@ -109,9 +112,12 @@ def import_project(project_root):
 
 
 FILTER_PREFIXES = ("--only=", "--routes=")
-FORWARDED_PREFIXES = FILTER_PREFIXES + ("--lifecycle",)
+FORWARDED_PREFIXES = FILTER_PREFIXES + ("--game=", "--lifecycle-game=")
+LIFECYCLE_FLAG = "--lifecycle"
+LIFECYCLE_PARTS = ("rrf", "rrk", "rrs", "rr3", "rr2", "rr1", "back_to_back")
 SLOWEST_SHOWN = 10
 MAXIMUM_SHARDS = 8
+GAME_SHARDS = 4
 
 
 def forwarded_arguments():
@@ -120,6 +126,27 @@ def forwarded_arguments():
 
 def is_filtered():
     return any(argument.startswith(FILTER_PREFIXES) for argument in sys.argv[1:])
+
+
+def wanted_games():
+    for argument in sys.argv[1:]:
+        if argument.startswith("--game="):
+            return argument.removeprefix("--game=").split(",")
+    return []
+
+
+def lifecycle_parts():
+    if LIFECYCLE_FLAG not in sys.argv or is_filtered():
+        return []
+    games = wanted_games()
+    return [part for part in LIFECYCLE_PARTS if not games or part in games]
+
+
+def shard_plan():
+    shard_total = shard_count()
+    plan = [["--only=game_lifecycle", LIFECYCLE_FLAG, f"--lifecycle-game={part}"] for part in lifecycle_parts()]
+    plan.extend([f"--shard={shard_index}/{shard_total}", *forwarded_arguments()] for shard_index in range(shard_total))
+    return plan
 
 
 def parse_times(output_text):
@@ -134,10 +161,12 @@ def parse_times(output_text):
 def shard_count():
     if is_filtered():
         return 1
+    if wanted_games():
+        return min(GAME_SHARDS, MAXIMUM_SHARDS, max(1, os.cpu_count() // 2))
     return max(1, min(MAXIMUM_SHARDS, os.cpu_count() // 2))
 
 
-def run_shard(project_root, scratch_root, registry_path, shard_index, shard_total):
+def run_shard(project_root, scratch_root, registry_path, shard_arguments):
     with tempfile.TemporaryDirectory(prefix="portal-tests-", dir=scratch_root) as data_directory:
         command = [
             "godot",
@@ -148,8 +177,7 @@ def run_shard(project_root, scratch_root, registry_path, shard_index, shard_tota
             "--",
             f"--fixture-registry={registry_path}",
             f"--catalog-directory={catalog_directory(project_root)}",
-            f"--shard={shard_index}/{shard_total}",
-            *forwarded_arguments(),
+            *shard_arguments,
         ]
         environment = os.environ.copy()
         environment["XDG_DATA_HOME"] = data_directory
@@ -160,16 +188,16 @@ def run_godot_tests(project_root, scratch_root):
     os.makedirs(scratch_root, exist_ok=True)
     import_project(project_root)
     repo_root = os.path.dirname(project_root)
-    shard_total = shard_count()
+    plan = shard_plan()
     with tempfile.TemporaryDirectory(prefix="portal-fixture-", dir=scratch_root) as fixture_directory:
         registry_path = build_fixture_registry(repo_root, os.path.join(fixture_directory, "fixture"))
-        with concurrent.futures.ThreadPoolExecutor(max_workers=shard_total) as executor:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(MAXIMUM_SHARDS, os.cpu_count() // 2))) as executor:
             futures = [
-                executor.submit(run_shard, project_root, scratch_root, registry_path, shard_index, shard_total)
-                for shard_index in range(shard_total)
+                executor.submit(run_shard, project_root, scratch_root, registry_path, shard_arguments)
+                for shard_arguments in plan
             ]
             for done_count, _ in enumerate(concurrent.futures.as_completed(futures), start=1):
-                print(f"shard {done_count}/{shard_total} finished", flush=True)
+                print(f"shard {done_count}/{len(plan)} finished", flush=True)
             return [future.result() for future in futures]
 
 
@@ -214,7 +242,7 @@ def main():
     if "--times" in sys.argv:
         for milliseconds, suite_name in parse_times(output)[:SLOWEST_SHOWN]:
             print(f"{milliseconds / 1000:7.1f} s  {suite_name}")
-    if suite_finished and "--no-render" not in sys.argv and not is_filtered():
+    if suite_finished and "--render" in sys.argv:
         if has_display():
             render_result = run_render_tests(project_root)
             render_passed, render_failures, render_finished = parse_test_output(render_result.stdout)

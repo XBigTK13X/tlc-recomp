@@ -37,7 +37,6 @@ func run(runner: Node) -> void:
 	_test_answers(runner)
 	_test_outside_and_stacking(runner)
 	_test_shutdown_saves(runner)
-	_test_exit_routes(runner)
 
 func _open(runner: Node, base: String = "campsite") -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -155,17 +154,3 @@ func _test_shutdown_saves(runner: Node) -> void:
 	saved.set_active_profile(PROFILE)
 	runner.assert_true(saved.counter(2) == 4, "shutdown saves without a box answer")
 	_close(harness)
-
-func _test_exit_routes(runner: Node) -> void:
-	for route in ["quit_box_yes", "quit_box_no", "quit_box_pop"]:
-		var harness = _open(runner)
-		harness.module.close_overlay()
-		harness.step(CHANGE_TICKS)
-		var routes = preload("res://testing/suites/rrk_exit_routes.gd").new()
-		var portal_host = Node.new()
-		portal_host.set_script(preload("res://testing/suites/rrk_exit_route_host.gd"))
-		portal_host.module = harness.module
-		portal_host.game_host = harness.host
-		runner.assert_true(routes.leave(portal_host, route), "exit route " + route + " leaves the game")
-		portal_host.free()
-		_close(harness)

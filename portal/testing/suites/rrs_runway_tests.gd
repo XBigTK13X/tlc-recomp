@@ -110,9 +110,8 @@ func _test_layout_and_road(runner: Node, harness: Harness) -> void:
 	for step_index in FIRST_OBJECT_STEP - 1:
 		harness.run_steps(1)
 		var event_index = step_index % RrsAssets.RUNWAY_ROAD_EVENT_COUNT
-		for ii in screen.board.roads.size():
-			runner.assert_eq(screen.board.roads[ii][0].visible, ii <= event_index, "road pair %d at step %d" % [ii, step_index + 1])
-			runner.assert_eq(screen.board.roads[ii][1].visible, ii <= event_index, "mirrored road pair %d at step %d" % [ii, step_index + 1])
+		var expected_roads = range(screen.board.roads.size()).map(func(ii): return [ii <= event_index, ii <= event_index])
+		runner.assert_eq(screen.board.roads.map(func(halves): return halves.map(func(half): return half.visible)), expected_roads, "road pairs at step %d" % (step_index + 1))
 		runner.assert_true(screen.board.objects.all(func(actor): return not actor.visible), "no object at step %d" % (step_index + 1))
 	var right: TlcActor = screen.board.roads[0][1]
 	var cel: Dictionary = right.drawn_cels.back()

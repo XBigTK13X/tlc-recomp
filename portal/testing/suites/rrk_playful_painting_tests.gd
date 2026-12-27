@@ -86,7 +86,6 @@ func run(runner: Node) -> void:
 	_test_persistence(runner)
 	_test_print(runner)
 	_test_exits(runner)
-	_test_exit_routes(runner)
 
 func _open(runner: Node, intro_played: bool = true, music: bool = true, printing: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -342,15 +341,3 @@ func _test_exits(runner: Node) -> void:
 	key.pressed = true
 	runner.assert_true(not screen.on_key_event(key) and not screen.allows_pop, "P10 no parent pad here")
 	_close(harness)
-
-func _test_exit_routes(runner: Node) -> void:
-	for route in preload("res://testing/suites/rrk_exit_route_playful_painting.gd").ROUTES:
-		var harness = _open(runner)
-		var routes = preload("res://testing/suites/rrk_exit_routes.gd").new()
-		var portal_host = Node.new()
-		portal_host.set_script(preload("res://testing/suites/rrk_exit_route_host.gd"))
-		portal_host.module = harness.module
-		portal_host.game_host = harness.host
-		runner.assert_true(routes.leave(portal_host, route), "exit route " + route + " leaves the game")
-		portal_host.free()
-		_close(harness)

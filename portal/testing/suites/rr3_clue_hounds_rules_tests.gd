@@ -85,11 +85,13 @@ func _other_group(rules: Rr3ClueHoundsRules) -> int:
 func _test_new_story(runner: Node) -> void:
 	var rules = _rules(1)
 	var seen = {}
+	var always_reset = true
 	for ii in DRAWS:
 		rules.points = 6
 		rules.sentence_index = 3
-		runner.assert_true(rules.new_story() and rules.points == 0 and rules.sentence_index == -1 and rules.text_id == 100 + rules.story_index, "clue new story resets progress")
+		always_reset = rules.new_story() and rules.points == 0 and rules.sentence_index == -1 and rules.text_id == 100 + rules.story_index and always_reset
 		seen[rules.story_index] = true
+	runner.assert_true(always_reset, "clue new story resets progress")
 	runner.assert_true(seen.size() == LONG_LIST, "clue every story occurs")
 
 func _test_story_avoidance(runner: Node) -> void:
@@ -296,15 +298,17 @@ func _test_start_mystery(runner: Node) -> void:
 	rules.new_story()
 	var answer_positions = {}
 	var orders = {}
+	var always_complete = true
 	var sorted_pictures = PICTURES.duplicate()
 	sorted_pictures.sort()
 	for ii in DRAWS:
 		var order = rules.start_mystery()
 		var sorted_order = order.duplicate()
 		sorted_order.sort()
-		runner.assert_true(Array(sorted_order) == sorted_pictures and order == rules.picture_order, "clue mystery shuffles the pictures")
+		always_complete = always_complete and Array(sorted_order) == sorted_pictures and order == rules.picture_order
 		answer_positions[order.find(PICTURES[0])] = true
 		orders[str(order)] = true
+	runner.assert_true(always_complete, "clue mystery shuffles the pictures")
 	runner.assert_true(answer_positions.size() == Rr3ClueHoundsRules.PICTURE_COUNT and orders.size() == 24, "clue every order occurs")
 
 func _mystery() -> Rr3ClueHoundsRules:

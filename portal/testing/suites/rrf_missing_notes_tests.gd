@@ -19,6 +19,8 @@ const PRESSED_TICKS = 3
 class Harness:
 	extends ShellTestSupport.ShellHarness
 
+	static var key_points: Dictionary = {}
+
 	var module: RrfModule
 
 	func _module() -> TlcShellModule:
@@ -78,6 +80,11 @@ class Harness:
 		click(point_of(spot))
 
 	func key_point(piano_key: int) -> Vector2:
+		if not key_points.has(piano_key):
+			key_points[piano_key] = _find_key_point(piano_key)
+		return key_points[piano_key]
+
+	func _find_key_point(piano_key: int) -> Vector2:
 		var rect = screen().hotspots.spot_rect("keys")
 		var found: Array[Vector2] = []
 		for yy in range(rect.position.y, rect.end.y, 3):

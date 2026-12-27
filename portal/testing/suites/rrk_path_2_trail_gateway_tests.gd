@@ -25,7 +25,6 @@ func run(runner: Node) -> void:
 	_test_props(runner)
 	_test_idle(runner)
 	_test_pop(runner)
-	_test_exit_routes(runner)
 
 func _open(runner: Node, screen_name: String = "gateway", prepare: Callable = Callable()) -> PathOneTests.Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -302,15 +301,3 @@ func _test_pop(runner: Node) -> void:
 	var resumed = not gateway.cast.paused and music.current_key() == RrkAssets.gateway_music(PATH)
 	runner.assert_true(opened and resumed, "T13 POP pauses, and returning restarts the music")
 	_close(harness)
-
-func _test_exit_routes(runner: Node) -> void:
-	var exit_routes = preload("res://testing/suites/rrk_exit_routes.gd")
-	for route in preload("res://testing/suites/rrk_exit_route_stair_gate.gd").ROUTES:
-		var harness = _open(runner)
-		var portal_host = Node.new()
-		portal_host.set_script(preload("res://testing/suites/rrk_exit_route_host.gd"))
-		portal_host.module = harness.module
-		portal_host.game_host = harness.host
-		runner.assert_true(exit_routes.new().leave(portal_host, route), "T14 exit route " + route + " leaves the game")
-		portal_host.free()
-		_close(harness)

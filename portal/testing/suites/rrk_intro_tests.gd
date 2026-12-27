@@ -1,7 +1,6 @@
 extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
-const RrkExitRoutes = preload("res://testing/suites/rrk_exit_routes.gd")
 
 const SAVE_DIRECTORY = "user://test_rrk_intro/"
 const PACK_PATH = "res://retail/rrk.tlczip"
@@ -54,7 +53,6 @@ func run(runner: Node) -> void:
 	_test_clicks(runner)
 	_test_hand_offs(runner)
 	_test_natural_run(runner)
-	_test_exit_routes(runner)
 
 func _open(runner: Node, start_stage: int = 0) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -217,16 +215,3 @@ func _tables_play_music(pack: TlcPack) -> bool:
 					if event.get("sound", "") == RrkAssets.INTRO_MUSIC:
 						return true
 	return false
-
-func _test_exit_routes(runner: Node) -> void:
-	for route in RrkExitRoutes.all_routes():
-		var harness = _open(runner)
-		var routes = RrkExitRoutes.new()
-		var portal_host = Node.new()
-		portal_host.set_meta("unused", true)
-		portal_host.set_script(preload("res://testing/suites/rrk_exit_route_host.gd"))
-		portal_host.module = harness.module
-		portal_host.game_host = harness.host
-		runner.assert_true(routes.leave(portal_host, route), "exit route " + route + " leaves the game")
-		portal_host.free()
-		_close(harness)

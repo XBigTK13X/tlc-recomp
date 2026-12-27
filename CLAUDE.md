@@ -5,10 +5,20 @@ One Godot 4.7 project that ships as a single Linux binary and a single Android A
 
 The retail decompilation is a research source only. None of its code, function numbers, global addresses, or state-struct layout appear in the new game.
 
-## Active Checklist
-RR1 is complete. RR2 (`rr2`), Reader Rabbit 3 (`rr3`), Reader Rabbit's Kindergarten (`rrk`), and Reader Rabbit's 1st Grade (`rrf`) are built and await the user's walkthroughs (`RR2-38`, `RR3-45`, `RRK-76`, `RRF-73`); pack size (`RRK-77`, `RRF-74`) waits for those. The active checklist is Reader Rabbit's 2nd Grade (`rrs`), still in progress: the tower room, transitions, and entrances are placeholders (`RRS-15b` part two, `RRS-20`, `RRS-21`), leftovers wait for the user's answers (`RRS-72`), and the walkthrough (`RRS-75`) and pack size (`RRS-76`) follow. It is in `airef/rrs/checklist/`, session prompts `airef/rrs/prompt/` (start from `00-common.md`). Work only the `RRS-NN` item or items named by the session prompt (or the earliest unchecked item if none was named), then stop. `rr2` is Reader Rabbit 2; `rrs` is Reader Rabbit's 2nd Grade, whose retail files are named `RR2G*`. The RRF checklist is `airef/rrf/checklist/`, prompts `airef/rrf/prompt/`. The RRK checklist is `airef/rrk/checklist/`, prompts `airef/rrk/prompt/`. The RR3 and RR2 checklists and RR1 round-4 docs stay as models.
+## Current Work
+Six games have a first port: `rr1` to `rr3` (Reader Rabbit 1 to 3), `rrk` (Kindergarten), `rrf` (1st Grade), and `rrs` (2nd Grade, whose retail files are named `RR2G*`; `rr2` is a different game). The per-game checklists are finished and archived. Do not resume them, and do not plan walkthrough or regression items: the user dropped those.
 
-The RR1 round-4 docs (`airef/rr1/round-4/`, specs in `spec/`) are reference material only: read them by section when an RR2 item cites them as the model.
+- Now: `airef/gaps/`, finishing what the ports are missing. Start from `airef/gaps/README.md`.
+- After that: `airef/vorbis/`, Ogg Vorbis sound in every pack. Start from `airef/vorbis/prompt/README.md`.
+- In both, work only the item named by the session prompt, then stop.
+
+## Reference Docs (`airef/README.md` is the index)
+Read by section, only when the task needs it.
+- `airef/doc/engine.md`: pack format, runtime, pipeline, how to add a game
+- `airef/doc/working-rules.md`: research method, test commands, spec template, how to finish a session
+- `airef/doc/decisions.md`: what the user already decided. `airef/doc/lessons.md`: mistakes not to repeat
+- `airef/doc/formats/<game>.md`, `airef/doc/screen-map/<game>.md`, `airef/doc/spec/<game>/<screen>.md`: retail facts and behavior contracts
+- `airef/archive/`: history only. Never a source of tasks
 
 ## Layout
 ```
@@ -49,24 +59,24 @@ portal/                      Godot 4.7 project
   engine/tlc/                shared TLC runtime for all games
   script/                    launcher, game host, and portal singletons
   testing/                   headless Godot suites (run_tests.py)
-  game/rr1/                  Reader Rabbit 1 module (complete)
+  game/rr1/                  Reader Rabbit 1 module
   game/rr2/                  Reader Rabbit 2 module
   game/rr3/                  Reader Rabbit 3 module
   game/rrk/                  Reader Rabbit's Kindergarten module
   game/rrf/                  Reader Rabbit's 1st Grade module
   game/rrs/                  Reader Rabbit's 2nd Grade module
   retail/                    gitignored build output: registry.json + <game_id>.tlczip
-work/                        gitignored scratch: decomp, catalogs, reference captures
+work/                        gitignored: decomp, catalog, research, digest (all regenerable), scratch/ (disposable)
 dist/                        gitignored exports
-airef/                       gitignored retail inputs and research docs
+airef/                       gitignored, its own git repository: retail inputs, docs, plans
 ```
 
 ## Key Commands
 - Sync the Python environment: `uv sync`
 - Run pipeline tests: `uv run python -m pytest pipeline/tests -q` (skips `slow` full retail extractions; add `-m ""` for all)
-- Run Godot suites: `uv run python portal/testing/run_tests.py` (sharded; `--lifecycle` adds the retail lifecycle stress)
+- Run one game's Godot suites: `uv run python portal/testing/run_tests.py --game=<game_id>` (about 12 s; `--game=engine` for the shared runtime and launcher). Every suite: leave out `--game` (about 27 s); `--lifecycle` adds the exit route stress (about 55 s in all). `--render` opens a window and is for the user only
 - Run every check: `tools/check_all.sh`, or `tools/check_all.sh --full` with the long tests
-- Tests stay near instant. Longer checks are opt-in or left to the user's walkthrough.
+- Tests stay few and fast. Each must be able to fail for a reason a player would notice; rules in `airef/doc/working-rules.md` under "Tests". Run the game you changed, and every suite only after a change to `portal/engine/`, `portal/script/`, or exit routes.
 - Run a pipeline module: `uv run python -m pipeline.<module>`
 - Clean-room check: `uv run python tools/check_clean_room.py` (add `--staged` to include staged changes)
 - Session context, RR2 (digests `work/digest/rr2_*.md`, briefs `work/research/rr2/screens/`): `tools/rr2_context.sh`. RR1 (`work/digest/core_api.md`, `work/research/rr1/screens/`): `tools/rr1_context.sh`. Read these instead of whole source or decomp files.

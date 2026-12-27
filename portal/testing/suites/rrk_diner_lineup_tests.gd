@@ -101,7 +101,6 @@ func run(runner: Node) -> void:
 	_test_wrong(runner)
 	_test_characters(runner)
 	_test_exits(runner)
-	_test_exit_routes(runner)
 
 func _open(runner: Node, practice_level: int = 0, prepare: Callable = Callable(), skip_entry: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -311,15 +310,3 @@ func _test_exits(runner: Node) -> void:
 	harness.press(KEY_ESCAPE)
 	runner.assert_true(board.held == EMPTY and board.counter[0] == 0 and not harness.screen().leaving, "B7 Escape while holding only puts the item back")
 	_close(harness)
-
-func _test_exit_routes(runner: Node) -> void:
-	for route in Routes.ROUTES:
-		var harness = _open(runner)
-		var routes = preload("res://testing/suites/rrk_exit_routes.gd").new()
-		var portal_host = Node.new()
-		portal_host.set_script(preload("res://testing/suites/rrk_exit_route_host.gd"))
-		portal_host.module = harness.module
-		portal_host.game_host = harness.host
-		runner.assert_true(routes.leave(portal_host, route), "exit route " + route + " leaves the game")
-		portal_host.free()
-		_close(harness)

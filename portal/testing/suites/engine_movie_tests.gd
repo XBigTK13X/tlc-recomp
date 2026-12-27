@@ -27,20 +27,17 @@ func run(runner: Node) -> void:
 	runner.assert_true(silent_exit_code == 0, "ffmpeg writes the silent clip")
 	var pack = _make_pack({ENTRY: clip_path, SILENT_ENTRY: silent_path})
 	_test_cache(runner, pack)
-	await _test_missing(runner, pack)
-	await _test_finish(runner, pack)
-	await _test_skip(runner, pack)
-	await _test_pause(runner, pack)
-	await _test_start(runner, pack)
-	await _test_silent(runner, pack)
-	await _test_sequence(runner, pack)
-	await _test_sequence_after_skip(runner, pack)
-	await _test_endings(runner, pack)
-	await _test_black_sequence(runner, pack)
-	await _test_leaving(runner, pack)
-	await _test_in_stage(runner, pack)
-	await _test_stage_freed(runner, pack)
+	var tests: Array[Callable] = [_test_missing, _test_finish, _test_skip, _test_pause, _test_start, _test_silent, _test_sequence, _test_sequence_after_skip, _test_endings, _test_black_sequence, _test_leaving, _test_in_stage, _test_stage_freed]
+	var finished_count = [0]
+	for test in tests:
+		_run_test(test, runner, pack, finished_count)
+	while finished_count[0] < tests.size():
+		await runner.get_tree().process_frame
 	pack.close()
+
+func _run_test(test: Callable, runner: Node, pack: TlcPack, finished_count: Array) -> void:
+	await test.call(runner, pack)
+	finished_count[0] += 1
 
 func _make_pack(clip_paths: Dictionary) -> TlcPack:
 	var pack_path = _scratch.path_join("movie.tlczip")

@@ -57,7 +57,6 @@ func run(runner: Node) -> void:
 	_test_replay(runner)
 	_test_remove(runner)
 	_test_leave(runner)
-	_test_exit_routes(runner)
 
 func _open(runner: Node, names: Array = [], complete: bool = false) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -237,16 +236,4 @@ func _test_leave(runner: Node) -> void:
 			harness.module.handle_back()
 		harness.step(CHANGE_TICKS)
 		runner.assert_true(harness.top_name() == "quit_box", "Leave by " + method + " pushes the quit box")
-		_close(harness)
-
-func _test_exit_routes(runner: Node) -> void:
-	for route in ["sign_in_leave", "sign_in_remove", "sign_in_replay"]:
-		var harness = _open(runner)
-		var routes = preload("res://testing/suites/rrk_exit_routes.gd").new()
-		var portal_host = Node.new()
-		portal_host.set_script(preload("res://testing/suites/rrk_exit_route_host.gd"))
-		portal_host.module = harness.module
-		portal_host.game_host = harness.host
-		runner.assert_true(routes.leave(portal_host, route), "exit route " + route + " leaves the game")
-		portal_host.free()
 		_close(harness)

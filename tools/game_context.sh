@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
-	echo "Usage: $0 <game_id>   (rr1, rr2, rr3)" >&2
+	echo "Usage: $0 <game_id>   (rr1, rr2, rr3, rrk, rrf, rrs)" >&2
 	exit 1
 fi
 

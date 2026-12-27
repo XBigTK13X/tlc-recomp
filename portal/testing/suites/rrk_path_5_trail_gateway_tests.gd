@@ -2,7 +2,6 @@ extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const PathOneTests = preload("res://testing/suites/rrk_path_1_trail_gateway_tests.gd")
-const TurtleRoutes = preload("res://testing/suites/rrk_exit_route_turtle.gd")
 
 const SAVE_DIRECTORY = "user://test_rrk_path_5/"
 const PACK_PATH = "res://retail/rrk.tlczip"
@@ -27,7 +26,6 @@ func run(runner: Node) -> void:
 	_test_idle(runner)
 	_test_leaving(runner)
 	_test_pop(runner)
-	_test_exit_routes(runner)
 
 func _open(runner: Node, screen_name: String = "gateway", prepare: Callable = Callable()) -> PathOneTests.Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -359,15 +357,3 @@ func _test_pop(runner: Node) -> void:
 	harness.settle()
 	runner.assert_true(opened and resumed and not gateway.locked, "T16 POP pauses, and returning restarts the music")
 	_close(harness)
-
-func _test_exit_routes(runner: Node) -> void:
-	var exit_routes = preload("res://testing/suites/rrk_exit_routes.gd")
-	for route in TurtleRoutes.ROUTES:
-		var harness = _open(runner)
-		var portal_host = Node.new()
-		portal_host.set_script(preload("res://testing/suites/rrk_exit_route_host.gd"))
-		portal_host.module = harness.module
-		portal_host.game_host = harness.host
-		runner.assert_true(exit_routes.new().leave(portal_host, route), "T17 exit route " + route + " leaves the game")
-		portal_host.free()
-		_close(harness)

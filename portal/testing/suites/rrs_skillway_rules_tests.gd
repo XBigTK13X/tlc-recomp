@@ -206,6 +206,7 @@ func _test_flight_motion(runner: Node) -> void:
 	var previous_y = flight.position.y
 	var still = 0
 	var longest_still = 0
+	var stays_inside = true
 	for step_index in 400:
 		flight.step()
 		if flight.phase != RrsSkillwayBonusFlight.Phase.FLYING:
@@ -214,13 +215,14 @@ func _test_flight_motion(runner: Node) -> void:
 		high = maxi(high, flight.position.y)
 		turned_left = turned_left or flight.mirrored
 		turned_right = turned_right or (turned_left and not flight.mirrored)
-		runner.assert_true(flight.position.x >= 0 and flight.position.x + 40 <= 640, "skillway piece stays on screen")
+		stays_inside = stays_inside and flight.position.x >= 0 and flight.position.x + 40 <= 640
 		if flight.position.y == previous_y:
 			still += 1
 			longest_still = maxi(longest_still, still)
 		else:
 			still = 0
 		previous_y = flight.position.y
+	runner.assert_true(stays_inside, "skillway piece stays on screen")
 	runner.assert_true(low >= 36 and high <= 204, "skillway piece keeps y between 36 and 204")
 	runner.assert_true(low <= 39 and high >= 201, "skillway piece reaches both limits")
 	runner.assert_true(turned_left and turned_right, "skillway piece turns at both sides")

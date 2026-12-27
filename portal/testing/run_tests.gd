@@ -1,10 +1,15 @@
 extends Node
 
+const GAME_PREFIX = "--game="
+const SHELL_GROUP = "engine"
+const SHARED_GAME_SUITES = ["real_pack_screens_tests"]
+const RETAIL_GAME_PREFIXES = ["rr1_", "rr2_", "rr3_", "rrk_", "rrf_", "rrs_"]
 const ONLY_PREFIX = "--only="
 const ROUTES_PREFIX = "--routes="
 const SHARD_PREFIX = "--shard="
 const TestSupport = preload("res://testing/suites/test_support.gd")
 const PlaceholderTests = preload("res://testing/suites/placeholder_tests.gd")
+const RealPackScreensTests = preload("res://testing/suites/real_pack_screens_tests.gd")
 const PortalServicesTests = preload("res://testing/suites/portal_services_tests.gd")
 const GameRegistryTests = preload("res://testing/suites/game_registry_tests.gd")
 const LauncherTests = preload("res://testing/suites/launcher_tests.gd")
@@ -239,16 +244,17 @@ const Rr1TrainRulesTests = preload("res://testing/suites/rr1_train_rules_tests.g
 const Rr1TrainTests = preload("res://testing/suites/rr1_train_tests.gd")
 
 var _failures = 0
+var _passes = 0
 
 func _ready() -> void:
 	call_deferred("_run_all")
 
 func assert_true(condition: bool, label: String) -> void:
 	if condition:
-		print("PASS: " + label)
-	else:
-		_failures += 1
-		printerr("FAIL: " + label)
+		_passes += 1
+		return
+	_failures += 1
+	printerr("FAIL: " + label)
 
 func assert_eq(actual: Variant, expected: Variant, label: String) -> void:
 	var matches = actual == expected
@@ -257,6 +263,7 @@ func assert_eq(actual: Variant, expected: Variant, label: String) -> void:
 func _run_all() -> void:
 	Portal.reset()
 	var suites = [
+		RealPackScreensTests.new(),
 		PlaceholderTests.new(),
 		PortalServicesTests.new(),
 		GameRegistryTests.new(),
@@ -491,19 +498,37 @@ func _run_all() -> void:
 		Rr2DanceTests.new(),
 		Rr2DanceSequenceTests.new(),
 	]
-	var wanted = TestSupport.argument_list(ONLY_PREFIX)
-	if wanted.is_empty() and not TestSupport.argument_list(ROUTES_PREFIX).is_empty():
-		wanted = PackedStringArray(["game_lifecycle"])
+	var selected = _selected(suites)
 	var shard = TestSupport.argument_value(SHARD_PREFIX).split("/", false)
-	for suite_index in suites.size():
+	for suite_index in selected.size():
 		if not shard.is_empty() and suite_index % int(shard[1]) != int(shard[0]):
 			continue
-		var suite = suites[suite_index]
-		var suite_name: String = suite.get_script().resource_path.get_file().get_basename()
-		if not wanted.is_empty() and not Array(wanted).any(func(part): return suite_name.contains(part)):
-			continue
+		var suite = selected[suite_index]
+		var earlier_passes = _passes
 		var started = Time.get_ticks_msec()
 		await suite.run(self)
-		print("TIME: %d %s" % [Time.get_ticks_msec() - started, suite_name])
+		print("PASSED: %d" % (_passes - earlier_passes))
+		print("TIME: %d %s" % [Time.get_ticks_msec() - started, _suite_name(suite)])
 	print("Headless suite finished with " + str(_failures) + " failure(s).")
 	get_tree().quit(1 if _failures > 0 else 0)
+
+func _suite_name(suite: RefCounted) -> String:
+	return suite.get_script().resource_path.get_file().get_basename()
+
+func _selected(suites: Array) -> Array:
+	var wanted = Array(TestSupport.argument_list(ONLY_PREFIX))
+	if wanted.is_empty() and not TestSupport.argument_list(ROUTES_PREFIX).is_empty():
+		wanted = ["game_lifecycle"]
+	if not wanted.is_empty():
+		return suites.filter(func(suite): return wanted.any(func(part): return _suite_name(suite).contains(part)))
+	var game_ids = Array(TestSupport.argument_list(GAME_PREFIX))
+	if game_ids.is_empty():
+		return suites
+	return suites.filter(func(suite): return _belongs_to(_suite_name(suite), game_ids))
+
+func _belongs_to(suite_name: String, game_ids: Array) -> bool:
+	if SHARED_GAME_SUITES.has(suite_name):
+		return game_ids != [SHELL_GROUP]
+	if RETAIL_GAME_PREFIXES.any(func(prefix): return suite_name.begins_with(prefix)):
+		return game_ids.any(func(game_id): return suite_name.begins_with(game_id + "_"))
+	return game_ids.has(SHELL_GROUP)

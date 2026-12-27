@@ -60,7 +60,6 @@ func run(runner: Node) -> void:
 	_test_pages(runner)
 	_test_choices(runner)
 	_test_exits(runner)
-	_test_exit_routes(runner)
 
 func _open(runner: Node, intro_played: bool = true, music: bool = true, learn: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -228,16 +227,4 @@ func _test_exits(runner: Node) -> void:
 		harness.step(CHANGE_TICKS)
 		ok = ok and harness.screen().rules.story() == Story.PIE and harness.screen().played_clips == [RrkAssets.P2_REACTION_INTRO_AGAIN_SOUND]
 		runner.assert_true(ok, "T11 leaving saves the intro flag and re-entry starts at pie")
-		_close(harness)
-
-func _test_exit_routes(runner: Node) -> void:
-	for route in preload("res://testing/suites/rrk_exit_route_action_reaction.gd").ROUTES:
-		var harness = _open(runner, true, true, false)
-		var routes = preload("res://testing/suites/rrk_exit_routes.gd").new()
-		var portal_host = Node.new()
-		portal_host.set_script(preload("res://testing/suites/rrk_exit_route_host.gd"))
-		portal_host.module = harness.module
-		portal_host.game_host = harness.host
-		runner.assert_true(routes.leave(portal_host, route), "T12 exit route " + route + " leaves the game")
-		portal_host.free()
 		_close(harness)

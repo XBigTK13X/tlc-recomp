@@ -72,7 +72,6 @@ func run(runner: Node) -> void:
 	_test_site_exit(runner)
 	_test_learn(runner)
 	_test_props_and_idle(runner)
-	_test_exit_routes(runner)
 
 func _open(runner: Node, prepare: Callable = Callable(), arrival: Arrival = Arrival.GATEWAY) -> Harness:
 	var harness = _start(runner, prepare)
@@ -349,15 +348,3 @@ func _test_props_and_idle(runner: Node) -> void:
 	harness.press_spot(RrkEntranceProps.LENNY_SPOT)
 	runner.assert_true(entrance.run_idle() == -1, "T13 no idle action while Lenny talks")
 	_close(harness)
-
-func _test_exit_routes(runner: Node) -> void:
-	var exit_routes = preload("res://testing/suites/rrk_exit_routes.gd")
-	for route in preload("res://testing/suites/rrk_exit_route_lumber_entrance.gd").ROUTES:
-		var harness = _start(runner)
-		var portal_host = Node.new()
-		portal_host.set_script(preload("res://testing/suites/rrk_exit_route_host.gd"))
-		portal_host.module = harness.module
-		portal_host.game_host = harness.host
-		runner.assert_true(exit_routes.new().leave(portal_host, route), "T15 exit route " + route + " leaves the game")
-		portal_host.free()
-		_close(harness)

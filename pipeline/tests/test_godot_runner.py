@@ -19,11 +19,12 @@ def test_script_errors_count_as_failures():
             "SCRIPT ERROR: Invalid access to property",
             "          at: _test_exits (res://testing/suites/example_tests.gd:1)",
             "PASS: second",
+            "PASSED: 5",
             "Headless suite finished with 0 failure(s).",
         ]
     )
     passed_count, failures, suite_finished = load_runner().parse_test_output(output)
-    assert passed_count == 2
+    assert passed_count == 7
     assert suite_finished
     assert failures == [
         ("FAIL: SCRIPT ERROR: Invalid access to property", ["at: _test_exits (res://testing/suites/example_tests.gd:1)"])

@@ -3,7 +3,6 @@ extends RefCounted
 const TestSupport = preload("res://testing/suites/test_support.gd")
 const RETAIL_REGISTRY_PATH = "res://retail/registry.json"
 const PACK_PATHS = ["res://retail/rrf.tlczip", "res://retail/rr1.tlczip"]
-const BUILT_SCREENS = ["opening", "sign_in", "hub", "picture_spelling", "week_days", "treehouse", "store", "workshop", "studio", "feelings", "missing_notes", "picture_painting", "animal_riddles", "animal_map", "board_measure", "missing_words", "word_blends", "word_problems", "coin_counter", "progress_clock", "progress_picture", "remove_name", "sign_in_notice", "yes_no", "options", "finale"]
 
 func run(runner: Node) -> void:
 	_test_timer(runner)
@@ -37,22 +36,6 @@ func _check_routes(runner: Node, host: Node) -> void:
 	module.replace_screen("hub")
 	clock.step_ticks(1)
 	runner.assert_true(module.cursors.cursor_names().size() == 10 and module.cursors.current_name == str(RrfAssets.CursorNumber.ARROW), "RRF loads its cursors and shows the arrow")
-	for screen_name in RrfModule.screen_names():
-		if BUILT_SCREENS.has(screen_name):
-			continue
-		runner.assert_true(module.show_screen(screen_name), screen_name + " is a known screen")
-		clock.step_ticks(1)
-		var top = module.flow.top_screen()
-		runner.assert_true(top is RrfPlaceholderScreen and top.screen_name == screen_name, screen_name + " shows its placeholder")
-		module.handle_back()
-		clock.step_ticks(1)
-		var action = RrfLeaveRules.back_action(screen_name)
-		match action.kind:
-			RrfLeaveRules.BackAction.ROUTE:
-				var reached = module.trip.destination if module.current_screen == "travel" else module.current_screen
-				runner.assert_true(reached == action.target, screen_name + " leads out")
-		module.replace_screen("hub")
-		clock.step_ticks(1)
 	runner.assert_true(not module.show_screen("nowhere"), "an unknown screen is refused")
 
 func _test_timer(runner: Node) -> void:

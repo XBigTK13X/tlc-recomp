@@ -211,10 +211,12 @@ func _test_speeches(runner: Node) -> void:
 		runner.assert_true(asked == [["owl", QUESTIONS[ii]], ["owl", rules.word()["clip"]]], "R11 asking uses question %d and the word" % ii)
 		rules.finish_word()
 	var praised: Array = []
+	var stands_between = true
 	for ii in DEALS:
 		var speech = rules.answer_speech(Verdict.RIGHT)
-		runner.assert_true(speech.size() == 3 and speech[0] == ["owl", "turn"] and speech[2] == ["owl", "back"], "R11 praise stands between the turns")
+		stands_between = stands_between and speech.size() == 3 and speech[0] == ["owl", "turn"] and speech[2] == ["owl", "back"]
 		praised.append(speech[1][1])
+	runner.assert_true(stands_between, "R11 praise stands between the turns")
 	runner.assert_true(_is_fresh(praised, 4) and _distinct(praised) == PRAISE_COUNT, "R11 eight praises, none of the last four")
 	for level in range(1, LEVEL_COUNT + 1):
 		rules.deal(level)

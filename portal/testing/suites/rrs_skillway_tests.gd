@@ -103,6 +103,7 @@ func _test_places(runner: Node, harness: Harness) -> void:
 func _test_layers_and_palette(runner: Node, harness: Harness) -> void:
 	var front_rows = 0
 	for place in PLACE_COUNT:
+		var misplaced: Array[String] = []
 		harness.enter_place(place)
 		var screen = harness.screen()
 		var start_palette: String = screen.stage.palette_key
@@ -115,11 +116,14 @@ func _test_layers_and_palette(runner: Node, harness: Harness) -> void:
 					continue
 				if int(composition.rows[row_index].number) >= RrsAssets.SKILLWAY_FRONT_NUMBER:
 					front_rows += 1
-					runner.assert_true(actor.layer > RrsSam.HEAD_LAYER, "%s row %d is in front" % [composition_key, row_index])
-				else:
-					runner.assert_true(actor.layer < RrsSam.LAYER, "%s row %d is behind" % [composition_key, row_index])
+					if actor.layer <= RrsSam.HEAD_LAYER:
+						misplaced.append("%s row %d" % [composition_key, row_index])
+				elif actor.layer >= RrsSam.LAYER:
+					misplaced.append("%s row %d" % [composition_key, row_index])
 			for tile in screen.board.tiles:
-				runner.assert_true(tile.actor.layer < RrsSam.LAYER, "%s tiles are behind" % composition_key)
+				if tile.actor.layer >= RrsSam.LAYER:
+					misplaced.append("%s tiles" % composition_key)
+		runner.assert_eq(misplaced, [] as Array[String], "place %d keeps Sam between the front and back rows" % place)
 		runner.assert_eq(screen.stage.palette_key, start_palette, "place %d keeps the start palette" % place)
 	runner.assert_true(front_rows > 0, "some rows stand in front")
 
@@ -128,14 +132,16 @@ func _test_tiles(runner: Node, harness: Harness) -> void:
 		harness.enter_place(place)
 		var screen = harness.screen()
 		var seen: Dictionary = {}
+		var misplaced: Array[String] = []
 		for composition_key in screen.board.picture_keys():
 			screen.movement.build_picture(int(str(composition_key).get_slice(":", 1)))
 			for tile in screen.board.tiles:
 				seen[tile.slot] = composition_key
 				var rectangle: Rect2i = tile.rectangle
-				runner.assert_true(rectangle.position.x >= 4 and rectangle.end.x <= 636, "%s slot %d inside the screen" % [composition_key, tile.slot])
-				runner.assert_eq(tile.actor.event_index, screen.round_state.slots[tile.slot] + 1, "%s slot %d cel" % [composition_key, tile.slot])
-				runner.assert_eq(tile.actor.drawn_cels.back().position, rectangle.position, "%s slot %d place" % [composition_key, tile.slot])
+				var is_inside = rectangle.position.x >= 4 and rectangle.end.x <= 636
+				if not is_inside or tile.actor.event_index != screen.round_state.slots[tile.slot] + 1 or tile.actor.drawn_cels.back().position != rectangle.position:
+					misplaced.append("%s slot %d" % [composition_key, tile.slot])
+		runner.assert_eq(misplaced, [] as Array[String], "place %d draws its tiles in place" % place)
 		var dealt = screen.round_state.slots.filter(func(tile): return tile >= 0).size()
 		runner.assert_eq(seen.size(), dealt, "place %d shows every dealt tile" % place)
 

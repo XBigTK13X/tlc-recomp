@@ -1,7 +1,6 @@
 extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
-const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 const Phase = RrkClosingRules.Phase
 
 const SAVE_DIRECTORY = "user://test_rrk_closing/"
@@ -60,7 +59,6 @@ func run(runner: Node) -> void:
 	_test_credits(runner)
 	_test_keys(runner)
 	_test_entry(runner)
-	_test_exit_routes(runner)
 
 func _open(runner: Node, story_version: int = 0, complete: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -336,17 +334,3 @@ func _test_entry(runner: Node) -> void:
 	harness.press_anywhere()
 	runner.assert_true(session.total_collected() == before and session.is_complete(), "the party changes no progress")
 	_close(harness)
-
-func _test_exit_routes(runner: Node) -> void:
-	for route in preload("res://testing/suites/rrk_exit_route_closing.gd").ROUTES:
-		var harness = _open(runner)
-		harness.module.replace_screen("campsite", 0)
-		harness.step(CHANGE_TICKS)
-		var routes = preload("res://testing/suites/rrk_exit_routes.gd").new()
-		var portal_host = Node.new()
-		portal_host.set_script(preload("res://testing/suites/rrk_exit_route_host.gd"))
-		portal_host.module = harness.module
-		portal_host.game_host = harness.host
-		runner.assert_true(routes.leave(portal_host, route), "exit route " + route + " leaves the game")
-		portal_host.free()
-		_close(harness)

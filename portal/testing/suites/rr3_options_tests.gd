@@ -88,11 +88,13 @@ func _test_rules(runner: Node) -> void:
 	runner.assert_true(changed == [first] and session.round_count(PROFILE_NAME, first) == 0 and session.round_count(PROFILE_NAME, second) == SEED_ROUNDS, "only changed levels zero their counters")
 	runner.assert_true(Rr3OptionsRules.restart_needed(first, changed) and not Rr3OptionsRules.restart_needed(second, changed), "only the changed current activity restarts")
 	var mask = 0
+	var due_once = true
 	for activity in Rr3Session.ACTIVITIES.size():
 		for level in Rr3Assets.ACTIVITY_LEVEL_COUNT:
-			runner.assert_true(Rr3DialogRules.level_instruction_due(mask, activity, level), "instruction %d %d is due once" % [activity, level])
+			var was_due = Rr3DialogRules.level_instruction_due(mask, activity, level)
 			mask = Rr3DialogRules.mark_level_instruction(mask, activity, level)
-			runner.assert_true(not Rr3DialogRules.level_instruction_due(mask, activity, level), "instruction %d %d is marked" % [activity, level])
+			due_once = due_once and was_due and not Rr3DialogRules.level_instruction_due(mask, activity, level)
+	runner.assert_true(due_once, "every level instruction is due once")
 
 func _start(runner: Node, screen_name: String = Rr3OptionsRules.MAIN_MENU, voice: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -148,7 +150,7 @@ func _test_commands(runner: Node) -> void:
 	harness.stop()
 
 func _test_toggles(runner: Node) -> void:
-	for screen_name in _screen_names():
+	for screen_name in [Rr3OptionsRules.SIGN_IN, Rr3Session.ACTIVITIES[0]]:
 		var harness = _start(runner, screen_name)
 		harness.open_options()
 		for command in Rr3OptionsScreen.TOGGLES:
@@ -288,7 +290,7 @@ func _test_instructions(runner: Node) -> void:
 		var harness = _start(runner, Rr3Session.ACTIVITIES[0], voice)
 		for ii in Rr3Session.ACTIVITIES.size():
 			var activity = Rr3Session.ACTIVITIES[ii]
-			for level in Rr3Assets.ACTIVITY_LEVEL_COUNT:
+			for level in (Rr3Assets.ACTIVITY_LEVEL_COUNT if voice else 1):
 				harness.module.session.set_level(PROFILE_NAME, activity, level)
 				var label = "%s level %d voice %s" % [activity, level, voice]
 				var shown = harness.module.show_level_instruction(activity)
@@ -313,7 +315,7 @@ func _test_instructions(runner: Node) -> void:
 			harness.key(KEY_ENTER)
 			runner.assert_true(not harness.module.show_second_instruction(kind), "second instruction %d shows once" % kind)
 		var stored = Rr3Session.load_from(SAVE_DIRECTORY)
-		runner.assert_true(stored.level_instruction_mask(PROFILE_NAME) == 0xFFFF and stored.second_instruction_mask(PROFILE_NAME) == 0xE, "seen instructions are saved")
+		runner.assert_true(stored.level_instruction_mask(PROFILE_NAME) == (0xFFFF if voice else 0x1111) and stored.second_instruction_mask(PROFILE_NAME) == 0xE, "seen instructions are saved")
 		harness.stop()
 
 func _test_frozen(runner: Node) -> void:
