@@ -53,10 +53,14 @@ func _to_pictures(runner: Node, rounds: int = 0, level: int = 0) -> Harness:
 	_waiting_view(harness, Rr3ClueHoundsMystery.View.PICTURES)
 	return harness
 
+func _story(harness: Harness) -> Dictionary:
+	return harness.module.words().clue_stories(harness.screen().rules.level)[harness.screen().rules.story_index]
+
 func _answer_position(harness: Harness, right: bool) -> int:
 	var order = harness.screen().rules.picture_order
+	var answer = _story(harness).pictures[0]
 	for ii in order.size():
-		if (order[ii] == 0) == right:
+		if (order[ii] == answer) == right:
 			return ii
 	return 0
 
@@ -118,7 +122,7 @@ func _test_award_and_reread(runner: Node) -> void:
 	harness.press(KEY_ENTER)
 	_waiting_view(harness, Rr3ClueHoundsMystery.View.REREAD)
 	var block = screen.mystery.story_block
-	runner.assert_true(block != null and block.runs[0].ink == Rr3Assets.CLUE_HOUNDS_STORY_TEXT_INK and block.runs[0].text.count(".") == Rr3ClueHoundsRules.SENTENCE_COUNT and harness.prompt() == Rr3Assets.CLUE_HOUNDS_PROMPT_REREAD, "the reread screen shows the whole story")
+	runner.assert_true(block != null and block.runs[0].ink == Rr3Assets.CLUE_HOUNDS_STORY_TEXT_INK and _story(harness).sentences.all(func(sentence): return block.runs[0].text.contains(sentence.back().text + sentence.back().tail)) and harness.prompt() == Rr3Assets.CLUE_HOUNDS_PROMPT_REREAD, "the reread screen shows the whole story")
 	harness.played.clear()
 	harness.played_ticks.clear()
 	harness.click_rect(Rr3Assets.CLUE_HOUNDS_BUTTON_RECTS[Rr3Assets.CLUE_HOUNDS_SPEAKER_BUTTON])
@@ -137,10 +141,10 @@ func _test_pictures(runner: Node) -> void:
 	runner.assert_true(rects == Rr3Assets.CLUE_HOUNDS_PICTURE_RECTS.map(func(box): return box.position), "four pictures sit at their places")
 	runner.assert_true(harness.played.has(Rr3Assets.clue_question_voice(0, screen.rules.story_index)) and screen.board.sign_sprite != null and harness.prompt() == Rr3Assets.CLUE_HOUNDS_PROMPT_MYSTERY, "the question is asked")
 	var order = screen.rules.picture_order
-	runner.assert_true(mystery.focus == 0 and mystery.caption_block.runs[0].text == "caption %d" % order[0] and not mystery.outlines.is_empty(), "focus starts on the first picture")
+	runner.assert_true(mystery.focus == 0 and mystery.caption_block.runs[0].text == screen.words.clue_mystery_caption(order[0]) and not mystery.outlines.is_empty(), "focus starts on the first picture")
 	harness.click_rect(Rr3Assets.CLUE_HOUNDS_PICTURE_RECTS[2])
 	harness.step(2)
-	runner.assert_true(mystery.focus == 2 and mystery.caption_block.runs[0].text == "caption %d" % order[2] and screen.phase == Rr3ClueHoundsScreen.Phase.WAITING and screen.rules.mystery_wrong == 0, "a click only focuses")
+	runner.assert_true(mystery.focus == 2 and mystery.caption_block.runs[0].text == screen.words.clue_mystery_caption(order[2]) and screen.phase == Rr3ClueHoundsScreen.Phase.WAITING and screen.rules.mystery_wrong == 0, "a click only focuses")
 	harness.finishes_sounds = false
 	harness.click_rect(Rr3Assets.CLUE_HOUNDS_BUTTON_RECTS[Rr3Assets.CLUE_HOUNDS_SPEAKER_BUTTON])
 	runner.assert_true(harness.host.sound.is_playing_key(Rr3Assets.clue_caption_voice(order[2], mystery.caption_variant)), "the speaker reads the focused caption")
@@ -155,7 +159,7 @@ func _test_pictures(runner: Node) -> void:
 	runner.assert_true(mystery.focus == 4 and screen.board.button_marks[Rr3Assets.CLUE_HOUNDS_STORY_BUTTON].visible, "Right reaches the story button")
 	harness.done()
 	harness.wait_phase(Rr3ClueHoundsScreen.Phase.FEEDBACK)
-	runner.assert_true(harness.feedback_text() == "clue_no_picture note" and harness.played.has(Rr3Assets.clue_feedback_voice(8284)) and screen.rules.mystery_wrong == 0, "Done without a picture uses no try")
+	runner.assert_true(harness.feedback_text() == harness.wording("clue_no_picture") and harness.played.has(Rr3Assets.clue_feedback_voice(8284)) and screen.rules.mystery_wrong == 0, "Done without a picture uses no try")
 	harness.press(KEY_ENTER)
 	runner.assert_true(_waiting_view(harness, Rr3ClueHoundsMystery.View.PICTURES), "and the mystery goes on")
 	harness.stop()
@@ -174,11 +178,11 @@ func _test_mystery_answers(runner: Node) -> void:
 	harness = _to_pictures(runner)
 	screen = harness.screen()
 	_pick(harness, false)
-	runner.assert_true(harness.feedback_text() == "clue_try_again note" and harness.prompt() == Rr3Assets.ACTIVITY_PROMPT_TRY_AGAIN, "a first miss asks again")
+	runner.assert_true(harness.feedback_text() == harness.wording("clue_try_again") and harness.prompt() == Rr3Assets.ACTIVITY_PROMPT_TRY_AGAIN, "a first miss asks again")
 	harness.press(KEY_ENTER)
 	_waiting_view(harness, Rr3ClueHoundsMystery.View.PICTURES)
 	_pick(harness, false)
-	runner.assert_true(harness.feedback_text() == "clue_answer Zob" and harness.played.has(Rr3Assets.clue_answer_voice(0)) and harness.prompt() == Rr3Assets.ACTIVITY_PROMPT_GO_ON, "a second miss gives the answer")
+	runner.assert_true(harness.feedback_text() == harness.wording("clue_answer", [_story(harness).answer_name]) and harness.played.has(Rr3Assets.clue_answer_voice(_story(harness).pictures[0])) and harness.prompt() == Rr3Assets.ACTIVITY_PROMPT_GO_ON, "a second miss gives the answer")
 	harness.click(Vector2(250, 150))
 	runner.assert_true(harness.step_until(func(): return screen.board.card != null, MOVIE_STEP_LIMIT) >= 0, "and continues")
 	harness.stop()

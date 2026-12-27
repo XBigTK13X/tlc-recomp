@@ -210,7 +210,7 @@ func _test_walking_blocks(runner: Node) -> void:
 	Support.begin(step_down, 150, 242, false, 1)
 	Support.hold(step_down, "r")
 	var stepped = _tick_until(step_down, func(): return step_down.level == 0)
-	runner.assert_true(stepped, "edge E6 steps down at the end of the box")
+	runner.assert_true(stepped, "edge E6 steps down where the box ends")
 	var leap = Support.make([
 		Support.region(Names.SKILLWAY_REGION_OBSTACLE, 300, 300, 330, 480),
 		Support.region(Names.SKILLWAY_REGION_BOX_SECOND, 100, 300, 500, 480),

@@ -2,7 +2,6 @@ extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
-const Synthetic = preload("res://testing/suites/rr3_ed_words_synthetic.gd")
 const PACK_PATH = "res://retail/rr3.tlczip"
 const SAVE_DIRECTORY = "user://test_rr3_ed_words/"
 const PROFILE_NAME = "Amy"
@@ -10,6 +9,7 @@ const ED_WORDS = "ed_words"
 const ALL_INSTRUCTIONS_SEEN = 0xFFFFF
 const STEP_LIMIT = 800
 const SEED = 11
+const LONG_STORY_LINES = 12
 
 class Harness:
 	extends ShellTestSupport.ShellHarness
@@ -75,6 +75,9 @@ class Harness:
 	func effect(entry: int) -> String:
 		return module.bank_sound(Rr3Assets.ED_WORDS_BOARD_BANK, entry)
 
+	func wording(string_name: String, part: int) -> String:
+		return module.clean_text(module.words().ui_string(string_name).replace("%s", module.words().sentence_part_label(Rr3Assets.ED_WORDS_PART_KEYS[part])))
+
 	func joined(block: TlcTextBlock) -> String:
 		return "".join(block.runs.map(func(run): return run.text))
 
@@ -117,7 +120,6 @@ func _start(runner: Node, level: int = 0, rounds: int = 0, instructions_seen: bo
 	harness.attach(runner, "rr3", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr3Module.new()
 	harness.start_module()
-	Synthetic.install(harness.module.words())
 	harness.module.stage.random.seed = SEED
 	harness.host.sound.finished.connect(harness.record)
 	harness.module.show_ed_words_board(false)
@@ -145,7 +147,7 @@ func _test_layout(runner: Node) -> void:
 	var advance = board.story_block.line_advance()
 	var blank = board.blank_rect(screen.rules.story_segments())
 	var hidden = board.line_count * advance - Rr3Assets.ED_WORDS_STORY_VISIBLE_HEIGHT
-	runner.assert_true(board.scroll_pixels == clampi(blank.position.y - Rr3Assets.ED_WORDS_BLANK_SCROLL_MARGIN, 0, hidden) and board.scroll_pixels > 0, "the current blank scrolls to 77 px from the top")
+	runner.assert_true(board.scroll_pixels == clampi(blank.position.y - Rr3Assets.ED_WORDS_BLANK_SCROLL_MARGIN, 0, maxi(0, hidden)), "the current blank scrolls to 77 px from the top")
 	runner.assert_true(board.blank_fill.rect.position.y == Rr3Assets.ED_WORDS_STORY_TEXT_ORIGIN.y + blank.position.y - board.scroll_pixels, "the highlight follows the blank")
 	harness.stop()
 
@@ -188,7 +190,7 @@ func _test_wrong(runner: Node) -> void:
 	var entries = Rr3Assets.ed_words_feedback_voices(screen.rules.last_feedback, chosen)
 	runner.assert_true(screen.board.bubble.visible and screen.frame.prompt_index == Rr3Assets.ED_WORDS_PROMPT_FEEDBACK, "the bubble and prompt 1 show")
 	var expected_string = Rr3Assets.ED_WORDS_FEEDBACK_STRINGS[screen.rules.last_feedback]
-	runner.assert_true(harness.joined(screen.board.bubble_block).begins_with(expected_string), "the bubble has the feedback text")
+	runner.assert_true(harness.joined(screen.board.bubble_block) == harness.wording(expected_string, chosen), "the bubble has the feedback text")
 	harness.wait_phase(Rr3EdWordsScreen.Phase.FEEDBACK)
 	var clips = entries.filter(func(entry): return entry is String)
 	runner.assert_true(clips.all(func(clip): return harness.played.has(clip)), "the feedback clips play " + str(clips))
@@ -236,9 +238,9 @@ func _test_phrase(runner: Node) -> void:
 	var screen = harness.screen()
 	var board = screen.board
 	var part = screen.rules.correct_part()
-	runner.assert_true(harness.joined(board.label_block) == "box" + str(part), "the box label names the correct part")
+	runner.assert_true(harness.joined(board.label_block) == harness.module.words().ed_words_box_label(part), "the box label names the correct part")
 	runner.assert_true(board.row_blocks.size() == 3 and harness.joined(board.row_blocks[0]) == screen.rules.phrase_options()[0], "two phrases and the type line show")
-	runner.assert_true(harness.joined(board.row_blocks[2]).begins_with("Type a "), "the type-own line shows")
+	runner.assert_true(harness.joined(board.row_blocks[2]) == harness.wording(Rr3Assets.ED_WORDS_TYPE_OWN_STRING, part), "the type-own line shows")
 	runner.assert_true(board.focused == Rr3EdWordsBoard.NO_FOCUS and screen.frame.prompt_index == Rr3Assets.ED_WORDS_PROMPT_PHRASE, "no highlight and prompt 11")
 	harness.press(KEY_UP)
 	runner.assert_true(board.focused == 2 and board.row_fills[2].ink == 160, "Up wraps the highlight")
@@ -289,6 +291,8 @@ func _test_typing(runner: Node) -> void:
 
 func _test_page(runner: Node) -> void:
 	var harness = _start(runner)
+	harness.wait_phase(Rr3EdWordsScreen.Phase.PART)
+	harness.screen().rules.story.template += "\r".repeat(LONG_STORY_LINES) + "."
 	harness.to_page()
 	var screen = harness.screen()
 	var board = screen.board

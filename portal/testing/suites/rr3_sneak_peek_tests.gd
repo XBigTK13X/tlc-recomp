@@ -2,7 +2,6 @@ extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
-const Synthetic = preload("res://testing/suites/rr3_sneak_peek_synthetic.gd")
 const PACK_PATH = "res://retail/rr3.tlczip"
 const SAVE_DIRECTORY = "user://test_rr3_sneak_peek/"
 const PROFILE_NAME = "Amy"
@@ -59,6 +58,9 @@ class Harness:
 	func line(sound_id: int) -> String:
 		return Rr3Assets.peek_line_voice(sound_id)
 
+	func wording(string_name: String, parts: Array = []) -> String:
+		return module.clean_text(module.words().ui_string(string_name).replace("%s", module.words().peek_order_text(parts)))
+
 	func plate_text() -> String:
 		return "".join(screen().board.plate_block.runs.map(func(run): return run.text))
 
@@ -109,7 +111,6 @@ func _start(runner: Node, level: int = 0, rounds: int = 0, instructions_seen: bo
 	harness.attach(runner, "rr3", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr3Module.new()
 	harness.start_module()
-	Synthetic.install(harness.module.words())
 	harness.module.stage.random.seed = SEED
 	harness.host.sound.finished.connect(harness.record)
 	harness.module.show_peek_board()
@@ -142,7 +143,7 @@ func _test_question(runner: Node) -> void:
 	runner.assert_true(board.highlight.visible and board.highlight.rect == board.highlight_rect(0) and board.choice_blocks[0].runs[0].ink == Rr3Assets.SNEAK_PEEK_HIGHLIGHT_INKS[1], "the first sentence is highlighted")
 	runner.assert_true(screen.frame.prompt_index == Rr3Assets.SNEAK_PEEK_PROMPT_CHOOSE, "the choose prompt shows with no points")
 	var parts = screen.rules.order_parts()
-	runner.assert_true(harness.plate_text() == "Find " + " - ".join(PackedStringArray(parts.map(func(part): return "part" + str(part)))) + ".", "the plate names the part order " + harness.plate_text())
+	runner.assert_true(harness.plate_text() == harness.wording("peek_find_order", parts), "the plate names the part order " + harness.plate_text())
 	var wanted = [harness.line(Rr3Assets.SNEAK_PEEK_FIND_ORDER_VOICE)]
 	for part in parts:
 		wanted.append(harness.line(Rr3Assets.SNEAK_PEEK_PROMPT_PART_VOICES[part]))
@@ -158,7 +159,7 @@ func _test_question(runner: Node) -> void:
 		harness.step_until(func(): return screen.rules.question_index == ii + 2, STEP_LIMIT)
 	harness.played.clear()
 	harness.waiting()
-	runner.assert_true(harness.plate_text() == "Finish the zib." and harness.played == [harness.line(Rr3Assets.SNEAK_PEEK_FINISH_VOICE)], "the last question asks for the ending")
+	runner.assert_true(harness.plate_text() == harness.wording("peek_finish_story") and harness.played == [harness.line(Rr3Assets.SNEAK_PEEK_FINISH_VOICE)], "the last question asks for the ending")
 	harness.stop()
 
 func _test_host_line(runner: Node) -> void:
@@ -252,7 +253,7 @@ func _test_wrong(runner: Node) -> void:
 	var board = screen.board
 	runner.assert_true(screen.hosts.right_standing and harness.pose(screen.hosts.right) == Rr3Assets.SNEAK_PEEK_RIGHT_STANDING, "the right host appears")
 	runner.assert_true(board.bubble.visible and Vector2i(board.bubble.position) == Rr3Assets.SNEAK_PEEK_BUBBLE_POSITION and not board.plate.visible, "the bubble replaces the plate")
-	runner.assert_true(harness.bubble_text() == "chosen " + " - ".join(PackedStringArray(parts.map(func(part): return "part" + str(part)))), "the bubble names the chosen order")
+	runner.assert_true(harness.bubble_text() == harness.wording("peek_chosen_order", parts), "the bubble names the chosen order")
 	var wanted = [harness.line(Rr3Assets.SNEAK_PEEK_FEEDBACK_VOICES[Rr3SneakPeekRules.Feedback.CHOSEN_ORDER])]
 	for part in parts:
 		wanted.append(harness.line(Rr3Assets.SNEAK_PEEK_FEEDBACK_PART_VOICES[part]))
@@ -277,7 +278,7 @@ func _test_reveal(runner: Node) -> void:
 	var correct = screen.rules.correct_position
 	runner.assert_true(board.reveal_fill.visible and board.reveal_fill.ink == Rr3Assets.SNEAK_PEEK_REVEAL_FILL_INK and board.reveal_fill.rect == board.highlight_rect(correct), "the correct sentence is filled")
 	runner.assert_true(board.choice_blocks[correct].runs[0].ink == Rr3Assets.SNEAK_PEEK_REVEAL_TEXT_INK and not board.highlight.visible, "the highlight gives way to the reveal")
-	runner.assert_true(screen.frame.prompt_index == Rr3Assets.ACTIVITY_PROMPT_GO_ON and screen.rules.points == 0 and harness.bubble_text().begins_with("correct "), "no points and go on")
+	runner.assert_true(screen.frame.prompt_index == Rr3Assets.ACTIVITY_PROMPT_GO_ON and screen.rules.points == 0 and harness.bubble_text() == harness.wording("peek_correct_order", screen.rules.order_parts()), "no points and go on")
 	harness.press(KEY_ENTER)
 	harness.step_until(func(): return screen.rules.question_index == 1, STEP_LIMIT)
 	harness.waiting()

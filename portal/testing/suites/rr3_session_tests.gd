@@ -5,7 +5,7 @@ const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const SAVE_DIRECTORY = "user://test_rr3_session/"
 const CHANGE_TICKS = 5
 const PACK_PATH = "res://retail/rr3.tlczip"
-const PLACEHOLDER_SCREEN = "res://game/rr3/screen/rr3_placeholder_screen.gd"
+const ED_WORDS_MOVIES_SCREEN = "res://game/rr3/ed_words/ed_words_movies.gd"
 const SCOOP_SCREEN = "res://game/rr3/whats_the_scoop/scoop_screen.gd"
 const MAIN_MENU_SCREEN = "res://game/rr3/screen/rr3_main_menu_screen.gd"
 
@@ -135,10 +135,10 @@ func _test_module(runner: Node) -> void:
 	module.show_activity("ed_words")
 	harness.step(CHANGE_TICKS)
 	var activity_screen = module.flow.base_screen()
-	runner.assert_true(activity_screen != menu and harness.base_script() == PLACEHOLDER_SCREEN, "an activity opens its placeholder after the dissolve")
+	runner.assert_true(activity_screen != menu and harness.base_script() == ED_WORDS_MOVIES_SCREEN, "an activity opens after the dissolve")
 	harness.press(KEY_ESCAPE)
 	harness.step(CHANGE_TICKS)
-	runner.assert_true(module.flow.base_screen() != activity_screen and harness.base_script() == MAIN_MENU_SCREEN and harness.exit_count == 0, "leaving an activity placeholder returns to the main menu")
+	runner.assert_true(module.flow.base_screen() != activity_screen and harness.base_script() == MAIN_MENU_SCREEN and harness.exit_count == 0, "leaving an activity returns to the main menu")
 	module.session.set_level("Amy", "ed_words", 2)
 	harness.press(KEY_ESCAPE)
 	harness.step(2)

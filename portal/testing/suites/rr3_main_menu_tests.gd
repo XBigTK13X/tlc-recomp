@@ -7,6 +7,9 @@ const PACK_PATH = "res://retail/rr3.tlczip"
 const SAVE_DIRECTORY = "user://test_rr3_main_menu/"
 const PROFILE_NAME = "Amy"
 const PLACEHOLDER_SCREEN = "res://game/rr3/screen/rr3_placeholder_screen.gd"
+const CLUE_MOVIES_SCREEN = "res://game/rr3/clue_hounds/clue_hounds_movies.gd"
+const PEEK_MOVIES_SCREEN = "res://game/rr3/sneak_peek/sneak_peek_movies.gd"
+const ED_WORDS_MOVIES_SCREEN = "res://game/rr3/ed_words/ed_words_movies.gd"
 const ALL_INSTRUCTIONS_SEEN = 0xFFFFF
 const SCOOP_SCREEN = "res://game/rr3/whats_the_scoop/scoop_movies.gd"
 const SETTLE_TICKS = 6
@@ -137,7 +140,7 @@ func _test_activities(runner: Node) -> void:
 			harness.step(5)
 			runner.assert_true(cel_sprite.cel == Rr3Assets.MAIN_MENU_REST_CEL + ii and harness.base_script() != PLACEHOLDER_SCREEN, label + " restores the cel before leaving")
 			harness.step(3 + DISSOLVE_TICKS)
-			runner.assert_true(harness.base_script() == (SCOOP_SCREEN if ii == 0 else PLACEHOLDER_SCREEN) and (ii == 0 or harness.module.flow.base_screen().options_screen_name() == Rr3Session.ACTIVITIES[ii]) and harness.music() != Rr3Assets.MAIN_MENU_MUSIC, label + " enters its activity and stops the song")
+			runner.assert_true(harness.base_script() == [SCOOP_SCREEN, CLUE_MOVIES_SCREEN, PEEK_MOVIES_SCREEN, ED_WORDS_MOVIES_SCREEN][ii] and harness.music() != Rr3Assets.MAIN_MENU_MUSIC, label + " enters its activity and stops the song")
 			harness.key(KEY_ESCAPE)
 			harness.step(SETTLE_TICKS)
 			runner.assert_true(harness.menu() != null and harness.playing() == Rr3Assets.MAIN_MENU_PROMPT_SOUND, label + " returns to the menu with the same instruction")
@@ -149,7 +152,7 @@ func _test_finished_marks(runner: Node) -> void:
 	runner.assert_true(marks.keys() == [1, 3] and marks[1].cel == Rr3Assets.MAIN_MENU_FINISHED_CEL + 1 and marks[3].position == Vector2(Rr3Assets.MAIN_MENU_FINISHED_POSITIONS[3]), "finished marks match the record")
 	harness.key(KEY_2)
 	harness.step(PICK_TICKS + DISSOLVE_TICKS)
-	runner.assert_true(harness.base_script() == PLACEHOLDER_SCREEN, "a finished activity can still be played")
+	runner.assert_true(harness.base_script() == CLUE_MOVIES_SCREEN, "a finished activity can still be played")
 	harness.stop()
 
 func _test_press_not_ready(runner: Node) -> void:

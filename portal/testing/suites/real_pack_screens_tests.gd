@@ -16,7 +16,7 @@ const NATIVE_SIZE = Vector2i(640, 480)
 const KNOWN_GAPS = {
 	"rr1": [],
 	"rr2": [],
-	"rr3": ["clue_hounds", "sneak_peek", "ed_words"],
+	"rr3": [],
 	"rrk": ["team_screen", "kids_screen", "pop_education"],
 	"rrf": ["hour_movie"],
 	"rrs": ["transition", "tower_room", "runway_entrance", "skillway_entrance", "activity_room"],

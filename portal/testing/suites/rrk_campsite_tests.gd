@@ -115,7 +115,7 @@ func _test_walk_in(runner: Node) -> void:
 		var clip = screen.cast.current_clip(MATTIE)
 		runner.assert_true(screen.locked and clip.get("sequence", "") == "FromP" + str(mode), "mode " + str(mode) + " locks and plays FromP" + str(mode))
 		var finished = harness.play_until(func(): return not screen.locked)
-		runner.assert_true(finished and screen.cast.current_clip(MATTIE).get("sequence", "") == "NoNew", "mode " + str(mode) + " unlocks at the end of the walk-in and announces nothing new")
+		runner.assert_true(finished and screen.cast.current_clip(MATTIE).get("sequence", "") == "NoNew", "mode " + str(mode) + " unlocks when the walk-in ends and announces nothing new")
 		_close(harness)
 
 func _test_owl(runner: Node) -> void:

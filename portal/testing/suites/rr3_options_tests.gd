@@ -6,8 +6,10 @@ const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const PACK_PATH = "res://retail/rr3.tlczip"
 const SAVE_DIRECTORY = "user://test_rr3_options/"
 const PROFILE_NAME = "Amy"
-const PLACEHOLDER_SCREEN = "res://game/rr3/screen/rr3_placeholder_screen.gd"
+const ED_WORDS_SCREEN = "res://game/rr3/ed_words/ed_words_screen.gd"
+const CLUE_SCREEN = "res://game/rr3/clue_hounds/clue_hounds_screen.gd"
 const SCOOP_SCREEN = "res://game/rr3/whats_the_scoop/scoop_screen.gd"
+const PEEK_SCREEN = "res://game/rr3/sneak_peek/sneak_peek_screen.gd"
 const SETTLE_TICKS = 14
 const FROZEN_TICKS = 10
 const SEED_ROUNDS = 3
@@ -124,6 +126,10 @@ func _go(harness: Harness, screen_name: String) -> void:
 	var mask = session.level_instruction_mask(PROFILE_NAME)
 	session.set_level_instruction_mask(PROFILE_NAME, ALL_INSTRUCTIONS_SEEN)
 	harness.step(SETTLE_TICKS)
+	if harness.base() is Rr3ClueHoundsScreen or harness.base() is Rr3SneakPeekScreen:
+		harness.step(SETTLE_TICKS)
+		harness.key(KEY_SPACE)
+		harness.step(SETTLE_TICKS)
 	session.set_level_instruction_mask(PROFILE_NAME, mask)
 
 func _test_commands(runner: Node) -> void:
@@ -210,7 +216,7 @@ func _test_level_picker(runner: Node) -> void:
 		harness.key(KEY_ENTER)
 		harness.step(SETTLE_TICKS)
 		runner.assert_true(Rr3Session.load_from(SAVE_DIRECTORY).level(PROFILE_NAME, activity) == Rr3Session.MAX_LEVEL, activity + " saves its maximum level")
-		runner.assert_true(harness.base() != before and harness.base_script() in [PLACEHOLDER_SCREEN, SCOOP_SCREEN] and harness.base().options_screen_name() == activity, activity + " restarts after a level change")
+		runner.assert_true(harness.base() != before and harness.base_script() in [SCOOP_SCREEN, CLUE_SCREEN, PEEK_SCREEN, ED_WORDS_SCREEN] and harness.base().options_screen_name() == activity, activity + " restarts after a level change")
 		harness.stop()
 
 func _test_help(runner: Node) -> void:

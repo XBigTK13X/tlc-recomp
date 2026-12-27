@@ -1,8 +1,5 @@
 extends "res://testing/suites/rr3_exit_route_support.gd"
 
-const ClueSynthetic = preload("res://testing/suites/rr3_clue_hounds_synthetic.gd")
-const PeekSynthetic = preload("res://testing/suites/rr3_sneak_peek_synthetic.gd")
-const EdSynthetic = preload("res://testing/suites/rr3_ed_words_synthetic.gd")
 
 func _scoop_phase(phase: Rr3ScoopScreen.Phase) -> bool:
 	return _step_until(func(): return _screen().phase == phase)
@@ -74,7 +71,6 @@ func _enter_scoop(state: String) -> bool:
 	return screen.phase == Rr3ScoopScreen.Phase.BUSY
 
 func _enter_clue(state: String) -> bool:
-	ClueSynthetic.install(module.words())
 	module.session.set_level(PROFILE_NAME, CLUE_ACTIVITY, 0)
 	module.session.set_round_count(PROFILE_NAME, CLUE_ACTIVITY, 0)
 	module.session.set_second_instruction_mask(PROFILE_NAME, ALL_INSTRUCTIONS_SEEN)
@@ -150,7 +146,6 @@ func _clue_phase(phase: Rr3ClueHoundsScreen.Phase) -> bool:
 	return _step_until(func(): return _screen().phase == phase)
 
 func _enter_peek(state: String) -> bool:
-	PeekSynthetic.install(module.words())
 	module.session.set_level(PROFILE_NAME, PEEK_ACTIVITY, 0)
 	module.session.set_round_count(PROFILE_NAME, PEEK_ACTIVITY, 0)
 	module.session.set_second_instruction_mask(PROFILE_NAME, ALL_INSTRUCTIONS_SEEN)
@@ -231,7 +226,6 @@ func _peek_phase(phase: Rr3SneakPeekScreen.Phase) -> bool:
 	return _step_until(func(): return _screen().phase == phase)
 
 func _enter_ed_words(state: String) -> bool:
-	EdSynthetic.install(module.words())
 	module.session.set_level(PROFILE_NAME, ED_ACTIVITY, 0)
 	module.session.set_round_count(PROFILE_NAME, ED_ACTIVITY, 0)
 	module.session.set_second_instruction_mask(PROFILE_NAME, ALL_INSTRUCTIONS_SEEN)

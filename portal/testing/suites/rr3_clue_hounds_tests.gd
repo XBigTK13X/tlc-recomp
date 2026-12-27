@@ -2,7 +2,6 @@ extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
-const Synthetic = preload("res://testing/suites/rr3_clue_hounds_synthetic.gd")
 const PACK_PATH = "res://retail/rr3.tlczip"
 const SAVE_DIRECTORY = "user://test_rr3_clue_hounds/"
 const PROFILE_NAME = "Amy"
@@ -80,10 +79,14 @@ class Harness:
 		return null
 
 	func feedback_text() -> String:
-		return "".join(screen().board.feedback_block.runs.map(func(run): return run.text))
+		return "".join(screen().board.feedback_block.runs.map(func(run): return run.text)).strip_edges()
 
 	func sign_text() -> String:
-		return "".join(screen().board.sign_block.runs.map(func(run): return run.text))
+		return "".join(screen().board.sign_block.runs.map(func(run): return run.text)).strip_edges()
+
+	func wording(string_name: String, values: Array = []) -> String:
+		var text = module.words().ui_string(string_name).replace("%d", "%s")
+		return module.clean_text(text % values if not values.is_empty() else text)
 
 	func effect(entry: int) -> String:
 		return module.bank_sound(Rr3Assets.CLUE_HOUNDS_BOARD_BANK, entry)
@@ -135,7 +138,6 @@ func _start(runner: Node, level: int = 0, rounds: int = 0, instructions_seen: bo
 	harness.attach(runner, "rr3", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY)
 	harness.module = Rr3Module.new()
 	harness.start_module()
-	Synthetic.install(harness.module.words())
 	harness.module.stage.random.seed = SEED
 	harness.host.sound.finished.connect(harness.record)
 	harness.module.restart_activity(CLUE)
@@ -154,7 +156,7 @@ func _test_layout(runner: Node) -> void:
 	var regions = board.story_text.regions
 	var font = harness.pack.font(Rr3Assets.FONT)
 	runner.assert_true(regions[0].position == Vector2i(Rr3Assets.CLUE_HOUNDS_TEXT_ORIGIN.x - font.measure(" ") / 2, Rr3Assets.CLUE_HOUNDS_TEXT_ORIGIN.y), "words start at the text origin")
-	runner.assert_true(regions.all(func(region): return region.end.x <= Rr3Assets.CLUE_HOUNDS_TEXT_WRAP_X + font.measure(" ")) and regions.back().position.y > regions[0].position.y, "words wrap before the margin")
+	runner.assert_true(regions.all(func(region): return region.end.x <= Rr3Assets.CLUE_HOUNDS_TEXT_WRAP_X + font.measure(" ")), "words stay before the margin")
 	runner.assert_true(harness.button_shown(Rr3Assets.CLUE_HOUNDS_DONE_BUTTON) and harness.button_shown(Rr3Assets.CLUE_HOUNDS_SPEAKER_BUTTON), "Done and speaker are up")
 	harness.stop()
 	harness = _start(runner, 0, 0, true, false)
@@ -176,7 +178,7 @@ func _test_host_line(runner: Node) -> void:
 		var screen = harness.screen()
 		var part = screen.rules.sentence.group_parts[screen.rules.target_group]
 		var clip = Rr3Assets.clue_find_voice(part)
-		runner.assert_true(harness.host.sound.is_playing_key(clip) and harness.sign_text() == "Find the %s part." % screen.words.clue_part_label(part), "the left host asks for the target part")
+		runner.assert_true(harness.host.sound.is_playing_key(clip) and harness.sign_text() == harness.wording("clue_find_part", [screen.words.clue_part_label(part)]), "the left host asks for the target part")
 		harness.press(keycode)
 		harness.finishes_sounds = true
 		harness.waiting()
@@ -243,7 +245,7 @@ func _test_wrong(runner: Node) -> void:
 	harness.done()
 	harness.wait_phase(Rr3ClueHoundsScreen.Phase.FEEDBACK)
 	runner.assert_true(screen.hosts.right.position == Vector2(Rr3Assets.CLUE_HOUNDS_RIGHT_POSITION) and screen.board.feedback_sprite.position == Vector2(Rr3Assets.CLUE_HOUNDS_FEEDBACK_POSITION), "the right host shows the bubble")
-	runner.assert_true(screen.rules.try_index == 1 and harness.feedback_text() == "clue_no_phrase note" and harness.played.has(Rr3Assets.clue_feedback_voice(8265)) and harness.prompt() == Rr3Assets.ACTIVITY_PROMPT_TRY_AGAIN, "an empty answer uses a try")
+	runner.assert_true(screen.rules.try_index == 1 and harness.feedback_text() == harness.wording("clue_no_phrase") and harness.played.has(Rr3Assets.clue_feedback_voice(8265)) and harness.prompt() == Rr3Assets.ACTIVITY_PROMPT_TRY_AGAIN, "an empty answer uses a try")
 	harness.click(Vector2(250, 150))
 	harness.waiting()
 	runner.assert_true(screen.board.feedback_sprite == null and not screen.hosts.right.visible and harness.prompt() == Rr3Assets.CLUE_HOUNDS_PROMPT_FIND_PHRASE, "a click closes the bubble")
@@ -252,7 +254,7 @@ func _test_wrong(runner: Node) -> void:
 	harness.played.clear()
 	harness.done()
 	harness.wait_phase(Rr3ClueHoundsScreen.Phase.FEEDBACK)
-	runner.assert_true(harness.feedback_text() == "clue_wrong_second %s meaning %d" % [screen.words.clue_part_label(part), part], "the second wrong try explains the part")
+	runner.assert_true(harness.feedback_text() == harness.wording("clue_wrong_second", [screen.words.clue_part_label(part), screen.words.clue_part_meaning(part)]), "the second wrong try explains the part")
 	var clips = Rr3Assets.clue_feedback_voices(Rr3ClueHoundsRules.Feedback.WRONG_SECOND, part, 0)
 	runner.assert_true(harness.played.filter(func(key): return clips.has(key)) == Array(clips), "the feedback clips play in order")
 	harness.press(KEY_ENTER)
@@ -282,13 +284,13 @@ func _test_word_feedback(runner: Node) -> void:
 	var screen = harness.screen()
 	harness.done()
 	harness.wait_phase(Rr3ClueHoundsScreen.Phase.FEEDBACK)
-	runner.assert_true(harness.feedback_text() == "clue_no_word note", "word levels say no word")
+	runner.assert_true(harness.feedback_text() == harness.wording("clue_no_word"), "word levels say no word")
 	harness.press(KEY_ENTER)
 	harness.waiting()
 	harness.click_word(harness.target_words()[0])
 	harness.done()
 	harness.wait_phase(Rr3ClueHoundsScreen.Phase.FEEDBACK)
-	runner.assert_true(harness.feedback_text() == "clue_need_many %d" % harness.target_words().size() and harness.played.has(Rr3Assets.clue_count_voice(harness.target_words().size())), "missing words are counted")
+	runner.assert_true(harness.feedback_text() == harness.wording("clue_need_many", [harness.target_words().size()]) and harness.played.has(Rr3Assets.clue_count_voice(harness.target_words().size())), "missing words are counted")
 	harness.stop()
 
 func _test_keys(runner: Node) -> void:

@@ -91,7 +91,7 @@ func _test_insertion(runner: Node) -> void:
 
 func _test_line_limit(runner: Node) -> void:
 	var editor = _editor("a\nb\ncccccc")
-	runner.assert_true(not editor.type_character("d") and editor.text == "a\nb\ncccccc", "typing stops at the end of the last line")
+	runner.assert_true(not editor.type_character("d") and editor.text == "a\nb\ncccccc", "typing stops when the last line is full")
 	editor.handle_key(KEY_ENTER)
 	runner.assert_true(editor.text == "a\nb\ncccccc", "enter does nothing on the last line")
 	editor = _editor("a\nb\nccc dd", 0)

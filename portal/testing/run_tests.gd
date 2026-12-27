@@ -211,6 +211,7 @@ const Rr3PrintingPressPartTwoTests = preload("res://testing/suites/rr3_printing_
 const Rr3SneakPeekRulesTests = preload("res://testing/suites/rr3_sneak_peek_rules_tests.gd")
 const Rr3SneakPeekTests = preload("res://testing/suites/rr3_sneak_peek_tests.gd")
 const Rr3SneakPeekPartTwoTests = preload("res://testing/suites/rr3_sneak_peek_part_two_tests.gd")
+const Rr3RealStoriesTests = preload("res://testing/suites/rr3_real_stories_tests.gd")
 const Rr2SessionTests = preload("res://testing/suites/rr2_session_tests.gd")
 const Rr2WordsTests = preload("res://testing/suites/rr2_words_tests.gd")
 const Rr2ShellTests = preload("res://testing/suites/rr2_shell_tests.gd")
@@ -476,6 +477,7 @@ func _run_all() -> void:
 		Rr3EdWordsTests.new(),
 		Rr3EdWordsPartTwoTests.new(),
 		Rr3SneakPeekPartTwoTests.new(),
+		Rr3RealStoriesTests.new(),
 		Rr3EdWordsRulesTests.new(),
 		Rr3PrintingPressRulesTests.new(),
 		Rr3PrintingPressTests.new(),
