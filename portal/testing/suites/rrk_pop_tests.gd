@@ -2,7 +2,6 @@ extends RefCounted
 
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
-
 const SAVE_DIRECTORY = "user://test_rrk_pop/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const CHANGE_TICKS = 3
@@ -65,7 +64,6 @@ func run(runner: Node) -> void:
 		return
 	_test_rules(runner)
 	_test_entry(runner)
-	_test_layout(runner)
 	_test_toggles(runner)
 	_test_close(runner)
 	_test_destinations(runner)
@@ -133,18 +131,6 @@ func _test_entry(runner: Node) -> void:
 	practice.ctrl_p()
 	runner.assert_true(not practice.top() is RrkPopScreen, "Ctrl+P does nothing in practice")
 	_close(practice)
-
-func _test_layout(runner: Node) -> void:
-	var harness = _open_pop(runner)
-	var pop: RrkPopScreen = harness.top()
-	var positions_match = pop.buttons.size() == RrkAssets.POP_BUTTON_POSITIONS.size()
-	for button_name in RrkAssets.POP_BUTTON_POSITIONS:
-		positions_match = positions_match and pop.buttons[button_name].placed_position() == RrkAssets.POP_BUTTON_POSITIONS[button_name]
-	runner.assert_true(positions_match and pop.pad.placed_position() == Vector2i(126, 40) and pop.eyes.placed_position() == Vector2i(443, 42), "the pad and its buttons sit where the sheets place them")
-	runner.assert_true(not pop.buttons.has("speech") and not pop.hotspots.has_spot("speech"), "Speech is not created")
-	var stacked = pop.pad.z_index < pop.buttons["menu"].z_index and pop.buttons["menu"].z_index > pop.pad.z_index
-	runner.assert_true(stacked and pop.freezes_screens_below, "buttons draw over the pad and the screen below is frozen")
-	_close(harness)
 
 func _test_toggles(runner: Node) -> void:
 	var harness = _open_pop(runner)

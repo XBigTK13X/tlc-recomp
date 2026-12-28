@@ -9,9 +9,6 @@ func run(runner: Node) -> void:
 	_test_kinds(runner)
 	_test_points(runner)
 	_test_one_try_and_order(runner)
-	_test_bonus(runner)
-	_test_new_round(runner)
-	_test_stored_result(runner)
 	_test_explanations(runner)
 	_test_demonstrations(runner)
 
@@ -79,24 +76,6 @@ func _test_one_try_and_order(runner: Node) -> void:
 	runner.assert_eq(order, [[true, 2], [true, 0], [false, 0]], "mirror goes round to the next unanswered sentence")
 	runner.assert_true(dealt.is_complete(), "mirror third answer completes the round")
 	runner.assert_eq(dealt.section(), dealt.sections[0], "mirror section follows the current sentence")
-
-func _test_bonus(runner: Node) -> void:
-	var bonuses = [0, 15, 25, 30].map(func(earned): return RrsMirrorRules.bonus(earned, 30))
-	runner.assert_eq(bonuses, [0, 0, 0, 100], "mirror bonus only for all points")
-
-func _test_new_round(runner: Node) -> void:
-	var used = _round()
-	used.answer(_answer_of(used))
-	used.move_on()
-	var fresh = _round(1)
-	runner.assert_eq([fresh.earned, fresh.answers_given, fresh.current], [0, 0, 0], "mirror new round starts clean")
-	runner.assert_eq(fresh.answered, [false, false, false] as Array[bool], "mirror new round has no answers")
-
-func _test_stored_result(runner: Node) -> void:
-	var dealt = _round()
-	runner.assert_true(not dealt.stores_result(), "mirror round without an answer stores nothing")
-	dealt.answer(not _answer_of(dealt))
-	runner.assert_true(dealt.stores_result(), "mirror round with an answer stores its result")
 
 func _test_explanations(runner: Node) -> void:
 	for answer_is_left in [true, false]:

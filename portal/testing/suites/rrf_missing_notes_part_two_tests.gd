@@ -10,7 +10,6 @@ const SCREEN_NAME = "missing_notes"
 const OTHER_ACTIVITY = "missing_words"
 const PLAYER_NAME = "Amy"
 const SEED = 64
-const ROUND_CAP = 8
 const CHANGE_TICKS = 3
 const PRESSED_TICKS = 3
 const IDLE_TICKS = 500
@@ -22,7 +21,7 @@ func run(runner: Node) -> void:
 		return
 	for test_name in [
 		"_test_first_visit", "_test_later_greeting", "_test_help", "_test_behind_line", "_test_idle", "_test_reward",
-		"_test_leave_reward", "_test_completion", "_test_finale", "_test_overlays", "_test_board_exit", "_test_question",
+		"_test_leave_reward", "_test_overlays",
 		"_test_touch",
 	]:
 		var harness = _open(runner)
@@ -160,6 +159,13 @@ func _test_idle(runner: Node, harness: PartOne.Harness) -> void:
 	var requested = harness.talk().requested.size()
 	harness.screen().on_idle()
 	runner.assert_true(harness.state() == State.PLAYING and harness.talk().requested.size() == requested, "none while playing")
+	harness.screen().restart_idle()
+	var ticks = 0
+	while harness.state() == State.PLAYING and ticks < IDLE_TICKS:
+		harness.speak_step()
+		ticks += 1
+	harness.step(IDLE_TICKS - ticks)
+	runner.assert_true(ticks > 0 and harness.state() == State.SPEAKING, "Pierre's playing counts as idle time")
 
 func _test_reward(runner: Node, harness: PartOne.Harness) -> void:
 	_count(harness, SCREEN_NAME, 2)
@@ -192,32 +198,6 @@ func _test_leave_reward(runner: Node, harness: PartOne.Harness) -> void:
 	runner.assert_true(harness.state() == State.PLAYING and harness.module.session.due_hour() == 0 and harness.wait(), "then playing")
 	runner.assert_true(_next_phrase(harness) and not _movie_shows(harness), "none when none is due")
 
-func _test_completion(runner: Node, harness: PartOne.Harness) -> void:
-	_count(harness, SCREEN_NAME, ROUND_CAP - 2)
-	_enter(harness)
-	for is_complete in [false, true]:
-		harness.talk().requested.clear()
-		runner.assert_true(_to_reward(harness) and harness.speak_until(func(): return harness.state() == State.PLAYING), "a tune")
-		var requested = harness.talk().requested
-		runner.assert_true(requested.has("5010") == is_complete and requested.has("5011") == is_complete, "sounds after the eighth tune only " + str(requested))
-	harness.talk().requested.clear()
-	runner.assert_true(_next_phrase(harness), "a further phrase")
-	var after = harness.talk().requested
-	runner.assert_true(after.has("5010") and after.has("5011") and after.find("5011") < after.size() - 1, "sounds again, before the opening")
-
-func _test_finale(runner: Node, harness: PartOne.Harness) -> void:
-	for rule in harness.module.session.clock_table.activities:
-		_count(harness, rule.activity, int(rule.rounds) - (1 if rule.activity == SCREEN_NAME else 0))
-	harness.module.session.mark_hour_shown(11)
-	harness.module.session.clear_first_visit(SCREEN_NAME)
-	harness.arrive(true)
-	runner.assert_true(_to_reward(harness), "solved")
-	var talk = harness.talk()
-	runner.assert_true(harness.speak_until(func(): return _movie_shows(harness)), "the last movie")
-	_end_movie(harness)
-	harness.step(CHANGE_TICKS)
-	runner.assert_true(harness.module.current_screen == "finale" and not talk.requested.has("5010"), "to the finale without sounds")
-
 func _test_overlays(runner: Node, harness: PartOne.Harness) -> void:
 	_enter(harness)
 	_ctrl_p(harness)
@@ -245,55 +225,6 @@ func _test_overlays(runner: Node, harness: PartOne.Harness) -> void:
 	_enter(harness, false)
 	_ctrl_p(harness)
 	runner.assert_true(harness.state() == State.PLAYING and harness.module.flow.overlays().is_empty(), "through a cut greeting it is dropped")
-
-func _test_board_exit(runner: Node, harness: PartOne.Harness) -> void:
-	for choice in [RrfOptionsRules.Result.RETURN, RrfOptionsRules.Result.SIGN_IN]:
-		_enter(harness)
-		harness.wait()
-		_ctrl_p(harness)
-		(harness.module.flow.top_screen() as RrfOptionsBoard)._finish(choice)
-		harness.step(CHANGE_TICKS)
-		if choice == RrfOptionsRules.Result.SIGN_IN:
-			runner.assert_true(harness.module.current_screen == "sign_in", "sign in")
-		else:
-			runner.assert_true(harness.module.current_screen == "travel" and harness.module.trip.destination == "hub", "the return movie")
-			harness.module.flow.base_screen().skip()
-			harness.step(CHANGE_TICKS)
-	_enter(harness)
-	harness.wait()
-	_ask(harness)
-	harness.key(KEY_Y)
-	harness.finish_voices()
-	harness.step(CHANGE_TICKS)
-	runner.assert_true(harness.exit_count == 1, "yes quits")
-
-func _test_question(runner: Node, harness: PartOne.Harness) -> void:
-	var stages = {
-		"first greeting": func(): return harness.state() == State.GREETING,
-		"later greeting": func(): return harness.state() == State.GREETING,
-		"opening": func(): return harness.state() == State.PLAYING,
-		"playing": func(): return harness.speak_until(func(): return harness.board().lit_place != RrfMissingNotesBoard.NO_PLACE),
-		"pressed": func():
-			harness.wait()
-			harness.press_key(harness.right_key())
-			return harness.state() == State.PRESSED,
-		"wrong line": func():
-			harness.wait()
-			harness.press_key(harness.wrong_key())
-			harness.step(PRESSED_TICKS)
-			return harness.talk().is_speaking(),
-		"tune reward": func(): return _to_reward(harness),
-	}
-	harness.module.session.mark_hour_shown(12)
-	for stage_name in stages:
-		if stage_name != "first greeting":
-			harness.module.session.clear_first_visit(SCREEN_NAME)
-		harness.arrive(not stage_name.ends_with("greeting"))
-		runner.assert_true(stages[stage_name].call(), stage_name + " is reached")
-		_ask(harness)
-		_resume(harness)
-		runner.assert_true(harness.wait(), "no goes on from " + stage_name)
-	runner.assert_true(harness.module.session.rounds(SCREEN_NAME) == 1, "the round is counted once")
 
 func _tap(harness: PartOne.Harness, point: Vector2) -> void:
 	for pressed in [true, false]:

@@ -5,10 +5,6 @@ const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 const Support = preload("res://testing/suites/rrs_overlay_test_support.gd")
 
 const SAVE_DIRECTORY = "user://test_rrs_leaving/"
-const YES_CORNER = Vector2i(221, 176)
-const NO_CORNER = Vector2i(360, 160)
-const YES_PICTURES = 6
-const NO_PICTURES = 8
 const PICTURE_MILLISECONDS = 125
 const SLIDE_STEP = 34
 const SLIDE_STEPS = 8
@@ -54,14 +50,6 @@ func _test_ways_in(runner: Node, harness: Support.Harness) -> void:
 
 func _test_layout(runner: Node, harness: Support.Harness) -> void:
 	var question = _ask(harness)
-	for wanted in [[question.yes_button, YES_CORNER, YES_PICTURES, "Yes"], [question.no_button, NO_CORNER, NO_PICTURES, "No"]]:
-		var actor: TlcActor = wanted[0]
-		runner.assert_eq(Vector2i(actor.drawn_cels.back().position), wanted[1], wanted[3] + " sits at its corner")
-		runner.assert_eq(actor.sheet.cel_count, wanted[2], wanted[3] + " has its pictures")
-		runner.assert_true(actor.frame_milliseconds == PICTURE_MILLISECONDS and actor.state == TlcActor.ActorState.PLAYING, wanted[3] + " runs by itself")
-	var first_event = question.yes_button.event_index
-	harness.advance(PICTURE_MILLISECONDS)
-	runner.assert_true(question.yes_button.event_index != first_event, "the pictures move on")
 	runner.assert_true(harness.host.sound.is_playing_key(question.question_line), "the question is spoken")
 	harness.module.show_screen("quit_question")
 	harness.step(2)

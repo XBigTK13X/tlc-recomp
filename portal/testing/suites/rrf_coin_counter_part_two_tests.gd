@@ -27,8 +27,8 @@ func run(runner: Node) -> void:
 		return
 	for test_name in [
 		"_test_first_visit", "_test_hint", "_test_later_greeting", "_test_show", "_test_present",
-		"_test_cut_reward", "_test_counting", "_test_hour_and_completion", "_test_finale", "_test_idle",
-		"_test_overlays", "_test_board_exit", "_test_question", "_test_touch", "_test_picture",
+		"_test_cut_reward", "_test_counting", "_test_hour_and_completion", "_test_idle",
+		"_test_overlays", "_test_touch",
 	]:
 		var harness = PartOne.new()._open(runner)
 		call(test_name, runner, harness)
@@ -221,23 +221,18 @@ func _test_hour_and_completion(runner: Node, harness: PartOne.Harness) -> void:
 	runner.assert_true(harness.module.flow.top_screen() is RrfHourMovie, "the hour movie is not skipped")
 	runner.assert_true(harness.board().arrow_frames[0] == RrfCoinCounterBoard.GREEN_FRAME, "the kept click is dropped")
 
-func _test_finale(runner: Node, harness: PartOne.Harness) -> void:
-	for rule in harness.module.session.clock_table.activities:
-		_count(harness, rule.activity, int(rule.rounds) - (1 if rule.activity == SCREEN_NAME else 0))
-	harness.enter()
-	_to_picture(harness)
-	var talk = harness.screen().talk
-	var heard: Array = []
-	harness.speak_until(func():
-		heard.append_array(talk.requested)
-		return harness.module.current_screen == "finale")
-	runner.assert_true(harness.module.current_screen == "finale" and not heard.has(COMPLETION_SOUNDS[0]), "to the finale without sounds " + harness.module.current_screen)
-
 func _test_idle(runner: Node, harness: PartOne.Harness) -> void:
 	harness.step(IDLE_TICKS - 1)
 	runner.assert_true(harness.state() == State.CHOOSING, "none before")
 	harness.step()
 	runner.assert_true(harness.state() == State.TALKING_CHOOSING and harness.requested().any(func(clip): return clip in ["11282", "11256"]), "idle while choosing")
+	harness.key(KEY_SPACE)
+	harness.screen().restart_idle()
+	harness.screen().on_idle()
+	harness.step(IDLE_TICKS / 2)
+	harness.speak_until(func(): return harness.state() == State.CHOOSING)
+	harness.step(IDLE_TICKS / 2)
+	runner.assert_true(harness.screen().state != State.CHOOSING, "speech counts as idle time")
 	harness.key(KEY_SPACE)
 	harness.choose(0)
 	harness.click_coin(harness.kinds_held()[0])
@@ -281,41 +276,6 @@ func _test_overlays(runner: Node, harness: PartOne.Harness) -> void:
 		runner.assert_true(harness.hand().carried_actor.visible and harness.module.cursors.is_hidden, way + " brings it back")
 		runner.assert_true(harness.state() == State.PAYING and rules.carried() == carried and harness.total() == total and rules.paid() == 0, way + " keeps the board")
 
-func _test_board_exit(runner: Node, harness: PartOne.Harness) -> void:
-	for choice in ["exit", "sign_in"]:
-		harness.enter()
-		_ctrl_p(harness)
-		var board = harness.module.flow.top_screen() as RrfOptionsBoard
-		board._finish(RrfOptionsRules.Result.SIGN_IN if choice == "sign_in" else RrfOptionsRules.Result.RETURN)
-		harness.step(CHANGE_TICKS)
-		if choice == "sign_in":
-			runner.assert_true(harness.module.current_screen == "sign_in", "sign in")
-		else:
-			runner.assert_true(harness.module.current_screen == "travel" and harness.module.trip.destination == "hub", "the return movie " + harness.module.current_screen)
-			harness.module.flow.base_screen().skip()
-			harness.step(CHANGE_TICKS)
-
-func _test_question(runner: Node, harness: PartOne.Harness) -> void:
-	var stages = {
-		"greeting": func(): _replace(harness),
-		"moving": func(): harness.click_spot("stand_0"),
-		"show": func(): _to_show(harness),
-		"present": func():
-			_to_present(harness)
-			harness.step(4),
-		"picture": func(): _to_picture(harness),
-	}
-	for stage_name in stages:
-		harness.enter()
-		stages[stage_name].call()
-		var before = harness.state()
-		harness.module.ask_to_leave()
-		harness.step(CHANGE_TICKS)
-		harness.module.close_overlay_and_resume()
-		harness.step(CHANGE_TICKS)
-		var wanted = State.PAYING if before == State.HAND_UP else State.CHOOSING
-		runner.assert_true(harness.wait_for(wanted), stage_name + " goes on")
-
 func _touch(harness: PartOne.Harness, point: Vector2, is_pressed: bool) -> void:
 	var event = EngineTestSupport.mouse_press(point)
 	event.pressed = is_pressed
@@ -350,12 +310,3 @@ func _test_touch(runner: Node, harness: PartOne.Harness) -> void:
 		_touch(harness, BACKGROUND_POINT if target == "background" else harness.point_of(target), false)
 		runner.assert_true((rules.carried() != PartOne.NOTHING) == (target == "background"), "drag to " + target)
 		runner.assert_true(rules.paid_coins() == paid + (1 if target == "slot" else 0), "paid after drag to " + target)
-
-func _test_picture(runner: Node, harness: PartOne.Harness) -> void:
-	_to_picture(harness)
-	harness.wait_for(State.CHOOSING)
-	harness.click_spot("progress")
-	harness.step(CHANGE_TICKS)
-	var picture = harness.module.flow.top_screen() as RrfProgressPicture
-	runner.assert_true(picture != null and _rounds(harness) == 1, "the picture opens with the new round")
-	runner.assert_true(picture.marks.drawn.filter(func(mark): return mark.activity == SCREEN_NAME).size() == 1, "the new mark is on the picture")

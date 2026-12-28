@@ -199,7 +199,6 @@ func _play_row() -> void:
 func _wait() -> void:
 	state = State.WAITING
 	board.show_arrow(rules.current())
-	restart_idle()
 	refresh_cursor()
 
 func _press(key: int) -> void:

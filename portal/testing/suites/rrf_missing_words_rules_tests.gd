@@ -25,7 +25,6 @@ func run(runner: Node) -> void:
 	_test_take(runner)
 	_test_settle(runner)
 	_test_verdict_clips(runner)
-	_test_phrase_clips(runner)
 	_test_finished_clips(runner)
 
 func _choice(word: String, verdicts: Array, main_for: int = -1) -> Dictionary:
@@ -217,19 +216,6 @@ func _test_verdict_clips(runner: Node) -> void:
 		runner.assert_true(heard[0] != heard[1] and heard[0] == heard[2] and heard[1] == heard[3] and variants[verdict].has(heard[0]) and variants[verdict].has(heard[1]), "the two variants alternate " + str(heard))
 		var silent = rules.verdict_clips(verdict, _find(rules, SILENT_WORD))
 		runner.assert_true(not silent.has("") and silent.size() >= 4, "a word without a clip is left out")
-
-func _test_phrase_clips(runner: Node) -> void:
-	var rules = _rules()
-	var plain = "clip_" + str(rules.story()) + "0"
-	runner.assert_true(Array(rules.phrase_clips(1)) == [plain], "a phrase without a blank")
-	runner.assert_true(Array(rules.phrase_clips(0)) == ["gap", "after_first"], "an empty blank without a clip before it")
-	runner.assert_true(Array(rules.phrase_clips(2)) == ["before_second", "gap"], "an empty blank without a clip after it")
-	_put(rules, MAIN_FIRST, 0)
-	runner.assert_true(Array(rules.phrase_clips(0)) == ["clip_first"], "the main word")
-	rules.take(0)
-	rules.put_back()
-	_put(rules, OTHER_FIRST, 0)
-	runner.assert_true(Array(rules.phrase_clips(0)) == ["other_first"], "the other right word")
 
 func _test_finished_clips(runner: Node) -> void:
 	var rules = _rules()

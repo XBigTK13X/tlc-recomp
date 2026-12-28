@@ -99,8 +99,15 @@ func _leave_screen(body: Rect2i, left: bool) -> void:
 	var target = moving.picture - 1 if left else moving.picture + 1
 	if moving.pictures.has(target):
 		moving.due_picture = target
-	else:
-		push_error("skillway picture %d does not exist" % target)
+		return
+	moving.figure.front_to(_outer_edge(left))
+	moving.walking = false
+
+func _outer_edge(left: bool) -> int:
+	var edge = limit()
+	if edge > 0 and edge < SCREEN_WIDTH:
+		return edge
+	return 1 if left else SCREEN_WIDTH - 1
 
 func _near_edge(rectangle: Rect2i, left: bool) -> int:
 	return rectangle.end.x if left else rectangle.position.x
@@ -121,7 +128,7 @@ func _obstacle(body: Rect2i, left: bool, sheet: int) -> bool:
 	if not hit:
 		return false
 	if moving.level == 2 and sheet != RrsAssets.SAM_SKILLWAY_WALK:
-		return false
+		return true
 	moving.figure.front_to(_near_edge(rectangle, left))
 	moving.walking = false
 	var box = moving.regions.find(RrsAssets.SKILLWAY_REGION_BOX_SECOND, body, left)

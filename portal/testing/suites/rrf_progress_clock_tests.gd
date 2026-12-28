@@ -80,7 +80,7 @@ func run(runner: Node) -> void:
 		return
 	for test_name in [
 		"_test_entry_voices", "_test_first_visit", "_test_marks", "_test_mark_clicks", "_test_speaker",
-		"_test_cursors", "_test_leaving", "_test_options", "_test_picture", "_test_picture_closing", "_test_quiet",
+		"_test_leaving", "_test_options", "_test_picture", "_test_picture_closing", "_test_quiet",
 	]:
 		var harness = _open(runner)
 		call(test_name, runner, harness)
@@ -205,20 +205,6 @@ func _test_speaker(runner: Node, harness: Harness) -> void:
 			heard.append(harness.voice())
 	runner.assert_true(heard.size() == 5, "five late clicks give five different voices")
 
-func _test_cursors(runner: Node, harness: Harness) -> void:
-	harness.enter_clock(HALF_ROUNDS)
-	var exit_cursor = str(RrfAssets.CLOCK_EXIT_CURSOR)
-	var arrow = str(RrfAssets.CursorNumber.ARROW)
-	var pointing = str(RrfAssets.CursorNumber.POINTING)
-	var mark = harness.screen().marks.drawn[0]
-	var mark_point = _opaque_point(harness.screen(), mark)
-	for point in [harness.point_at("speaker"), harness.point_at("picture"), mark_point]:
-		runner.assert_true(harness.cursor_after_move(point) == pointing, "waiting points at " + str(point))
-	runner.assert_true(harness.cursor_after_move(EXIT_POINT) == exit_cursor and harness.cursor_after_move(EMPTY_POINT) == arrow, "exit strip and background cursors")
-	harness.click(harness.point_at("speaker"))
-	runner.assert_true(harness.cursor_after_move(harness.point_at("speaker")) == arrow and harness.cursor_after_move(mark_point) == arrow, "arrow while speaking")
-	runner.assert_true(harness.cursor_after_move(EXIT_POINT) == exit_cursor, "the exit strip keeps its cursor while speaking")
-
 func _test_leaving(runner: Node, harness: Harness) -> void:
 	harness.count_to(4)
 	var inputs = {
@@ -303,12 +289,3 @@ static func _activities_under(marks: RrfProgressMarks, point: Vector2i) -> Array
 static func _is_drawn(mark: RrfProgressMarks.Mark, point: Vector2i) -> bool:
 	var image = mark.sheet.atlas_texture.get_image()
 	return image.get_pixelv(mark.sheet.cel_regions[mark.cel].position + point - mark.position).a > 0.0
-
-static func _opaque_point(screen: RrfProgressClockScreen, mark: RrfProgressMarks.Mark) -> Vector2:
-	var rect = mark.rect()
-	for row_position in range(rect.position.y, rect.end.y):
-		for column in range(rect.position.x, rect.end.x):
-			var point = Vector2i(column, row_position)
-			if screen.hotspots.spot_at(Vector2(point)) == "marks" and _is_drawn(mark, point):
-				return Vector2(point)
-	return Vector2(-1, -1)

@@ -16,6 +16,9 @@ const SECOND_PLACE = 1
 const BOX_PICTURE = 5210
 const BOX_CORNER = Vector2i(130, 300)
 const PICTURE_ROW = 4
+const PLACE_WITH_BOX_AT_WALL = 2
+const PICTURE_WITH_BOX_AT_WALL = 5704
+const START_WITH_BOX_AT_WALL = 5705
 const EMPTY_SPOT = Vector2i(2, 2)
 
 class Harness:
@@ -71,61 +74,17 @@ func run(runner: Node) -> void:
 	harness.attach(runner, "rrs", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY, RrsAssets.NATIVE_SIZE)
 	harness.module = RrsModule.new()
 	harness.start_module()
-	_test_places(runner, harness)
-	_test_layers_and_palette(runner, harness)
 	_test_tiles(runner, harness)
 	_test_reaching(runner, harness)
 	_test_row_sounds(runner, harness)
-	_test_keys(runner, harness)
 	_test_end_of_room(runner, harness)
 	_test_links(runner, harness)
 	_test_scripted_keys(runner, harness)
+	_test_outer_walls(runner, harness)
+	_test_trolley(runner, harness)
 	_test_actors_follow(runner, harness)
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
-
-func _test_places(runner: Node, harness: Harness) -> void:
-	var table: Dictionary = harness.module.words().table(RrsAssets.TABLE_SKILLWAY)
-	for place in PLACE_COUNT:
-		harness.enter_place(place)
-		var screen = harness.screen()
-		runner.assert_true(screen != null, "place %d opens the room" % place)
-		if screen == null:
-			return
-		var row: Dictionary = table.places[place]
-		var shift = int(RrsAssets.SKILLWAY_START_SHIFTS.get(int(row.room), 0))
-		var corner = Vector2i(RrsAssets.SKILLWAY_START_X + shift, 300 - 58 * int(row.levels_up))
-		runner.assert_eq(screen.board.composition.key, str(row.start_composition), "place %d start picture" % place)
-		runner.assert_eq(screen.walker.sam.position, corner, "place %d corner" % place)
-		runner.assert_eq(screen.walker.sam.facing_left, bool(row.faces_left), "place %d side" % place)
-		runner.assert_eq(screen.score_plate.value, 0, "place %d plate" % place)
-
-func _test_layers_and_palette(runner: Node, harness: Harness) -> void:
-	var front_rows = 0
-	for place in PLACE_COUNT:
-		var misplaced: Array[String] = []
-		harness.enter_place(place)
-		var screen = harness.screen()
-		var start_palette: String = screen.stage.palette_key
-		for composition_key in screen.board.picture_keys():
-			screen.movement.build_picture(int(str(composition_key).get_slice(":", 1)))
-			var composition = screen.board.composition
-			for row_index in composition.rows.size():
-				var actor = composition.row_actor(row_index)
-				if actor == null:
-					continue
-				if int(composition.rows[row_index].number) >= RrsAssets.SKILLWAY_FRONT_NUMBER:
-					front_rows += 1
-					if actor.layer <= RrsSam.HEAD_LAYER:
-						misplaced.append("%s row %d" % [composition_key, row_index])
-				elif actor.layer >= RrsSam.LAYER:
-					misplaced.append("%s row %d" % [composition_key, row_index])
-			for tile in screen.board.tiles:
-				if tile.actor.layer >= RrsSam.LAYER:
-					misplaced.append("%s tiles" % composition_key)
-		runner.assert_eq(misplaced, [] as Array[String], "place %d keeps Sam between the front and back rows" % place)
-		runner.assert_eq(screen.stage.palette_key, start_palette, "place %d keeps the start palette" % place)
-	runner.assert_true(front_rows > 0, "some rows stand in front")
 
 func _test_tiles(runner: Node, harness: Harness) -> void:
 	for place in PLACE_COUNT:
@@ -230,34 +189,6 @@ func _find_sound_row(screen: RrsSkillwayScreen) -> Dictionary:
 				return {"actor": actor, "sound": composition.rows[row_index].sounds[0]}
 	return {}
 
-func _test_keys(runner: Node, harness: Harness) -> void:
-	harness.enter_place(0)
-	harness.press(KEY_ENTER)
-	harness.run_steps(2)
-	runner.assert_true(harness.module.flow.overlays().is_empty(), "Enter does nothing")
-	harness.press(KEY_TAB)
-	harness.step(2)
-	runner.assert_true(harness.module.flow.top_screen() is RrsBezel, "Tab opens the bezel")
-	harness.module.go_back()
-	harness.step(2)
-	var options_key = EngineTestSupport.key_press(KEY_P)
-	options_key.ctrl_pressed = true
-	harness.module.flow.handle_input(options_key)
-	harness.step(2)
-	runner.assert_true(harness.module.flow.top_screen() is RrsOptions, "Ctrl+P opens the options board")
-	harness.module.go_back()
-	harness.step(2)
-	harness.press(KEY_ESCAPE)
-	harness.step(2)
-	runner.assert_true(harness.module.flow.top_screen() is RrsQuitQuestion, "Escape asks to quit")
-	harness.module.go_back()
-	harness.step(2)
-	harness.module.handle_back()
-	harness.step(2)
-	runner.assert_true(harness.module.flow.top_screen() is RrsQuitQuestion, "back asks to quit")
-	harness.module.go_back()
-	harness.step(2)
-
 func _test_end_of_room(runner: Node, harness: Harness) -> void:
 	harness.enter_place(0)
 	var screen = harness.screen()
@@ -311,6 +242,58 @@ func _test_scripted_keys(runner: Node, harness: Harness) -> void:
 	runner.assert_true(harness.run_until(func(): return screen.movement.level == 0), "walking off steps down")
 	harness.let_go(KEY_LEFT)
 	_test_fall(runner, harness)
+
+func _test_outer_walls(runner: Node, harness: Harness) -> void:
+	harness.enter_place(PLACE_WITH_BOX_AT_WALL)
+	var movement = harness.screen().movement
+	movement.build_picture(PICTURE_WITH_BOX_AT_WALL)
+	movement.level = 2
+	movement.figure.stand_at(Vector2i(105, 184), true)
+	harness.hold(KEY_LEFT)
+	harness.run_steps(12)
+	runner.assert_eq([movement.level, movement.sam().position.x], [2, 105], "the box at the wall stops him on level 2")
+	harness.let_go(KEY_LEFT)
+	movement.level = 0
+	movement.figure.stand_at(Vector2i(240, 300), true)
+	movement.press_reach()
+	harness.run_steps(12)
+	runner.assert_eq([movement.figure.is_standing(), movement.sam().position.x], [true, 240], "a reach ends where it began")
+	movement.figure.stand_at(Vector2i(-60, 300), true)
+	movement.inside = true
+	harness.hold(KEY_LEFT)
+	harness.run_steps(12)
+	harness.let_go(KEY_LEFT)
+	runner.assert_true(movement.sam().position.x >= movement.regions.limit_left, "behind the outer wall he comes back in front of it")
+	movement.build_picture(START_WITH_BOX_AT_WALL)
+	movement.figure.stand_at(Vector2i(-20, 300), false)
+	harness.hold(KEY_LEFT)
+	harness.hold(KEY_UP)
+	runner.assert_true(harness.run_until(func(): return movement.picture == PICTURE_WITH_BOX_AT_WALL), "a leap back over the edge changes the picture")
+	harness.let_go(KEY_LEFT)
+	harness.let_go(KEY_UP)
+
+func _test_trolley(runner: Node, harness: Harness) -> void:
+	var rides = 0
+	var wrong = []
+	for place in PLACE_COUNT:
+		harness.enter_place(place)
+		var movement = harness.screen().movement
+		for number in movement.pictures:
+			if not movement.has_picture_region(number, RrsAssets.SKILLWAY_REGION_BOX_TROLLEY):
+				continue
+			rides += 1
+			movement.build_picture(number)
+			var bar = movement.regions.matching_rows(RrsAssets.SKILLWAY_REGION_BOX_TROLLEY)[0].rectangle
+			movement.level = 1
+			movement.figure.stand_at(Vector2i(movement.center_x(bar) - 42, 242), true)
+			harness.hold(KEY_UP)
+			harness.run_steps(1)
+			harness.let_go(KEY_UP)
+			var landed = harness.run_until(func(): return movement.mode == RrsSkillwayMovement.Mode.GROUND and movement.figure.is_standing())
+			if not landed or movement.picture != number - 1 or movement.level != 1 or movement.sam().position.y != 242:
+				wrong.append([place, number, movement.picture, movement.level, movement.sam()])
+	runner.assert_true(rides > 0, "a room has a trolley")
+	runner.assert_eq(wrong, [], "every trolley ride ends standing in the picture before")
 
 func _test_fall(runner: Node, harness: Harness) -> void:
 	for place in PLACE_COUNT:

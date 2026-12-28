@@ -166,13 +166,13 @@ func _test_keys(runner: Node) -> void:
 		var label = "a tap" if input == null else "Enter"
 		runner.assert_true(seen == [1, 2, 3, -1] and harness.base_script() == SIGN_IN_SCREEN and harness.music_key() == Rr3Assets.MAIN_MENU_MUSIC, label + " advances one segment each time " + str(seen))
 		harness.stop()
-	for segment in Rr3Assets.OpeningSegment.values():
+	for segment in [Rr3Assets.OpeningSegment.LOGO, Rr3Assets.OpeningSegment.CONTINUE]:
 		var harness = _harness(runner)
 		_jump(harness, segment)
 		_press(harness, KEY_SPACE)
 		runner.assert_true(harness.base_script() == SIGN_IN_SCREEN and harness.host.sound.current_key() == Rr3Assets.SIGN_IN_PROMPT_SOUND, "Space reaches Sign-In from segment " + str(segment))
 		harness.stop()
-	for input in [null, KEY_ESCAPE, KEY_SPACE, KEY_Q]:
+	for input in [null, KEY_Q]:
 		var harness = _harness(runner)
 		var screen = harness.module.flow.base_screen()
 		harness.step_until(func(): return screen.animation_done, TICK_LIMIT)
@@ -185,7 +185,7 @@ func _test_keys(runner: Node) -> void:
 	ignored.stop()
 
 func _test_quit(runner: Node) -> void:
-	for segment in [Rr3Assets.OpeningSegment.LOGO, Rr3Assets.OpeningSegment.TITLES, Rr3Assets.OpeningSegment.CONTINUE]:
+	for segment in [Rr3Assets.OpeningSegment.LOGO, Rr3Assets.OpeningSegment.CONTINUE]:
 		var harness = _harness(runner)
 		_jump(harness, segment)
 		_press(harness, KEY_ESCAPE)

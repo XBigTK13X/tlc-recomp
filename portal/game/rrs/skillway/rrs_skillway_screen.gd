@@ -43,6 +43,7 @@ func enter() -> void:
 	bonus = RrsSkillwayBonus.create(self, place, table.bonus_sheets)
 	build_pad(DisplayServer.is_touchscreen_available())
 	held_controls.pressed.connect(_on_control_pressed)
+	held_controls.released.connect(_on_control_released)
 	step_timer = TlcStepTimer.create(STEP_MILLISECONDS)
 
 func build_pad(shown: bool) -> void:
@@ -134,8 +135,15 @@ func _connect_movement() -> void:
 	movement.left_room.connect(_on_left_room)
 
 func _on_control_pressed(control_name: String) -> void:
-	if control_name == REACH and not has_left:
+	if has_left:
+		return
+	talker.key_pressed()
+	if control_name == REACH:
 		movement.press_reach()
+
+func _on_control_released(_control_name: String) -> void:
+	if not has_left:
+		movement.release_any()
 
 func _on_picture_changed(picture: int) -> void:
 	if bonus != null:

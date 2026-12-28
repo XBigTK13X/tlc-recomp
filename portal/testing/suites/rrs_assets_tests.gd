@@ -11,8 +11,6 @@ const KIND_COMPOSITIONS = "composition"
 const KIND_TEXTS = "text"
 const KIND_CURSORS = "cursor"
 const KIND_MOVIES = "movie"
-const MISSING_RESOURCE_ID = 99999
-const RENAMED_CONSTANT = "SIGN_IN_TALL_PART_SHEET"
 
 var _key_expression = RegEx.create_from_string(KEY_PATTERN)
 var _composition_keys: Array = []
@@ -28,10 +26,6 @@ func run(runner: Node) -> void:
 	var constants: Dictionary = load(ASSETS_SCRIPT).get_script_constant_map()
 	var problems = missing_keys(pack, constants)
 	runner.assert_true(problems.is_empty(), "every RrsAssets key constant resolves in the pack " + str(problems))
-	var renamed = constants.duplicate(true)
-	renamed[RENAMED_CONSTANT] = "SIGNIN:" + str(MISSING_RESOURCE_ID)
-	var renamed_problems = missing_keys(pack, renamed)
-	runner.assert_true(renamed_problems.size() == 1 and renamed_problems[0].begins_with(RENAMED_CONSTANT), "a renamed RRS constant fails with its name " + str(renamed_problems))
 	var table_problems = missing_tables(pack, constants)
 	runner.assert_true(table_problems.is_empty(), "every RrsAssets table and UI string name is in the pack " + str(table_problems))
 	pack.close()

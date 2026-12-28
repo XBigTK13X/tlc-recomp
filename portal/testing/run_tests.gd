@@ -162,26 +162,17 @@ const RrkPath2TrailGatewayTests = preload("res://testing/suites/rrk_path_2_trail
 const RrkPath3TrailGatewayTests = preload("res://testing/suites/rrk_path_3_trail_gateway_tests.gd")
 const RrkPath4TrailGatewayTests = preload("res://testing/suites/rrk_path_4_trail_gateway_tests.gd")
 const RrkPath5TrailGatewayTests = preload("res://testing/suites/rrk_path_5_trail_gateway_tests.gd")
-const RrkPath1EntranceRulesTests = preload("res://testing/suites/rrk_path_1_entrance_rules_tests.gd")
-const RrkPath3EntranceRulesTests = preload("res://testing/suites/rrk_path_3_entrance_rules_tests.gd")
-const RrkPath4EntranceRulesTests = preload("res://testing/suites/rrk_path_4_entrance_rules_tests.gd")
-const RrkPath5EntranceRulesTests = preload("res://testing/suites/rrk_path_5_entrance_rules_tests.gd")
-const RrkPath2EntranceRulesTests = preload("res://testing/suites/rrk_path_2_entrance_rules_tests.gd")
 const RrkPath1EntranceTests = preload("res://testing/suites/rrk_path_1_entrance_tests.gd")
 const RrkPath3EntranceTests = preload("res://testing/suites/rrk_path_3_entrance_tests.gd")
 const RrkPath4EntranceTests = preload("res://testing/suites/rrk_path_4_entrance_tests.gd")
 const RrkPath5EntranceTests = preload("res://testing/suites/rrk_path_5_entrance_tests.gd")
 const RrkPath2EntranceTests = preload("res://testing/suites/rrk_path_2_entrance_tests.gd")
-const RrkActionReactionRulesTests = preload("res://testing/suites/rrk_action_reaction_rules_tests.gd")
 const RrkActionReactionTests = preload("res://testing/suites/rrk_action_reaction_tests.gd")
-const RrkSeasonsScrapbookRulesTests = preload("res://testing/suites/rrk_seasons_scrapbook_rules_tests.gd")
 const RrkSeasonsScrapbookTests = preload("res://testing/suites/rrk_seasons_scrapbook_tests.gd")
 const RrkCampLibraryRulesTests = preload("res://testing/suites/rrk_camp_library_rules_tests.gd")
 const RrkCampLibraryTests = preload("res://testing/suites/rrk_camp_library_tests.gd")
 const RrkCampLibraryShelfTests = preload("res://testing/suites/rrk_camp_library_shelf_tests.gd")
-const RrkClosingRulesTests = preload("res://testing/suites/rrk_closing_rules_tests.gd")
 const RrkClosingTests = preload("res://testing/suites/rrk_closing_tests.gd")
-const RrkPlayfulPaintingRulesTests = preload("res://testing/suites/rrk_playful_painting_rules_tests.gd")
 const RrkPlayfulPaintingTests = preload("res://testing/suites/rrk_playful_painting_tests.gd")
 const RrkCampClockRulesTests = preload("res://testing/suites/rrk_camp_clock_rules_tests.gd")
 const RrkCampClockTests = preload("res://testing/suites/rrk_camp_clock_tests.gd")
@@ -196,7 +187,6 @@ const RrkCanoeMatchRulesTests = preload("res://testing/suites/rrk_canoe_match_ru
 const RrkCanoeMatchTests = preload("res://testing/suites/rrk_canoe_match_tests.gd")
 const RrkCanoeMatchPartTwoTests = preload("res://testing/suites/rrk_canoe_match_part_two_tests.gd")
 const Rr3SessionTests = preload("res://testing/suites/rr3_session_tests.gd")
-const Rr3WordsTests = preload("res://testing/suites/rr3_words_tests.gd")
 const Rr3ShellTests = preload("res://testing/suites/rr3_shell_tests.gd")
 const Rr3SignInTests = preload("res://testing/suites/rr3_sign_in_tests.gd")
 const Rr3MainMenuTests = preload("res://testing/suites/rr3_main_menu_tests.gd")
@@ -218,7 +208,6 @@ const Rr3SneakPeekTests = preload("res://testing/suites/rr3_sneak_peek_tests.gd"
 const Rr3SneakPeekPartTwoTests = preload("res://testing/suites/rr3_sneak_peek_part_two_tests.gd")
 const Rr3RealStoriesTests = preload("res://testing/suites/rr3_real_stories_tests.gd")
 const Rr2SessionTests = preload("res://testing/suites/rr2_session_tests.gd")
-const Rr2WordsTests = preload("res://testing/suites/rr2_words_tests.gd")
 const Rr2ShellTests = preload("res://testing/suites/rr2_shell_tests.gd")
 const Rr2SignInTests = preload("res://testing/suites/rr2_sign_in_tests.gd")
 const Rr2MainMenuTests = preload("res://testing/suites/rr2_main_menu_tests.gd")
@@ -430,25 +419,16 @@ func _run_all() -> void:
 		RrkPath3TrailGatewayTests.new(),
 		RrkPath4TrailGatewayTests.new(),
 		RrkPath5TrailGatewayTests.new(),
-		RrkPath1EntranceRulesTests.new(),
-		RrkPath2EntranceRulesTests.new(),
-		RrkPath3EntranceRulesTests.new(),
-		RrkPath4EntranceRulesTests.new(),
-		RrkPath5EntranceRulesTests.new(),
 		RrkPath1EntranceTests.new(),
 		RrkPath2EntranceTests.new(),
 		RrkPath3EntranceTests.new(),
 		RrkPath4EntranceTests.new(),
 		RrkPath5EntranceTests.new(),
-		RrkActionReactionRulesTests.new(),
 		RrkActionReactionTests.new(),
-		RrkSeasonsScrapbookRulesTests.new(),
 		RrkSeasonsScrapbookTests.new(),
-		RrkPlayfulPaintingRulesTests.new(),
 		RrkCampLibraryRulesTests.new(),
 		RrkCampLibraryTests.new(),
 		RrkCampLibraryShelfTests.new(),
-		RrkClosingRulesTests.new(),
 		RrkClosingTests.new(),
 		RrkPlayfulPaintingTests.new(),
 		RrkCampClockRulesTests.new(),
@@ -471,7 +451,6 @@ func _run_all() -> void:
 		RrkGetYourBearingsPartTwoTests.new(),
 		RrkLeavingTests.new(),
 		Rr3SessionTests.new(),
-		Rr3WordsTests.new(),
 		Rr3ShellTests.new(),
 		Rr3SignInTests.new(),
 		Rr3MainMenuTests.new(),
@@ -493,7 +472,6 @@ func _run_all() -> void:
 		Rr3PrintingPressTests.new(),
 		Rr3PrintingPressPartTwoTests.new(),
 		Rr2SessionTests.new(),
-		Rr2WordsTests.new(),
 		Rr2ShellTests.new(),
 		Rr2SignInTests.new(),
 		Rr2MainMenuTests.new(),

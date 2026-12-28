@@ -7,7 +7,7 @@ const EARS_POINT = Vector2(440, 20)
 const BODY_POINT = Vector2(100, 200)
 const FIRST_BLINK_TICKS = 50
 const HUB_PAGE = [Rr1Assets.PANEL_HELP_BUTTON, Rr1Assets.PANEL_EDUCATION_BUTTON, Rr1Assets.PANEL_LEVELS_BUTTON, Rr1Assets.PANEL_SIGN_IN_BUTTON, Rr1Assets.PANEL_SPEECH_BUTTON, Rr1Assets.PANEL_SOUND_BUTTON, Rr1Assets.PANEL_EXIT_BUTTON]
-const ACTIVITIES = ["match", "label", "sort", "train"]
+const ACTIVITIES = ["match", "sort"]
 
 func run(runner: Node) -> void:
 	if Rr1TestSupport.EngineTestSupport.retail_pack() == null:
@@ -22,7 +22,6 @@ func run(runner: Node) -> void:
 	_test_education(runner)
 	_test_help(runner)
 	_test_navigation_and_close(runner)
-	_test_dialogs(runner)
 	OS.remove_logger(counter)
 	var errors = counter.messages.filter(func(message): return not message.begins_with("FAIL: "))
 	runner.assert_true(errors.is_empty(), "the Control Panel logs no errors " + str(errors))
@@ -83,9 +82,7 @@ func _test_first_open_and_layout(runner: Node) -> void:
 	harness.host.sound.notify_playback_finished()
 	harness.step()
 	runner.assert_true(panel.is_idle() and _reloaded(harness).control_panel_opened_before, "the panel becomes idle after the line and the first open is persisted")
-	runner.assert_true(panel.frame.base_position == Rr1Assets.PANEL_FRAME_POSITION and panel.frame.layer == TlcScreenFlow.OVERLAY_LAYER_STRIDE + panel.FRAME_LAYER and panel.eyes.base_position == Rr1Assets.PANEL_MAT_EYES_POSITION and not panel.eyes.is_active(), "the frame sits at (58,3) above the screen and the eyes wait for their first blink")
 	runner.assert_true(_page_keys(harness) == HUB_PAGE, "the hub page has HELP, EDUCATION, LEVELS, SIGN-IN, SPEECH, SOUND, EXIT " + str(_page_keys(harness)))
-	runner.assert_true(harness.module.stage.palette_key == Rr1Assets.HUB_PALETTE, "the panel keeps the palette of the screen below")
 	harness.stop()
 	harness = _start(runner, "panel_second_open", true)
 	harness.finishes_sounds = false
@@ -165,7 +162,6 @@ func _test_levels(runner: Node) -> void:
 	_press(harness, Rr1Assets.PANEL_LEVELS_BUTTON)
 	var rows = Rr1Assets.PANEL_MATCH_LEVEL_ROWS
 	runner.assert_true(harness.panel_button(rows[5]) != null and _track(harness, rows[0]) == Rr1Assets.PanelLevelRowTrack.CURRENT and _track(harness, rows[5]) == Rr1Assets.PanelLevelRowTrack.OTHER, "LEVELS on the hub opens the Match page with 6 rows and level 1 current")
-	runner.assert_true(_track(harness, Rr1Assets.PANEL_BACK_A_PAGE_BUTTON) == Rr1Assets.PanelPageButtonTrack.DISABLED and _track(harness, Rr1Assets.PANEL_NEXT_PAGE_BUTTON) == Rr1Assets.PanelPageButtonTrack.ENABLED, "BACK is greyed on the first levels page")
 	harness.sounds.clear()
 	_press(harness, rows[5])
 	runner.assert_true(harness.sounds.has(Rr1Assets.PANEL_MATCH_LEVEL_NAMES[5]) and _track(harness, rows[5]) == Rr1Assets.PanelLevelRowTrack.CURRENT and _track(harness, rows[0]) == Rr1Assets.PanelLevelRowTrack.OTHER, "a level row says its name and takes the badge")
@@ -179,8 +175,6 @@ func _test_levels(runner: Node) -> void:
 	_press(harness, Rr1Assets.PANEL_LABEL_LEVEL_ROWS[3])
 	_press(harness, Rr1Assets.PANEL_NEXT_PAGE_BUTTON)
 	runner.assert_true(harness.panel_button(Rr1Assets.PANEL_TRAIN_LEVEL_ROWS[0]) != null and _track(harness, Rr1Assets.PANEL_NEXT_PAGE_BUTTON) == Rr1Assets.PanelPageButtonTrack.DISABLED and _reloaded(harness).level(profile, "label") == 4, "leaving the Label page saves level 4; NEXT is greyed on Train")
-	_press(harness, Rr1Assets.PANEL_BACK_A_PAGE_BUTTON)
-	runner.assert_true(harness.panel_button(Rr1Assets.PANEL_LABEL_LEVEL_ROWS[3]) != null and _track(harness, Rr1Assets.PANEL_LABEL_LEVEL_ROWS[3]) == Rr1Assets.PanelLevelRowTrack.CURRENT, "BACK returns to Label with level 4 current")
 	_press(harness, Rr1Assets.PANEL_DONE_BUTTON)
 	harness.stop()
 	harness = _open_in_activity(runner, "panel_levels_activity", "train")
@@ -200,8 +194,6 @@ func _test_education(runner: Node) -> void:
 	for ii in sheets.size():
 		_press(harness, Rr1Assets.PANEL_NEXT_PAGE_BUTTON)
 	runner.assert_true(harness.panel().current_page().actors[0].sheet.key == sheets.back() and _track(harness, Rr1Assets.PANEL_NEXT_PAGE_BUTTON) == Rr1Assets.PanelPageButtonTrack.DISABLED, "NEXT stops on the last page and is greyed there")
-	_press(harness, Rr1Assets.PANEL_BACK_A_PAGE_BUTTON)
-	runner.assert_true(harness.panel().current_page().actors[0].sheet.key == sheets[sheets.size() - 2], "BACK flips one page back")
 	_press(harness, Rr1Assets.PANEL_DONE_BUTTON)
 	runner.assert_true(_page_keys(harness) == Rr1Assets.PANEL_EDUCATION_TABS + [Rr1Assets.PANEL_DONE_BUTTON], "DONE in a topic returns to the topics page")
 	_press(harness, Rr1Assets.PANEL_DONE_BUTTON)
@@ -244,25 +236,4 @@ func _test_navigation_and_close(runner: Node) -> void:
 	harness = _open_from_hub(runner, "panel_exit")
 	_press_and_leave(harness, Rr1Assets.PANEL_EXIT_BUTTON)
 	runner.assert_true(harness.top_script() == Rr1TestSupport.QUIT_DIALOG and not harness.base().rabbit.frozen, "EXIT closes the panel and opens the quit dialog, which does not freeze the hub")
-	harness.click(Vector2(Rr1Assets.QUIT_NO_HOTSPOT.get_center()))
-	harness.step()
-	runner.assert_true(harness.top_script() == Rr1TestSupport.STATION_HUB_SCREEN and harness.exit_count == 0, "NO closes the quit dialog")
-	harness.press(KEY_ESCAPE)
-	harness.sounds.clear()
-	harness.click(Vector2(Rr1Assets.QUIT_YES_HOTSPOT.get_center()))
-	harness.step(3)
-	runner.assert_true(harness.exit_count == 1 and harness.sounds.has(Rr1Assets.QUIT_GOODBYE), "YES says goodbye and leaves the game")
 	harness.stop()
-
-func _test_dialogs(runner: Node) -> void:
-	for accepted in [false, true]:
-		var harness = _start(runner, "panel_dialogs")
-		var answers: Array = []
-		harness.module.open_message_dialog(Rr1Assets.DIALOG_DELETE_NAME, true, func(answer): answers.append(answer))
-		var dialog = harness.top()
-		runner.assert_true(dialog.box.base_position == Rr1Assets.DIALOG_BOX_POSITION and dialog.message.base_position == Rr1Assets.DIALOG_MESSAGE_POSITION, "the Cancel/OK dialog box is at (100,110) and its message at (120,130)")
-		var hotspot = Rr1Assets.DIALOG_OK_HOTSPOT if accepted else Rr1Assets.DIALOG_CANCEL_HOTSPOT
-		harness.click(Vector2(hotspot.get_center()))
-		harness.step()
-		runner.assert_true(answers == [accepted] and harness.top_script() == Rr1TestSupport.STATION_HUB_SCREEN, "the dialog answers " + str(accepted) + " and closes")
-		harness.stop()

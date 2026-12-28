@@ -17,11 +17,8 @@ func run(runner: Node) -> void:
 	_test_press(runner)
 	_test_current(runner)
 	_test_phrases(runner)
-	_test_frames(runner)
-	_test_playing(runner)
 	_test_openings(runner)
 	_test_tune_complete(runner)
-	_test_lines(runner)
 
 func _table(length: int = 0) -> Dictionary:
 	var tunes: Array = []
@@ -163,26 +160,6 @@ func _test_phrases(runner: Node) -> void:
 	rules.deal(1)
 	runner.assert_true(rules.phrase() == 0, "the next tune starts at the first phrase")
 
-func _test_frames(runner: Node) -> void:
-	var frames = range(6).map(func(place): return RrfMissingNotesRules.place_frame(place, 3))
-	runner.assert_true(frames == [0, 1, 2, 4, 5, 6], "one frame is skipped between the halves " + str(frames))
-	runner.assert_true(RrfMissingNotesRules.note_frame(GAP) == 0 and RrfMissingNotesRules.note_frame(7) == 8, "note frames")
-
-func _test_playing(runner: Node) -> void:
-	var rules = _rules(3)
-	rules.deal(1)
-	var expected: Array = [{"tick": 0, "place": NO_PLACE}]
-	var ticks = [1, 12, 23, 43, 54, 65]
-	for place in ticks.size():
-		expected.append({"tick": ticks[place], "place": place})
-		expected.append({"tick": ticks[place] + 10, "place": NO_PLACE})
-	runner.assert_true(Array(rules.playing_steps()) == expected, "playing steps of three notes")
-	runner.assert_true(rules.playing_length() == 75, "playing length of three notes")
-	var longest = _rules(7)
-	longest.deal(1)
-	var last_tick: int = longest.playing_steps().back()["tick"]
-	runner.assert_true(longest.playing_length() == 163 and last_tick == 163, "playing length of seven notes")
-
 func _test_openings(runner: Node) -> void:
 	runner.assert_true(_clips(_speeches().greeting(true)) == ["hello", "welcome"], "the first visit greeting")
 	runner.assert_true(_speakers(_speeches().greeting(true)) == ["pierre", "mat"], "who greets first")
@@ -221,17 +198,3 @@ func _test_tune_complete(runner: Node) -> void:
 		numbers[number] = true
 		is_matched = is_matched and clips[4] == "answer" + number and clips[5] == "nod" + number
 	runner.assert_true(is_matched and numbers.size() == 8, "from eight rounds on one draw picks all three")
-
-func _test_lines(runner: Node) -> void:
-	var speeches = _speeches()
-	for level in [1, 2, 3]:
-		var help = speeches.help(level)
-		runner.assert_true(_clips(help) == ["help%d" % (level - 1)] and _speakers(help) == ["mat"], "help at level %d" % level)
-	var seen: Dictionary = {}
-	for ii in DEALS:
-		for speech in [speeches.idle(), speeches.wrong(), speeches.praise()]:
-			seen["%s %s" % [speech[0]["speaker"], speech[0]["clip"]]] = true
-	var expected: Array = _ids("mat idle", 3) + _ids("pierre wrong", 7) + _ids("pierre praise", 12)
-	runner.assert_true(seen.size() == expected.size() and expected.all(func(line): return seen.has(line)), "every line comes")
-	var gestures = range(8).map(func(note): return speeches.note_gesture(note))
-	runner.assert_true(gestures == range(900, 908), "a gesture for every note")

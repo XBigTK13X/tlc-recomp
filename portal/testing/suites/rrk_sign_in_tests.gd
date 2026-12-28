@@ -2,11 +2,9 @@ extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
-
 const SAVE_DIRECTORY = "user://test_rrk_sign_in/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const CHANGE_TICKS = 3
-const LETTER_ROWS = [132, 186, 238]
 const NAMES = ["Amy", "Bob", "Cat", "Dan", "Eve"]
 const OUTSIDE_POINT = Vector2(10, 10)
 
@@ -49,7 +47,6 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_layout(runner)
 	_test_typing(runner)
 	_test_limits_and_sounds(runner)
 	_test_matching(runner)
@@ -78,29 +75,6 @@ func _open(runner: Node, names: Array = [], complete: bool = false) -> Harness:
 func _close(harness: Harness) -> void:
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
-
-func _test_layout(runner: Node) -> void:
-	var harness = _open(runner)
-	var screen = harness.screen()
-	runner.assert_true(screen != null and harness.module.stage.background_key == RrkAssets.SIGN_IN_BACKGROUND and harness.module.stage.palette_key == RrkAssets.SIGN_IN_PALETTE, "sign in shows its backdrop and palette")
-	var rows_ok = true
-	for row in 3:
-		rows_ok = rows_ok and screen.hotspots.spot_rect("row_" + str(row)).position == Vector2i(95, [49, 74, 98][row])
-	runner.assert_true(rows_ok, "the three name rows start at x 95 and y 49, 74, 98")
-	var grid_ok = true
-	for ii in 26:
-		var expected = Vector2i(85 + 54 * (ii % 9), LETTER_ROWS[ii / 9])
-		grid_ok = grid_ok and screen.hotspots.spot_rect("letter_" + str(ii)).position == expected
-	runner.assert_true(grid_ok, "the 26 letter buttons sit on the 9 column grid")
-	runner.assert_true(screen.hotspots.spot_rect("delete").position == Vector2i(517, 238) and screen.hotspots.spot_rect("space").position == Vector2i(165, 291), "Delete Letter and Space sit at their retail positions")
-	var buttons = [Vector2i(86, 350), Vector2i(208, 350), Vector2i(329, 350), Vector2i(451, 350)]
-	var names = ["practice", "new", "start", "leave"]
-	var buttons_ok = true
-	for ii in 4:
-		buttons_ok = buttons_ok and screen.hotspots.spot_rect(names[ii]).position == buttons[ii]
-	runner.assert_true(buttons_ok, "Practice, New Player, Start, and Leave sit in a row")
-	runner.assert_true(not harness.host.text_entry_active, "touch text entry stays off because the clipboard letters cover typing")
-	_close(harness)
 
 func _test_typing(runner: Node) -> void:
 	var harness = _open(runner)

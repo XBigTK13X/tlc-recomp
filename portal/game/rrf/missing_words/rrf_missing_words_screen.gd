@@ -268,7 +268,6 @@ func _end_speech() -> void:
 	else:
 		rules.settle()
 		board.refresh()
-		restart_idle()
 	refresh_cursor()
 
 func _turn_page() -> void:
@@ -286,7 +285,6 @@ func _finish_turn() -> void:
 	state = State.WAITING
 	var next = _after_turn
 	_after_turn = ""
-	restart_idle()
 	refresh_cursor()
 	if next == EXIT_SPOT:
 		_leave()
@@ -300,7 +298,6 @@ func _finish_turn() -> void:
 func _on_reward_done() -> void:
 	reward.complete(talk)
 	state = State.WAITING
-	restart_idle()
 	refresh_cursor()
 
 func _ask_for_board() -> void:

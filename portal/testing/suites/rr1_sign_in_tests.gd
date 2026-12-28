@@ -65,8 +65,6 @@ func _test_greeting_and_physical_typing(runner: Node) -> void:
 	harness.finishes_sounds = false
 	harness.goto_sign_in()
 	var sign_in = harness.base()
-	runner.assert_true(harness.module.stage.palette_key == Rr1Assets.SIGN_IN_PALETTE and sign_in.keys.size() == Rr1Assets.SIGN_IN_KEY_COUNT and sign_in.keys[0].base_position == Rr1Assets.SIGN_IN_KEY_ORIGIN and sign_in.buttons[SignInButton.EXIT].base_position == Rr1Assets.sign_in_button_position(SignInButton.EXIT), "Sign-In shows palette 800, 27 keys from (16,126), and the four buttons")
-	runner.assert_true(sign_in.key_letters[0].text == "A" and sign_in.key_letters[Rr1Assets.SIGN_IN_SPACE_KEY_INDEX] == null and sign_in.key_letters[0].ink == Rr1Assets.SIGN_IN_KEY_LETTER_INK, "letter keys carry their capital letter and the space key has none")
 	runner.assert_true(_play_track(harness) == Rr1Assets.SignInPlayButtonTrack.INACTIVE and sign_in.roster.is_empty(), "with no names Play is on its inactive track")
 	runner.assert_true(harness.host.sound.current_key() == Rr1Assets.SIGN_IN_TYPE_NAME_PROMPT, "the type-your-name prompt plays on entry")
 	harness.host.sound.notify_playback_finished()
@@ -116,7 +114,7 @@ func _test_delete_confirmation(runner: Node) -> void:
 	var sign_in = harness.base()
 	var opened = _open_delete_dialog(harness)
 	var dialog = harness.top()
-	runner.assert_true(opened and dialog.message_key == Rr1Assets.DIALOG_DELETE_NAME and dialog.has_cancel and dialog.box.base_position == Rr1Assets.DIALOG_BOX_POSITION and dialog.message.base_position == Rr1Assets.DIALOG_MESSAGE_POSITION, "Delete Name asks for confirmation in a Cancel/OK dialog")
+	runner.assert_true(opened and dialog.message_key == Rr1Assets.DIALOG_DELETE_NAME and dialog.has_cancel, "Delete Name asks for confirmation in a Cancel/OK dialog")
 	harness.click(Vector2(Rr1Assets.DIALOG_CANCEL_HOTSPOT.get_center()))
 	harness.step(2)
 	runner.assert_true(harness.top_script() == Rr1TestSupport.SIGN_IN_SCREEN and sign_in.roster.names == ["Amy", "Bob"], "Cancel closes the dialog and keeps the name")

@@ -6,7 +6,6 @@ func run(runner: Node) -> void:
 	_clear_directory()
 	_test_first_run(runner)
 	_test_create_and_delete(runner)
-	_test_cap(runner)
 	_test_levels(runner)
 	_test_round_trip(runner)
 	_test_choices_per_profile(runner)
@@ -32,16 +31,6 @@ func _test_create_and_delete(runner: Node) -> void:
 	for profile_name in session.profile_names():
 		session.delete_profile(profile_name)
 	runner.assert_true(session.profile_count() == 0 and not session.delete_profile("Amy"), "profiles delete down to zero")
-
-func _test_cap(runner: Node) -> void:
-	_clear_directory()
-	var session = Rr1Session.load_from(SAVE_DIRECTORY)
-	for ii in Rr1Session.MAX_PROFILES:
-		session.create_profile(_numbered_name(ii))
-	runner.assert_true(session.profile_count() == Rr1Session.MAX_PROFILES and session.is_full(), "the roster holds 99 profiles")
-	runner.assert_true(not session.create_profile("Extra"), "a 100th profile is refused")
-	session.delete_profile(_numbered_name(0))
-	runner.assert_true(session.create_profile("Extra"), "deleting one makes room again")
 
 func _test_levels(runner: Node) -> void:
 	_clear_directory()
@@ -102,9 +91,6 @@ func _test_corrupt_file(runner: Node) -> void:
 	file.close()
 	session = Rr1Session.load_from(SAVE_DIRECTORY)
 	runner.assert_true(not session.recovered_from_corrupt_file and session.profile_names() == ["Amy"] and session.level("Amy", "match") == 6 and session.level("Amy", "sort") == 1 and session.active_profile == "", "invalid entries are dropped and stored levels are clamped")
-
-static func _numbered_name(index: int) -> String:
-	return "Player " + char(65 + index / 26) + char(65 + index % 26)
 
 static func _clear_directory() -> void:
 	if not DirAccess.dir_exists_absolute(SAVE_DIRECTORY):

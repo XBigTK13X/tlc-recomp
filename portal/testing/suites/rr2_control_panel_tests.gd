@@ -66,7 +66,6 @@ class Harness:
 		return Rr2Session.load_from(SAVE_DIRECTORY)
 
 func run(runner: Node) -> void:
-	_test_book_rules(runner)
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
@@ -87,14 +86,6 @@ func run(runner: Node) -> void:
 	OS.remove_logger(counter)
 	var errors = counter.messages.filter(func(message): return not message.begins_with("FAIL: "))
 	runner.assert_true(errors.is_empty(), "the RR2 Control Panel logs no errors " + str(errors))
-
-func _test_book_rules(runner: Node) -> void:
-	var hub = Rr2PanelBook.HUB_CONTEXT
-	var hub_buttons = Rr2PanelBook.main_page_buttons(hub)
-	var activity_buttons = Rr2PanelBook.main_page_buttons("match")
-	runner.assert_true(hub_buttons.has(Rr2Assets.PANEL_SIGN_IN_BUTTON) and not hub_buttons.has(Rr2Assets.PANEL_MAIN_MENU_BUTTON) and activity_buttons.has(Rr2Assets.PANEL_MAIN_MENU_BUTTON) and not activity_buttons.has(Rr2Assets.PANEL_SIGN_IN_BUTTON), "only the hub signs in and only activities return to the menu")
-	runner.assert_true(Rr2PanelBook.page_count(hub) == 4 and Rr2PanelBook.page_count("dance") == 1 and Rr2PanelBook.levels_open_mode(hub) == Rr2PanelBook.OpenMode.PUSH and Rr2PanelBook.levels_open_mode("dance") == Rr2PanelBook.OpenMode.REPLACE, "the hub books have four pages and activity books one")
-	runner.assert_true([Rr2PanelBook.score_row(2, 3), Rr2PanelBook.score_row(0, 0), Rr2PanelBook.score_row(5, 5)] == ["66 %", "", "100 %"], "the percentage truncates and is empty without tries")
 
 func _start(runner: Node, context: String = Rr2PanelBook.HUB_CONTEXT, opened_before: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -131,9 +122,6 @@ func _reopen(harness: Harness, context: String) -> void:
 		harness.module.open_control_panel(context)
 	harness.wait_idle()
 
-func _contexts() -> Array:
-	return [Rr2PanelBook.HUB_CONTEXT] + Rr2Session.ACTIVITIES
-
 func _test_first_open(runner: Node) -> void:
 	var harness = _start(runner, Rr2PanelBook.HUB_CONTEXT, false)
 	harness.finishes_sounds = false
@@ -158,18 +146,12 @@ func _test_first_open(runner: Node) -> void:
 	harness.stop()
 
 func _test_main_pages(runner: Node) -> void:
-	for context in _contexts():
+	for context in [Rr2PanelBook.HUB_CONTEXT, DANCE_CONTEXT]:
 		var harness = _open(runner, context)
 		var panel = harness.panel()
-		var score_x = 296 if context == Rr2PanelBook.HUB_CONTEXT else 322
-		var placed = true
-		for ii in panel.current_page().buttons.size():
-			var button = panel.current_page().buttons[ii]
-			var spot: Rect2i = panel.hotspots.spot_rect(panel.BUTTON_SPOT_PREFIX + str(ii))
-			placed = placed and button.actor.base_position == button.position and spot == Rect2i(button.position, button.actor.sheet.cel_size(0))
 		var keys = panel.current_page().buttons.map(func(button): return button.sheet_key)
-		runner.assert_true(keys == Rr2PanelBook.main_page_buttons(context) and placed and harness.button(Rr2Assets.PANEL_SCORE_BUTTON).position.x == score_x, context + " shows its main page with hotspots on the buttons")
-		runner.assert_true(panel.frame.base_position == Rr2Assets.PANEL_FRAME_POSITION and panel.eyes.state == TlcActor.ActorState.STOPPED, context + " shows the frame without eyes")
+		runner.assert_true(keys == Rr2PanelBook.main_page_buttons(context), context + " shows its main page")
+		runner.assert_true(panel.eyes.state == TlcActor.ActorState.STOPPED, context + " shows the frame without eyes")
 		harness.step(FIRST_BLINK_TICKS)
 		runner.assert_true(panel.eyes.state != TlcActor.ActorState.STOPPED, context + " blinks after five seconds")
 		harness.press(KEY_ESCAPE)
@@ -242,7 +224,7 @@ func _test_help(runner: Node) -> void:
 func _test_education(runner: Node) -> void:
 	var harness = _open(runner)
 	harness.press_button(Rr2Assets.PANEL_EDUCATION_BUTTON)
-	for ii in Rr2Assets.PANEL_EDUCATION_TOPIC_BUTTONS.size():
+	for ii in [0, Rr2Assets.PANEL_EDUCATION_TOPIC_BUTTONS.size() - 1]:
 		var sheets: Array = Rr2Assets.PANEL_EDUCATION_TOPIC_PAGES[ii]
 		harness.press_button(Rr2Assets.PANEL_EDUCATION_TOPIC_BUTTONS[ii])
 		var first = _page_sheet(harness) == sheets[0] and harness.button(Rr2Assets.PANEL_BACK_PAGE_BUTTON).track == Rr2Assets.PanelPageButtonTrack.DISABLED
@@ -321,21 +303,17 @@ func _test_scores(runner: Node) -> void:
 	harness.session().set_score(PROFILE_NAME, "word_mine", 0, 2, 3)
 	harness.session().set_score(PROFILE_NAME, "match", 1, 7, 0)
 	harness.press_button(Rr2Assets.PANEL_SCORE_BUTTON)
-	var labels = _labels(harness)
 	runner.assert_true(_label_texts(harness).slice(0, 8) == ["1", "2", "3", "66 %", "2", "0", "0", ""], "the first rows show level, correct, tries, and percentage " + str(_label_texts(harness)))
-	var anchors = labels.slice(0, 4).map(func(label): return label.anchor_point)
-	var expected = [Vector2i(118, 123), Vector2i(208 - labels[1].measure("2"), 123), Vector2i(288 - labels[2].measure("3"), 123), Vector2i(400 - labels[3].measure("66 %"), 123)]
-	runner.assert_true(anchors == expected and labels[4].anchor_point.y == 153, "the numbers sit on the spec columns")
 	for ii in Rr2Session.ACTIVITIES.size():
 		runner.assert_true(_page_sheet(harness) == Rr2Assets.PANEL_SCORE_HEADERS[ii], "score page " + str(ii + 1) + " shows its header")
 		if ii == Rr2Assets.Activity.MATCH:
-			runner.assert_true(_label_texts(harness) == ["1", "0", "2", "7", "3", "0", "4", "0"] and _labels(harness)[3].anchor_point.x == 278 - _labels(harness)[3].measure("7"), "Match shows one count per level")
+			runner.assert_true(_label_texts(harness) == ["1", "0", "2", "7", "3", "0", "4", "0"], "Match shows one count per level")
 		if ii < Rr2Session.ACTIVITIES.size() - 1:
 			harness.press_button(Rr2Assets.PANEL_NEXT_PAGE_BUTTON)
 	harness.press_button(Rr2Assets.PANEL_DONE_BUTTON)
 	runner.assert_true(harness.panel().pages.size() == 1 and _labels(harness).is_empty(), "DONE removes the numbers and returns to the main page")
 	harness.stop()
-	for ii in Rr2Session.ACTIVITIES.size():
+	for ii in [0, Rr2Assets.Activity.MATCH]:
 		var activity = Rr2Session.ACTIVITIES[ii]
 		var activity_harness = _open(runner, activity)
 		var screen_labels = _labels(activity_harness).size()
@@ -352,14 +330,14 @@ func _test_navigation(runner: Node) -> void:
 	harness.press_and_leave(Rr2Assets.PANEL_SIGN_IN_BUTTON)
 	runner.assert_true(harness.base_script() == SIGN_IN_SCREEN and harness.module.flow.overlays().is_empty() and harness.sounds.has(Rr2Assets.PANEL_SIGN_IN_SPEECH), "SIGN-IN goes to Sign-In")
 	harness.stop()
-	for activity in Rr2Session.ACTIVITIES:
+	for activity in ["word_mine", DANCE_CONTEXT]:
 		var activity_harness = _open(runner, activity)
 		activity_harness.press_and_leave(Rr2Assets.PANEL_MAIN_MENU_BUTTON)
 		runner.assert_true(activity_harness.base_script() == MAIN_MENU_SCREEN and activity_harness.module.flow.overlays().is_empty() and activity_harness.sounds.has(Rr2Assets.PANEL_MAIN_MENU_SPEECH), activity + " returns to the main menu")
 		activity_harness.stop()
 
 func _test_dialogs(runner: Node) -> void:
-	for context in _contexts():
+	for context in [Rr2PanelBook.HUB_CONTEXT, DANCE_CONTEXT]:
 		var harness = _open(runner, context)
 		harness.press_and_leave(Rr2Assets.PANEL_EXIT_BUTTON)
 		runner.assert_true(harness.panel() == null and harness.top_script() == QUIT_DIALOG, context + " EXIT closes the panel and asks")

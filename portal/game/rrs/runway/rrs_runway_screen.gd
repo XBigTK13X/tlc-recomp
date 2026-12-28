@@ -96,6 +96,8 @@ func on_pointer(event: InputEventMouse) -> bool:
 
 func _on_control_pressed(control_name: String) -> void:
 	_tapped[control_name] = true
+	if not has_left:
+		_skip_tune()
 
 func _skip_tune() -> void:
 	if _finale != null:

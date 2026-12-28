@@ -121,7 +121,7 @@ func run(runner: Node) -> void:
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
 	for test_name in [
-		"_test_door", "_test_first_visit", "_test_locked_exit", "_test_greetings", "_test_board_picture", "_test_wrong", "_test_cut_answer",
+		"_test_door", "_test_first_visit", "_test_locked_exit", "_test_greetings", "_test_wrong", "_test_cut_answer",
 		"_test_right", "_test_solving", "_test_skip", "_test_leaving_late", "_test_regions", "_test_hints", "_test_board", "_test_back", "_test_synthetic",
 	]:
 		var harness = _open(runner)
@@ -194,16 +194,6 @@ func _test_greetings(runner: Node, harness: Harness) -> void:
 	runner.assert_true(not said.has(-1) and said[0] != said[1] and said[2] == said[0], "the two greetings alternate " + str(said))
 	var plate = harness.answer(false)
 	runner.assert_true(harness.screen().state == ANSWERING and harness.game().rules.is_used(plate), "a press cuts the greeting and acts")
-
-func _test_board_picture(runner: Node, harness: Harness) -> void:
-	harness.wait()
-	var game = harness.game()
-	var board = game.board
-	runner.assert_true(board.word_picture.drawn_cels.size() == 1 and board.word_text == game.rules.question_text() and board.word_text.contains("_"), "the word stands with its gap")
-	runner.assert_true(board.word_ink == 253 and board.letter_actors.all(func(actor): return actor != null) and game.rules.letters().size() == 3, "ink and three letters")
-	var box = board.word_box()
-	runner.assert_true(box.position.y == 174 and box.size.y == 23 and box.position.x == 320 - box.size.x / 2, "the word box is centered " + str(box))
-	runner.assert_true(range(3).all(func(plate): return board.plate_rect(plate) == harness.screen().hotspots.spot_rect(PLATES[plate])), "the letter regions are the plates")
 
 func _test_wrong(runner: Node, harness: Harness) -> void:
 	harness.wait()

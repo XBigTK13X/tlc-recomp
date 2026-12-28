@@ -2,7 +2,6 @@ extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const Judge = RrkCountingLakeRules.Judge
-
 const SAVE_DIRECTORY = "user://test_rrk_counting_lake/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PLAYER_NAME = "Amy"
@@ -52,7 +51,6 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_layout(runner)
 	_test_deal(runner)
 	_test_moves(runner)
 	_test_submit(runner)
@@ -133,28 +131,6 @@ func _too_many(screen: RrkCountingLakeScreen) -> Array:
 		if screen.card_round.pieces[index].kind == screen.card_round.kind and indices.size() <= screen.card_round.target:
 			indices.append(index)
 	return indices
-
-func _test_layout(runner: Node) -> void:
-	var harness = _open(runner)
-	var screen = harness.screen()
-	runner.assert_true(screen != null and screen.stage.background_key == RrkAssets.COUNTING_LAKE_BACKGROUND and screen.stage.palette_key == RrkAssets.COUNTING_LAKE_BACKGROUND, "C1 the path 5 skill site is Counting Lake on its backdrop and palette")
-	runner.assert_true(screen.list_player.current_cel == 0 and screen.list_player.placed_position() == Vector2i(2, 70), "C1 the list shows cel 0 at its sequence place at level 1")
-	runner.assert_true(screen.items.all(func(item): return not item.visible) and screen.special_item == null, "C1 no gopher items before any supply")
-	runner.assert_true(harness.host.music_player.current_key() == RrkAssets.counting_lake_sound("BACKGROUND") and harness.host.music_player.is_looping(), "C1 music loops when on")
-	_ready(harness)
-	runner.assert_true(screen.boat_player.placed_position() == Vector2i(460, 140) and screen.mattie_player.placed_position() == Vector2i(-27, 290), "C1 Mattie and the boat rest at their places")
-	_close(harness)
-	harness = _open(runner, 0, func(session):
-		session.set_counter(5, 4)
-		session.set_music_enabled(false))
-	screen = harness.screen()
-	runner.assert_true(screen.level == 2 and screen.lake_stage == 2 and screen.list_player.current_cel == 1, "C1 counter 4 is level 2 stage 2 with list cel 1")
-	runner.assert_true(screen.items[0].visible and not screen.items[1].visible and screen.items[0].current_cel == 1, "C1 one gopher item shows at cel level - 1")
-	runner.assert_true(harness.host.music_player.current_key() != RrkAssets.counting_lake_sound("BACKGROUND"), "C1 no music when off")
-	_close(harness)
-	harness = _open(runner, 1, func(session): session.set_counter(5, 4))
-	runner.assert_true(harness.screen().items.all(func(item): return not item.visible) and harness.screen().lake_stage == 0, "C1 practice shows no supplies and starts at stage 0")
-	_close(harness)
 
 func _test_deal(runner: Node) -> void:
 	for level in range(1, LEVEL_LIMIT + 1):

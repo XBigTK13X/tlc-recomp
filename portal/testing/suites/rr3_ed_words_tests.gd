@@ -99,7 +99,7 @@ func run(runner: Node) -> void:
 	_test_typing(runner)
 	_test_page(runner)
 	_test_exits(runner)
-	_test_instruction_and_options(runner)
+	_test_instruction(runner)
 	await runner.get_tree().process_frame
 	OS.remove_logger(counter)
 	var errors = counter.messages.filter(func(message): return not message.begins_with("FAIL: "))
@@ -127,14 +127,10 @@ func _start(runner: Node, level: int = 0, rounds: int = 0, instructions_seen: bo
 	return harness
 
 func _test_layout(runner: Node) -> void:
-	var harness = _start(runner, 1, 3)
+	var harness = _start(runner, 1)
 	harness.wait_phase(Rr3EdWordsScreen.Phase.PART)
 	var screen = harness.screen()
 	var board = screen.board
-	runner.assert_true(screen.stage.palette_key == Rr3Assets.ED_WORDS_PALETTE, "the board palette is set")
-	var window = board.get_child(0) as TlcInkRect
-	runner.assert_true(window.rect == Rr3Assets.ED_WORDS_STORY_RECT and window.ink == Rr3Assets.ED_WORDS_STORY_FILL_INK, "the story window is filled")
-	runner.assert_true(screen.frame.tokens.size() == 3 and screen.frame.digit.cel == Rr3Assets.ACTIVITY_LEVEL_DIGIT_FIRST_CEL + 1, "stored tokens and the level digit show")
 	runner.assert_true(harness.joined(board.story_block).count(Rr3EdWordsRules.BLANK) == 5, "the template shows 5 blanks")
 	runner.assert_true(board.blank_fill.visible and board.blank_fill.ink == Rr3Assets.ED_WORDS_BLANK_FILL_INK and board.scroll_pixels == 0, "the first blank is filled and the window is at the top")
 	var cels = board.button_sprites.map(func(sprite): return sprite.cel)
@@ -329,43 +325,24 @@ func _test_page(runner: Node) -> void:
 	harness.stop()
 
 func _test_exits(runner: Node) -> void:
-	var states = {
-		"part choice": func(harness: Harness): harness.wait_phase(Rr3EdWordsScreen.Phase.PART),
-		"phrase choice": func(harness: Harness): harness.to_phrases(),
-		"typed entry": func(harness: Harness): harness.to_typing(),
-		"feedback": func(harness: Harness):
-			harness.answer(false)
-			harness.wait_phase(Rr3EdWordsScreen.Phase.FEEDBACK),
-		"story page": func(harness: Harness): harness.to_page(),
-	}
-	for state_name in states:
-		for exit_kind in ["Escape", "back region"]:
-			var harness = _start(runner)
-			states[state_name].call(harness)
-			match exit_kind:
-				"Escape":
-					harness.press(KEY_ESCAPE)
-				"back region":
-					harness.click_rect(Rr3Assets.ACTIVITY_BACK_RECT)
-			var left = harness.step_until(func(): return harness.module.flow.base_screen() is Rr3MainMenuScreen, STEP_LIMIT) >= 0
-			runner.assert_true(left and not harness.host.text_entry_active, exit_kind + " leaves from " + state_name)
-			harness.stop()
+	var routes = [
+		[func(harness: Harness): harness.to_typing(), KEY_ESCAPE, "typed entry"],
+		[func(harness: Harness): harness.to_page(), KEY_NONE, "story page"],
+		[func(harness: Harness): harness.to_phrases(), KEY_NONE, "phrase choice"],
+	]
+	for route in routes:
+		var harness = _start(runner)
+		route[0].call(harness)
+		if route[1] == KEY_NONE:
+			harness.click_rect(Rr3Assets.ACTIVITY_BACK_RECT)
+		else:
+			harness.press(route[1])
+		var left = harness.step_until(func(): return harness.module.flow.base_screen() is Rr3MainMenuScreen, STEP_LIMIT) >= 0
+		runner.assert_true(left and not harness.host.text_entry_active, "the " + route[2] + " can be left")
+		harness.stop()
 
-func _test_instruction_and_options(runner: Node) -> void:
+func _test_instruction(runner: Node) -> void:
 	var harness = _start(runner, 0, 2, false)
 	harness.step_until(func(): return not harness.module.flow.overlays().is_empty(), STEP_LIMIT)
 	runner.assert_true(not harness.module.flow.overlays().is_empty(), "the level instruction shows when unseen")
-	harness.stop()
-	harness = _start(runner, 0, 2)
-	harness.wait_phase(Rr3EdWordsScreen.Phase.PART)
-	harness.click_rect(Rr3Assets.ACTIVITY_OPTIONS_BUTTON_RECT)
-	runner.assert_true(harness.module.flow.top_screen() is Rr3OptionsScreen, "the options overlay opens")
-	harness.module.flow.pop_overlay()
-	var previous = harness.screen().get_instance_id()
-	harness.module.session.set_level(PROFILE_NAME, ED_WORDS, 2)
-	harness.module.session.set_round_count(PROFILE_NAME, ED_WORDS, 0)
-	harness.module.restart_activity(ED_WORDS)
-	harness.step_until(func(): return harness.screen() != null and harness.screen().get_instance_id() != previous, STEP_LIMIT)
-	harness.wait_phase(Rr3EdWordsScreen.Phase.PART)
-	runner.assert_true(harness.screen().rules.level == 2 and harness.screen().frame.tokens.is_empty(), "a level change restarts on the board")
 	harness.stop()

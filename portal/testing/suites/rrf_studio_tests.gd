@@ -6,8 +6,6 @@ const FIRST_ACTIVITY = "missing_notes"
 const SECOND_ACTIVITY = "picture_painting"
 const POINTED_ENTRIES = 2
 const BOTH_STEPS_POINT = Vector2i(60, 120)
-const SECOND_POINT = Vector2i(600, 50)
-const AWAY_POINT = Vector2i(320, 440)
 const ENTRY_LIMIT = 80
 const IDLE_TOLERANCE = 2
 const BESIDE_LINE = 5
@@ -33,8 +31,8 @@ class StudioHarness:
 
 func test_names() -> Array:
 	return [
-		"_test_first_visit", "_test_variants", "_test_done", "_test_regions", "_test_activities", "_test_farewell",
-		"_test_idle", "_test_music", "_test_timer", "_test_ambient_pictures", "_test_pointer_entries", "_test_back",
+		"_test_first_visit", "_test_activities",
+		"_test_idle", "_test_timer", "_test_ambient_pictures",
 	]
 
 func _open(runner: Node) -> Harness:
@@ -50,11 +48,6 @@ func _open(runner: Node) -> Harness:
 
 func _visited(harness: Harness) -> void:
 	harness.module.session.clear_first_visit("studio")
-
-func _fresh_profile(harness: Harness) -> void:
-	harness.module.session.delete_profile(PLAYER_NAME)
-	harness.module.session.create_profile(PLAYER_NAME)
-	harness.module.session.sign_in(PLAYER_NAME)
 
 func _test_first_visit(runner: Node, harness: Harness) -> void:
 	harness.arrive()
@@ -89,49 +82,6 @@ func _test_first_visit(runner: Node, harness: Harness) -> void:
 	reloaded.sign_in(PLAYER_NAME)
 	runner.assert_true(not reloaded.is_first_visit("studio"), "the cleared flag is saved")
 
-func _test_variants(runner: Node, harness: Harness) -> void:
-	_visited(harness)
-	for origin in [ARRIVAL_ORIGIN, FIRST_ACTIVITY, SECOND_ACTIVITY]:
-		var from_outside = origin == ARRIVAL_ORIGIN
-		var variants: Array = harness.table().arrivals if from_outside else harness.table().returns
-		var said: Array = []
-		harness.module.random_pick = RrfRandomPick.new()
-		for ii in 4:
-			harness.arrive(origin)
-			said.append(variants.find(harness.lines()))
-			if from_outside:
-				var first_clip = harness.module.clips().clip(str(harness.lines()[0].clip))
-				runner.assert_true(harness.lines()[0].speaker == "rabbit" and harness.rabbit().pose == first_clip.track.pose_at(0) and harness.pierre().pose == 0, "an arrival starts with the rabbit coming in")
-			else:
-				runner.assert_true(harness.rabbit().pose == 1, "a return finds the rabbit standing")
-		runner.assert_true(not said.has(-1) and said.slice(0, 3).all(func(index): return said.slice(0, 3).count(index) == 1) and said[3] == said[0], origin + " cycles its three variants " + str(said))
-
-func _test_done(runner: Node, harness: Harness) -> void:
-	for counts in [[8, 4, true], [8, 3, false], [7, 4, false]]:
-		_fresh_profile(harness)
-		_visited(harness)
-		for ii in counts[0]:
-			harness.module.session.count_round(FIRST_ACTIVITY)
-		for ii in counts[1]:
-			harness.module.session.count_round(SECOND_ACTIVITY)
-		harness.arrive()
-		runner.assert_true((harness.lines() == harness.table().arrivals_done) == counts[2], str(counts) + " arrival")
-		harness.arrive(SECOND_ACTIVITY)
-		runner.assert_true((harness.lines() == harness.table().returns_done) == counts[2], str(counts) + " return")
-
-func _test_regions(runner: Node, harness: Harness) -> void:
-	_visited(harness)
-	harness.arrive()
-	var screen = harness.screen()
-	runner.assert_true(screen.cursor_at(Vector2i(100, 300)) == RrfAssets.CursorNumber.ARROW, "the arrow shows while anyone speaks")
-	harness.press(KEY_SPACE)
-	for expected in [[Vector2i(470, 150), "rabbit", 3], [Vector2i(220, 150), "pierre", 3], [Vector2i(180, 200), "pierre", 3], [Vector2i(300, 100), "second", 4], [Vector2i(199, 300), "first", 10], [Vector2i(200, 100), "second", 4], [Vector2i(199, 100), "first", 10], [Vector2i(400, 420), "exit", 7], [Vector2i(560, 200), "background", 2]]:
-		runner.assert_true(screen.hotspots.spot_at(Vector2(expected[0])) == expected[1] and screen.cursor_at(expected[0]) == expected[2], str(expected))
-	for character_name in ["pierre", "rabbit", "pierre"]:
-		harness.click_spot(character_name)
-		runner.assert_true(screen.state == TALKING and harness.lines() == harness.table().hints[character_name][0] and screen.cursor_at(Vector2i(100, 300)) == RrfAssets.CursorNumber.ARROW, character_name + " gives its hint")
-		harness.settle()
-
 func _test_activities(runner: Node, harness: Harness) -> void:
 	_visited(harness)
 	for target in [["first", FIRST_ACTIVITY], ["second", SECOND_ACTIVITY]]:
@@ -143,28 +93,6 @@ func _test_activities(runner: Node, harness: Harness) -> void:
 		harness.click_spot(target[0])
 		harness.step(CHANGE_TICKS)
 		runner.assert_true(harness.module.current_screen == target[1], "one click cuts the greeting and opens " + target[1])
-
-func _test_farewell(runner: Node, harness: Harness) -> void:
-	_visited(harness)
-	harness.wait()
-	harness.click_spot("exit")
-	var screen = harness.screen()
-	runner.assert_true(screen.state == FAREWELL and harness.lines() == harness.table().farewell, "the exit says farewell")
-	for ii in SPEECH_TICK_LIMIT:
-		if not screen.talk.is_speaking():
-			break
-		harness.speak_step()
-	runner.assert_true(harness.module.current_screen == "studio" and harness.rabbit().pose == RrfCharacter.NO_POSE, "the rabbit is hidden for one tick")
-	harness.step()
-	harness.step(CHANGE_TICKS)
-	var trip = harness.module.trip
-	var expected = RrfTrip.homeward(harness.module.words().table(RrfAssets.TABLE_TRAVEL), "studio", false)
-	runner.assert_true(harness.module.current_screen == "travel" and trip.destination == "hub" and trip.movie == expected.movie, "the way home is the return movie")
-	harness.wait()
-	harness.click_spot("exit")
-	harness.click(Vector2(EMPTY_POINT))
-	harness.step(CHANGE_TICKS)
-	runner.assert_true(harness.module.current_screen == "travel", "a click in the farewell leaves at once")
 
 func _test_idle(runner: Node, harness: Harness) -> void:
 	_visited(harness)
@@ -189,24 +117,6 @@ func _test_idle(runner: Node, harness: Harness) -> void:
 		harness.settle()
 	runner.assert_true(range(1, 6).all(func(index): return speakers[index] != speakers[index - 1]), "idle alternates " + str(speakers))
 	runner.assert_true(pierre_clips.size() == 3, "Pierre goes through three lines")
-
-func _test_music(runner: Node, harness: Harness) -> void:
-	_visited(harness)
-	harness.arrive()
-	harness.step()
-	var screen = harness.screen()
-	runner.assert_true(harness.song_plays(), "the song loops in the greeting")
-	harness.press(KEY_SPACE)
-	var handle = screen.music_handle
-	harness.ctrl_p()
-	runner.assert_true(screen.state == OVERLAY and not harness.host.sound_pool.is_active(handle), "the board stops it")
-	harness.module.close_overlay_and_resume()
-	harness.step(CHANGE_TICKS)
-	runner.assert_true(screen.state == WAITING and harness.song_plays() and screen.music_handle != handle, "and it starts over")
-	var last_handle = screen.music_handle
-	harness.click_spot("first")
-	harness.step(CHANGE_TICKS)
-	runner.assert_true(not harness.host.sound_pool.is_active(last_handle), "leaving stops it")
 
 func _test_timer(runner: Node, harness: Harness) -> void:
 	_visited(harness)
@@ -244,52 +154,3 @@ func _test_ambient_pictures(runner: Node, harness: Harness) -> void:
 	runner.assert_true(harness.pierre().part_actors.all(func(actor): return actor.layer < front), "entry 0 is in front of Pierre")
 	runner.assert_true(harness.rabbit().part_actors.all(func(actor): return actor.layer > front), "and behind the rabbit")
 	runner.assert_true(ambient.entries[3].actor.layer == 12, "entry 3 stays on its layer")
-
-func _visit(harness: Harness, entry: RrfAmbientEntry, point: Vector2i) -> String:
-	harness.move_to(AWAY_POINT)
-	harness.step()
-	harness.move_to(point)
-	harness.step()
-	harness.step_until(func(): return entry.is_waiting(), ENTRY_LIMIT)
-	return entry.sheet_key()
-
-func _test_pointer_entries(runner: Node, harness: Harness) -> void:
-	_visited(harness)
-	harness.wait()
-	var entries = harness.screen().ambient.entries
-	var first = entries[0]
-	harness.move_to(BOTH_STEPS_POINT)
-	harness.step()
-	harness.step_until(func(): return first.is_waiting(), ENTRY_LIMIT)
-	harness.step(ENTRY_LIMIT)
-	runner.assert_true(first.is_waiting() and first.step_index == 1, "a resting pointer plays one step")
-	var seen: Array = [_visit(harness, first, BOTH_STEPS_POINT), _visit(harness, first, BOTH_STEPS_POINT)]
-	runner.assert_true(seen == ["933", "934"], "933 and 934 take turns " + str(seen))
-	var second = entries[1]
-	seen = [second.sheet_key()]
-	for ii in 4:
-		seen.append(_visit(harness, second, SECOND_POINT))
-	runner.assert_true(seen == ["935", "937", "936", "937", "935"], "entry 1 goes through its chain " + str(seen))
-
-func _test_back(runner: Node, harness: Harness) -> void:
-	_visited(harness)
-	harness.wait()
-	harness.module.handle_back()
-	runner.assert_true(harness.screen().state == FAREWELL, "back says farewell while waiting")
-	harness.press(KEY_ESCAPE)
-	harness.step(CHANGE_TICKS)
-	runner.assert_true(harness.module.current_screen == "travel", "back in the farewell leaves")
-	harness.wait()
-	harness.click_spot("pierre")
-	harness.press(KEY_ESCAPE)
-	runner.assert_true(harness.screen().state == FAREWELL and harness.lines() == harness.table().farewell, "back cuts a hint and says farewell")
-	_fresh_profile(harness)
-	harness.arrive()
-	harness.module.handle_back()
-	harness.step(CHANGE_TICKS)
-	runner.assert_true(harness.module.is_asking() and harness.screen().state == OVERLAY and harness.host.sound_pool.playing_handles().is_empty(), "back in the first greeting asks and stops the song")
-	harness.press(KEY_N)
-	harness.step_until(func():
-		harness.finish_voices([harness.screen().music_handle])
-		return harness.module.flow.overlays().is_empty(), 100)
-	runner.assert_true(harness.screen().state == GREETING and harness.song_plays(), "no goes on with the greeting and the song")

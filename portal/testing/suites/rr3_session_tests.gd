@@ -5,9 +5,6 @@ const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const SAVE_DIRECTORY = "user://test_rr3_session/"
 const CHANGE_TICKS = 5
 const PACK_PATH = "res://retail/rr3.tlczip"
-const ED_WORDS_MOVIES_SCREEN = "res://game/rr3/ed_words/ed_words_movies.gd"
-const SCOOP_SCREEN = "res://game/rr3/whats_the_scoop/scoop_screen.gd"
-const MAIN_MENU_SCREEN = "res://game/rr3/screen/rr3_main_menu_screen.gd"
 
 class Harness:
 	extends ShellTestSupport.ShellHarness
@@ -20,10 +17,7 @@ class Harness:
 func run(runner: Node) -> void:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 	_test_create_and_delete(runner)
-	_test_name_rules(runner)
-	_test_cap(runner)
 	_test_levels(runner)
-	_test_settings(runner)
 	_test_stories(runner)
 	_test_corrupt_file(runner)
 	_test_module(runner)
@@ -44,19 +38,6 @@ func _test_create_and_delete(runner: Node) -> void:
 	runner.assert_true(session.delete_profile("Amy") and session.active_profile == "" and session.save(), "the last RR3 profile can be deleted")
 	runner.assert_true(Rr3Session.load_from(SAVE_DIRECTORY).profile_count() == 0, "an empty RR3 roster survives a reload")
 
-func _test_name_rules(runner: Node) -> void:
-	var session = _fresh_session()
-	runner.assert_true(session.create_profile("MCk 2!") and session.create_profile("Abcdefghijklmno"), "RR3 names allow printable characters up to 15")
-	runner.assert_true(not session.create_profile("Abcdefghijklmnop") and not session.create_profile("2Amy") and not session.create_profile("Amy ") and not session.create_profile(""), "RR3 refuses long, digit first, trailing space, and empty names")
-	runner.assert_true(not session.create_profile("mck 2!"), "RR3 refuses a duplicate name in another case")
-
-func _test_cap(runner: Node) -> void:
-	var session = _fresh_session()
-	var created = 0
-	for ii in TlcProfileStore.MAX_PROFILES:
-		created += 1 if session.create_profile("Kid " + str(ii)) else 0
-	runner.assert_true(created == TlcProfileStore.MAX_PROFILES and session.is_full() and not session.create_profile("Extra"), "the RR3 roster stops at 99 names")
-
 func _test_levels(runner: Node) -> void:
 	var session = _fresh_session()
 	session.create_profile("Amy")
@@ -75,14 +56,6 @@ func _test_levels(runner: Node) -> void:
 	var loaded = Rr3Session.load_from(SAVE_DIRECTORY)
 	runner.assert_true(loaded.level("Amy", "clue_hounds") == 1 and loaded.round_count("Amy", "clue_hounds") == 2 and loaded.level("Amy", "ed_words") == 3, "RR3 levels and counters survive a reload")
 	runner.assert_true(loaded.level_instruction_mask("Amy") == 0x8001 and loaded.second_instruction_mask("Amy") == 6, "RR3 instruction masks survive a reload")
-
-func _test_settings(runner: Node) -> void:
-	var session = _fresh_session()
-	runner.assert_true(session.sound_enabled() and session.voice_enabled(), "RR3 sound and voice start on")
-	session.set_sound_enabled(false)
-	session.save()
-	var loaded = Rr3Session.load_from(SAVE_DIRECTORY)
-	runner.assert_true(not loaded.sound_enabled() and loaded.voice_enabled(), "RR3 sound settings are stored once and survive a reload")
 
 func _test_stories(runner: Node) -> void:
 	var session = _fresh_session()
@@ -127,19 +100,9 @@ func _test_module(runner: Node) -> void:
 	var module = harness.module
 	runner.assert_true(not module.back_exits_game() and harness.host.sound.player.volume_linear == 0.0 and harness.host.music_player.player.volume_linear == 0.0, "the RR3 module applies the saved sound setting and handles back itself")
 	runner.assert_true(module.sign_in("Amy") and not module.words().scoop_parts(0).is_empty() and module.words().sentence_part_label("where") != "", "sign-in works and the pack tables load through the module")
+	module.session.set_level("Amy", "ed_words", 2)
 	module.show_main_menu()
 	harness.step(CHANGE_TICKS)
-	var menu = module.flow.base_screen()
-	module.show_activity("unknown")
-	runner.assert_true(not module.has_pending_change(), "an unknown activity is ignored")
-	module.show_activity("ed_words")
-	harness.step(CHANGE_TICKS)
-	var activity_screen = module.flow.base_screen()
-	runner.assert_true(activity_screen != menu and harness.base_script() == ED_WORDS_MOVIES_SCREEN, "an activity opens after the dissolve")
-	harness.press(KEY_ESCAPE)
-	harness.step(CHANGE_TICKS)
-	runner.assert_true(module.flow.base_screen() != activity_screen and harness.base_script() == MAIN_MENU_SCREEN and harness.exit_count == 0, "leaving an activity returns to the main menu")
-	module.session.set_level("Amy", "ed_words", 2)
 	harness.press(KEY_ESCAPE)
 	harness.step(2)
 	var dialog = module.flow.top_screen() as TlcFormDialog

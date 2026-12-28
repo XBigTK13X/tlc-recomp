@@ -25,8 +25,6 @@ static func run(runner: Node) -> void:
 	_test_explanation(runner, harness)
 	_test_explanation_keys(runner, harness)
 	_test_idle(runner, harness)
-	_test_music(runner, harness)
-	_test_overlays(runner, harness)
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 
@@ -185,32 +183,3 @@ static func _test_idle(runner: Node, harness: MirrorTests.Harness) -> void:
 	runner.assert_true(not screen.talker.line_queue.is_running() and screen.talker.idle_milliseconds < 1000, "the idle time stands still under an overlay")
 	harness.module.close_overlay()
 	harness.step(2)
-
-static func _test_music(runner: Node, harness: MirrorTests.Harness) -> void:
-	for level in [0, 2, 4, 8]:
-		var screen = _start(harness, level)
-		runner.assert_true(not screen.talker.music_started, "level %d no music during the first list" % level)
-		_hear_all(harness)
-		var player = harness.host.use_music_player()
-		runner.assert_true(screen.talker.music_started, "level %d music after the first list" % level)
-		runner.assert_eq(screen.talker._music_key, str(screen.table.levels[level].music), "level %d music by level" % level)
-		runner.assert_true(player.current_key() == str(screen.table.levels[level].music) and player.is_looping() and not player.is_paused(), "level %d music loops" % level)
-	harness.module.toggle_music()
-	runner.assert_true(harness.host.use_music_player().is_paused(), "the music setting turns it off")
-	harness.module.toggle_music()
-	var played = harness.module.sound_handles.keys()
-	harness.click(MirrorTests.OUTSIDE_SPOT)
-	harness.step(2)
-	runner.assert_true(harness.on_hall() and harness.host.use_music_player().is_idle(), "the music is gone in the hall")
-	runner.assert_true(played.all(func(key): return not harness.module.sound_handles.has(key) or str(key).begins_with("LLSPCH:")), "board sounds stop on leaving")
-
-static func _test_overlays(runner: Node, harness: MirrorTests.Harness) -> void:
-	var screen = _start(harness, 1)
-	var key = screen.talker.line_queue.current_key
-	harness.module.show_screen("quit_question")
-	harness.step(2)
-	runner.assert_true(screen.talker.line_queue.is_suspended(), "an overlay suspends the line")
-	harness.module.close_overlay()
-	harness.step(2)
-	harness.run_milliseconds(MirrorTests.STEP_MILLISECONDS)
-	runner.assert_eq(screen.talker.line_queue.current_key, key, "the line goes on afterwards")

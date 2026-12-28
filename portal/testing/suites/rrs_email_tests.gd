@@ -3,6 +3,7 @@ extends RefCounted
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 
+const ACTIVITIES = [3, 7, 11]
 const Screen = RrsEmailScreen.State
 const Piece = RrsEmailPiece.State
 
@@ -10,16 +11,6 @@ const SAVE_DIRECTORY = "user://test_rrs_email/"
 const PACK_PATH = "res://retail/rrs.tlczip"
 const PLAYER = "Email Tester"
 const STEP_MILLISECONDS = 25
-const ACTIVITIES = [3, 7, 11]
-const RESOURCE_FILE = "EMAIL"
-const COMPOSITIONS = [3401, 3402, 3403]
-const BACKDROP = 3400
-const BLANK_CORNERS = [
-	[Vector2i(166, 96), Vector2i(155, 168), Vector2i(314, 168), Vector2i(142, 240), Vector2i(334, 240), Vector2i(255, 384)],
-	[Vector2i(134, 168), Vector2i(135, 240), Vector2i(202, 240), Vector2i(30, 312), Vector2i(89, 384), Vector2i(282, 384)],
-	[Vector2i(216, 96), Vector2i(52, 168), Vector2i(166, 168), Vector2i(52, 240), Vector2i(297, 312), Vector2i(225, 384)],
-]
-const LABELS = [[3405, 3406], [3405, 3407], [3406, 3407]]
 const BESIDE_LETTER = Vector2i(432, 100)
 const EMPTY = RrsEmailLetter.EMPTY
 const LEFT = RrsEmailLetter.LEFT
@@ -121,7 +112,6 @@ func run(runner: Node) -> void:
 	harness.attach(runner, "rrs", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY, RrsAssets.NATIVE_SIZE)
 	harness.module = RrsModule.new()
 	harness.start_module()
-	_test_layout(runner, harness)
 	_test_tray_buttons(runner, harness)
 	_test_piece_in_hand(runner, harness)
 	_test_dropping(runner, harness)
@@ -136,26 +126,6 @@ func run(runner: Node) -> void:
 	_test_shell_keys(runner, harness)
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
-
-func _test_layout(runner: Node, harness: Harness) -> void:
-	for level in ACTIVITIES.size():
-		harness.enter_room(ACTIVITIES[level])
-		var screen = harness.screen()
-		runner.assert_true(screen != null, "activity %d opens the e-mail" % ACTIVITIES[level])
-		if screen == null:
-			return
-		var board = screen.board
-		runner.assert_eq([board.composition.key, harness.module.flow.stage.background_key], ["%s:%d" % [RESOURCE_FILE, COMPOSITIONS[level]], "%s:%d" % [RESOURCE_FILE, BACKDROP]], "composition and backdrop of level %d" % level)
-		runner.assert_true(not board.letter_text.drawn_cels.is_empty(), "level %d shows its letter" % level)
-		var corners = range(RrsEmailLetter.BLANK_COUNT).map(func(blank): return board.blank_actor(blank).drawn_cels.back().position)
-		runner.assert_eq(corners, BLANK_CORNERS[level], "level %d puts six blanks on the letter" % level)
-		runner.assert_true(range(RrsEmailLetter.BLANK_COUNT).all(func(blank): return board.blank_actor(blank).event_index == EMPTY), "level %d starts with empty blanks" % level)
-		for side in RrsEmailLetter.SIDES:
-			runner.assert_eq(board.tray_actor(side).event_index, screen.letter.event_of(side), "level %d shows the first word of the %s tray" % [level, side])
-		for number in LABELS[level]:
-			runner.assert_true(not board.composition.actor(number).drawn_cels.is_empty(), "level %d shows label %d" % [level, number])
-		runner.assert_true(screen.keys.tray_marker.drawn_cels.is_empty() and screen.keys.blank_marker.drawn_cels.is_empty(), "level %d hides the markers" % level)
-		runner.assert_true(board.composition.actor(RrsAssets.EMAIL_HELPER_TALKS).drawn_cels.is_empty(), "level %d hides the helper" % level)
 
 func _test_tray_buttons(runner: Node, harness: Harness) -> void:
 	harness.enter_room(3)

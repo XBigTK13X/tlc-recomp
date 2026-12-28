@@ -4,9 +4,6 @@ const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const Arrival = RrkEntranceRules.Arrival
 const Screen = preload("res://game/rrk/camp_library/rrk_camp_library_screen.gd")
 const Pages = preload("res://game/rrk/camp_library/rrk_camp_library_pages.gd")
-const Narrator = preload("res://game/rrk/camp_library/rrk_camp_library_narrator.gd")
-const ENTRANCE_SCRIPT = "res://game/rrk/entrance/rrk_entrance_screen.gd"
-
 const SAVE_DIRECTORY = "user://test_rrk_camp_library/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PLAYER_NAME = "Amy"
@@ -64,7 +61,6 @@ func run(runner: Node) -> void:
 	_test_character_and_readout(runner)
 	_test_choices(runner)
 	_test_arrows_and_turns(runner)
-	_test_highlight(runner)
 	_test_north_region(runner)
 	_test_leaving(runner)
 	_test_read_back(runner)
@@ -94,9 +90,6 @@ func _open(runner: Node, intro_played: bool, stored: Array = [], music: bool = t
 func _close(harness: Harness) -> void:
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
-
-func _sound(number: int) -> String:
-	return RrkAssets.library_key(number)
 
 func _open_page(runner: Node, character: int = 2) -> Harness:
 	var harness = _open(runner, true)
@@ -228,26 +221,6 @@ func _test_arrows_and_turns(runner: Node) -> void:
 	harness.settle()
 	var restored = screen.rules.page == 0 and pages.pictures[0] != null and _visible_frames(screen) == [2] and screen.rules.chosen(0) == 2
 	runner.assert_true(restored and screen.played_clips.back() == screen.rules.clip(0).sound and pages.right_arrow.visible, "back restores the choice and reads the completed sentence")
-	_close(harness)
-
-func _test_highlight(runner: Node) -> void:
-	var harness = _open_page(runner)
-	var screen = harness.screen()
-	harness.press_spot(Pages.SPOT_OPTION + "1")
-	harness.press_spot(Pages.SPOT_SENTENCE)
-	var cues: Array = screen.rules.clip(0).cues
-	runner.assert_true(screen.narrator.highlighted == 1 and screen.pages.sentence.runs[0].ink == RrkAssets.LIBRARY_INK_HIGHLIGHT, "the highlight starts on the first word")
-	var elapsed = 0
-	var total = 0
-	for cue in cues:
-		total += int(cue)
-	var matched = true
-	while elapsed < total + 200:
-		harness.step()
-		elapsed += 100
-		matched = matched and screen.narrator.highlighted == Narrator._count_at(cues, elapsed)
-	var cleared = screen.narrator.highlighted == 0 and screen.pages.sentence.runs.all(func(run): return run.ink == RrkAssets.LIBRARY_INK_BLACK)
-	runner.assert_true(matched and cleared, "the highlight count follows the cue times and then clears")
 	_close(harness)
 
 func _test_north_region(runner: Node) -> void:

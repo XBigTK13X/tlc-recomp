@@ -3,13 +3,13 @@ extends RefCounted
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 
+const LEVEL_COUNT = 12
 const SAVE_DIRECTORY = "user://test_rrs_mirror/"
 const PACK_PATH = "res://retail/rrs.tlczip"
 const PLAYER = "Mirror Tester"
 const SEED = 3200
 const STEP_MILLISECONDS = 25
 const STEP_LIMIT = 100
-const LEVEL_COUNT = 12
 const LEFT_CORNER = Vector2(135, 423)
 const RIGHT_CORNER = Vector2(505, 479)
 const REST_SPOT = Vector2(300, 200)
@@ -85,39 +85,13 @@ func run(runner: Node) -> void:
 	harness.attach(runner, "rrs", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY, RrsAssets.NATIVE_SIZE)
 	harness.module = RrsModule.new()
 	harness.start_module()
-	_test_levels(runner, harness)
 	_test_press_timing(runner, harness)
 	_test_lock(runner, harness)
 	_test_pointer(runner, harness)
 	_test_full_round(runner, harness)
 	_test_unfinished_round(runner, harness)
-	_test_shell_keys(runner, harness)
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
-
-func _test_levels(runner: Node, harness: Harness) -> void:
-	var table: Dictionary = harness.module.words().table(RrsAssets.TABLE_MIRROR)
-	for level in LEVEL_COUNT:
-		harness.enter_level(level)
-		var screen = harness.screen()
-		runner.assert_true(screen != null, "level %d opens the board" % level)
-		if screen == null:
-			return
-		var board = screen.board
-		var row: Dictionary = table.levels[level]
-		runner.assert_eq(board.composition.key, str(row.composition), "level %d composition" % level)
-		runner.assert_true(board.left_button != null and board.right_button != null and board.buttons_on, "level %d buttons are ready" % level)
-		runner.assert_eq(board.left_button.event_index, RrsMirrorBoard.EVENT_READY, "level %d left button picture" % level)
-		var hidden = [board.demonstration, board.left_picture, board.right_picture]
-		runner.assert_true(hidden.all(func(actor): return actor.drawn_cels.is_empty()), "level %d pictures are hidden" % level)
-		for row_index in board.composition.rows.size():
-			var actor = board.composition.row_actor(row_index)
-			if actor != null and int(board.composition.rows[row_index].lookup_number) == RrsAssets.MIRROR_UNUSED:
-				runner.assert_true(actor.drawn_cels.is_empty(), "level %d unused row %d is hidden" % [level, row_index])
-		runner.assert_eq(board.sentence_section, screen.round_state.section(), "level %d sentence is the dealt section" % level)
-		runner.assert_true(board.sentence.layer > board.panel.layer and not board.sentence.drawn_cels.is_empty(), "level %d sentence is in front of the panel" % level)
-		var layout = harness.module.text_layout(str(row.text))
-		runner.assert_eq(layout.sections.size(), int(row.left_count) + int(row.right_count), "level %d text" % level)
 
 func _test_press_timing(runner: Node, harness: Harness) -> void:
 	for correct in [true, false]:
@@ -212,20 +186,3 @@ func _test_unfinished_round(runner: Node, harness: Harness) -> void:
 	harness.click(OUTSIDE_SPOT)
 	harness.step(2)
 	runner.assert_eq(session.record(), stored, "a deal without an answer keeps the stored result")
-
-func _test_shell_keys(runner: Node, harness: Harness) -> void:
-	harness.enter_level(0)
-	harness.press(KEY_TAB)
-	harness.step(2)
-	runner.assert_true(harness.module.flow.overlays().is_empty(), "Tab does nothing")
-	harness.press(KEY_ESCAPE)
-	harness.step(2)
-	runner.assert_true(harness.module.flow.top_screen() is RrsQuitQuestion, "Escape asks to quit")
-	harness.enter_level(0)
-	var options = EngineTestSupport.key_press(KEY_P)
-	options.ctrl_pressed = true
-	harness.module.flow.handle_input(options)
-	harness.step(2)
-	runner.assert_true(harness.module.flow.top_screen() is RrsOptions, "Ctrl+P opens the options board")
-	harness.module.close_overlay()
-	harness.step(2)

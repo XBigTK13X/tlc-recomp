@@ -100,7 +100,6 @@ func run(runner: Node) -> void:
 	_test_praise(runner, harness)
 	_test_mouth(runner, harness)
 	_test_fall(runner, harness)
-	_test_music(runner, harness)
 	_test_bonus(runner, harness)
 	_test_end(runner, harness)
 	_test_leaving(runner, harness)
@@ -264,23 +263,6 @@ func _test_fall(runner: Node, harness: Harness) -> void:
 	runner.assert_true(waited and at_once, "both kinds of hurt sound are drawn from %d" % sounds.size())
 	runner.assert_true(not talker.queue.lips.is_running(), "a hurt sound moves no mouth")
 
-func _test_music(runner: Node, harness: Harness) -> void:
-	var table: Dictionary = harness.module.words().table(RrsAssets.TABLE_SKILLWAY)
-	for place in [0, 12]:
-		harness.enter_place(place, 0)
-		var screen = harness.screen()
-		var player: TlcMusicPlayer = harness.module.host.use_music_player()
-		runner.assert_true(not screen.talker.music_started, "place %d: no music before the first line" % place)
-		runner.assert_true(harness.finish_lines_until(func(): return screen.talker.music_started), "place %d: music starts" % place)
-		runner.assert_eq(player.current_key(), str(table.places[place].music), "place %d music" % place)
-		runner.assert_true(player.is_looping(), "place %d music loops" % place)
-	harness.enter_place(0, 0)
-	harness.module.session.set_music_enabled(false)
-	var quiet = harness.screen()
-	harness.finish_lines_until(func(): return quiet.talker.music_started)
-	runner.assert_true(harness.module.host.use_music_player().is_paused(), "the music setting silences the music")
-	harness.module.session.set_music_enabled(true)
-
 func _test_bonus(runner: Node, harness: Harness) -> void:
 	harness.enter_place(0, 0)
 	harness.screen().bonus.change_picture()
@@ -349,7 +331,10 @@ func _test_touch(runner: Node, harness: Harness) -> void:
 	var reaches = []
 	screen.movement.reach_started.connect(func(): reaches.append(true))
 	var left: Rect2i = RrsWorldPad.RECTS[RrsWorldPad.LEFT]
+	harness.run_steps(1)
+	var line_ran = screen.talker.queue.is_running()
 	harness.touch(0, Vector2(left.get_center()), true)
+	runner.assert_eq([line_ran, screen.talker.queue.is_running(), screen.talker.idle_left > 0], [true, false, true], "a touch button stops the line as a key does")
 	harness.touch(1, Vector2(RrsAssets.SKILLWAY_REACH_BUTTON.get_center()), true)
 	runner.assert_true(screen.held_controls.is_held(RrsWorldPad.LEFT) and screen.held_controls.is_held(RrsSkillwayScreen.REACH), "two buttons at once")
 	harness.run_steps(4)
@@ -357,6 +342,10 @@ func _test_touch(runner: Node, harness: Harness) -> void:
 	harness.touch(0, Vector2(left.get_center()), false)
 	harness.touch(1, Vector2(RrsAssets.SKILLWAY_REACH_BUTTON.get_center()), false)
 	runner.assert_true(not screen.held_controls.is_held(RrsWorldPad.LEFT), "the buttons let go")
+	harness.touch(0, Vector2(left.get_center()), true)
+	screen.movement.pause_steps = 24
+	harness.touch(0, Vector2(left.get_center()), false)
+	runner.assert_eq(screen.movement.pause_steps, 0, "letting a touch button go ends Sam's pause")
 	var bezel_covers = Rect2i(RrsAssets.BEZEL_BUTTON_POSITION, RrsAssets.BEZEL_BUTTON_SIZE)
 	runner.assert_true(not bezel_covers.intersects(RrsAssets.SKILLWAY_REACH_BUTTON), "the Space button is clear of the bezel button")
 

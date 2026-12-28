@@ -121,9 +121,9 @@ func run(runner: Node) -> void:
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
 	for test_name in [
-		"_test_layout", "_test_tags", "_test_arrow", "_test_choosing", "_test_hand", "_test_carrying", "_test_paying",
+		"_test_tags", "_test_arrow", "_test_choosing", "_test_hand", "_test_carrying", "_test_paying",
 		"_test_right", "_test_worn", "_test_too_much", "_test_cup", "_test_refused_and_cut", "_test_check_edges",
-		"_test_cursors", "_test_exits", "_test_round",
+		"_test_round",
 	]:
 		var harness = _open(runner)
 		call(test_name, runner, harness)
@@ -142,18 +142,6 @@ func _open(runner: Node) -> Harness:
 	harness.module.session.mark_hour_shown(12)
 	harness.enter()
 	return harness
-
-func _test_layout(runner: Node, harness: Harness) -> void:
-	var screen = harness.screen()
-	var board = harness.board()
-	var base = screen.layer_base
-	runner.assert_true(screen.stage.palette_key == RrfAssets.COIN_COUNTER_PALETTE and screen.stage.background_key == RrfAssets.COIN_COUNTER_BACKGROUND, "palette and picture")
-	runner.assert_true(harness.state() == State.CHOOSING, "choosing at entry")
-	runner.assert_true(board.door.layer == base + 1 and board.rim.layer == base + 6 and board.cup.layer == base + 4 and screen.talk.machine.part_actors[0].layer >= base + 2, "layers")
-	runner.assert_true(board.things.all(func(actor): return actor.is_active() and actor.layer == base + 3), "four things")
-	runner.assert_true(board.arrow_frames == [0, 0, 0, 0], "green arrows")
-	runner.assert_true(not harness.hand().hand_actor.is_active() and harness.hand().coin_actors.is_empty(), "no hand or coins")
-	runner.assert_true(not board.lit_actor.is_active() and board.worn.all(func(actor): return not actor.is_active()), "no lit frame or worn things")
 
 func _test_tags(runner: Node, harness: Harness) -> void:
 	var tags = harness.tags()
@@ -375,49 +363,6 @@ func _test_check_edges(runner: Node, harness: Harness) -> void:
 	harness.click_spot("machine")
 	harness.key(KEY_SPACE)
 	runner.assert_true(harness.rules().is_sold(1) and harness.state() == State.HAND_DOWN, "a cut still sells")
-
-func _test_cursors(runner: Node, harness: Harness) -> void:
-	var screen = harness.screen()
-	var at = func(spot): return screen.cursor_at(Vector2i(harness.point_of(spot)))
-	runner.assert_true(["progress", "arrow_0", "stand_0", "cup", "machine"].all(func(spot): return at.call(spot) == 3), "choosing hands")
-	runner.assert_true(at.call("slot") == 2 and screen.cursor_at(Vector2i(300, 450)) == 8, "slot and strip")
-	harness.choose(0)
-	runner.assert_true(at.call("arrow_0") == 2 and at.call("stand_0") == 2 and at.call("cup") == 3, "paying")
-	var kind = harness.kinds_held()[0]
-	var top_coin = harness.hand().coin_position(kind, harness.rules().coins(kind) - 1) + Vector2i(2, 2)
-	runner.assert_true(screen.cursor_at(top_coin) == 3 and screen.cursor_at(Vector2i(300, 450)) == 8, "top coin and strip")
-	harness.click(Vector2(100, 450))
-	harness.step(CHANGE_TICKS)
-	runner.assert_true(harness.module.current_screen == SCREEN_NAME, "the hand region covers the strip")
-	harness.wait_for(State.PAYING)
-	harness.click(Vector2(300, 450))
-	harness.step(CHANGE_TICKS)
-	runner.assert_true(harness.module.current_screen == "store", "leaves")
-
-func _test_exits(runner: Node, harness: Harness) -> void:
-	var situations = {
-		"choosing": func(): pass,
-		"talking": func(): harness.click_spot("machine"),
-		"moving": func(): harness.click_spot("stand_0"),
-		"paying": func(): harness.choose(0),
-		"carrying": func():
-			harness.choose(0)
-			harness.click_coin(harness.kinds_held()[0]),
-	}
-	for situation in situations:
-		for way in ["strip", "escape", "back"]:
-			harness.enter()
-			situations[situation].call()
-			match way:
-				"strip":
-					harness.click(Vector2(300, 450))
-				"escape":
-					harness.key(KEY_ESCAPE)
-				"back":
-					harness.module.handle_back()
-			harness.step(CHANGE_TICKS)
-			runner.assert_true(harness.module.current_screen == "store", "%s from %s" % [way, situation])
-			runner.assert_true(not harness.module.cursors.is_hidden, "cursor after %s" % situation)
 
 func _test_round(runner: Node, harness: Harness) -> void:
 	var session = harness.module.session

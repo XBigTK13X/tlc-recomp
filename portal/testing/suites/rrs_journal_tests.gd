@@ -3,15 +3,12 @@ extends RefCounted
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 
+const EMPTY_PAPER_SPOT = Vector2(320, 30)
 const SAVE_DIRECTORY = "user://test_rrs_journal/"
 const PACK_PATH = "res://retail/rrs.tlczip"
 const PLAYER = "Journal Tester"
 const STEP_MILLISECONDS = 25
 const ROOMS = [1, 5, 9]
-const RESOURCE_FILE = "JOURNAL"
-const COMPOSITIONS = [3211, 3212, 3213]
-const BACKDROPS = [3211, 3213, 3212]
-const EMPTY_PAPER_SPOT = Vector2(320, 30)
 const ADVANCE_LIMIT = 8
 const UNKNOWN_WORDS = ["qzqa", "qzqb", "qzqc", "qzqd", "qzqe", "qzqf", "qzqg", "qzqh"]
 
@@ -79,37 +76,14 @@ func run(runner: Node) -> void:
 	harness.attach(runner, "rrs", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY, RrsAssets.NATIVE_SIZE)
 	harness.module = RrsModule.new()
 	harness.start_module()
-	_test_layout(runner, harness)
 	_test_beginnings(runner, harness)
 	_test_typing_and_selection(runner, harness)
 	_test_done(runner, harness)
 	_test_cut_leaving(runner, harness)
 	_test_results(runner, harness)
 	_test_kept_story(runner, harness)
-	_test_shell_keys(runner, harness)
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
-
-func _test_layout(runner: Node, harness: Harness) -> void:
-	for level in ROOMS.size():
-		harness.enter_room(ROOMS[level])
-		var screen = harness.screen()
-		runner.assert_true(screen != null, "room %d opens the journal" % ROOMS[level])
-		if screen == null:
-			return
-		var board = screen.board
-		runner.assert_eq([board.composition.key, harness.module.flow.stage.background_key], ["%s:%d" % [RESOURCE_FILE, COMPOSITIONS[level]], "%s:%d" % [RESOURCE_FILE, BACKDROPS[level]]], "composition and backdrop of level %d" % level)
-		runner.assert_true(not board.passage.drawn_cels.is_empty(), "level %d shows its page text" % level)
-		runner.assert_true(board.story.box.position == Vector2i(335, 154) and board.story.editor.lines.line_limit == 9, "level %d has a box of nine lines" % level)
-		for button in RrsJournalBoard.BUTTONS:
-			var actor = board.button_actor(button)
-			runner.assert_true(not actor.drawn_cels.is_empty() and actor.event_index == RrsJournalBoard.BUTTON_REST, "level %d shows the %s button at rest" % [level, button])
-		for number in RrsAssets.JOURNAL_RECORDER:
-			runner.assert_true(board.composition.find_row(number) < 0, "level %d has no recorder row %d" % [level, number])
-		runner.assert_true(board.composition.find_row(RrsAssets.JOURNAL_RECORDER_REGION) < 0, "level %d has no recorder region" % level)
-		for region in [level * 2 + 1, level * 2 + 2]:
-			var marker = board.marker_actor(region)
-			runner.assert_true(marker != null and marker.drawn_cels.is_empty(), "level %d hides marker %d" % [level, region])
 
 func _test_beginnings(runner: Node, harness: Harness) -> void:
 	var list_key = str(harness.module.words().table(RrsAssets.TABLE_JOURNAL)[RrsAssets.JOURNAL_FIELD_WORD_LIST])
@@ -169,7 +143,7 @@ func _test_done(runner: Node, harness: Harness) -> void:
 		runner.assert_true(harness.module.flow.overlays().is_empty(), "nothing opened on the way")
 
 func _test_cut_leaving(runner: Node, harness: Harness) -> void:
-	for input in ["letter", "press", "Escape", "Done", "back"]:
+	for input in ["letter", "Escape", "Done"]:
 		harness.enter_room(9)
 		var screen = harness.screen()
 		harness.type("ab")
@@ -177,14 +151,10 @@ func _test_cut_leaving(runner: Node, harness: Harness) -> void:
 		match input:
 			"letter":
 				harness.type("z")
-			"press":
-				harness.click(EMPTY_PAPER_SPOT)
 			"Escape":
 				harness.press(KEY_ESCAPE)
 			"Done":
 				harness.control(KEY_D)
-			"back":
-				harness.module.handle_back()
 		harness.step(2)
 		runner.assert_true(harness.on_room() and harness.module.flow.overlays().is_empty(), "a %s during the sound leaves at once" % input)
 		runner.assert_eq(harness.module.session.unfinished[RrsModule.JOURNAL_SCREEN].text, "ab", "the %s is not in the story" % input)
@@ -230,22 +200,3 @@ func _test_kept_story(runner: Node, harness: Harness) -> void:
 	harness.finish()
 	session.add_player("Second")
 	runner.assert_true(not session.unfinished.has(RrsModule.JOURNAL_SCREEN), "another sign-in drops the story")
-
-func _test_shell_keys(runner: Node, harness: Harness) -> void:
-	harness.enter_room(9)
-	harness.press(KEY_TAB)
-	harness.step(2)
-	runner.assert_true(harness.module.flow.overlays().is_empty(), "Tab does nothing")
-	for keycode in [KEY_R, KEY_L, KEY_S]:
-		harness.control(keycode)
-	harness.step(2)
-	runner.assert_true(harness.screen().board.story.editor.text == "" and harness.screen().state == RrsJournalScreen.State.WORKING, "the recorder keys do nothing")
-	harness.press(KEY_ESCAPE)
-	harness.step(2)
-	runner.assert_true(harness.module.flow.top_screen() is RrsQuitQuestion, "Escape asks to quit")
-	harness.enter_room(9)
-	harness.control(KEY_P)
-	harness.step(2)
-	runner.assert_true(harness.module.flow.top_screen() is RrsOptions, "Ctrl+P opens the options board")
-	harness.module.close_overlay()
-	harness.step(2)

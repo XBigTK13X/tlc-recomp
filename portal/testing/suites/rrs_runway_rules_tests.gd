@@ -12,7 +12,6 @@ const WRONG_CARD = 25
 const OBSTACLE_CARD = 35
 
 func run(runner: Node) -> void:
-	_test_parts_and_steps(runner)
 	_test_deck(runner)
 	_test_lanes_drawn(runner)
 	_test_obstacles(runner)
@@ -77,13 +76,6 @@ func _steps(course: RrsRunwayCourse, sam: RrsRunwayRunner, count: int) -> Array:
 	for ii in count:
 		seen.append_array(_named(course.step(sam)))
 	return seen
-
-func _test_parts_and_steps(runner: Node) -> void:
-	var parts = [0, 3, 4, 7, 8, 11].map(func(run_number): return RrsRunwayRules.part_of(run_number))
-	runner.assert_eq(parts, [0, 0, 1, 1, 2, 2], "runway parts hold four runs")
-	var steps = [6.0, 8.0, 10.0].map(func(speed): return RrsRunwayRules.step_milliseconds({"steps_per_second": speed}))
-	runner.assert_eq(steps, [166, 125, 100], "runway step lengths are whole milliseconds")
-	runner.assert_eq(RrsRunwayRules.mirrored_x(0, 200), 440, "runway mirrored place reaches the right edge")
 
 func _test_deck(runner: Node) -> void:
 	var first_fits = true

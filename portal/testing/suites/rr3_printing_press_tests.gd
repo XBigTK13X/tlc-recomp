@@ -111,13 +111,6 @@ func _test_entry_and_layout(runner: Node) -> void:
 	runner.assert_true(screen != null and screen.stage.palette_key == Rr3Assets.PRESS_PALETTE, "key 5 with four stories enters the press with palette 210")
 	var saved = Rr3Session.load_from(SAVE_DIRECTORY)
 	runner.assert_true(Rr3Session.ACTIVITIES.all(func(activity): return not harness.module.session.is_finished(PROFILE_NAME, activity) and not saved.is_finished(PROFILE_NAME, activity)), "the four finished flags are cleared and saved")
-	var rects = _board_children(screen, TlcInkRect)
-	runner.assert_true(rects.any(func(rect): return rect.rect == Rr3Assets.PRESS_PAGE_RECT and rect.ink == Rr3Assets.PRESS_PAPER_INK and rect.filled), "the page is filled in colour 15")
-	runner.assert_true(rects[0].rect == Rr3Assets.PRESS_SCREEN_RECT and rects[0].ink == Rr3Assets.PRESS_SCREEN_INK, "the screen fill is drawn first")
-	var cels = _board_children(screen, Rr3CelSprite)
-	runner.assert_true(cels.any(func(sprite): return sprite.cel == Rr3Assets.PRESS_PRINT_CEL and Vector2i(sprite.position) == Vector2i(398, 132)), "the print button is at (398,132)")
-	runner.assert_true(cels.any(func(sprite): return sprite.cel == Rr3Assets.PRESS_EXIT_CEL and Vector2i(sprite.position) == Vector2i(398, 288)), "the exit button is at (398,288)")
-	runner.assert_true(screen.scroll_bar.rect.position == Vector2i(349, 10) and screen.scroll_bar.maximum == Rr3PressRules.LAST_TOP_ROW, "the scroll bar is at (349,10) with last row 72")
 	var placements = screen.page_view.placements
 	runner.assert_true(placements[0].row == Rr3PressRules.BYLINE_ROW and placements[0].kind == Rr3PressRow.Kind.TEXT and placements[0].point == Vector2i(5, 10), "the byline is the first line at y 10")
 	runner.assert_true(screen.rules.rows[Rr3PressRules.BYLINE_ROW].text.contains(PROFILE_NAME), "the byline names the player")

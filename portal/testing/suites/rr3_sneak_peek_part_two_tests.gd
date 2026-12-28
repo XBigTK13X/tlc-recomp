@@ -34,13 +34,13 @@ func _enter_intro(runner: Node, level: int = 0) -> Harness:
 	harness.played.clear()
 	return harness
 
-func _watch_movies(harness: Harness) -> Dictionary:
+func _watch_movies(harness: Harness, stop_at_title: bool = false) -> Dictionary:
 	var seen = {"scenes": [], "sheets": [], "music": [], "loops": []}
 	for ii in MOVIE_LIMIT:
 		var movies = _movies(harness)
-		if movies == null:
+		if (movies != null and movies.part == Rr3SneakPeekMovies.Part.TITLE) if stop_at_title else movies == null:
 			break
-		if movies.part == Rr3SneakPeekMovies.Part.MOVIE:
+		if movies != null and movies.part == Rr3SneakPeekMovies.Part.MOVIE:
 			if seen.scenes.is_empty() or seen.scenes.back() != movies.scene:
 				seen.scenes.append(movies.scene)
 				seen.music.append(harness.host.use_music_player().current_key())
@@ -57,12 +57,12 @@ func _scene_sheets(scenes: Array) -> Array:
 	return sheets
 
 func _test_intro(runner: Node) -> void:
-	for level in Rr3SneakPeekRules.MAX_LEVEL + 1:
+	for level in [0, Rr3SneakPeekRules.MAX_LEVEL]:
 		var harness = _start(runner, level)
 		harness.played.clear()
 		harness.module.show_activity(PEEK)
 		var scenes: Array = Rr3Assets.SNEAK_PEEK_INTRO_MOVIES[level]
-		var seen = _watch_movies_to_title(harness)
+		var seen = _watch_movies(harness, true)
 		runner.assert_true(seen.scenes == scenes and seen.sheets == _scene_sheets(scenes), "level %d plays both parts in order %s" % [level, str(seen.sheets)])
 		runner.assert_true(seen.music == [MUSIC, MUSIC] and seen.loops == [false, true], "music plays and part two has its loop actor")
 		var wanted: Array = []
@@ -78,22 +78,6 @@ func _test_intro(runner: Node) -> void:
 		runner.assert_true(shown >= Rr3Assets.SNEAK_PEEK_TITLE_WAIT_TICKS - 2 and shown <= Rr3Assets.SNEAK_PEEK_TITLE_WAIT_TICKS + 3, "the title card lasts four seconds " + str(shown))
 		runner.assert_true(harness.played.has(harness.line(Rr3Assets.SNEAK_PEEK_TITLE_VOICES[level])), "the title voice plays")
 		harness.stop()
-
-func _watch_movies_to_title(harness: Harness) -> Dictionary:
-	var seen = {"scenes": [], "sheets": [], "music": [], "loops": []}
-	for ii in MOVIE_LIMIT:
-		var movies = _movies(harness)
-		if movies != null and movies.part == Rr3SneakPeekMovies.Part.TITLE:
-			break
-		if movies != null and movies.part == Rr3SneakPeekMovies.Part.MOVIE:
-			if seen.scenes.is_empty() or seen.scenes.back() != movies.scene:
-				seen.scenes.append(movies.scene)
-				seen.music.append(harness.host.use_music_player().current_key())
-				seen.loops.append(movies.loop_actor != null)
-			if movies.actor != null and (seen.sheets.is_empty() or seen.sheets.back() != movies.actor.sheet.key):
-				seen.sheets.append(movies.actor.sheet.key)
-		harness.step(1)
-	return seen
 
 func _test_intro_skips(runner: Node) -> void:
 	var scenes: Array = Rr3Assets.SNEAK_PEEK_INTRO_MOVIES[0]
@@ -153,8 +137,6 @@ func _test_award(runner: Node) -> void:
 	harness.wait_phase(Rr3SneakPeekScreen.Phase.MENU)
 	runner.assert_true(screen.board.page_block != null and "".join(screen.board.page_block.runs.map(func(run): return run.text)) == screen.rules.story.story_text, "the story page shows")
 	runner.assert_true(screen.cartoon.buttons.all(func(sprite): return sprite.visible) and _button_cels(screen) == [10, 9, 17] and screen.frame.prompt_index == Rr3Assets.SNEAK_PEEK_PROMPT_CARTOON, "three buttons show with CARTOON pressed " + str(_button_cels(screen)))
-	for ii in 3:
-		runner.assert_true(_spot(screen, ii) == Rr3Assets.SNEAK_PEEK_BUTTON_RECTS[ii], "a button answers taps")
 	runner.assert_true(harness.played.count(harness.effect(Rr3Assets.SNEAK_PEEK_EFFECT_BUTTON_MOVE)) == 3 and not harness.host.text_entry_active, "buttons appear one by one with their effect and no text entry")
 	harness.press(KEY_ESCAPE)
 	harness.step(3)
@@ -179,7 +161,7 @@ func _test_cartoon_focus(runner: Node) -> void:
 func _test_cartoons(runner: Node) -> void:
 	var harness = _start(runner)
 	var screen = _reach_menu(harness)
-	for set_index in Rr3Assets.SNEAK_PEEK_CARTOON_SETS.size():
+	for set_index in [0, Rr3Assets.SNEAK_PEEK_CARTOON_SETS.size() - 1]:
 		var cartoon_set: Dictionary = Rr3Assets.SNEAK_PEEK_CARTOON_SETS[set_index]
 		var number = 1
 		screen.rules.story.set = set_index

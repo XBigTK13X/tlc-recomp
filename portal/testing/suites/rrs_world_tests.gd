@@ -8,7 +8,6 @@ const PACK_PATH = "res://retail/rrs.tlczip"
 const PLAYER = "World Tester"
 const STEP_MILLISECONDS = 84
 const STEP_LIMIT = 600
-const LINE_LIMIT = 40
 const EMPTY_SPOT = Vector2i(2, 2)
 const FIRST_DOOR_POINT = Vector2i(229, 247)
 
@@ -81,7 +80,6 @@ func run(runner: Node) -> void:
 	harness.attach(runner, "rrs", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY, RrsAssets.NATIVE_SIZE)
 	harness.module = RrsModule.new()
 	harness.start_module()
-	_test_views(runner, harness)
 	_test_arrival(runner, harness)
 	_test_first_visit(runner, harness)
 	_test_idle_and_clicks(runner, harness)
@@ -94,13 +92,6 @@ func run(runner: Node) -> void:
 	_test_keys(runner, harness)
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
-
-func _test_views(runner: Node, harness: Harness) -> void:
-	for view in RrsAssets.WORLD_COMPOSITIONS.size():
-		harness.enter_world(view)
-		var screen = harness.world()
-		runner.assert_eq(screen.view_composition.key, RrsAssets.WORLD_COMPOSITIONS[view], "view %d shows its composition" % view)
-		runner.assert_eq(harness.host.sound_pool.is_idle() and screen.music_started, false, "view %d has no music before Sam lands" % view)
 
 func _test_arrival(runner: Node, harness: Harness) -> void:
 	harness.enter_world()

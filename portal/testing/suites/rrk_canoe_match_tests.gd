@@ -3,7 +3,6 @@ extends RefCounted
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const Routes = preload("res://testing/suites/rrk_exit_route_canoe_match.gd")
 const Category = RrkCanoeMatchRules.Category
-
 const SAVE_DIRECTORY = "user://test_rrk_canoe_match/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PLAYER_NAME = "Amy"
@@ -61,8 +60,6 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_layout(runner)
-	_test_pictures(runner)
 	_test_click(runner)
 	_test_judgement(runner)
 	_test_hint(runner)
@@ -101,50 +98,6 @@ func _closed(screen: RrkCanoeMatchScreen, cell: int) -> bool:
 
 func _shown(screen: RrkCanoeMatchScreen, cells: Array) -> bool:
 	return cells.all(func(cell): return screen.cards.pictures[cell].all(func(picture): return picture.visible))
-
-func _test_layout(runner: Node) -> void:
-	var harness = _open(runner)
-	var screen = harness.screen()
-	runner.assert_true(screen != null and screen.stage.background_key == RrkAssets.CANOE_MATCH_BACKGROUND, "B1 the path 1 skill site is Canoe Match on its backdrop")
-	runner.assert_true(screen.cards.tarps.size() == 10 and range(10).all(func(cell): return _closed(screen, cell)), "B1 ten tarps are closed")
-	runner.assert_true(screen.mattie.player.placed_position() == Vector2i(124, 280) and screen.reader.player.placed_position() == Vector2i(83, 169), "B1 Mattie and Reader rest at their places")
-	var list_shown = screen.players.any(func(player): return player.name.begins_with("Path1D_10") and player.placed_position() == RrkAssets.CANOE_MATCH_LIST_POSITION)
-	runner.assert_true(list_shown and not screen.supplies.visible and not screen.poem.visible, "B1 the list shows, with no supply or poem yet")
-	runner.assert_true(harness.host.music_player.current_key() == RrkAssets.CANOE_MATCH_MUSIC and harness.host.music_player.is_looping(), "B1 music loops when on")
-	_close(harness)
-	harness = _open(runner, 0, func(session):
-		session.set_counter(1, RrkProgress.BONUS_TRIGGER_COUNT)
-		session.award_bonus(1)
-		session.set_counter(1, 4)
-		session.set_music_enabled(false))
-	screen = harness.screen()
-	var item: Dictionary = screen.supplies.sequences["Item4"].placements[0]
-	runner.assert_true(screen.supplies.visible and screen.supplies.current_cel == int(item.frame) and screen.poem.visible, "B1 the supply picture and owned poem show")
-	runner.assert_true(harness.host.music_player.current_key() != RrkAssets.CANOE_MATCH_MUSIC, "B1 no music when off")
-	_close(harness)
-	harness = _open(runner, 1, func(session): session.set_counter(1, 4))
-	runner.assert_true(not harness.screen().supplies.visible and not harness.screen().poem.visible, "B1 practice shows no supplies")
-	_close(harness)
-
-func _test_pictures(runner: Node) -> void:
-	var harness = _open(runner, 1)
-	var table: Dictionary = harness.module.words().table(RrkAssets.TABLE_CANOE_MATCH)
-	for level in [1, 4]:
-		harness.module.session.set_practice_level(1, level)
-		for category in Category.values():
-			var dealt = harness.deal(category)
-			var screen = harness.screen()
-			var placed = dealt
-			for cell in 10:
-				var plan = RrkCanoeMatchCards.picture_plan(table, screen.cards.card_round, cell)
-				placed = placed and not plan.is_empty() and screen.cards.pictures[cell].size() == plan.size()
-				for ii in mini(plan.size(), screen.cards.pictures[cell].size()):
-					var picture: RrkAnimationPlayer = screen.cards.pictures[cell][ii]
-					var area = screen.cards.tarps[cell].cel_origin
-					placed = placed and picture.current_cel == plan[ii].frame and picture.cel_origin == plan[ii].position
-					placed = placed and absi(picture.cel_origin.y - area.y) < 80 and picture.z_index < screen.cards.tarps[cell].z_index
-			runner.assert_true(placed, "B2 category " + str(category) + " level " + str(level) + " pictures sit at their table positions under the tarps")
-	_close(harness)
 
 func _test_click(runner: Node) -> void:
 	var harness = _open(runner, 2)

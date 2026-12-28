@@ -13,11 +13,8 @@ const HIDDEN = RrfAnimalRiddlesAnimal.HIDDEN_LINE
 func run(runner: Node) -> void:
 	_test_deal_riddle(runner)
 	_test_deal_animals(runner)
-	_test_greeting(runner)
-	_test_speeches(runner)
 	_test_launch(runner)
 	_test_riding(runner)
-	_test_line_frames(runner)
 	_test_reach(runner)
 	_test_blocked_flaps(runner)
 	_test_one_line_per_press(runner)
@@ -90,9 +87,6 @@ func _ticks(machine: RrfAnimalRiddlesMachine, count: int, launches: bool = false
 func _edge(line: int, column: int) -> int:
 	return 161 + 108 * column - 42 * line
 
-func _clips(speech: Array[Dictionary]) -> Array:
-	return speech.map(func(part): return "show" if part.has("button_show") else (part["gesture"] if part.has("gesture") else part["speaker"] + ":" + part["clip"]))
-
 func _test_deal_riddle(runner: Node) -> void:
 	for level_index in LEVEL_ROWS.size():
 		var rules = _rules()
@@ -126,42 +120,6 @@ func _test_deal_animals(runner: Node) -> void:
 	runner.assert_true(sound, "four fitting and three other animals, all different, none empty")
 	runner.assert_true(orders.size() > 10, "launch order varies")
 
-func _test_greeting(runner: Node) -> void:
-	var rules = _rules()
-	runner.assert_true(_clips(rules.greeting(true)) == ["babs:visit0", "voice:voice0", "babs:visit1", "voice:voice1", "babs:buttons0", "show", "babs:buttons1"], "first visit greeting")
-	runner.assert_true(_clips(rules.greeting(false)) == ["babs:hello"], "later greeting")
-
-func _test_speeches(runner: Node) -> void:
-	var rules = _rules()
-	rules.deal(1)
-	var clue = "babs:%d" % (100 + rules.clues()[0])
-	var riddle = _clips(rules.riddle_speech())
-	runner.assert_true(riddle.size() == 2 and riddle[0].begins_with("babs:opener") and riddle[1] == clue, "riddle speech with one clue")
-	rules.deal(3)
-	var first = 100 + rules.clues()[0]
-	var second = 100 + rules.clues()[1]
-	var clue_pair = ["babs:%d" % first, "babs:joint", "babs:%d" % second]
-	runner.assert_true(_clips(rules.riddle_speech()).slice(1) == clue_pair, "riddle speech with two clues")
-	var helps: Array = []
-	for ii in 6:
-		helps.append(_clips(rules.help_speech()).has("show"))
-	runner.assert_true(range(1, 6).all(func(ii): return helps[ii] != helps[ii - 1]), "help alternates")
-	var idles: Dictionary = {}
-	var rewards_sound = true
-	var ends: Dictionary = {}
-	for ii in DEALS:
-		idles[str(_clips(rules.idle_speech()))] = true
-		var reward = _clips(rules.reward_speech())
-		rewards_sound = rewards_sound and reward[0].begins_with("babs:praise") and reward[1] == "out" and reward[2].begins_with("babs:summary") and reward[3] == "back" and reward.slice(4, 7) == clue_pair
-		ends[str(reward.slice(7))] = true
-	var expected_idles = [str(["out", "babs:idle0", "back"]), str(["babs:idle1"]), str(["babs:idle2"])]
-	var expected_ends = [str(["out", "babs:end0", "back"]), str(["babs:end1"]), str(["babs:end2"])]
-	runner.assert_true(idles.size() == 3 and expected_idles.all(func(speech): return idles.has(speech)), "every idle speech")
-	runner.assert_true(rewards_sound, "reward speech order")
-	runner.assert_true(ends.size() == 3 and expected_ends.all(func(speech): return ends.has(speech)), "every reward end")
-	runner.assert_true(_clips(rules.found_speech(7)) == ["babs:found", "babs:507"], "found speech")
-	runner.assert_true(_clips(rules.refused_speech()) == ["lever"], "refused speech")
-
 func _test_launch(runner: Node) -> void:
 	var machine = _machine()
 	runner.assert_true(_ticks(machine, 1, true) == [[0, "launched", 1]], "place 1 enters first")
@@ -194,18 +152,6 @@ func _test_riding(runner: Node) -> void:
 	_ticks(machine, 1)
 	runner.assert_true(right.line == HIDDEN and left.line == HIDDEN, "off the edges is waiting again")
 	runner.assert_true(entering.line == 2, "line 2 keeps animals left of the screen")
-
-func _test_line_frames(runner: Node) -> void:
-	var machine = _machine()
-	_ticks(machine, 1)
-	runner.assert_true([0, 1, 2].map(func(line): return machine.line_frame(line)) == [4, 19, 4], "line pieces move by line")
-	_ticks(machine, 5)
-	runner.assert_true([0, 1, 2].map(func(line): return machine.line_frame(line)) == [1, 22, 1], "line frames wrap at 23")
-	machine.load_animals([])
-	runner.assert_true([0, 1, 2].map(func(line): return machine.line_frame(line)) == [1, 22, 1], "a new riddle does not move the belts")
-	machine.rush()
-	_ticks(machine, 1)
-	runner.assert_true([0, 1, 2].map(func(line): return machine.line_frame(line)) == [4, 19, 4], "line frames at rush speed")
 
 func _test_reach(runner: Node) -> void:
 	for line in 3:

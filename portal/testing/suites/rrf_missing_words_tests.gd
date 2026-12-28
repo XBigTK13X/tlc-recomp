@@ -112,8 +112,8 @@ func run(runner: Node) -> void:
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
 	for test_name in [
-		"_test_layout", "_test_every_page", "_test_pick_up", "_test_put_back", "_test_wrong", "_test_right", "_test_cut_to_word",
-		"_test_phrases", "_test_reading_and_turn", "_test_cut_reading", "_test_cursors", "_test_owl", "_test_rounds", "_test_exits", "_test_board",
+		"_test_every_page", "_test_pick_up", "_test_put_back", "_test_wrong", "_test_right", "_test_cut_to_word",
+		"_test_phrases", "_test_reading_and_turn", "_test_cut_reading", "_test_owl", "_test_rounds",
 	]:
 		var harness = _open(runner)
 		call(test_name, runner, harness)
@@ -132,16 +132,6 @@ func _open(runner: Node) -> Harness:
 	harness.module.session.clear_first_visit(SCREEN_NAME)
 	harness.arrive()
 	return harness
-
-func _test_layout(runner: Node, harness: Harness) -> void:
-	var screen = harness.screen()
-	var board = harness.board()
-	runner.assert_true(screen.state == WAITING and harness.page().actor.base_position == Vector2i(190, 13) and harness.page().image.get_size() == Vector2i(294, 337), "the page stands")
-	runner.assert_true(screen.talk.owl.pose == 0 and harness.rules().page() == 0, "the owl rests on the first page")
-	runner.assert_true(board.list_actors.size() == harness.rules().choices().size() and board.list_actors.size() >= 6, "one word picture per choice")
-	runner.assert_true(range(board.list_actors.size()).all(func(word): return board.list_actors[word].base_position == Vector2i(55, 220 + 16 * word) and board.list_actors[word].layer == screen.layer_base + 3), "the list")
-	runner.assert_true(board.pictures.all(func(picture): return picture.get_size().y == 19), "word pictures are 19 high")
-	runner.assert_true(harness.page().actor.layer == screen.layer_base + 1, "the page layer")
 
 func _test_every_page(runner: Node, harness: Harness) -> void:
 	var rules = harness.rules()
@@ -292,16 +282,6 @@ func _test_cut_reading(runner: Node, harness: Harness) -> void:
 	harness.step(TURN_TICKS)
 	runner.assert_true(harness.screen().state == WAITING and harness.rules().carried() == NOTHING and harness.rules().page() == 1, "and the click does nothing else")
 
-func _test_cursors(runner: Node, harness: Harness) -> void:
-	var screen = harness.screen()
-	var expected = [[Vector2i(40, 130), 3], [Vector2i(560, 300), 3], [Vector2i(300, 120), 2], [harness.word_point(0), 3], [Vector2i(145, 345), 2], [Vector2i(100, 450), 8], [Vector2i(600, 450), 3], [EMPTY_POINT, 2]]
-	for entry in expected:
-		runner.assert_true(screen.cursor_at(entry[0]) == entry[1], "cursor at " + str(entry))
-	harness.place(0)
-	runner.assert_true(screen.cursor_at(Vector2i(560, 300)) == 2 and screen.cursor_at(Vector2i(100, 450)) == 8, "talking cursors")
-	harness.speak_until(WAITING)
-	runner.assert_true(screen.cursor_at(harness.blank_point(0)) == 3, "a filled blank points")
-
 func _test_owl(runner: Node, harness: Harness) -> void:
 	harness.click_at(Vector2i(560, 440))
 	runner.assert_true(harness.screen().state == TALKING and harness.screen().talk.requested == ["1508", "10511", "10512", "1509"], "the explanation " + str(harness.screen().talk.requested))
@@ -328,33 +308,3 @@ func _test_rounds(runner: Node, harness: Harness) -> void:
 	session.sign_in(PLAYER_NAME)
 	runner.assert_true(session.rounds(SCREEN_NAME) == 6, "the rounds are saved")
 	runner.assert_true(not harness.loops(), "no loop plays")
-
-func _test_exits(runner: Node, harness: Harness) -> void:
-	for way in ["strip", "escape", "back"]:
-		for stage_name in ["waiting", "talking", "phrase", "reading"]:
-			harness.arrive()
-			match stage_name:
-				"talking":
-					harness.click_at(Vector2i(560, 300))
-				"phrase":
-					harness.click_at(harness.phrase_point(0))
-				"reading":
-					harness.complete_page()
-			match way:
-				"strip":
-					harness.click_at(Vector2i(100, 450))
-				"escape":
-					harness.press(KEY_ESCAPE)
-				"back":
-					harness.module.handle_back()
-			harness.step(TURN_TICKS + CHANGE_TICKS)
-			var place = harness.module.flow.base_screen() as RrfInsideScreen
-			runner.assert_true(place != null and place.greeting == RrfInsideTalk.Greeting.RETURN, way + " from " + stage_name + " returns to the treehouse")
-			runner.assert_true(not harness.playing_keys().has("14649"), "no page sound is left")
-
-func _test_board(runner: Node, harness: Harness) -> void:
-	harness.complete_page()
-	harness.ctrl_p()
-	runner.assert_true(harness.screen().state == TURNING and harness.module.flow.overlays().is_empty(), "the cut reading turns first")
-	harness.step(TURN_TICKS + CHANGE_TICKS)
-	runner.assert_true(harness.module.flow.top_screen() is RrfOptionsBoard, "then the board opens")

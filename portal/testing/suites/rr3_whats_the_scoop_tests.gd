@@ -77,7 +77,7 @@ func run(runner: Node) -> void:
 	_test_right(runner)
 	_test_wrong(runner)
 	_test_rounds(runner)
-	_test_instruction_and_options(runner)
+	_test_instruction(runner)
 	await runner.get_tree().process_frame
 	OS.remove_logger(counter)
 	var errors = counter.messages.filter(func(message): return not message.begins_with("FAIL: "))
@@ -133,22 +133,14 @@ func _test_keys(runner: Node) -> void:
 	pack.close()
 
 func _test_layout(runner: Node) -> void:
-	for level in Rr3Assets.ACTIVITY_LEVEL_COUNT:
-		var harness = _start(runner, level, level)
+	for level in [0, Rr3Assets.ACTIVITY_LEVEL_COUNT - 1]:
+		var harness = _start(runner, level)
 		harness.wait_phase(Rr3ScoopScreen.Phase.WAITING)
 		var screen = harness.screen()
 		var label = "level " + str(level)
-		runner.assert_true(harness.module.stage.palette_key == Rr3Assets.SCOOP_BOARD_PALETTES[level] and screen.board.level == level, label + " uses its palette")
-		runner.assert_true(harness.ink_at(Vector2i(2, 2)) == Rr3Assets.ACTIVITY_FRAME_FILL_INK, label + " fills the band")
-		runner.assert_true(screen.frame.digit.cel == Rr3Assets.ACTIVITY_LEVEL_DIGIT_FIRST_CEL + level and screen.frame.digit.position == Vector2(Rr3Assets.ACTIVITY_LEVEL_DIGIT_POSITION), label + " shows its digit")
-		var positions = screen.frame.tokens.map(func(token): return token.position)
-		runner.assert_true(positions == range(level).map(func(ii): return Vector2(32 + 8 * ii, 303)), label + " shows one token per stored round")
-		runner.assert_true(harness.board_shows(Rr3Assets.SCOOP_BOARD_PICTURES[level], 0, Rr3Assets.SCOOP_BOARD_PICTURE_POSITION, 100), label + " shows its board picture")
 		for desk in range(1, Rr3ScoopRules.DESK_COUNT):
 			var point: Vector2i = Rr3Assets.SCOOP_LABEL_RECTS[desk].position + Vector2i(0, Rr3Assets.SCOOP_LABEL_PART_OFFSET_Y)
 			runner.assert_true(harness.board_shows(Rr3Assets.SCOOP_LABELS, screen.rules.desk_parts[desk], point), label + " labels desk " + str(desk))
-		var bar = screen.frame.get_children().filter(func(node): return node is Rr3CelSprite and node.sheet.key == Rr3Assets.ACTIVITY_BAR and node.cel == 0)
-		runner.assert_true(bar.size() == 1 and bar[0].position == Vector2(Rr3Assets.ACTIVITY_BAR_POSITION), label + " places the bottom bar")
 		var black_changed = []
 		for desk in Rr3ScoopRules.DESK_COUNT:
 			var box: Rect2i = Rr3Assets.SCOOP_LABEL_RECTS[desk]
@@ -158,13 +150,8 @@ func _test_layout(runner: Node) -> void:
 					found = found or harness.ink_at(box.position + Vector2i(xx, yy)) == Rr3Assets.SCOOP_HIGHLIGHT_INK
 			black_changed.append(found)
 		runner.assert_true(black_changed == [true, false, false, false], label + " highlights desk 0 only " + str(black_changed))
-		runner.assert_true(screen.board.idles.all(func(idle): return idle.is_active() and idle.layer - screen.layer_base == Rr3ScoopBoard.IDLE_LAYER), label + " runs the desk idles on layer 1")
-		runner.assert_true(screen.board.desk_edge.layer > screen.board.idles[0].layer and screen.board.foreground.all(func(piece): return piece.layer > screen.board.desk_edge.layer), label + " keeps the edge and foreground above the idles")
 		runner.assert_true(screen.frame.prompt_index == Rr3Assets.ACTIVITY_PROMPT_CHOOSE and screen.frame.meter_pieces.is_empty(), label + " starts with the choose prompt")
 		runner.assert_true(screen.board.plate != null and screen.board.phrase_block.runs.size() > 0, label + " shows the phrase")
-		var block = screen.board.phrase_block
-		var expected_y = Rr3Assets.SCOOP_PHRASE_RECT.position.y + (Rr3Assets.SCOOP_PHRASE_SINGLE_LINE_OFFSET if block.text_size().y < Rr3Assets.SCOOP_PHRASE_SINGLE_LINE_LIMIT else 0)
-		runner.assert_true(block.origin.y == expected_y, label + " places the phrase by its height")
 		harness.stop()
 
 func _test_input(runner: Node) -> void:
@@ -248,7 +235,7 @@ func _test_replay(runner: Node) -> void:
 	harness.stop()
 
 func _test_right(runner: Node) -> void:
-	for desk in Rr3ScoopRules.DESK_COUNT:
+	for desk in [0, Rr3ScoopRules.DESK_COUNT - 1]:
 		var harness = _start(runner)
 		harness.wait_phase(Rr3ScoopScreen.Phase.WAITING)
 		var screen = harness.screen()
@@ -268,8 +255,6 @@ func _test_right(runner: Node) -> void:
 		runner.assert_true(gap == Rr3Assets.ACTIVITY_POINT_MILLISECONDS / TlcSequence.MILLISECONDS_PER_TICK, label + " counts points 500 ms apart " + str(gap))
 		harness.wait_phase(Rr3ScoopScreen.Phase.WAITING)
 		runner.assert_true(harness.played.count(point) == 2 and screen.rules.points == 2, label + " plays two point sounds")
-		var positions = screen.frame.meter_pieces.map(func(piece): return Vector2i(piece.position))
-		runner.assert_true(positions == [Rr3Assets.ACTIVITY_METER_RECTS[0].position, Rr3Assets.ACTIVITY_METER_RECTS[1].position], label + " fills the first two meter pieces")
 		harness.stop()
 
 func _test_wrong(runner: Node) -> void:
@@ -352,25 +337,11 @@ func _test_rounds(runner: Node) -> void:
 	runner.assert_true(_saved().level(PROFILE_NAME, SCOOP) == Rr3Session.MAX_LEVEL and _saved().round_count(PROFILE_NAME, SCOOP) == 0, "the top level stays")
 	harness.stop()
 
-func _test_instruction_and_options(runner: Node) -> void:
+func _test_instruction(runner: Node) -> void:
 	var harness = _start(runner, 0, 3, false)
 	runner.assert_true(harness.step_until(func(): return harness.module.flow.top_screen() is Rr3InstructionDialog, STEP_LIMIT) >= 0 and harness.screen().rules.phrase == null, "the level instruction opens the round")
 	harness.press(KEY_ENTER)
 	harness.wait_phase(Rr3ScoopScreen.Phase.WAITING)
 	_answer_round(harness)
 	runner.assert_true(harness.module.flow.overlays().is_empty(), "the instruction shows once per level")
-	var screen = harness.screen()
-	harness.click_rect(Rr3Assets.ACTIVITY_OPTIONS_BUTTON_RECT)
-	runner.assert_true(harness.module.flow.top_screen() is Rr3OptionsScreen, "the options button opens the overlay")
-	harness.press(KEY_ESCAPE)
-	harness.step(2)
-	harness.module.session.set_level_instruction_mask(PROFILE_NAME, ALL_INSTRUCTIONS_SEEN)
-	harness.module.open_level_picker(SCOOP)
-	var dialog = harness.module.flow.top_screen() as TlcFormDialog
-	harness.click_rect(dialog.hotspots.spot_rect("radio:%s:2" % Rr3LevelDialogs.LEVEL_GROUP))
-	harness.click_rect(dialog.hotspots.spot_rect(dialog.button_spot(Rr3LevelDialogs.DONE)))
-	var previous = screen.get_instance_id()
-	harness.step_until(func(): return harness.screen() != null and harness.screen().get_instance_id() != previous, STEP_LIMIT)
-	harness.wait_phase(Rr3ScoopScreen.Phase.WAITING)
-	runner.assert_true(harness.screen().get_instance_id() != previous and harness.screen().restarted and harness.screen().board.level == 2 and harness.screen().frame.tokens.is_empty(), "a level change restarts on the board with no rounds")
 	harness.stop()

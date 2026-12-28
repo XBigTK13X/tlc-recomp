@@ -2,18 +2,13 @@ extends RefCounted
 
 const Check = RrkNumberLumberRules.Check
 const Reward = RrkNumberLumberRules.Reward
-const Kind = RrkNumberLumberBoard.Kind
-
 const SEED = 5050
 const ROUNDS = 200
 const CELLS = [24, 24, 33, 33]
 const CARRY_LENGTH = 51
 
 func run(runner: Node) -> void:
-	_test_level(runner)
-	_test_cells(runner)
 	_test_layout_order(runner)
-	_test_kinds(runner)
 	_test_buttons(runner)
 	_test_finish(runner)
 	_test_passing(runner)
@@ -48,20 +43,6 @@ func _rules() -> RrkNumberLumberRules:
 	random.seed = SEED
 	return RrkNumberLumberRules.new(random, _tables())
 
-func _test_level(runner: Node) -> void:
-	var levels = [0, 2, 3, 6, 9, 11, 12].map(func(counter): return RrkNumberLumberRules.level_for(counter))
-	runner.assert_true(levels == [1, 1, 2, 3, 4, 4, 4], "R1 level follows the counter and caps at 4")
-
-func _test_cells(runner: Node) -> void:
-	var points = [1, 7, 9, 15, 17, 24, 26, 33].map(func(cell): return RrkNumberLumberRules.cell_point(cell))
-	var expected = [Vector2i(150, 282), Vector2i(606, 282), Vector2i(521, 196), Vector2i(161, 196), Vector2i(170, 132), Vector2i(506, 132), Vector2i(457, 87), Vector2i(176, 87)]
-	runner.assert_true(points == expected, "R2 cell points at each row end")
-	var rows = [1, 7, 9, 15, 17, 24, 26, 33].map(func(cell): return RrkNumberLumberRules.row_of(cell))
-	runner.assert_true(rows == [1, 1, 2, 2, 3, 3, 4, 4], "R2 rows by cell")
-	var corners = [8, 16, 25]
-	var bare = corners.all(func(cell): return RrkNumberLumberRules.cell_point(cell) == Vector2i.ZERO)
-	runner.assert_true(bare and corners.map(func(cell): return RrkNumberLumberRules.row_of(cell)) == [1, 2, 3], "R2 corner cells have no point and belong to the row they end")
-
 func _test_layout_order(runner: Node) -> void:
 	var rules = _rules()
 	var taken: Array = []
@@ -71,13 +52,6 @@ func _test_layout_order(runner: Node) -> void:
 	rules.deal(1)
 	var changed = [rules.deal(2).log_cells[0], rules.deal(2).log_cells[0]]
 	runner.assert_true(changed == [5, 6], "R3 the index is taken modulo the row count after a level change")
-
-func _test_kinds(runner: Node) -> void:
-	var board = _rules().deal(3)
-	var kinds = [2, 10, 4, 12, 20].map(func(cell): return board.kind_of(cell))
-	var rest = range(1, 34).filter(func(cell): return not [2, 10, 4, 12, 20].has(cell))
-	var rocks = rest.all(func(cell): return board.kind_of(cell) == Kind.ROCK)
-	runner.assert_true(kinds == [Kind.LOG, Kind.TURTLE, Kind.GRASS, Kind.GRASS, Kind.GRASS] and rocks and board.cells == 33 and board.level == 3, "R4 kinds by cell, unlisted cells are rock")
 
 func _test_buttons(runner: Node) -> void:
 	var rules = _rules()

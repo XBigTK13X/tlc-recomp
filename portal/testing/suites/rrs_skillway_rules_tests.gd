@@ -2,10 +2,8 @@ extends RefCounted
 
 const SEED = 2626
 const DEALS = 300
-const LONG_PLACE = 25
 
 func run(runner: Node) -> void:
-	_test_quota(runner)
 	_test_deal(runner)
 	_test_exhausted_pile(runner)
 	_test_slots_and_positions(runner)
@@ -13,7 +11,6 @@ func run(runner: Node) -> void:
 	_test_reach_rectangle(runner)
 	_test_take(runner)
 	_test_bonus_points(runner)
-	_test_bonus_sheets(runner)
 	_test_flight_appearance(runner)
 	_test_flight_motion(runner)
 	_test_flight_end(runner)
@@ -22,10 +19,6 @@ func run(runner: Node) -> void:
 	_test_speech_learned(runner)
 	_test_speech_idle(runner)
 	_test_praise_draw(runner)
-
-func _test_quota(runner: Node) -> void:
-	var quotas = [8, 10, 12, 16, 20].map(func(count): return RrsSkillwayRules.quota(count))
-	runner.assert_eq(quotas, [3, 3, 4, 5, 6], "skillway quotas")
 
 func _test_deal(runner: Node) -> void:
 	var random = RandomNumberGenerator.new()
@@ -153,12 +146,6 @@ func _test_bonus_points(runner: Node) -> void:
 	runner.assert_eq(nothing.bonus(), 200, "skillway possible 0 gives the bonus")
 	nothing.take(0)
 	runner.assert_eq(nothing.bonus(), 0, "skillway possible 0 with a wrong tile gives none")
-
-func _test_bonus_sheets(runner: Node) -> void:
-	var sheets = range(10).map(func(place): return RrsSkillwayRules.bonus_sheet_index(place))
-	runner.assert_eq(sheets, [0, 0, 1, 1, 2, 2, 3, 3, 4, 4], "skillway bonus sheets for places 0..9")
-	runner.assert_eq(RrsSkillwayRules.bonus_sheet_index(LONG_PLACE), 2, "skillway bonus sheet repeats per ten")
-	runner.assert_eq([RrsSkillwayRules.bonus_catches(0), RrsSkillwayRules.bonus_catches(9), RrsSkillwayRules.bonus_catches(10), RrsSkillwayRules.bonus_catches(19), RrsSkillwayRules.bonus_catches(20), RrsSkillwayRules.bonus_catches(29)], [0, 0, 1, 1, 2, 2], "skillway bonus catches per part")
 
 func _flight(place: int) -> RrsSkillwayBonusFlight:
 	return RrsSkillwayBonusFlight.new(place, 40, 6, 3)

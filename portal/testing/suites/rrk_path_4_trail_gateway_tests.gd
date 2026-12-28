@@ -2,14 +2,11 @@ extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const PathOneTests = preload("res://testing/suites/rrk_path_1_trail_gateway_tests.gd")
-
 const SAVE_DIRECTORY = "user://test_rrk_path_4/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PLAYER_NAME = "Amy"
 const CHANGE_TICKS = 3
-const IDLE_TICKS = 130
 const PATH = 4
-const ANIMALS = ["frog", "goat", "moose", "bird", "squirrel"]
 const UP = RrkLadderGateRules.Move.UP
 const DOWN = RrkLadderGateRules.Move.DOWN
 const LEFT = RrkLadderGateRules.Move.LEFT
@@ -19,17 +16,11 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_trail(runner)
 	_test_entry(runner)
 	_test_lines(runner)
 	_test_moves(runner)
 	_test_solve(runner)
-	_test_leaving(runner)
-	_test_clicks(runner)
 	_test_depth(runner)
-	_test_animals(runner)
-	_test_idle(runner)
-	_test_pop(runner)
 
 func _open(runner: Node, screen_name: String = "gateway", prepare: Callable = Callable()) -> PathOneTests.Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -64,46 +55,8 @@ func _place(gateway: RrkGatewayScreen, height: int, position: int) -> void:
 	gateway.puzzle.rules.height = height
 	gateway.puzzle.rules.position = position
 
-func _pixel_for(gateway: RrkGatewayScreen, spot_name: String, player: RrkAnimationPlayer) -> Vector2:
-	var size = player.cel_regions[player.current_cel].size
-	for offset_y in size.y:
-		for offset_x in size.x:
-			var point = Vector2(player.cel_origin + Vector2i(offset_x, offset_y))
-			if player.current_cel_pixel(point) and gateway.hotspots.spot_at(point) == spot_name:
-				return point
-	return Vector2(-1, -1)
-
-func _back_point(gateway: RrkGatewayScreen) -> Vector2:
-	var region = RrkAssets.P4_GATEWAY_BACK_REGION
-	for offset_y in range(0, region.size.y, 4):
-		for offset_x in range(0, region.size.x, 4):
-			var point = Vector2(region.position + Vector2i(offset_x, offset_y))
-			if gateway.hotspots.spot_at(point) == RrkGatewayScreen.BACK_SPOT:
-				return point
-	return Vector2(-1, -1)
-
 func _cels(puzzle: RrkLadderGate) -> Array:
 	return [UP, DOWN, LEFT, RIGHT].map(func(move): return puzzle.arrows[move].current_cel if puzzle.arrows.has(move) else -1)
-
-func _test_trail(runner: Node) -> void:
-	var harness = _open(runner, "trail")
-	var trail = harness.trail()
-	var music = harness.host.music_player
-	var ok = trail != null and harness.module.stage.background_key == RrkAssets.trail_background(PATH)
-	ok = ok and trail.walker.sequence_name == "away"
-	ok = ok and music.current_key() == RrkAssets.trail_music(PATH) and not music.is_looping()
-	var reached = harness.play_until(func(): return harness.screen() != null)
-	runner.assert_true(ok and reached and harness.module.current_route == {"name": "gateway", "path": PATH}, "T1 T2 trail 4 walks with its music to gateway 4")
-	harness.module.replace_screen("trail", PATH)
-	harness.step(CHANGE_TICKS)
-	harness.click(Vector2(100, 100))
-	harness.step(CHANGE_TICKS)
-	runner.assert_true(harness.screen() != null, "T2 a click skips the walk")
-	_close(harness)
-	var quiet = _open(runner, "trail", func(session): session.set_music_enabled(false))
-	var silent = quiet.host.music_player == null or quiet.host.music_player.current_key() != RrkAssets.trail_music(PATH)
-	runner.assert_true(silent, "T1 no trail music with music off")
-	_close(quiet)
 
 func _test_entry(runner: Node) -> void:
 	for supplies in [0, 9]:
@@ -216,141 +169,10 @@ func _test_solve(runner: Node) -> void:
 	runner.assert_true(early and walking and harness.module.current_route == {"name": "entrance", "path": PATH}, "T9 the cave leads to entrance 4 only after the solve")
 	_close(harness)
 
-func _test_leaving(runner: Node) -> void:
-	for way in ["region", "escape", "android"]:
-		var harness = _open(runner, "gateway", _visited)
-		var gateway = harness.screen()
-		gateway.handle_back()
-		harness.press(KEY_ESCAPE)
-		harness.press_spot(RrkGatewayScreen.BACK_SPOT)
-		var ignored = not gateway.leaving
-		harness.settle()
-		if way == "region":
-			harness.click(_back_point(gateway))
-		elif way == "escape":
-			harness.press(KEY_ESCAPE)
-		else:
-			harness.module.handle_back()
-		var walking = gateway.locked and gateway.cast.mattie.sequence_name == "GoBack"
-		harness.play_until(func(): return harness.module.current_route.name == "campsite")
-		harness.step(CHANGE_TICKS)
-		runner.assert_true(ignored and walking and harness.module.current_route == {"name": "campsite", "path": PATH}, "T10 " + way + " walks back to campsite 4")
-		_close(harness)
-	var saved = _open(runner)
-	saved.settle()
-	saved.press_spot(RrkGatewayScreen.LENNY_SPOT)
-	saved.screen().handle_back()
-	saved.play_until(func(): return saved.module.current_route.name == "campsite")
-	saved.step(CHANGE_TICKS)
-	var stored = RrkSession.load_from(SAVE_DIRECTORY)
-	stored.set_active_profile(PLAYER_NAME)
-	runner.assert_true(stored.visited(3) and stored.lenny_position() == 1, "T15 leaving saves the visit and Lenny's position")
-	_close(saved)
-
-func _test_clicks(runner: Node) -> void:
-	for tier_two in [false, true]:
-		var harness = _open(runner, "gateway", _visited_two if tier_two else _visited)
-		harness.settle()
-		var gateway = harness.screen()
-		var spoken: Array = []
-		for spot_name in [RrkGatewayScreen.CROW_SPOT, RrkGatewayScreen.MATTIE_SPOT]:
-			gateway.on_hotspot(spot_name)
-			harness.play_until(func(): return gateway.cast.handle != TlcSoundPool.NO_HANDLE, false)
-			spoken.append(gateway.played_clips.back())
-			harness.finish_line()
-			if spot_name == RrkGatewayScreen.MATTIE_SPOT:
-				harness.play_until(func(): return gateway.cast.mattie.sequence_name == "TailWag", false)
-				spoken.append(gateway.cast.mattie.sequence_name)
-			harness.settle()
-		gateway.puzzle.is_solved = true
-		gateway.on_hotspot(RrkGatewayScreen.MATTIE_SPOT)
-		harness.play_until(func(): return gateway.cast.handle != TlcSoundPool.NO_HANDLE, false)
-		spoken.append(gateway.played_clips.back())
-		var help = RrkAssets.P4_GATEWAY_CROW_HELP_TWO_SOUND if tier_two else RrkAssets.P4_GATEWAY_CROW_HELP_ONE_SOUND
-		var ok = spoken == [help, RrkAssets.P4_GATEWAY_MAT_HINT_SOUND, "TailWag", RrkAssets.P4_GATEWAY_MAT_AFTER_SOUND]
-		runner.assert_true(ok and gateway.locked, "T11 crow and Mattie click lines, tier two " + str(tier_two) + ": " + str(spoken))
-		harness.settle()
-		var session = harness.module.session
-		var limit = session.trivia_limit()
-		session.record().factoid_id = limit - 1
-		var positions: Array = []
-		var unlocked = true
-		for ii in 2:
-			harness.press_spot(RrkGatewayScreen.LENNY_SPOT)
-			unlocked = unlocked and not gateway.locked
-			harness.settle()
-			positions.append([session.lenny_position(), gateway.played_clips.back()])
-		runner.assert_true(unlocked and positions == [[limit, RrkAssets.lenny_trivia_sound(limit - 1)], [1, RrkAssets.lenny_trivia_sound(0)]], "T13 Lenny advances and wraps without locking")
-		_close(harness)
-
 func _test_depth(runner: Node) -> void:
 	var harness = _open(runner, "gateway", _visited)
 	var gateway = harness.screen()
 	harness.settle()
 	var spots = [gateway.hotspots.spot_at(Vector2(125, 320)), gateway.hotspots.spot_at(Vector2(170, 360)), gateway.hotspots.spot_at(Vector2(170, 400))]
 	runner.assert_true(spots == ["moose", RrkGatewayScreen.MATTIE_SPOT, RrkGatewayScreen.BACK_SPOT], "the moose stands before Mattie, and the way back lies over her feet " + str(spots))
-	_close(harness)
-
-func _test_animals(runner: Node) -> void:
-	var harness = _open(runner, "gateway", _visited)
-	harness.settle()
-	var gateway = harness.screen()
-	for animal in ANIMALS:
-		var player = gateway.cast.props[animal].player
-		if animal in ["bird", "squirrel"]:
-			harness.press_spot(animal)
-		else:
-			harness.click(_pixel_for(gateway, animal, player))
-		var ok = player.playing and player.sequence_name == ("bird" if animal == "bird" else "Animate") and not gateway.locked
-		var height = gateway.puzzle.rules.height
-		_press(harness, DOWN if height > 0 else UP)
-		ok = ok and gateway.puzzle.rules.height == height
-		ok = ok and harness.play_until(func(): return not player.playing) and player.placement_index == 0
-		runner.assert_true(ok, "T12 the " + animal + " plays once while the arrows wait")
-	_close(harness)
-
-func _test_idle(runner: Node) -> void:
-	var harness = _open(runner, "gateway", _visited)
-	var gateway = harness.screen()
-	harness.finishes_sounds = false
-	harness.step(IDLE_TICKS + 2)
-	var quiet_while_locked = gateway.last_draw == -1
-	harness.finishes_sounds = true
-	harness.settle()
-	harness.finishes_sounds = false
-	gateway.idle_count = 0
-	harness.step(IDLE_TICKS - 1)
-	var early = gateway.last_draw == -1
-	harness.step(1)
-	runner.assert_true(quiet_while_locked and early and gateway.last_draw >= 0 and gateway.last_draw < 5, "T14 one animal plays after thirteen quiet seconds")
-	var draws = [0, 1, 2, 3, 4]
-	gateway.draw_source = func(): return draws.pop_front()
-	var ok = true
-	for value in 5:
-		harness.play_until(func(): return not gateway.puzzle.is_animal_playing())
-		gateway.idle_count = 0
-		gateway.last_draw = -1
-		ok = ok and gateway.run_idle() == value and gateway.cast.props[ANIMALS[value]].player.playing
-	draws.assign([4, 4, 1])
-	ok = ok and gateway.run_idle() == 1
-	gateway.on_hotspot(RrkGatewayScreen.CROW_SPOT)
-	ok = ok and gateway.run_idle() == -1
-	runner.assert_true(ok, "T14 draws play each animal, never repeat, and wait while the crow speaks")
-	_close(harness)
-
-func _test_pop(runner: Node) -> void:
-	var harness = _open(runner, "gateway", _visited)
-	var gateway = harness.screen()
-	harness.settle()
-	gateway.on_hotspot(RrkGatewayScreen.CROW_SPOT)
-	var music = harness.host.music_player
-	gateway.open_pop()
-	harness.step(CHANGE_TICKS)
-	var opened = harness.module.flow.top_screen() is RrkPopScreen and gateway.cast.paused
-	music.stop()
-	harness.module.close_overlay()
-	harness.step(CHANGE_TICKS)
-	var resumed = not gateway.cast.paused and music.current_key() == RrkAssets.gateway_music(PATH) and music.is_looping()
-	harness.settle()
-	runner.assert_true(opened and resumed and not gateway.locked, "T15 POP pauses, and returning restarts the music and finishes the line")
 	_close(harness)

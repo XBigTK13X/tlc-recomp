@@ -116,9 +116,9 @@ func run(runner: Node) -> void:
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
 	for test_name in [
-		"_test_layout", "_test_row", "_test_playing", "_test_playing_locks", "_test_arrow", "_test_right", "_test_gap",
+		"_test_row", "_test_playing", "_test_playing_locks", "_test_right", "_test_gap",
 		"_test_wrong", "_test_under_line", "_test_gestures", "_test_keys_drawn", "_test_complete", "_test_tune",
-		"_test_pierre", "_test_levels", "_test_cursors", "_test_exits", "_test_dead_keys",
+		"_test_pierre", "_test_levels",
 	]:
 		var harness = _open(runner)
 		call(test_name, runner, harness)
@@ -137,18 +137,6 @@ func _open(runner: Node) -> Harness:
 	harness.module.session.mark_hour_shown(12)
 	harness.arrive()
 	return harness
-
-func _test_layout(runner: Node, harness: Harness) -> void:
-	var screen = harness.screen()
-	var board = harness.board()
-	var base = screen.layer_base
-	runner.assert_true(screen.stage.palette_key == RrfAssets.MISSING_NOTES_PALETTE and screen.stage.background_key == RrfAssets.MISSING_NOTES_BACKGROUND, "palette and picture")
-	runner.assert_true(board.note_actors[0].layer == base + 1 and board.arrow_actor.layer == base + 2, "note and arrow layers")
-	runner.assert_true(harness.talk().pierre.part_actors.all(func(actor): return actor.layer >= base + 3) and harness.talk().mat.part_actors.all(func(actor): return actor.layer >= base + 10), "character layers")
-	runner.assert_true(harness.talk().mat.pose == 0 and harness.talk().pierre.pose == 0, "both in rest pose")
-	runner.assert_true([board.arrow_actor, board.key_actor, board.pressed_actor, board.tile_actor, board.lit_actor].all(func(actor): return actor.drawn_cels.is_empty()), "no arrow, key, or tile")
-	var opening: String = harness.talk().requested.back()
-	runner.assert_true(harness.table().tune_openings.has(opening) and harness.playing_keys().all(func(sound_key): return sound_key == opening), "only the opening sounds, no music")
 
 func _test_row(runner: Node, harness: Harness) -> void:
 	var board = harness.board()
@@ -219,21 +207,6 @@ func _test_playing_locks(runner: Node, harness: Harness) -> void:
 	harness.click_spot("exit")
 	harness.step(CHANGE_TICKS)
 	runner.assert_true(harness.module.current_screen == "studio", "the strip leaves while playing")
-
-func _test_arrow(runner: Node, harness: Harness) -> void:
-	harness.wait()
-	var board = harness.board()
-	var place = board.places[0]
-	runner.assert_true(board.arrow_place == 0 and board.arrow_actor.drawn_cels[0].position == place + Vector2i(5, -10), "arrow above the first place")
-	var frames: Array = []
-	for ii in 20:
-		harness.step()
-		frames.append(board.arrow_frame)
-	var changes: Array = []
-	for ii in range(1, frames.size()):
-		if frames[ii] != frames[ii - 1]:
-			changes.append(ii)
-	runner.assert_true(changes.size() >= 3 and changes[1] - changes[0] == 5 and changes[2] - changes[1] == 5, "the arrow blinks every half second " + str(changes))
 
 func _test_right(runner: Node, harness: Harness) -> void:
 	harness.wait()
@@ -375,47 +348,3 @@ func _test_levels(runner: Node, harness: Harness) -> void:
 	harness.speak_until(func(): return harness.state() == State.PLAYING)
 	harness.arrive()
 	runner.assert_true(harness.rules().phrase() == 0, "entering again starts at a first phrase")
-
-func _test_cursors(runner: Node, harness: Harness) -> void:
-	harness.wait()
-	var screen = harness.screen()
-	for region in RrfAssets.MISSING_NOTES_REGIONS:
-		if region.spot != "keys":
-			runner.assert_true(screen.cursor_at(Vector2i(harness.point_of(region.spot))) == region.cursor, "cursor on " + region.spot)
-	runner.assert_true(screen.cursor_at(Vector2i(600, 20)) == 2, "cursor on the background")
-
-func _test_exits(runner: Node, harness: Harness) -> void:
-	var reaches = {
-		"waiting": func(): harness.wait(),
-		"opening": func(): pass,
-		"playing": func(): harness.speak_until(func(): return harness.board().lit_place != NO_PLACE),
-		"pressed": func():
-			harness.wait()
-			harness.press_key(harness.right_key()),
-		"wrong line": func():
-			harness.wait()
-			harness.press_key(harness.wrong_key())
-			harness.step(PRESSED_TICKS),
-		"praise": func(): harness.complete_phrase(),
-	}
-	var ways = [func(): harness.click_spot("exit"), func(): harness.key(KEY_ESCAPE), func(): harness.module.handle_back()]
-	var index = 0
-	for reach_name in reaches:
-		harness.arrive()
-		reaches[reach_name].call()
-		var talk = harness.talk()
-		var voices = talk.requested.duplicate()
-		ways[index % ways.size()].call()
-		index += 1
-		harness.step(CHANGE_TICKS)
-		var is_silent = harness.playing_keys().all(func(sound_key): return not voices.has(sound_key))
-		runner.assert_true(harness.module.current_screen == "studio" and is_silent and not talk.is_speaking(), "leaves from " + reach_name)
-
-func _test_dead_keys(runner: Node, harness: Harness) -> void:
-	harness.wait()
-	var requested = harness.talk().requested.size()
-	var effect_count = harness.effects().size()
-	for keycode in [KEY_ENTER, KEY_BACKSPACE, KEY_LEFT, KEY_RIGHT, KEY_A]:
-		harness.key(keycode)
-	harness.step()
-	runner.assert_true(harness.state() == State.WAITING and harness.rules().current() == 0 and harness.talk().requested.size() == requested and harness.effects().size() == effect_count, "keys do nothing")

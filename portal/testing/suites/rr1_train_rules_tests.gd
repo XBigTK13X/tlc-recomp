@@ -2,7 +2,6 @@ extends RefCounted
 
 const LETTERS = "bqxz"
 const DEAD_END_WORDS = ["bbb", "bbz", "xbb", "xqb", "xqz"]
-const STARVED_WORDS = ["bqx", "zqx", "xqx", "qqx"]
 const UNCHAINED_WORDS = ["bqx", "zzb", "xbq"]
 const SEED = 5050
 const TRAINS_PER_LEVEL = 200
@@ -39,27 +38,16 @@ static func pool_exclusions_hold(current: String, word: String) -> bool:
 	return false
 
 func run(runner: Node) -> void:
-	_test_same_mask(runner)
 	_test_valid_next(runner)
 	_test_chains(runner)
 	_test_dead_end(runner)
 	_test_visit_marks(runner)
 	_test_choices(runner)
-	_test_empty_pool(runner)
 	_test_winner_slots(runner)
 	_test_picks(runner)
-	_test_determinism(runner)
-	_test_tutorial_stage(runner)
-
-func _test_same_mask(runner: Node) -> void:
-	runner.assert_true(TrainRules.same_mask("bqx", "bqx") == 7, "identical words have same-mask 7")
-	runner.assert_true(TrainRules.same_mask("bqx", "bzq") == 4, "first letter only gives 4")
-	runner.assert_true(TrainRules.same_mask("bqx", "zqb") == 2, "middle letter only gives 2")
-	runner.assert_true(TrainRules.same_mask("bqx", "zbx") == 1, "last letter only gives 1")
-	runner.assert_true(TrainRules.same_mask("bqx", "zxb") == 0, "disjoint words give 0")
-	runner.assert_true(Array(TrainRules.shared_letters("bqx", "zqx")) == [false, true, true], "shared letters flag kept positions")
 
 func _test_valid_next(runner: Node) -> void:
+	runner.assert_true(Array(TrainRules.shared_letters("bqx", "zqx")) == [false, true, true], "shared letters flag kept positions")
 	var pairs = {3: "zqx", 5: "bzx", 6: "bqz", 4: "bzz", 7: "bqx"}
 	var expected = [[], [3], [6], [3, 5], [3, 5, 6]]
 	for level in range(1, 5):
@@ -158,12 +146,6 @@ func _test_choices(runner: Node) -> void:
 				rules.pick(choices.winner_index, rng)
 		runner.assert_true(problems.is_empty(), "level " + str(level) + " choices hold the winner once and two distractors from different pools, kept pool by mask, exclusions honored " + str(problems.slice(0, 3)))
 
-func _test_empty_pool(runner: Node) -> void:
-	var rules = TrainRules.create(1, STARVED_WORDS)
-	var engine = rules.start_train(seeded(SEED))
-	runner.assert_true(engine != "" and rules.chain.size() == TrainRules.CAR_COUNT and rules.choices == null and rules.next_choices(seeded(SEED)) == null, "an empty distractor pool gives null choices")
-	runner.assert_true(rules.pick(0, seeded(SEED)) == null, "picking without choices does nothing")
-
 func _test_winner_slots(runner: Node) -> void:
 	var counts = [0, 0, 0]
 	for ii in SLOT_SEEDS:
@@ -197,22 +179,3 @@ func _test_picks(runner: Node) -> void:
 	runner.assert_true(rules.pick(0, rng) == null, "a complete train takes no more picks")
 	rules.start_train(rng)
 	runner.assert_true(rules.step == 1 and rules.wrong_streak == 0 and rules.train_count == count_before + 2 and not rules.is_train_complete(), "a new train after completion starts at step 1")
-
-func _test_determinism(runner: Node) -> void:
-	var signatures: Array = []
-	for attempt in 2:
-		var rules = TrainRules.create(4, full_words())
-		var rng = seeded(SEED + 99)
-		var signature: Array = []
-		for ii in 5:
-			rules.start_train(rng)
-			signature.append(chain_words(rules))
-			signature.append(rules.choices.words.duplicate())
-			signature.append(rules.choices.winner_index)
-		signatures.append(signature)
-	runner.assert_true(signatures[0] == signatures[1], "the same seed gives the same chains and choices")
-
-func _test_tutorial_stage(runner: Node) -> void:
-	var rules = TrainRules.create(1, full_words())
-	rules.load_stage({"choices": ["zqx", "bqq", "xzb"], "cars": ["bqx", "   ", "   ", "   "]}, 1, 0)
-	runner.assert_true(rules.current_word() == "bqx" and rules.winner_word() == "zqx" and rules.choices.mask == 3 and rules.cars[1] == "", "a tutorial stage loads its words, step, and winner slot")

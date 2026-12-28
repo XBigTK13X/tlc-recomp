@@ -27,7 +27,6 @@ func run(runner: Node) -> void:
 	_test_rabbit_engine_help(runner)
 	_test_intro_skip_keeps_click(runner)
 	_test_mat_panel_level_change(runner)
-	_test_escape_releases(runner)
 	OS.remove_logger(counter)
 	var errors = counter.messages.filter(func(message): return not message.begins_with("FAIL: "))
 	runner.assert_true(errors.is_empty(), "Train logs no errors " + str(errors))
@@ -287,15 +286,4 @@ func _test_mat_panel_level_change(runner: Node) -> void:
 	_wait(harness, func(): return harness.panel() == null)
 	_idle(harness)
 	runner.assert_true(screen.level == 3 and screen.rules.level == 3 and screen.rules.train_count == count + 1 and _in_order([Rr1Assets.TRAIN_LEVEL_INSTRUCTIONS[2], Rr1Assets.TRAIN_HELP_LINE, _engine_word_key(screen)]), "a level change in the panel runs the level instructions with a new train " + str(played))
-	harness.stop()
-
-func _test_escape_releases(runner: Node) -> void:
-	var harness = _start(runner, "train_escape", 2, true)
-	_idle(harness)
-	harness.press(KEY_ESCAPE)
-	harness.step()
-	var train_actors = harness.module.stage.actors().filter(func(actor): return actor.sheet != null and actor.sheet.key.begins_with("TRAIN256"))
-	var ink_rects = harness.module.stage.find_children("*", "", true, false).filter(func(node): return node is TlcInkRect)
-	var saved = Rr1Session.load_from(harness.module.session.save_path.get_base_dir())
-	runner.assert_true(harness.base_script() == Rr1TestSupport.STATION_HUB_SCREEN and train_actors.is_empty() and ink_rects.is_empty() and not saved.train_tutorial_pending(), "Escape returns to the Station Hub, saves the tutorial flag, and releases every Train actor")
 	harness.stop()

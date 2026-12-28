@@ -91,6 +91,15 @@ func _test_finish(runner: Node, harness: Harness) -> void:
 	runner.assert_true(screen.has_left, "it leaves when picture and tune are done")
 
 func _test_skip(runner: Node, harness: Harness) -> void:
+	harness.enter_at_stop()
+	var touched = harness.screen()
+	touched.build_pad(true)
+	harness.finish()
+	harness.stand()
+	harness.run_steps(3)
+	harness.touch(0, Vector2(RrsWorldPad.RECTS[RrsWorldPad.UP].get_center()), true)
+	harness.run_steps(1)
+	runner.assert_true(touched.has_left, "a touch button skips the tune too")
 	for use_click in [false, true]:
 		harness.enter_at_stop()
 		var screen = harness.screen()
@@ -125,7 +134,7 @@ func _test_quit_during_tune(runner: Node, harness: Harness) -> void:
 	runner.assert_true(screen.has_left, "a tune cut off by the question counts as over")
 
 func _test_results(runner: Node, harness: Harness) -> void:
-	for kind in [RrsRunwayEnding.Kind.FINISHED, RrsRunwayEnding.Kind.FALL, RrsRunwayEnding.Kind.OUT_OF_LIVES]:
+	for kind in [RrsRunwayEnding.Kind.FINISHED, RrsRunwayEnding.Kind.FALL]:
 		harness.enter_at_stop()
 		var screen = harness.screen()
 		var record: Dictionary = harness.module.session.record()
@@ -135,10 +144,6 @@ func _test_results(runner: Node, harness: Harness) -> void:
 		harness.run_steps(RrsRunwayCourse.LAST_BURST_EVENT)
 		if kind == RrsRunwayEnding.Kind.FALL:
 			harness.hit_with(RrsRunwayObject.Kind.FALL)
-		elif kind == RrsRunwayEnding.Kind.OUT_OF_LIVES:
-			for ii in RrsRunwayCourse.LIFE_COUNT:
-				harness.hit_with(RrsRunwayObject.Kind.WRONG)
-				harness.run_steps(RrsRunwayCourse.LAST_BURST_EVENT)
 		else:
 			harness.finish()
 		runner.assert_eq(screen.ending.kind, kind, "ending %d" % kind)

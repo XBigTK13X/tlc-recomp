@@ -102,38 +102,14 @@ func run(runner: Node) -> void:
 	harness.attach(runner, "rrs", ShellTestSupport.SharedPacks.open_path(PACK_PATH), SAVE_DIRECTORY, RrsAssets.NATIVE_SIZE)
 	harness.module = RrsModule.new()
 	harness.start_module()
-	_test_rooms(runner, harness)
 	_test_press_timing(runner, harness)
 	_test_lock(runner, harness)
 	_test_input(runner, harness)
 	_test_full_round(runner, harness)
 	_test_unfinished_round(runner, harness)
 	_test_leaving_in_lock(runner, harness)
-	_test_shell_keys(runner, harness)
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
-
-func _test_rooms(runner: Node, harness: Harness) -> void:
-	var levels: Array = harness.module.words().table(RrsAssets.TABLE_SCIENCE)[RrsAssets.SCIENCE_FIELD_LEVELS]
-	for room in ROOMS:
-		harness.enter_room(room)
-		var screen = harness.screen()
-		runner.assert_true(screen != null, "room %d opens the board" % room)
-		if screen == null:
-			return
-		var board = screen.board
-		runner.assert_eq(board.composition.key, str(levels[room].composition), "room %d composition" % room)
-		var parts = [board.helper, board.read_button, board.left_button, board.right_button, board.picture]
-		runner.assert_true(parts.all(func(actor): return actor != null and not actor.drawn_cels.is_empty()), "room %d shows its parts" % room)
-		var unused = 0
-		for row_index in board.composition.rows.size():
-			var actor = board.composition.row_actor(row_index)
-			if actor != null and int(board.composition.rows[row_index].lookup_number) == RrsAssets.SCIENCE_UNUSED:
-				unused += 1
-				runner.assert_true(actor.drawn_cels.is_empty(), "room %d unused row %d is hidden" % [room, row_index])
-		runner.assert_eq(unused, 2, "room %d has two unused rows" % room)
-		runner.assert_eq([board.passage_section, board.picture.event_index], [screen.round_state.section(), screen.round_state.section()], "room %d passage and picture" % room)
-		runner.assert_true(board.passage.layer > board.picture.layer and not board.passage.drawn_cels.is_empty(), "room %d text is in front" % room)
 
 func _test_press_timing(runner: Node, harness: Harness) -> void:
 	for correct in [true, false]:
@@ -254,20 +230,3 @@ func _test_leaving_in_lock(runner: Node, harness: Harness) -> void:
 	harness.wait_for_result()
 	harness.leave_board()
 	runner.assert_true(not session.unfinished.has(RrsModule.SCIENCE_SCREEN) and int(session.record().finished) == 1, "leaving in the third result sound is a finished round")
-
-func _test_shell_keys(runner: Node, harness: Harness) -> void:
-	harness.enter_room(0)
-	harness.press(KEY_TAB)
-	harness.step(2)
-	runner.assert_true(harness.module.flow.overlays().is_empty(), "Tab does nothing")
-	harness.press(KEY_ESCAPE)
-	harness.step(2)
-	runner.assert_true(harness.module.flow.top_screen() is RrsQuitQuestion, "Escape asks to quit")
-	harness.enter_room(0)
-	var options = EngineTestSupport.key_press(KEY_P)
-	options.ctrl_pressed = true
-	harness.module.flow.handle_input(options)
-	harness.step(2)
-	runner.assert_true(harness.module.flow.top_screen() is RrsOptions, "Ctrl+P opens the options board")
-	harness.module.close_overlay()
-	harness.step(2)

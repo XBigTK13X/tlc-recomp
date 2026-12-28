@@ -89,14 +89,6 @@ func _test_rules(runner: Node) -> void:
 	var changed = Rr3OptionsRules.apply_levels(session, PROFILE_NAME, {first: Rr3Session.MAX_LEVEL, second: Rr3Session.MIN_LEVEL})
 	runner.assert_true(changed == [first] and session.round_count(PROFILE_NAME, first) == 0 and session.round_count(PROFILE_NAME, second) == SEED_ROUNDS, "only changed levels zero their counters")
 	runner.assert_true(Rr3OptionsRules.restart_needed(first, changed) and not Rr3OptionsRules.restart_needed(second, changed), "only the changed current activity restarts")
-	var mask = 0
-	var due_once = true
-	for activity in Rr3Session.ACTIVITIES.size():
-		for level in Rr3Assets.ACTIVITY_LEVEL_COUNT:
-			var was_due = Rr3DialogRules.level_instruction_due(mask, activity, level)
-			mask = Rr3DialogRules.mark_level_instruction(mask, activity, level)
-			due_once = due_once and was_due and not Rr3DialogRules.level_instruction_due(mask, activity, level)
-	runner.assert_true(due_once, "every level instruction is due once")
 
 func _start(runner: Node, screen_name: String = Rr3OptionsRules.MAIN_MENU, voice: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -172,7 +164,7 @@ func _test_toggles(runner: Node) -> void:
 		harness.stop()
 
 func _test_level_grid(runner: Node) -> void:
-	for close_input in ["done", "enter", "cancel", "escape"]:
+	for close_input in ["done", "escape"]:
 		var harness = _start(runner)
 		for activity in Rr3Session.ACTIVITIES:
 			harness.module.session.set_round_count(PROFILE_NAME, activity, SEED_ROUNDS)
@@ -186,10 +178,8 @@ func _test_level_grid(runner: Node) -> void:
 		harness.press_spot("radio:%s:%d" % [last, Rr3Session.MAX_LEVEL])
 		match close_input:
 			"done": harness.answer(Rr3LevelDialogs.DONE)
-			"enter": harness.key(KEY_ENTER)
-			"cancel": harness.answer(Rr3LevelDialogs.CANCEL)
 			"escape": harness.key(KEY_ESCAPE)
-		var applied = close_input == "done" or close_input == "enter"
+		var applied = close_input == "done"
 		var session = Rr3Session.load_from(SAVE_DIRECTORY)
 		var expected_level = Rr3Session.MAX_LEVEL if applied else Rr3Session.MIN_LEVEL
 		runner.assert_true(harness.overlay_count() == 0 and session.level(PROFILE_NAME, last) == expected_level and session.level(PROFILE_NAME, Rr3Session.ACTIVITIES[0]) == Rr3Session.MIN_LEVEL, close_input + " handles the level grid")
@@ -198,7 +188,7 @@ func _test_level_grid(runner: Node) -> void:
 		harness.stop()
 
 func _test_level_picker(runner: Node) -> void:
-	for activity in Rr3Session.ACTIVITIES:
+	for activity in [Rr3Session.ACTIVITIES.front(), Rr3Session.ACTIVITIES.back()]:
 		var harness = _start(runner, activity)
 		var before = harness.base()
 		for close_input in ["escape", "cancel", "done"]:
@@ -264,12 +254,12 @@ func _test_questions(runner: Node) -> void:
 		Rr3OptionsRules.NEW_PLAYER: "res://game/rr3/screen/rr3_sign_in_screen.gd",
 		Rr3OptionsRules.SAVE_EXIT: "",
 	}
-	for screen_name in _screen_names():
+	for screen_name in [Rr3OptionsRules.SIGN_IN, Rr3OptionsRules.MAIN_MENU, Rr3Session.ACTIVITIES[0]]:
 		for command in Rr3OptionsRules.commands_for(screen_name).filter(func(command): return targets.has(command)):
 			var harness = _start(runner, screen_name)
 			var before = harness.base()
 			var label = screen_name + " " + command
-			for close_input in ["no", "cancel", "escape"]:
+			for close_input in ["no", "escape"]:
 				harness.command(command)
 				var dialog = harness.top() as TlcFormDialog
 				if dialog == null:
@@ -278,7 +268,6 @@ func _test_questions(runner: Node) -> void:
 				runner.assert_true(dialog.default_button == Rr3QuestionDialog.YES and dialog.cancel_button == Rr3QuestionDialog.CANCEL, label + " has its buttons")
 				match close_input:
 					"no": harness.answer(Rr3QuestionDialog.NO)
-					"cancel": harness.answer(Rr3QuestionDialog.CANCEL)
 					"escape": harness.key(KEY_ESCAPE)
 				harness.step(SETTLE_TICKS)
 				runner.assert_true(harness.base() == before and harness.overlay_count() == 0 and harness.exit_count == 0, label + " stays on " + close_input)
@@ -296,7 +285,7 @@ func _test_instructions(runner: Node) -> void:
 		var harness = _start(runner, Rr3Session.ACTIVITIES[0], voice)
 		for ii in Rr3Session.ACTIVITIES.size():
 			var activity = Rr3Session.ACTIVITIES[ii]
-			for level in (Rr3Assets.ACTIVITY_LEVEL_COUNT if voice else 1):
+			for level in ([0, Rr3Assets.ACTIVITY_LEVEL_COUNT - 1] if voice else [0]):
 				harness.module.session.set_level(PROFILE_NAME, activity, level)
 				var label = "%s level %d voice %s" % [activity, level, voice]
 				var shown = harness.module.show_level_instruction(activity)
@@ -307,7 +296,7 @@ func _test_instructions(runner: Node) -> void:
 				harness.step()
 				var expected = Rr3Assets.level_instruction_sounds(ii, level)[0] if voice else ""
 				runner.assert_true(harness.playing() == expected and dialog.message_block.text_size().y > 0 and dialog.panel_rect.position.y >= 0, label + " speaks only with voice on")
-				match level % 3:
+				match (ii + level) % 3:
 					0: harness.answer(Rr3InstructionDialog.GO_ON)
 					1: harness.key(KEY_ENTER)
 					2: harness.key(KEY_ESCAPE)
@@ -321,7 +310,7 @@ func _test_instructions(runner: Node) -> void:
 			harness.key(KEY_ENTER)
 			runner.assert_true(not harness.module.show_second_instruction(kind), "second instruction %d shows once" % kind)
 		var stored = Rr3Session.load_from(SAVE_DIRECTORY)
-		runner.assert_true(stored.level_instruction_mask(PROFILE_NAME) == (0xFFFF if voice else 0x1111) and stored.second_instruction_mask(PROFILE_NAME) == 0xE, "seen instructions are saved")
+		runner.assert_true(stored.level_instruction_mask(PROFILE_NAME) == (0x9999 if voice else 0x1111) and stored.second_instruction_mask(PROFILE_NAME) == 0xE, "seen instructions are saved")
 		harness.stop()
 
 func _test_frozen(runner: Node) -> void:

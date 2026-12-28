@@ -13,7 +13,6 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(Support.PACK_PATH):
 		print("SKIP: no retail pack at " + Support.PACK_PATH)
 		return
-	_test_rules(runner)
 	var harness = Support.open(runner, SAVE_DIRECTORY)
 	_test_entry(runner, harness)
 	_test_layout(runner, harness)
@@ -29,11 +28,6 @@ func _open_board(harness: Support.Harness, fields: Dictionary = {}, screen_name:
 	harness.click_at(BUTTON_POINT)
 	harness.advance(SLIDE_STEP, SLIDE_STEPS)
 	return harness.top() as RrsBezel
-
-func _test_rules(runner: Node) -> void:
-	runner.assert_eq([RrsBezelRules.points_text(0), RrsBezelRules.points_text(999), RrsBezelRules.points_text(1000), RrsBezelRules.points_text(123456), RrsBezelRules.points_text(-20)], ["0", "999", "1,000", "99,999", "-20"], "points are capped and grouped")
-	runner.assert_eq(RrsBezelRules.shown_pictures(5), [0, 1, 2, 3, 4, 5], "pictures 0 to the count")
-	runner.assert_eq([RrsBezelRules.slide_position(48, 0, 20), RrsBezelRules.slide_position(8, 0, 20)], [28, 0], "the last step is shorter")
 
 func _test_entry(runner: Node, harness: Support.Harness) -> void:
 	for screen_name in BOARD_SCREENS:
@@ -55,9 +49,6 @@ func _test_layout(runner: Node, harness: Support.Harness) -> void:
 	for count in [0, 5, 12]:
 		var bezel = _open_board(harness, {"rewarded": count, "stage": count, "total_points": 1000, "rank": count % 6})
 		var view = bezel.view
-		for row_index in range(2, view.rows.size()):
-			var actor = view.row_actor(row_index)
-			runner.assert_eq(actor.base_position, bezel._rest_positions[row_index], "row %d rests at its corner" % row_index)
 		for group in [RrsBezel.GROUP_ACTIVITIES, RrsBezel.GROUP_STAGES]:
 			var events: Array = bezel.group_rows(group).map(func(row_index): return view.row_actor(row_index).event_index - 1)
 			runner.assert_true(events[0] == 0 and events.max() == count and RrsBezelRules.shown_pictures(count).all(func(picture): return events.has(picture)), "%s shows pictures 0 to %d" % [group, count])

@@ -6,6 +6,7 @@ const REST_FRAME = 0
 const PRESSED_FRAME = 1
 const NO_SLOT = -1
 const ARROW_STEPS = [-1, 1]
+const PRESS_TICKS = 2
 const PROGRESS_SPOT = "progress"
 const WINDOW_SPOT = "window"
 const RACK_SPOT = "rack"
@@ -29,7 +30,7 @@ var arrow_actors: Array[TlcActor] = []
 var lit_slot = NO_SLOT
 var _screen: RrfScreen = null
 var _rules: RrfPicturePaintingRules = null
-var _pressed_arrow = -1
+var _arrow_ticks: Array[int] = [0, 0]
 
 static func create(screen: RrfScreen, rules: RrfPicturePaintingRules) -> RrfPicturePaintingBoard:
 	var board = RrfPicturePaintingBoard.new()
@@ -90,25 +91,26 @@ func show_arrow_frames(back_frame: int, on_frame: int) -> void:
 	arrow_actors[1].show_frame(TRACK, on_frame)
 
 func rest_arrows() -> void:
-	_pressed_arrow = -1
+	_arrow_ticks.fill(0)
 	show_arrow_frames(REST_FRAME, REST_FRAME)
 
 func press_arrow(arrow: int) -> bool:
-	if _rules.held() == RrfPicturePaintingRules.STAMP or _pressed_arrow == arrow:
+	if _rules.held() == RrfPicturePaintingRules.STAMP or _arrow_ticks[arrow] == PRESS_TICKS:
 		return false
-	release_arrow()
 	if not _rules.turn_stamp(ARROW_STEPS[arrow]):
 		return false
-	_pressed_arrow = arrow
+	_arrow_ticks[arrow] = PRESS_TICKS
 	arrow_actors[arrow].show_frame(TRACK, PRESSED_FRAME)
 	show_stamp()
 	return true
 
-func release_arrow() -> void:
-	if _pressed_arrow < 0:
-		return
-	arrow_actors[_pressed_arrow].show_frame(TRACK, REST_FRAME)
-	_pressed_arrow = -1
+func step_arrows() -> void:
+	for arrow in arrow_actors.size():
+		if _arrow_ticks[arrow] == 0:
+			continue
+		_arrow_ticks[arrow] -= 1
+		if _arrow_ticks[arrow] == 0:
+			arrow_actors[arrow].show_frame(TRACK, REST_FRAME)
 
 func add_regions(hotspots: TlcHotspotLayer) -> void:
 	_add_fixed(hotspots, EXIT_SPOT)

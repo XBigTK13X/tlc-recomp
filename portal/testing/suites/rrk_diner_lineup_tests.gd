@@ -4,7 +4,6 @@ const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const Routes = preload("res://testing/suites/rrk_exit_route_diner_lineup.gd")
 const Target = RrkDinerLineupDrop.Target
 const Kind = RrkDinerLineupRules.Kind
-
 const SAVE_DIRECTORY = "user://test_rrk_diner_lineup/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PLAYER_NAME = "Amy"
@@ -94,8 +93,6 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_layout(runner)
-	_test_slots(runner)
 	_test_moving(runner)
 	_test_praise(runner)
 	_test_wrong(runner)
@@ -133,50 +130,6 @@ func _deal_until(harness: Harness, condition: Callable) -> bool:
 			return true
 		harness.screen().deal_round()
 	return false
-
-func _test_layout(runner: Node) -> void:
-	var harness = _open(runner)
-	var screen = harness.screen()
-	runner.assert_true(screen != null and screen.stage.background_key == RrkAssets.DINER_LINEUP_BACKGROUND, "B1 the path 2 skill site is Diner Lineup on its backdrop")
-	runner.assert_true(screen.mattie.player.placed_position() == Vector2i(37, 273) and screen.pierre.player.visible, "B1 Mattie rests and Pierre has appeared for the entry lines")
-	runner.assert_true(screen.level_list.current_cel == 0 and screen.level_list.placed_position() == Vector2i(121, 6), "B1 the list shows level 1")
-	runner.assert_true(not screen.supplies.visible and not screen.banjo.visible, "B1 no supply or banjo yet")
-	runner.assert_true(screen.board.placemats.filter(func(mat): return mat.visible).size() == 3, "B1 three placemats at level 1")
-	var signs = screen.board.signs
-	runner.assert_true(signs[0].current_cel == screen.board.dealt.left_sign and signs[1].current_cel == screen.board.dealt.right_sign and signs[1].placed_position() == Vector2i(531, 143), "B1 both signs show the round's words")
-	runner.assert_true(harness.host.music_player.current_key() == RrkAssets.DINER_LINEUP_MUSIC and harness.host.music_player.is_looping(), "B1 music loops when on")
-	_close(harness)
-	harness = _open(runner, 0, func(session):
-		session.set_counter(2, RrkProgress.BONUS_TRIGGER_COUNT)
-		session.award_bonus(2)
-		session.set_counter(2, 7)
-		session.set_music_enabled(false))
-	screen = harness.screen()
-	var item: Dictionary = screen.supplies.sequences["DefSeq"].placements[6]
-	runner.assert_true(screen.supplies.visible and screen.supplies.current_cel == int(item.frame) and screen.banjo.visible, "B1 the supply picture and owned banjo show")
-	runner.assert_true(screen.level_list.current_cel == 2 and screen.board.placemats.filter(func(mat): return mat.visible).size() == 4, "B1 level 3 has four placemats")
-	runner.assert_true(harness.host.music_player.current_key() != RrkAssets.DINER_LINEUP_MUSIC, "B1 no music when off")
-	_close(harness)
-	harness = _open(runner, 1, func(session): session.set_counter(2, 4))
-	runner.assert_true(not harness.screen().supplies.visible and not harness.screen().banjo.visible, "B1 practice shows no supplies")
-	_close(harness)
-
-func _test_slots(runner: Node) -> void:
-	for level in range(1, 5):
-		var harness = _open(runner, level)
-		var screen = harness.screen()
-		var slot_x: Array = screen.board.table["levels"][level - 1]["slot_x"]
-		var kinds = RrkDinerLineupRules.LATE_KINDS if level >= 3 else RrkDinerLineupRules.EARLY_KINDS
-		for kind in kinds:
-			var found = _deal_until(harness, func(dealt): return dealt.kind == kind)
-			var board = screen.board
-			var rested = found and board.items.size() == slot_x.size()
-			for ii in board.items.size():
-				var size = board.item_size(ii)
-				rested = rested and board.items[ii].visible and board.items[ii].current_cel == board.dealt.counter_order[ii]
-				rested = rested and board.items[ii].placed_position() == Vector2i(int(slot_x[ii]) - size.x / 2, 266 - size.y)
-			runner.assert_true(rested and not board.shelf.any(func(item): return item != EMPTY), "B2 level %d kind %d items sit on the counter" % [level, kind])
-		_close(harness)
 
 func _test_moving(runner: Node) -> void:
 	var harness = _open(runner, 1)

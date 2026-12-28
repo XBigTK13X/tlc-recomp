@@ -210,7 +210,6 @@ func _finish_greeting() -> void:
 	intro.finish(ACTIVITY)
 	is_first_choice = intro.is_first_visit
 	state = State.CHOOSING
-	restart_idle()
 	refresh_cursor()
 
 func _count_round() -> void:
@@ -225,7 +224,6 @@ func _finish_reward() -> void:
 	talk.add_sounds(RrfHourMovie.completion_sounds(session(), ACTIVITY))
 	talk.start()
 	state = State.CHOOSING
-	restart_idle()
 	refresh_cursor()
 	var kept = _kept
 	_kept = Callable()
@@ -287,7 +285,6 @@ func _choose(stand: int) -> void:
 func start_paying() -> void:
 	talk.rest_pose()
 	state = State.PAYING
-	restart_idle()
 	refresh_cursor()
 
 func _use_hand() -> void:
@@ -308,7 +305,6 @@ func finish_sale() -> void:
 		refresh_cursor()
 		return
 	state = State.CHOOSING
-	restart_idle()
 	refresh_cursor()
 
 func _deal() -> void:
@@ -330,7 +326,6 @@ func _refuse() -> void:
 func _end_speech() -> void:
 	talk.rest_pose()
 	state = State.PAYING if state == State.TALKING_PAYING else State.CHOOSING
-	restart_idle()
 	refresh_cursor()
 
 func _cut() -> void:

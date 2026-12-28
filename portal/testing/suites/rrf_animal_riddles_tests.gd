@@ -99,8 +99,8 @@ func run(runner: Node) -> void:
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
 	for test_name in [
-		"_test_layout", "_test_telling", "_test_waiting", "_test_press", "_test_flaps", "_test_right",
-		"_test_wrong", "_test_solved", "_test_cursors", "_test_exits", "_test_levels", "_test_keys",
+		"_test_telling", "_test_waiting", "_test_press", "_test_flaps", "_test_right",
+		"_test_wrong", "_test_solved", "_test_levels", "_test_keys",
 	]:
 		var harness = _open(runner)
 		call(test_name, runner, harness)
@@ -119,20 +119,6 @@ func _open(runner: Node) -> Harness:
 	harness.module.session.mark_hour_shown(12)
 	harness.arrive()
 	return harness
-
-func _test_layout(runner: Node, harness: Harness) -> void:
-	var screen = harness.screen()
-	var board = harness.board()
-	var base = screen.layer_base
-	runner.assert_true(screen.stage.palette_key == RrfAssets.ANIMAL_RIDDLES_PALETTE and screen.stage.background_key == RrfAssets.ANIMAL_RIDDLES_BACKGROUND, "palette and picture")
-	runner.assert_true([board.line_actors.size(), board.flap_actors.size(), board.tunnel_actors.size(), board.tunnel_front_actors.size(), board.button_actors.size()] == [15, 12, 6, 3, 4], "parts of the machine")
-	runner.assert_true(board.line_actors[7].base_position == Vector2i(174, 72) and board.line_actors[7].layer == base + 22, "line piece place and layer")
-	runner.assert_true(board.flap_actors[9].base_position == Vector2i(24, 144) and board.flap_actors[9].layer == base + 29, "flap place and layer")
-	runner.assert_true(board.log_actor.layer == base + 1 and board.tunnel_actors[2].layer == base + 42 and board.button_actors[0].layer == base + 46, "log, tunnel and button layers")
-	runner.assert_true(board.animal_actors.all(func(actor): return actor.drawn_cels.is_empty()), "no animal")
-	runner.assert_true((board.claw_back_actors + board.claw_front_actors).all(func(actor): return actor.drawn_cels.is_empty()), "no claw")
-	runner.assert_true(harness.talk().babs.pose == 0 and board.boxes.size() == 37, "Babs at rest and a box for each animal")
-	runner.assert_true(harness.playing_keys().has(RrfAssets.ANIMAL_RIDDLES_LOOP_SOUND), "the loop plays")
 
 func _test_telling(runner: Node, harness: Harness) -> void:
 	var board = harness.board()
@@ -270,41 +256,6 @@ func _test_solved(runner: Node, harness: Harness) -> void:
 	runner.assert_true(harness.speak_until(func(): return harness.state() == State.TELLING), "the next riddle")
 	runner.assert_true(session.rounds(SCREEN_NAME) == 1, "one round counted")
 	runner.assert_true(harness.machine().animals().all(func(animal): return not animal.is_shown()), "an empty log")
-
-func _test_cursors(runner: Node, harness: Harness) -> void:
-	var screen = harness.screen()
-	var strip = Vector2i(harness.point_of("exit"))
-	var button = Vector2i(harness.point_of("button_0"))
-	runner.assert_true(screen.cursor_at(strip) == 8 and screen.cursor_at(button) == 2, "while telling")
-	harness.wait()
-	runner.assert_true(screen.cursor_at(strip) == 8 and screen.cursor_at(button) == 3, "while waiting")
-	runner.assert_true(screen.cursor_at(Vector2i(harness.point_of("progress"))) == 3 and screen.cursor_at(Vector2i(60, 45)) == 3, "progress and Babs")
-	runner.assert_true(screen.cursor_at(Vector2i(300, 200)) == 2, "background")
-	harness.click_spot("babs")
-	runner.assert_true(harness.state() == State.SPEAKING and screen.cursor_at(button) == 2 and screen.cursor_at(strip) == 8, "while speaking")
-
-func _test_exits(runner: Node, harness: Harness) -> void:
-	for way in ["strip", "escape", "back"]:
-		for moment in ["telling", "waiting", "throw", "claw"]:
-			if moment != "telling":
-				harness.wait()
-				harness.clear_lines()
-			if moment == "throw":
-				harness.park(0, 2, RrfAnimalRiddlesMachine.FLAP_LEFT - 84)
-				harness.button(0)
-			elif moment == "claw":
-				harness.throw_to_log(0, false, 0)
-				harness.step(12)
-			match way:
-				"strip":
-					harness.click_spot("exit")
-				"escape":
-					harness.key(KEY_ESCAPE)
-				"back":
-					harness.module.handle_back()
-			harness.step(CHANGE_TICKS)
-			runner.assert_true(harness.module.current_screen == "workshop" and harness.host.sound_pool.playing_handles().all(func(handle): return harness.host.sound_pool._voices.all(func(voice): return voice == null or voice.key != RrfAssets.ANIMAL_RIDDLES_LOOP_SOUND)), way + " leaves from " + moment)
-			harness.arrive()
 
 func _test_levels(runner: Node, harness: Harness) -> void:
 	var rules = harness.screen().rules

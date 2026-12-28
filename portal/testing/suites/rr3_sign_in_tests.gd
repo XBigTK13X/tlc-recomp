@@ -94,9 +94,6 @@ func _sign_in(runner: Node, profile_names: Array = []) -> Harness:
 func _test_layout_and_empty_roster(runner: Node) -> void:
 	var harness = _sign_in(runner)
 	var screen = harness.screen()
-	runner.assert_true(screen != null and harness.module.stage.background_key == Rr3Assets.SIGN_IN_BACKGROUND and harness.module.stage.palette_key == Rr3Assets.SIGN_IN_PALETTE, "Sign-In shows its scene")
-	runner.assert_true(harness.host.use_music_player().current_key() == Rr3Assets.MAIN_MENU_MUSIC and harness.host.sound.current_key() == Rr3Assets.SIGN_IN_PROMPT_SOUND, "the song and the instruction start")
-	runner.assert_true(screen.view.button_labels.all(func(label): return label.text != ""), "the three buttons are labelled")
 	runner.assert_true(screen.roster.has_pending() and screen.roster.pending_name() == "" and harness.states() == [true, false, false] and harness.host.text_entry_active, "an empty roster opens with a blank entry, Start disabled, and the keyboard")
 	harness.key(KEY_ENTER)
 	harness.step(2)

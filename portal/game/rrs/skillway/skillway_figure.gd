@@ -134,6 +134,7 @@ func _process() -> void:
 	while sheet != 0:
 		var events: Array = tracks[sheet].events
 		if event >= events.size():
+			_show(REFERENCE_EVENT)
 			stand_from_move()
 			return
 		var current = events[event]
@@ -164,6 +165,7 @@ func _process() -> void:
 		if code == CODE_CONTINUE:
 			_continue_at(current.x)
 			return
+		_show(REFERENCE_EVENT)
 		stand_from_move()
 		return
 
@@ -185,6 +187,12 @@ func _hand_off(next_sheet: int) -> void:
 	var next_corner = _first_cel_after(event).position
 	if target == 0:
 		stand_from_move()
+		return
+	if target == RrsAssets.SKILLWAY_STANDING_SHEET:
+		var height = started_from.y
+		var old_sheet = sheet
+		stand_at(Vector2i(next_corner.x, height), faces_left)
+		ended_sheet = old_sheet
 		return
 	start(target, next_corner)
 

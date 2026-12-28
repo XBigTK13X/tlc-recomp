@@ -202,9 +202,6 @@ func finish_room() -> void:
 	has_left = true
 	left_room.emit()
 
-func start_sheet(sheet: int, place: Variant = null) -> void:
-	figure.start(sheet, place)
-
 func turn_to(left: bool) -> void:
 	figure.turn(left)
 	inside = true
@@ -331,7 +328,7 @@ func _up_list() -> bool:
 		figure.start(RrsAssets.SAM_SKILLWAY_JUMP)
 		return true
 	if level == 0 and not regions.has(RrsAssets.SKILLWAY_REGION_PIT):
-		figure.turn(held_left)
+		turn_to(held_left)
 		figure.start(RrsAssets.SAM_SKILLWAY_LEAP)
 		return true
 	return false

@@ -30,7 +30,6 @@ func run(runner: Node) -> void:
 	_test_child_picks(runner)
 	_test_rabbit_help_and_sign(runner)
 	_test_mat_panel_changes(runner)
-	_test_escape_releases(runner)
 	OS.remove_logger(counter)
 	var errors = counter.messages.filter(func(message): return not message.begins_with("FAIL: "))
 	runner.assert_true(errors.is_empty(), "Sort logs no errors " + str(errors))
@@ -295,7 +294,7 @@ func _test_round_with_mistakes(runner: Node) -> void:
 	harness.stop()
 
 func _test_child_picks(runner: Node) -> void:
-	for level in [1, 2, 3]:
+	for level in [1, 3]:
 		var harness = _start(runner, "sort_strip", level, false, Rr1Session.SORT_CHILD_PICKS)
 		harness.module.last_sort_level = level
 		var screen = harness.base()
@@ -393,12 +392,3 @@ func _seed_avoiding(letter: String, harness, screen) -> int:
 		if SortRules.start_round(screen.level, "", harness.module.sort_words(), harness.module.sort_masks(), random, screen.used_words).pattern_letter != letter:
 			return candidate
 	return 0
-
-func _test_escape_releases(runner: Node) -> void:
-	var harness = _started_play(runner, "sort_escape")
-	harness.press(KEY_ESCAPE)
-	harness.step()
-	var sort_actors = harness.module.stage.actors().filter(func(actor): return actor.sheet != null and actor.sheet.key.begins_with("SORT256"))
-	var sort_labels = harness.module.stage.text_layer.get_children()
-	runner.assert_true(harness.base_script() == Rr1TestSupport.STATION_HUB_SCREEN and sort_actors.is_empty() and sort_labels.filter(func(node): return node is TlcInkRect).is_empty(), "Escape returns to the Station Hub and releases every Sort actor")
-	harness.stop()

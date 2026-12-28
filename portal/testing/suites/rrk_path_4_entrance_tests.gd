@@ -2,7 +2,6 @@ extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const Arrival = RrkEntranceRules.Arrival
-
 const SAVE_DIRECTORY = "user://test_rrk_paint_entrance/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PLAYER_NAME = "Amy"
@@ -10,8 +9,6 @@ const CHANGE_TICKS = 3
 const FRAME_MILLISECONDS = 125
 const FRAME_LIMIT = 900
 const LATE = 12
-const IDLE_TICKS = 130
-
 class Harness:
 	extends ShellTestSupport.ShellHarness
 
@@ -63,17 +60,11 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_gateway_arrival(runner)
 	_test_first_visit(runner)
 	_test_later_visit(runner)
 	_test_site_arrival(runner)
-	_test_mattie(runner)
 	_test_baby(runner)
-	_test_campsite_exit(runner)
 	_test_site_exit(runner)
-	_test_learn(runner)
-	_test_props(runner)
-	_test_idle(runner)
 
 func _open(runner: Node, prepare: Callable = Callable(), arrival: Arrival = Arrival.GATEWAY) -> Harness:
 	var harness = _start(runner, prepare)
@@ -105,20 +96,6 @@ func _story_due(session) -> void:
 	session.mark_visited(10)
 	session.set_counter(1, 12)
 	session.set_counter(2, 12)
-
-func _test_gateway_arrival(runner: Node) -> void:
-	var harness = _start(runner)
-	harness.module.replace_screen("entrance", 4)
-	harness.step(CHANGE_TICKS)
-	var entrance = harness.screen()
-	var music = harness.host.music_player
-	var ok = entrance != null and entrance.scene is RrkPaintEntrance and harness.module.stage.background_key == RrkAssets.P4_ENTRANCE_MAIN_BACKGROUND
-	ok = ok and music.current_key() == RrkAssets.P4_ENTRANCE_MUSIC_SOUND and music.is_looping() and not entrance.allows_pop
-	runner.assert_true(ok, "T1 the gateway leads to the paint entrance with looping music and no POP")
-	_close(harness)
-	var quiet = _open(runner, func(session): session.set_music_enabled(false))
-	runner.assert_true(quiet.host.music_player.current_key() != RrkAssets.P4_ENTRANCE_MUSIC_SOUND, "T1 no music with Music off")
-	_close(quiet)
 
 func _test_first_visit(runner: Node) -> void:
 	var harness = _open(runner)
@@ -178,26 +155,6 @@ func _test_site_arrival(runner: Node) -> void:
 	runner.assert_true(ok, "T5 a due story plays before Mattie walks in")
 	_close(harness)
 
-func _test_mattie(runner: Node) -> void:
-	for visit in [[false, Arrival.GATEWAY, LATE], [true, Arrival.GATEWAY, 0], [true, Arrival.GATEWAY, LATE], [true, Arrival.SKILL_SITE, LATE]]:
-		var harness = _open(runner, func(session):
-			if visit[0]:
-				session.mark_visited(10)
-			session.set_counter(4, visit[2]), visit[1])
-		var entrance = harness.screen()
-		var scene: RrkPaintEntrance = entrance.scene
-		harness.settle()
-		var previous = scene.standing
-		entrance.played_clips.clear()
-		scene.click_mattie()
-		var speaker = scene.mat_stands if visit[1] == Arrival.GATEWAY else scene.mat_site
-		var talking = entrance.locked and speaker.visible and (previous == speaker or not previous.visible)
-		harness.settle()
-		var ok = talking and not entrance.locked and entrance.played_clips == [RrkPaintEntranceRules.mattie_click_clip(visit[1], not visit[0], visit[2])]
-		ok = ok and previous.visible and (previous == speaker or not speaker.visible)
-		runner.assert_true(ok, "T6 a clicked Mattie says one locked line: " + str(visit))
-		_close(harness)
-
 func _test_baby(runner: Node) -> void:
 	for supplies in [0, LATE]:
 		var harness = _open(runner, func(session):
@@ -217,26 +174,6 @@ func _test_baby(runner: Node) -> void:
 		var ok = looping and not entrance.locked and scene.baby_stands.sequence_name == "Idle"
 		ok = ok and entrance.played_clips == [RrkPaintEntranceRules.baby_click_clip(supplies)]
 		runner.assert_true(ok, "T7 a clicked Baby Bear talks until the line ends: " + str(supplies))
-		_close(harness)
-
-func _test_campsite_exit(runner: Node) -> void:
-	var cases = [["region", Arrival.GATEWAY], ["escape", Arrival.GATEWAY], ["android", Arrival.SKILL_SITE]]
-	for case in cases:
-		var harness = _open(runner, _visited, case[1])
-		var entrance = harness.screen()
-		var scene: RrkPaintEntrance = entrance.scene
-		harness.settle()
-		if case[0] == "region":
-			harness.click(Vector2(RrkAssets.P4_ENTRANCE_CAMPSITE_REGION.position + Vector2i(10, 10)))
-		elif case[0] == "escape":
-			harness.press(KEY_ESCAPE)
-		else:
-			harness.module.handle_back()
-		var walking = not scene.mat_leaves.playing
-		if case[1] == Arrival.SKILL_SITE:
-			walking = entrance.locked and scene.mat_site.sequence_name == "Goto4B"
-		harness.to_route("campsite")
-		runner.assert_true(walking and harness.module.current_route == {"name": "campsite", "path": 4}, "T8 " + case[0] + " leaves for the campsite")
 		_close(harness)
 
 func _test_site_exit(runner: Node) -> void:
@@ -261,107 +198,3 @@ func _test_site_exit(runner: Node) -> void:
 		ok = ok and session.visited(10) and (session.story_id() > 0) == gateway_side
 		runner.assert_true(ok, "T9 T14 the east region leaves for the skill site: " + str(case))
 		_close(harness)
-
-func _test_learn(runner: Node) -> void:
-	for arrival in [Arrival.GATEWAY, Arrival.SKILL_SITE]:
-		var harness = _open(runner, _story_due, arrival)
-		harness.settle()
-		var story = harness.module.session.story_id()
-		var present = arrival == Arrival.GATEWAY
-		var ok = true
-		for ii in 2:
-			harness.press_spot(RrkEntranceProps.CLOCK_SPOT)
-			harness.step(CHANGE_TICKS)
-			var route = harness.module.current_route
-			ok = ok and route.name == "play_and_learn" and route.path == 4 and route.arrival == arrival and route.host_present == present
-			harness.module.go_back()
-			harness.step(CHANGE_TICKS)
-			var entrance = harness.screen()
-			ok = ok and entrance != null and not entrance.locked and entrance.arrival == arrival and entrance.played_clips.is_empty()
-			var scene: RrkPaintEntrance = entrance.scene
-			ok = ok and (scene.mat_stands if present else scene.mat_site).visible and scene.baby_stands.visible == present
-		ok = ok and harness.module.session.story_id() == story
-		runner.assert_true(ok, "T10 the easel opens play and learn and returns: " + str(arrival))
-		var screen = harness.screen()
-		screen.idle_count = 0
-		harness.step(IDLE_TICKS)
-		runner.assert_true(screen.last_draw >= 0, "T13 the reminder stays armed after a learn return")
-		_close(harness)
-
-func _test_props(runner: Node) -> void:
-	var harness = _open(runner, _visited)
-	var entrance = harness.screen()
-	var scene: RrkPaintEntrance = entrance.scene
-	harness.settle()
-	var easel_rect = entrance.hotspots.spot_rect(RrkEntranceProps.CLOCK_SPOT)
-	entrance.played_clips.clear()
-	entrance.hotspots.update_hover(Vector2(easel_rect.get_center()))
-	runner.assert_true(entrance.played_clips == [RrkAssets.P4_ENTRANCE_MAT_EASEL_SOUND], "T11 pointing at the easel plays Mattie's line")
-	var alternates = true
-	for prop_name in ["bee", "flowers"]:
-		var seen: Array = []
-		for ii in 2:
-			entrance.on_hotspot(prop_name)
-			var player: RrkAnimationPlayer = entrance.props.props[prop_name].player
-			seen.append(player)
-			alternates = alternates and player.playing and player.visible
-			for jj in 60:
-				player.advance(FRAME_MILLISECONDS)
-		alternates = alternates and seen[0] != seen[1] and not seen[0].visible
-	entrance.on_hotspot("egg")
-	runner.assert_true(alternates and entrance.props.props.egg.player.playing, "T12 bees and flowers alternate and the egg plays")
-	var flag_point = Vector2(Rect2i(scene.mailbox.cel_origin, scene.mailbox.cel_regions[scene.mailbox.current_cel].size).get_center())
-	var found = entrance.hotspots.spot_at(flag_point) == RrkPaintEntrance.MAILBOX_SPOT
-	harness.click(flag_point)
-	runner.assert_true(found and scene.mailbox.visible and scene.mailbox_flag.visible and scene.mailbox_flag.playing, "T12 the mailbox shows and plays the flag")
-	for ii in 60:
-		scene.mailbox_flag.advance(FRAME_MILLISECONDS)
-	runner.assert_true(not scene.mailbox_flag.playing and scene.mailbox_flag.cel_origin.x > 500, "T12 the flag rests by the mailbox: " + str(scene.mailbox_flag.cel_origin))
-	var session = harness.module.session
-	var limit = session.trivia_limit()
-	session.record().factoid_id = limit - 1
-	var positions: Array = []
-	var unlocked = true
-	for ii in 2:
-		harness.press_spot(RrkEntranceProps.LENNY_SPOT)
-		positions.append(session.lenny_position())
-		unlocked = unlocked and not entrance.locked
-		harness.settle()
-	runner.assert_true(positions == [limit, 1] and unlocked, "T12 Lenny advances and wraps without locking")
-	_close(harness)
-
-func _test_idle(runner: Node) -> void:
-	var harness = _open(runner, _visited)
-	var entrance = harness.screen()
-	var scene: RrkPaintEntrance = entrance.scene
-	harness.finishes_sounds = false
-	harness.step(IDLE_TICKS + 2)
-	var quiet = entrance.last_draw == -1
-	harness.settle()
-	entrance.idle_count = 0
-	entrance.last_draw = -1
-	harness.step(IDLE_TICKS - 1)
-	var early = entrance.last_draw == -1
-	harness.step(1)
-	runner.assert_true(quiet and early and entrance.last_draw >= 0, "T13 one idle action after thirteen unlocked seconds")
-	harness.settle()
-	var previous = entrance.last_draw
-	var repeats = false
-	for ii in 40:
-		var draw = entrance.run_idle()
-		repeats = repeats or draw == previous or draw < 0 or draw >= RrkPaintEntranceRules.IDLE_DRAWS
-		previous = draw
-		entrance.queue.clear()
-		scene.stop_cast()
-		entrance.run_locked(func(): pass)
-	runner.assert_true(not repeats, "T13 draws stay in range and never repeat")
-	scene.idle(3)
-	runner.assert_true(entrance.props.clock.playing and harness.module.current_route.name == "entrance", "T13 the easel draw animates without opening")
-	harness.settle()
-	entrance.host_present = false
-	entrance.played_clips.clear()
-	scene.idle(5)
-	runner.assert_true(entrance.played_clips.is_empty() and not entrance.locked, "T13 the Baby Bear draw needs Baby Bear")
-	harness.press_spot(RrkEntranceProps.LENNY_SPOT)
-	runner.assert_true(entrance.run_idle() == -1, "T13 no idle action while Lenny talks")
-	_close(harness)

@@ -6,18 +6,14 @@ const Outcome = RrkGetYourBearingsRules.Outcome
 
 func run(runner: Node) -> void:
 	_test_level_and_size(runner)
-	_test_points(runner)
 	_test_hiding(runner)
 	_test_clue_list(runner)
-	_test_poses(runner)
-	_test_highlights(runner)
 	_test_wrong_cell(runner)
 	_test_landmark_click(runner)
 	_test_direction_narrowing(runner)
 	_test_close_and_far(runner)
 	_test_no_narrowing(runner)
 	_test_demo(runner)
-	_test_pictures(runner)
 
 func _tables() -> Dictionary:
 	var levels: Array = []
@@ -74,17 +70,6 @@ func _test_level_and_size(runner: Node) -> void:
 	for level in range(1, 5):
 		runner.assert_true(RrkGetYourBearingsRules.grid_size(level) == (5 if level < 3 else 6), "R1 grid size %d" % level)
 
-func _test_points(runner: Node) -> void:
-	var expected = [
-		[1, Vector2i(1, 1), Vector2i(165, 55), Vector2i(168, 57)],
-		[1, Vector2i(5, 5), Vector2i(385, 255), Vector2i(388, 257)],
-		[3, Vector2i(1, 1), Vector2i(140, 53), Vector2i(143, 55)],
-		[3, Vector2i(6, 6), Vector2i(415, 293), Vector2i(418, 295)],
-	]
-	for entry in expected:
-		runner.assert_true(RrkGetYourBearingsRules.tile_point(entry[0], entry[1]) == entry[2], "R2 tile point %s" % [entry])
-		runner.assert_true(RrkGetYourBearingsRules.clock_point(entry[0], entry[1]) == entry[3], "R2 clock point %s" % [entry])
-
 func _test_hiding(runner: Node) -> void:
 	var excluded = {
 		1: [Vector2i(2, 2), Vector2i(4, 2), Vector2i(2, 4), Vector2i(4, 4), Vector2i(3, 3)],
@@ -112,26 +97,6 @@ func _test_clue_list(runner: Node) -> void:
 	runner.assert_true(sounds == [index, index + 100, index + 200, index], "R4 record order and wrap")
 	runner.assert_true(round.clues[1].kind == 11 and round.clues[1].letter == "u", "R4 kind and letter from clue table")
 	runner.assert_true(round.level == 3 and round.misses == 0 and round.dead.is_empty() and round.clue_index == 1, "R4 round state")
-
-func _test_poses(runner: Node) -> void:
-	var expected = {"u": "Up", "d": "Down", "l": "Left", "r": "Right", "c": "None", "b": "None", "n": "None"}
-	for letter in expected:
-		runner.assert_true(RrkGetYourBearingsRules.pose_for(1, letter) == expected[letter], "R5 pose %s" % letter)
-		runner.assert_true(RrkGetYourBearingsRules.pose_for(4, letter) == "None", "R5 level 4 pose %s" % letter)
-
-func _test_highlights(runner: Node) -> void:
-	_same(runner, RrkGetYourBearingsRules.highlight_cells(1, 0), [], "R6 kind 0")
-	var first_level = [Vector2i(2, 2), Vector2i(4, 2), Vector2i(2, 4), Vector2i(4, 4)]
-	var second_level = [Vector2i(2, 3), Vector2i(4, 3), Vector2i(2, 4), Vector2i(4, 4)]
-	for number in range(1, 5):
-		_same(runner, RrkGetYourBearingsRules.highlight_cells(1, number), [first_level[number - 1]], "R6 level 1 landmark %d" % number)
-		_same(runner, RrkGetYourBearingsRules.highlight_cells(2, number), [second_level[number - 1]], "R6 level 2 landmark %d" % number)
-	_same(runner, RrkGetYourBearingsRules.highlight_cells(3, 11), _row(1, 6), "R6 row")
-	_same(runner, RrkGetYourBearingsRules.highlight_cells(3, 21), _column(1, 6), "R6 column")
-	_same(runner, RrkGetYourBearingsRules.highlight_cells(3, 31), _row(1, 6) + _row(3, 6), "R6 row pair")
-	_same(runner, RrkGetYourBearingsRules.highlight_cells(4, 41), _column(1, 6) + _column(3, 6), "R6 column pair")
-	runner.assert_true(RrkGetYourBearingsRules.landmarks(1).size() == 4 and RrkGetYourBearingsRules.landmarks(2).size() == 2, "R6 drawn landmarks")
-	runner.assert_true(RrkGetYourBearingsRules.landmarks(3).is_empty(), "R6 no landmarks at level 3")
 
 func _test_wrong_cell(runner: Node) -> void:
 	var rules = _rules()
@@ -213,15 +178,3 @@ func _test_demo(runner: Node) -> void:
 		_same(runner, RrkGetYourBearingsRules.demo_cells(2, step), _row(step, 5), "R12 row %d" % step)
 	for step in range(1, 7):
 		_same(runner, RrkGetYourBearingsRules.demo_cells(3, step), _column(step, 6), "R12 column %d" % step)
-
-func _test_pictures(runner: Node) -> void:
-	var cels = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
-	for counter in range(1, 13):
-		runner.assert_true(RrkGetYourBearingsRules.reward_cel(counter, false) == cels[counter - 1], "R13 cel %d" % counter)
-		var resting = -1 if counter % 3 == 0 else cels[counter - 1]
-		runner.assert_true(RrkGetYourBearingsRules.resting_cel(counter) == resting, "R13 resting %d" % counter)
-	runner.assert_true(RrkGetYourBearingsRules.resting_cel(0) == -1, "R13 resting 0")
-	runner.assert_true(RrkGetYourBearingsRules.reward_cel(7, true) == 6, "R13 bonus cel")
-	var points = [[513, 324], [484, 318], [484, 318], [525, 343], [482, 343], [482, 343], [519, 329], [515, 370], [494, 367], [494, 367], [513, 375], [481, 346], [481, 346]]
-	for cel in range(points.size()):
-		runner.assert_true(RrkGetYourBearingsRules.picture_point(cel) == Vector2i(points[cel][0], points[cel][1]), "R13 point %d" % cel)

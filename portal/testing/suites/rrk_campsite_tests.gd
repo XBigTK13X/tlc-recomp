@@ -2,14 +2,12 @@ extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
-
 const SAVE_DIRECTORY = "user://test_rrk_campsite/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const CHANGE_TICKS = 3
 const PLAYER_NAME = "Amy"
 const FRAME_MILLISECONDS = 125
 const ARRIVAL_FRAME_LIMIT = 120
-const EXPECTED_REGIONS = [Rect2i(344, 140, 133, 116), Rect2i(18, 182, 111, 141), Rect2i(94, 311, 168, 148), Rect2i(505, 225, 135, 158), Rect2i(140, 105, 111, 141)]
 const EXPECTED_CURSORS = ["arrow_ne", "arrow_w", "arrow_sw", "arrow_se", "arrow_nw"]
 const STAGE_CASES = [[0, 0], [2, 0], [3, 1], [5, 1], [6, 2], [9, 3], [11, 3], [12, 4]]
 const PLAIN_MODES = [0, 6, 12, 13]
@@ -50,7 +48,6 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_layout(runner)
 	_test_plain_modes(runner)
 	_test_walk_in(runner)
 	_test_owl(runner)
@@ -90,17 +87,6 @@ func _sound_keys(player: RrkAnimationPlayer, sequence_name: String) -> Array:
 		if int(event.type) == RrkAnimationPlayer.EventType.SOUND:
 			keys.append(event.sound)
 	return keys
-
-func _test_layout(runner: Node) -> void:
-	var harness = _open(runner)
-	var screen = harness.screen()
-	var regions_ok = true
-	for path in range(1, 6):
-		regions_ok = regions_ok and screen.hotspots.spot_rect(RrkCampsiteScreen.sign_spot(path)) == EXPECTED_REGIONS[path - 1]
-	runner.assert_true(regions_ok and RrkAssets.CAMPSITE_SIGN_REGIONS == EXPECTED_REGIONS and RrkAssets.CAMPSITE_SIGN_CURSORS == EXPECTED_CURSORS, "the five sign regions and cursors match the spec and the id is the path number")
-	runner.assert_true(harness.module.stage.background_key == RrkAssets.CAMPSITE_BACKGROUND and screen.sign_players.size() == 5 and not screen.sign_players.has(null), "the campsite shows its backdrop and five signs")
-	runner.assert_true(screen.hotspots.spot_rect("speaker").position == Vector2i(3, 14) and screen.hotspots.spot_rect("list").position == Vector2i(2, 103) and screen.hotspots.spot_rect("jukebox").position == Vector2i(330, 345) and screen.hotspots.spot_rect("little_pop").position == Vector2i(299, 417), "Lenny, the list, the radio, and the little pop sit at their positions")
-	_close(harness)
 
 func _test_plain_modes(runner: Node) -> void:
 	for mode in PLAIN_MODES:

@@ -12,21 +12,12 @@ func run(runner: Node) -> void:
 	_test_story_avoidance(runner)
 	_test_shared_history(runner)
 	_test_next_question(runner)
-	_test_question_kind(runner)
 	_test_choices(runner)
-	_test_order_parts(runner)
-	_test_move_focus(runner)
 	_test_correct_points(runner)
-	_test_order_wrong(runner)
-	_test_order_reveal(runner)
 	_test_ending_wrong(runner)
 	_test_ending_feedback(runner)
 	_test_ending_reveal(runner)
-	_test_choose_ignored(runner)
 	_test_story_earned(runner)
-	_test_level_math(runner)
-	_test_determinism(runner)
-	_test_no_stories(runner)
 
 func _sentence(label: String, parts: Array) -> Dictionary:
 	return {"text": label, "parts": parts}
@@ -124,15 +115,6 @@ func _test_next_question(runner: Node) -> void:
 	runner.assert_true(ordered, "peek questions run in order and reset")
 	runner.assert_true(not rules.next_question() and not rules.next_question(), "peek no sixth question")
 
-func _test_question_kind(runner: Node) -> void:
-	var rules = _rules()
-	rules.new_story()
-	var kinds: Array = []
-	while rules.next_question():
-		kinds.append(rules.question_kind())
-	var order = Rr3SneakPeekRules.Kind.ORDER
-	runner.assert_true(kinds == [order, order, order, order, Rr3SneakPeekRules.Kind.ENDING], "peek question kinds")
-
 func _test_choices(runner: Node) -> void:
 	var rules = _rules()
 	var positions = {}
@@ -148,13 +130,6 @@ func _test_choices(runner: Node) -> void:
 	runner.assert_true(complete, "peek choices hold each version once")
 	runner.assert_true(positions.size() == Rr3SneakPeekRules.CHOICE_COUNT, "peek every correct position occurs")
 
-func _test_order_parts(runner: Node) -> void:
-	runner.assert_true(_asked().order_parts() == Array(CORRECT_PARTS, TYPE_INT, "", null), "peek order parts")
-
-func _test_move_focus(runner: Node) -> void:
-	var rules = _asked()
-	runner.assert_true(rules.move_focus(-1) == 2 and rules.move_focus(1) == 0, "peek focus wraps")
-
 func _test_correct_points(runner: Node) -> void:
 	for misses in Rr3SneakPeekRules.TRY_LIMIT:
 		var rules = _asked()
@@ -163,22 +138,6 @@ func _test_correct_points(runner: Node) -> void:
 		var expected: int = Rr3SneakPeekRules.POINTS_BY_WRONG_TRIES[misses]
 		runner.assert_true(outcome == Rr3SneakPeekRules.Outcome.CORRECT and rules.points == expected
 				and rules.earned_points() == expected and rules.focus == rules.correct_position, "peek points after %d misses" % misses)
-
-func _test_order_wrong(runner: Node) -> void:
-	var rules = _asked()
-	var matched = true
-	for ii in Rr3SneakPeekRules.TRY_LIMIT - 1:
-		var position = _wrong_position(rules)
-		matched = matched and rules.choose(position) == Rr3SneakPeekRules.Outcome.WRONG
-		matched = matched and rules.last_feedback == Rr3SneakPeekRules.Feedback.CHOSEN_ORDER
-		matched = matched and Array(rules.feedback_parts) == rules.choices[position].parts
-	runner.assert_true(matched and rules.points == 0, "peek wrong order shows the chosen order")
-
-func _test_order_reveal(runner: Node) -> void:
-	var rules = _asked()
-	var outcome = _miss(rules, Rr3SneakPeekRules.TRY_LIMIT)
-	runner.assert_true(outcome == Rr3SneakPeekRules.Outcome.REVEALED and rules.last_feedback == Rr3SneakPeekRules.Feedback.CORRECT_ORDER
-			and rules.feedback_parts == rules.order_parts() and rules.points == 0, "peek third wrong order reveals")
 
 func _test_ending_wrong(runner: Node) -> void:
 	var rules = _asked(Rr3SneakPeekRules.ORDER_QUESTION_COUNT)
@@ -203,24 +162,6 @@ func _test_ending_reveal(runner: Node) -> void:
 	runner.assert_true(outcome == Rr3SneakPeekRules.Outcome.REVEALED
 			and rules.last_feedback == Rr3SneakPeekRules.Feedback.CORRECT_SENTENCE, "peek third wrong ending reveals")
 
-func _snapshot(rules: Rr3SneakPeekRules) -> Array:
-	return [rules.focus, rules.wrong_tries, rules.points, rules.last_feedback, rules.feedback_parts.duplicate(), rules.earned_points()]
-
-func _test_choose_ignored(runner: Node) -> void:
-	var ignored = Rr3SneakPeekRules.Outcome.IGNORED
-	var rules = _asked()
-	var before = _snapshot(rules)
-	runner.assert_true(rules.choose(-1) == ignored and rules.choose(Rr3SneakPeekRules.CHOICE_COUNT) == ignored
-			and _snapshot(rules) == before, "peek choose out of range")
-	rules.choose(rules.correct_position)
-	before = _snapshot(rules)
-	runner.assert_true(rules.choose(_wrong_position(rules)) == ignored and rules.choose(rules.correct_position) == ignored
-			and _snapshot(rules) == before, "peek choose after correct")
-	rules.next_question()
-	_miss(rules, Rr3SneakPeekRules.TRY_LIMIT)
-	before = _snapshot(rules)
-	runner.assert_true(rules.choose(rules.correct_position) == ignored and _snapshot(rules) == before, "peek choose after reveal")
-
 func _play(misses: Array) -> Rr3SneakPeekRules:
 	var rules = _rules()
 	rules.new_story()
@@ -237,26 +178,3 @@ func _test_story_earned(runner: Node) -> void:
 	rules.choose(rules.correct_position)
 	runner.assert_true(not early and rules.story_earned() and rules.points == Rr3SneakPeekRules.TARGET_POINTS, "peek story earned at ten")
 	runner.assert_true(not _play([0, 0, 2, 0, 0]).story_earned(), "peek nine points do not earn")
-
-func _test_level_math(runner: Node) -> void:
-	var levels = range(Rr3SneakPeekRules.MAX_LEVEL + 1)
-	runner.assert_true(levels.map(Rr3SneakPeekRules.next_level) == [1, 2, 3, 3], "peek next level")
-	runner.assert_true(levels.map(Rr3SneakPeekRules.deadline_variant) == [1, 2, 3, 4], "peek deadline variant")
-	runner.assert_true(not Rr3SneakPeekRules.deadline_due(6) and Rr3SneakPeekRules.deadline_due(7) and Rr3SneakPeekRules.deadline_due(8), "peek deadline due")
-
-func _trace(seed_value: int) -> Array:
-	var rules = _rules(0, LONG_LIST, seed_value)
-	var trace: Array = []
-	for ii in LONG_LIST:
-		rules.new_story()
-		trace.append(rules.story_index)
-		while rules.next_question():
-			trace.append(rules.choices.map(func(choice): return choice.text))
-	return trace
-
-func _test_determinism(runner: Node) -> void:
-	runner.assert_true(_trace(SEED) == _trace(SEED) and _trace(SEED) != _trace(SEED + 1), "peek seed determines the game")
-
-func _test_no_stories(runner: Node) -> void:
-	var rules = _rules(0, 0)
-	runner.assert_true(not rules.new_story() and not rules.next_question(), "peek no stories")

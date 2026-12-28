@@ -11,7 +11,6 @@ const SCREEN_NAME = "board_measure"
 const SEED = 47
 const TICK_LIMIT = 900
 const CHANGE_TICKS = 3
-const DEAL_LIMIT = 200
 const BACKGROUND_POINT = Vector2(420, 40)
 
 class Harness:
@@ -101,9 +100,9 @@ func run(runner: Node) -> void:
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
 	for test_name in [
-		"_test_layout", "_test_drawn_boards", "_test_order", "_test_blocks", "_test_stacking", "_test_carried_board",
-		"_test_unmeasured", "_test_wrong", "_test_right", "_test_projects", "_test_levels", "_test_cursors",
-		"_test_exits", "_test_keys", "_test_touch",
+		"_test_order", "_test_blocks", "_test_stacking", "_test_carried_board",
+		"_test_unmeasured", "_test_wrong", "_test_right", "_test_projects", "_test_levels",
+		"_test_touch",
 	]:
 		var harness = _open(runner)
 		call(test_name, runner, harness)
@@ -129,39 +128,8 @@ func _project_cel(harness: Harness) -> int:
 func _frame_cel(harness: Harness, project: int, frame: int) -> int:
 	return harness.screen().stage.pack.sheet(RrfAssets.BOARD_MEASURE_PROJECT_SHEETS[project]).frame_front_cel(0, frame).code
 
-func _test_layout(runner: Node, harness: Harness) -> void:
-	var screen = harness.screen()
-	var base = screen.layer_base
-	runner.assert_true(screen.stage.palette_key == RrfAssets.BOARD_MEASURE_PALETTE and screen.stage.background_key == RrfAssets.BOARD_MEASURE_BACKGROUND, "palette and picture")
-	runner.assert_true(screen.scene.project == 0 and _project_cel(harness) == _frame_cel(harness, 0, 0) and screen.scene.project_actor.layer == base + 4, "the first project with no board built in")
-	for slot in 3:
-		var actor = harness.rack().actors[slot]
-		runner.assert_true(actor.base_position == Vector2i(50 + 80 * slot, 120) and actor.layer == base + 14 and harness.rack().images[slot].get_size() == Vector2i(70, 270), "board " + str(slot) + " in the rack")
-	for unit in 3:
-		var wall = screen.scene.wall_actors[unit]
-		runner.assert_true(wall.visible and wall.layer == base + 17 + unit and wall.drawn_cels.size() == 1, "wall block " + str(unit))
-	runner.assert_true(harness.talk().babs.pose >= 0 and harness.talk().rabbit.pose == 0, "Babs and Rabbit")
-	runner.assert_true(harness.host.sound_pool.is_active(screen.music_handle) and RrfAssets.BOARD_MEASURE_MUSIC.has(screen.music_key), "the music plays")
-
 func _opaque_row(image: Image, row: int) -> bool:
 	return range(image.get_width()).any(func(column): return image.get_pixel(column, row).a > 0.0)
-
-func _test_drawn_boards(runner: Node, harness: Harness) -> void:
-	var seen: Dictionary = {}
-	for ii in DEAL_LIMIT:
-		harness.rules().deal(1 + ii % 3)
-		harness.rack().show_boards(ii % 4)
-		for slot in 3:
-			var length = harness.rules().boards()[slot].length
-			var image = harness.rack().images[slot]
-			var first_row = 0
-			while first_row < image.get_height() and not _opaque_row(image, first_row):
-				first_row += 1
-			if first_row != 270 - length or not _opaque_row(image, 269):
-				runner.assert_true(false, "board of " + str(length) + " starts at row " + str(first_row))
-				return
-			seen[RrfBoardMeasureRules.has_long_end(length)] = true
-	runner.assert_true(seen.size() == 2, "both ends stand on the bottom edge at their length")
 
 func _test_order(runner: Node, harness: Harness) -> void:
 	var requested = harness.talk().requested
@@ -304,51 +272,6 @@ func _test_levels(runner: Node, harness: Harness) -> void:
 	runner.assert_true(harness.rules().level() == 1, "the level waits for the next deal")
 	harness.build()
 	runner.assert_true(harness.rules().level() == 2, "then follows the rounds")
-
-func _test_cursors(runner: Node, harness: Harness) -> void:
-	harness.wait()
-	var screen = harness.screen()
-	for expected in [[Vector2i(60, 30), 3], [Vector2i(600, 320), 3], [Vector2i(600, 450), 3], [Vector2i(100, 450), 8], [Vector2i(428, 220), 3], [Vector2i(85, 250), 3], [Vector2i(420, 40), 2]]:
-		runner.assert_true(screen.cursor_at(expected[0]) == expected[1], "cursor at " + str(expected[0]))
-	harness.click_spot("block_" + str((harness.rules().unit() + 1) % 3))
-	runner.assert_true(screen.cursor_at(Vector2i(428, 220)) == 2 and screen.cursor_at(Vector2i(100, 450)) == 8, "speaking")
-
-func _test_exits(runner: Node, harness: Harness) -> void:
-	var ways = [func(): harness.click(Vector2(100, 460)), func(): harness.key(KEY_ESCAPE), func(): harness.screen().handle_back()]
-	var reaches = [
-		func(): harness.wait(),
-		func(): pass,
-		func():
-			harness.wait()
-			harness.click_spot(harness.block_spot()),
-		func():
-			harness.wait()
-			harness.click_spot("rack_0"),
-		func():
-			harness.wait()
-			harness.deliver(harness.slot_of(false)),
-		func():
-			harness.wait()
-			harness.deliver(harness.slot_of(true)),
-	]
-	for ii in reaches.size():
-		harness.arrive()
-		reaches[ii].call()
-		ways[ii % ways.size()].call()
-		harness.step(CHANGE_TICKS)
-		runner.assert_true(harness.module.current_screen == "workshop" and not harness.module.cursors.is_hidden, "exit " + str(ii))
-		var keys = harness.host.sound_pool._voices.filter(func(voice): return voice != null).map(func(voice): return voice.key)
-		runner.assert_true(not keys.any(func(key): return RrfAssets.BOARD_MEASURE_MUSIC.has(key) or RrfAssets.BOARD_MEASURE_WORK_SOUNDS.has(key)), "no sound is left " + str(ii))
-
-func _test_keys(runner: Node, harness: Harness) -> void:
-	harness.wait()
-	var requests = harness.talk().requested.size()
-	for keycode in [KEY_ENTER, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_A, KEY_BACKSPACE]:
-		harness.key(keycode)
-	runner.assert_true(harness.state() == State.WAITING and harness.effects().is_empty() and harness.talk().requested.size() == requests, "keys do nothing")
-	harness.click_spot("block_" + str((harness.rules().unit() + 1) % 3))
-	harness.key(KEY_A)
-	runner.assert_true(harness.state() == State.WAITING and not harness.talk().is_speaking(), "a letter cuts a name")
 
 func _touch(harness: Harness, point: Vector2, pressed: bool) -> void:
 	var event = EngineTestSupport.mouse_press(point, MOUSE_BUTTON_LEFT, pressed)

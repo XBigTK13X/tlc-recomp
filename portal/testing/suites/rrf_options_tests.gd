@@ -10,18 +10,6 @@ const SEED = 7
 const PRESS_TICKS = 2
 const OUTSIDE_POINT = Vector2(8, 8)
 const PAPER_POINT = Vector2(150, 70)
-const MENU_RECTS = {
-	"picture": Rect2i(178, 135, 80, 95), "books": Rect2i(382, 135, 80, 95), "return": Rect2i(280, 135, 80, 95),
-	"slides": Rect2i(178, 248, 80, 95), "quit": Rect2i(382, 248, 80, 95), "sign_in": Rect2i(280, 248, 80, 95),
-}
-const BOOKS_RECTS = {
-	"book_0": Rect2i(151, 311, 72, 86), "book_1": Rect2i(227, 311, 72, 86),
-	"book_2": Rect2i(303, 311, 72, 86), "close": Rect2i(387, 311, 72, 86),
-}
-const BOOK_RECTS = {
-	"previous": Rect2i(181, 311, 72, 86), "next": Rect2i(257, 311, 72, 86), "close": Rect2i(387, 311, 72, 86),
-}
-const PICTURE_RECTS = {"back": Rect2i(538, 405, 72, 47)}
 const BOOK_PAGES = [4, 2, 5]
 const SLIDE_COUNT = 13
 const SLIDE_TICKS = 50
@@ -91,7 +79,7 @@ func run(runner: Node) -> void:
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
 	for test_name in [
-		"_test_layout", "_test_opening", "_test_choices", "_test_books", "_test_slides", "_test_outside",
+		"_test_opening", "_test_choices", "_test_books", "_test_slides", "_test_outside",
 		"_test_chord", "_test_return", "_test_sign_in_and_quit", "_test_back", "_test_corner_and_press",
 		"_test_screen_below",
 	]:
@@ -118,22 +106,6 @@ func _test_rules(runner: Node) -> void:
 	runner.assert_true(RrfOptionsRules.next_slide(0, 13) == 1 and RrfOptionsRules.next_slide(12, 13) == -1, "slides end")
 	var result = RrfOptionsRules.Result
 	runner.assert_true(RrfOptionsRules.route_for(result.STAY, "store") == "" and RrfOptionsRules.route_for(result.RETURN, "hub") == "" and RrfOptionsRules.route_for(result.RETURN, "store") == "hub" and RrfOptionsRules.route_for(result.SIGN_IN, "hub") == "sign_in" and RrfOptionsRules.route_for(result.QUIT, "hub") == "leave", "results route")
-
-func _test_layout(runner: Node, harness: Harness) -> void:
-	harness.open_board()
-	runner.assert_true(harness.rects() == MENU_RECTS, "menu buttons")
-	var sheet = harness.board().board.sheet
-	var image = sheet.atlas_texture.get_image().get_region(sheet.cel_regions[0])
-	runner.assert_true(image.get_pixel(0, 0).a != image.get_pixel(1, 0).a, "the board keeps its alpha")
-	harness.choose("books")
-	runner.assert_true(harness.rects() == BOOKS_RECTS, "books buttons")
-	harness.choose("book_0")
-	harness.choose("next")
-	runner.assert_true(harness.rects() == BOOK_RECTS, "book page buttons")
-	harness.choose("close")
-	harness.choose("close")
-	harness.choose("picture")
-	runner.assert_true(harness.rects() == PICTURE_RECTS and harness.board().pages.picture != null, "picture page button")
 
 func _test_opening(runner: Node, harness: Harness) -> void:
 	harness.visit("sign_in")

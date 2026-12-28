@@ -2,10 +2,10 @@
 
 This project ports Learning Company games that do not run well under Wine, DOSBox, and similar layers to modern platforms. The result is one Godot 4.7 portal that ships as a Linux binary and an Android APK, with a launcher for every game you own.
 
-Six Reader Rabbit games have a first port: 1, 2, 3, Kindergarten, 1st Grade, and 2nd Grade. Known gaps:
-- Reader Rabbit 3: Clue Hounds, Sneak Peek, and Ed Words open a placeholder because their story data is not extracted yet, so the Printing Press cannot be reached either.
-- Reader Rabbit's Kindergarten: in Camp Library a story can be made but not read back or saved.
-- Reader Rabbit's 2nd Grade: the tower room, the transitions, the activity rooms, and the Runway and Skillway entrances are placeholders.
+Six Reader Rabbit games are ported: 1, 2, 3, Kindergarten, 1st Grade, and 2nd Grade. No missing screen is known, but none of the games has been played through from start to finish. Some parts have not yet been compared line by line with their behavior specs:
+- Reader Rabbit 2: Match and Dance.
+- Reader Rabbit's Kindergarten: the entrances of paths 2 to 5.
+- Reader Rabbit's 2nd Grade: the journal, e-mail, and the sign-in, world map, progress, and options screens.
 
 No copyrighted material is provided. The games are reimplemented as readable GDScript, and their art, sound, and data are extracted at build time from your own retail copies.
 
@@ -40,13 +40,13 @@ For Reader Rabbit's Kindergarten (`rrk`, the Typhoon edition), `retail_path` can
 - a folder that contains both `TYPHOON/` and `LIBS/`
 - the disc image, for example `airef/games/rrk.iso`
 
-The pipeline needs `rrk32.exe`, `rrk32.ini`, and `surf.smk` in `TYPHOON/`, plus `mainmenu.trl` in `TYPHOON/` and the other 40 `.trl` OLE libraries in `LIBS/` (`Common`, `Intro`, `Items`, `Closing`, `Pop`, `Practice`, `Progress`, `signin`, `Path1A` through `Path5E`, and the rest). File name case does not matter. The pack, `rrk.tlczip`, is about 219 MB (uncompressed audio; a smaller format is decided after the walkthrough).
+The pipeline needs `rrk32.exe`, `rrk32.ini`, and `surf.smk` in `TYPHOON/`, plus `mainmenu.trl` in `TYPHOON/` and the other 40 `.trl` OLE libraries in `LIBS/` (`Common`, `Intro`, `Items`, `Closing`, `Pop`, `Practice`, `Progress`, `signin`, `Path1A` through `Path5E`, and the rest). File name case does not matter. The pack, `rrk.tlczip`, is about 219 MB (uncompressed audio).
 
 For Reader Rabbit's 1st Grade (`rrf`), `retail_path` can be any of:
 - the disc root copied as-is, for example `airef/games/rrf/`
 - the disc image, for example `airef/games/rrf.iso`
 
-The pipeline needs `RRF.EXE`, `RRF.INI`, and `EDATA_HD.DF` in the disc root, plus `EDATA_CD.DF` in `DATA/` and the 35 Smacker movies in `DATA/MOVIES/` (`OPENING`, `TRANSIT`, `CLOCKHRS`, and `FINALE` folders). An installed copy works only if it also holds `DATA/`. File name case does not matter. The pack, `rrf.tlczip`, is about 237 MB (uncompressed audio and the transcoded movies; a smaller format is decided after the walkthrough).
+The pipeline needs `RRF.EXE`, `RRF.INI`, and `EDATA_HD.DF` in the disc root, plus `EDATA_CD.DF` in `DATA/` and the 35 Smacker movies in `DATA/MOVIES/` (`OPENING`, `TRANSIT`, `CLOCKHRS`, and `FINALE` folders). An installed copy works only if it also holds `DATA/`. File name case does not matter. The pack, `rrf.tlczip`, is about 237 MB (uncompressed audio and the transcoded movies).
 
 For Reader Rabbit's 2nd Grade (`rrs`), `retail_path` can be any of:
 - the disc root copied as-is, for example `airef/games/rrs/`, which holds two directories the pipeline reads: `RR2G/` and `DATA/` (with `DATA/SKILLWAY/`)

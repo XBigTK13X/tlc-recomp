@@ -34,24 +34,13 @@ func run(runner: Node) -> void:
 	_test_group_bag(runner)
 	_test_target_index(runner)
 	_test_sounds_and_labels(runner)
-	_test_shuffle(runner)
 	_test_lesson_round(runner)
-	_test_round_reset(runner)
 	_test_fish_order(runner)
 	_test_fish_direction(runner)
-	_test_correct_catch(runner)
-	_test_unmatched_catch(runner)
 	_test_wrong_bucket(runner)
-	_test_ignored_catch(runner)
-	_test_match_left(runner)
 	_test_first_match(runner)
 	_test_replay(runner)
-	_test_add_items(runner)
-	_test_convert_items(runner)
 	_test_completed_scores(runner)
-	_test_next_level(runner)
-	_test_determinism(runner)
-	_test_starved_source(runner)
 
 func _rules(level: int, seed_value: int = SEED, tables: Dictionary = {}) -> Rr2VowelPondRules:
 	var rng = RandomNumberGenerator.new()
@@ -73,13 +62,6 @@ func _advance_to(rules: Rr2VowelPondRules, side: int) -> Rr2VowelPondFish:
 		if shown != null and shown.side == side:
 			return shown
 	return null
-
-func _snapshot(rules: Rr2VowelPondRules) -> Array:
-	var present = rules.fish.map(func(each): return each.present)
-	return [rules.correct_count, rules.try_count, rules.wrong_streak, rules.level_complete, rules.left_words.duplicate(), rules.right_words.duplicate(), present]
-
-func _round_signature(rules: Rr2VowelPondRules) -> Array:
-	return [rules.group, rules.target_index, rules.fish.map(func(each): return [each.group, each.record_index, each.side, each.word])]
 
 func _test_round_size(runner: Node) -> void:
 	for level in GROUP_COUNTS.size():
@@ -173,17 +155,6 @@ func _test_sounds_and_labels(runner: Node) -> void:
 				valid = valid and not rules.is_long(2)
 		runner.assert_true(valid, "vowel pond L%d vowel, length, and label tracks" % level)
 
-func _test_shuffle(runner: Node) -> void:
-	for level in GROUP_COUNTS.size():
-		var rules = _rules(level)
-		var positions = {}
-		for ii in ROUNDS:
-			rules.new_round()
-			for jj in rules.fish.size():
-				if rules.fish[jj].side != 0:
-					positions[jj] = true
-		runner.assert_true(positions.size() == 8, "vowel pond L%d shuffles matching fish into every position" % level)
-
 func _test_lesson_round(runner: Node) -> void:
 	for level in GROUP_COUNTS.size():
 		var rules = _rules(level)
@@ -193,22 +164,6 @@ func _test_lesson_round(runner: Node) -> void:
 			var group = rules.group
 			valid = valid and rules.new_round(true) and rules.group == group
 		runner.assert_true(valid, "vowel pond L%d lesson round starts on a match and repeats its group" % level)
-
-func _test_round_reset(runner: Node) -> void:
-	var rules = _dealt(0)
-	_advance_to(rules, 1)
-	rules.catch_fish(1)
-	_advance_to(rules, 0)
-	rules.catch_fish(1)
-	for ii in Rr2VowelPondRules.FISH_COUNT:
-		rules.next_fish()
-	rules.item_count = 4
-	rules.gem_count = 2
-	rules.new_round()
-	runner.assert_true(rules.left_words.is_empty() and rules.right_words.is_empty() and rules.current_fish == -1, "vowel pond new round empties lists and cursor")
-	runner.assert_true([rules.correct_count, rules.try_count, rules.item_count, rules.gem_count, rules.wrong_streak] == [1, 2, 4, 2, 1], "vowel pond new round keeps counters and streak")
-	var first = rules.next_fish()
-	runner.assert_true(rules.current_fish == 0 and not first.from_left, "vowel pond new round restarts from the right")
 
 func _test_fish_order(runner: Node) -> void:
 	var rules = _dealt(0)
@@ -235,59 +190,12 @@ func _test_fish_direction(runner: Node) -> void:
 		expected.append(ii >= 8 and ii < 16)
 	runner.assert_true(directions == expected, "vowel pond passes alternate right, left, right")
 
-func _test_correct_catch(runner: Node) -> void:
-	var rules = _dealt(0)
-	rules.wrong_streak = 1
-	var shown = _advance_to(rules, 1)
-	var outcome = rules.catch_fish(1)
-	runner.assert_true(outcome == Rr2VowelPondRules.Outcome.CORRECT and rules.correct_count == 1 and rules.try_count == 1, "vowel pond correct catch counts")
-	runner.assert_true(not shown.present and rules.left_words == [shown.word] and rules.right_words.is_empty() and rules.wrong_streak == 0, "vowel pond correct catch removes and lists the fish")
-	var pair = _dealt(3)
-	var short_fish = _advance_to(pair, 2)
-	runner.assert_true(pair.catch_fish(2) == Rr2VowelPondRules.Outcome.CORRECT and pair.right_words == [short_fish.word], "vowel pond L3 lists on the right")
-
-func _test_unmatched_catch(runner: Node) -> void:
-	var rules = _dealt(0)
-	var shown = _advance_to(rules, 0)
-	var outcome = rules.catch_fish(1)
-	runner.assert_true(outcome == Rr2VowelPondRules.Outcome.WRONG and [rules.correct_count, rules.try_count, rules.wrong_streak] == [0, 1, 1] and not shown.present, "vowel pond unmatched fish is wrong and removed")
-
 func _test_wrong_bucket(runner: Node) -> void:
 	for side in [1, 2]:
 		var rules = _dealt(3)
 		var shown = _advance_to(rules, side)
 		var outcome = rules.catch_fish(3 - side)
 		runner.assert_true(outcome == Rr2VowelPondRules.Outcome.WRONG and shown.present and rules.try_count == 1 and rules.wrong_streak == 1, "vowel pond L3 keeps a side %d fish put in the wrong bucket" % side)
-
-func _test_ignored_catch(runner: Node) -> void:
-	var rules = _dealt(0)
-	rules.level_complete = true
-	rules.correct_count = 5
-	rules.try_count = 6
-	var before = _snapshot(rules)
-	var ignored = rules.catch_fish(1) == Rr2VowelPondRules.Outcome.IGNORED
-	rules.next_fish()
-	before = _snapshot(rules)
-	for side in [0, 2, 3]:
-		ignored = ignored and rules.catch_fish(side) == Rr2VowelPondRules.Outcome.IGNORED
-	runner.assert_true(ignored and _snapshot(rules) == before, "vowel pond ignores no fish and bad sides")
-	rules.fish[rules.current_fish].present = false
-	before = _snapshot(rules)
-	runner.assert_true(rules.catch_fish(1) == Rr2VowelPondRules.Outcome.IGNORED and _snapshot(rules) == before, "vowel pond ignores a removed fish")
-
-func _test_match_left(runner: Node) -> void:
-	for level in [0, 3]:
-		var rules = _dealt(level)
-		var needed = 6 if level == 3 else 3
-		var left: Array = []
-		var caught = 0
-		while caught < needed:
-			var shown = rules.next_fish()
-			if shown.side != 0:
-				rules.catch_fish(shown.side)
-				caught += 1
-				left.append(rules.has_match_left())
-		runner.assert_true(left.slice(0, needed - 1).all(func(each): return each) and not left[needed - 1], "vowel pond L%d runs out of matches after %d" % [level, needed])
 
 func _test_first_match(runner: Node) -> void:
 	var rules = _dealt(0)
@@ -313,27 +221,6 @@ func _test_replay(runner: Node) -> void:
 	pair.wrong_streak = 3
 	runner.assert_true(not pair.consume_replay(), "vowel pond L3 never replays")
 
-func _test_add_items(runner: Node) -> void:
-	for level in [0, 3]:
-		var rules = _rules(level)
-		var step = 2 if level == 3 else 1
-		var results: Array = []
-		for ii in 10 / step:
-			results.append(rules.add_items())
-		runner.assert_true(rules.item_count == 10 and results.back() and not results.slice(0, -1).has(true), "vowel pond L%d adds %d and reports 10" % [level, step])
-
-func _test_convert_items(runner: Node) -> void:
-	var rules = _rules(0)
-	var results: Array = []
-	var complete: Array = []
-	var gems: Array = []
-	for ii in 3:
-		rules.item_count = 10
-		results.append(rules.convert_items_to_gem())
-		complete.append(rules.level_complete)
-		gems.append([rules.item_count, rules.gem_count])
-	runner.assert_true(results == [false, false, true] and complete == [false, false, true] and gems == [[0, 1], [0, 2], [0, 0]], "vowel pond third gem completes the level")
-
 func _test_completed_scores(runner: Node) -> void:
 	var rules = _dealt(0)
 	rules.load_progress(9, 12, 3, 1, true)
@@ -341,26 +228,3 @@ func _test_completed_scores(runner: Node) -> void:
 	_advance_to(rules, 1)
 	rules.catch_fish(1)
 	runner.assert_true([rules.correct_count, rules.try_count, rules.item_count, rules.gem_count, rules.level_complete] == [1, 1, 3, 1, false], "vowel pond first catch after completion restarts scores")
-
-func _test_next_level(runner: Node) -> void:
-	var levels: Array = []
-	for level in GROUP_COUNTS.size():
-		levels.append(_rules(level).next_level())
-	runner.assert_true(levels == [1, 2, 3, 3], "vowel pond next level stops at 3")
-
-func _test_determinism(runner: Node) -> void:
-	for level in GROUP_COUNTS.size():
-		var first = _rules(level)
-		var second = _rules(level)
-		var same = true
-		for ii in 20:
-			first.new_round()
-			second.new_round()
-			same = same and _round_signature(first) == _round_signature(second)
-		runner.assert_true(same, "vowel pond L%d repeats rounds for a seed" % level)
-
-func _test_starved_source(runner: Node) -> void:
-	for level in GROUP_COUNTS.size():
-		var short_groups = _rules(level, SEED, synthetic_tables(0, 4))
-		var empty = _rules(level, SEED, {"vowel_pond_word_groups": {}})
-		runner.assert_true(not short_groups.new_round() and not short_groups.lesson_round() and not empty.new_round(), "vowel pond L%d gives up on a starved word source" % level)

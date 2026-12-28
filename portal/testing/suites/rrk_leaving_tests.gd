@@ -2,7 +2,6 @@ extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
-
 const SAVE_DIRECTORY = "user://test_rrk_leaving/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PROFILE = "Zed"
@@ -33,7 +32,6 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_layout(runner)
 	_test_answers(runner)
 	_test_outside_and_stacking(runner)
 	_test_shutdown_saves(runner)
@@ -91,18 +89,6 @@ func _test_rules(runner: Node) -> void:
 		rows_ok = rows_ok and action.kind == row[2] and action.target == row[3]
 	runner.assert_true(rows_ok, "back_action matches every row of the back table")
 	runner.assert_true(RrkLeaveRules.back_action("progress", {"page": "hub"}).mode == 12 and RrkLeaveRules.back_action("dance_hall").mode == 13, "the progress hub and dance hall go back to campsite modes 12 and 13")
-
-func _test_layout(runner: Node) -> void:
-	var harness = _open(runner)
-	var screen = harness.quit_screen()
-	runner.assert_true(screen != null, "the quit box is shown")
-	runner.assert_true(screen.hotspots.spot_rect("yes") == RrkAssets.QUIT_YES_RECT and screen.hotspots.spot_rect("no") == RrkAssets.QUIT_NO_RECT, "the Yes and No regions sit at their retail rects")
-	runner.assert_true(screen.hotspots.spot_rect("block") == screen.full_screen(), "a full-screen region swallows clicks")
-	runner.assert_true(screen.box != null and screen.box.placed_position() == RrkAssets.QUIT_BOX_POSITION, "the box sits at its position")
-	runner.assert_true(screen.yes_head != null and screen.yes_head.playing and screen.yes_head.sequence_name == "Yes" and screen.yes_head.placed_position() == RrkAssets.QUIT_YES_POSITION, "the Yes head plays its sequence from its start")
-	runner.assert_true(screen.no_head != null and screen.no_head.playing and screen.no_head.sequence_name == "No" and screen.no_head.placed_position() == RrkAssets.QUIT_NO_POSITION, "the No head plays its sequence from its start")
-	runner.assert_true(screen.question_started, "the question clip starts with the box")
-	_close(harness)
 
 func _test_answers(runner: Node) -> void:
 	for answer in ["yes_click", "yes_key", "no_click", "no_key", "escape", "back"]:

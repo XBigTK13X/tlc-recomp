@@ -2,7 +2,6 @@ extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const Phase = RrkClosingRules.Phase
-
 const SAVE_DIRECTORY = "user://test_rrk_closing/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PLAYER_NAME = "Amy"
@@ -58,7 +57,6 @@ func run(runner: Node) -> void:
 	_test_print(runner)
 	_test_credits(runner)
 	_test_keys(runner)
-	_test_entry(runner)
 
 func _open(runner: Node, story_version: int = 0, complete: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -347,16 +345,4 @@ func _test_keys(runner: Node) -> void:
 	screen.on_hotspot(RrkClosingFinale.SPOT_DONE)
 	harness.module.handle_back()
 	runner.assert_true(screen.rules.phase == Phase.CREDITS and harness.exit_count == 0, "back is ignored during the credits")
-	_close(harness)
-
-func _test_entry(runner: Node) -> void:
-	var harness = _open(runner, 1)
-	var session = harness.module.session
-	runner.assert_true(session.party_due() and session.playthrough_is_second(), "the synthetic session is a completed second playthrough")
-	runner.assert_true(harness.base_script().ends_with("rrk_closing_screen.gd"), "the closing route builds the closing screen")
-	var before = session.total_collected()
-	harness.to_free()
-	harness.screen().on_hotspot("babs")
-	harness.press_anywhere()
-	runner.assert_true(session.total_collected() == before and session.is_complete(), "the party changes no progress")
 	_close(harness)

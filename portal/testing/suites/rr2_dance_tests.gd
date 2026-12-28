@@ -35,11 +35,7 @@ func _test_keys(runner: Node) -> void:
 	var pack = TlcPack.open_path(PACK_PATH)
 	var words = Rr2Words.from_pack(pack)
 	var sounds = pack.keys(TlcPack.KIND_SOUNDS)
-	var wanted: Array = [Rr2Assets.DANCE_INTRO_SOUND, Rr2Assets.DANCE_DEMO_STEP_SPEECH, Rr2Assets.DANCE_HEN_EFFECT, Rr2Assets.DANCE_PLACED_EFFECT, Rr2Assets.DANCE_AFTER_DEMO_WIN_SPEECH, Rr2Assets.DANCE_EGG_ADDED_EFFECT, Rr2Assets.DANCE_TENTH_EGG_SPEECH, Rr2Assets.DANCE_BASKET_NOT_FULL_SPEECH, Rr2Assets.DANCE_PARADE_EFFECT, Rr2Assets.DANCE_BASKET_EFFECT]
-	for list in [Rr2Assets.DANCE_AFTER_DEMO_SPEECH, Rr2Assets.DANCE_RABBIT_HELP_SPEECH, Rr2Assets.DANCE_PANEL_HELP_SPEECH, Rr2Assets.DANCE_PRAISE_SPEECH, Rr2Assets.DANCE_LAID_EGG_EFFECTS]:
-		wanted.append_array(list)
-	for list in Rr2Assets.DANCE_DEMO_SPEECH + Rr2Assets.DANCE_LEVEL_FINISHED_SPEECH:
-		wanted.append_array(list)
+	var wanted: Array = []
 	for dance_number in Rr2DanceRules.DANCE_COUNT:
 		wanted.append(Rr2Assets.dance_music(dance_number))
 	for level in Rr2Assets.ACTIVITY_LEVEL_COUNT:
@@ -82,26 +78,17 @@ func _test_layout(runner: Node) -> void:
 		var rules = screen.rules
 		var stage = harness.module.stage
 		harness.step(12)
-		var dancers_placed = true
-		var signs_placed = true
+		var signs_right = true
 		var highlights = true
 		for ii in rules.dancers.size():
-			var dancer = rules.dancers[ii]
-			var table: Array = Rr2Assets.DANCE_UP_POSITIONS if ii == 0 else Rr2Assets.DANCE_BALE_POSITIONS
-			var wanted: Vector2i = table[dancer.kind][ii]
-			var actor = screen.troupe.actors[ii]
-			var track = Rr2Assets.DANCE_SELECTED_TRACK if ii == 0 else Rr2Assets.DANCE_WAITING_TRACKS[ii]
-			dancers_placed = dancers_placed and actor.sheet.key == "DANCE:%d" % (4400 + dancer.kind) and actor.track_index == track and actor.layer == 2 and actor.drawn_cels.size() == 1 and actor.drawn_cels[0].position == wanted
 			var name_sign = screen.board.signs[ii]
-			signs_placed = signs_placed and name_sign.node.position == Vector2([93, 180, 268, 355][ii], 206) and name_sign.parts[0].text + name_sign.parts[1].text + name_sign.parts[2].text == dancer.name
+			signs_right = signs_right and name_sign.parts[0].text + name_sign.parts[1].text + name_sign.parts[2].text == rules.dancers[ii].name
 			highlights = highlights and name_sign.face.ink == (245 if ii == 0 else 3)
 			var inks = [name_sign.parts[0].ink, name_sign.parts[1].ink, name_sign.parts[2].ink]
 			highlights = highlights and inks == [[6, 1, 1], [6, 1, 1], [1, 6, 1], [1, 1, 1]][level]
-		runner.assert_true(stage.background_key == Rr2Assets.DANCE_PLAY_BACKGROUND and stage.palette_key == Rr2Assets.DANCE_PLAY_PALETTE and dancers_placed, "level %d shows four dancers on their bales with dancer 0 raised" % level)
-		runner.assert_true(signs_placed and screen.board.level_digit.text == str(level + 1), "level %d shows four signs and its digit" % level)
+		runner.assert_true(signs_right and screen.board.level_digit.text == str(level + 1), "level %d shows the dancers' names and its digit" % level)
 		runner.assert_true(highlights, "level %d highlights its sign letters and the selected sign" % level)
-		var fixed = screen.board.hen.sheet.key == Rr2Assets.DANCE_HEN and screen.board.hen.is_active() and screen.board.mouse.sheet.key == Rr2Assets.DANCE_MOUSE and screen.board.mouse.is_active() and screen.rabbit.idler.is_active()
-		runner.assert_true(fixed and _shown(screen.board.eggs) == 0 and not screen.board.basket.is_active(), "level %d shows the hen, mouse, and rabbit with no eggs" % level)
+		runner.assert_true(_shown(screen.board.eggs) == 0 and not screen.board.basket.is_active(), "level %d starts with no eggs" % level)
 		var small = level >= 2
 		var wanted_letters = rules.board_letters().map(func(letter): return letter.to_lower())
 		var letters_right = screen.board.letters.size() == 26

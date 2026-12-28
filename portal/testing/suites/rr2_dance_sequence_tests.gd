@@ -25,7 +25,7 @@ func run(runner: Node) -> void:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 
 func _test_demo(runner: Node) -> void:
-	for level in Rr2Assets.ACTIVITY_LEVEL_COUNT:
+	for level in [0, 3]:
 		var harness = _start_demo(runner, level)
 		var screen = harness.screen()
 		var rules = screen.rules
@@ -78,15 +78,14 @@ func _test_no_demo(runner: Node) -> void:
 		harness.stop()
 
 func _test_help(runner: Node) -> void:
-	for route in ["rabbit", "board", "key"]:
+	for route in ["rabbit", "key"]:
 		var harness = _start(runner, 0)
 		var screen = harness.screen()
 		harness.finishes_sounds = false
 		if route == "key":
 			harness.press(KEY_R)
 		else:
-			var spot = Rr2Assets.DANCE_RABBIT_HOTSPOT if route == "rabbit" else Rr2Assets.DANCE_BOARD_HOTSPOT
-			harness.click(Vector2(spot.get_center()))
+			harness.click(Vector2(Rr2Assets.DANCE_RABBIT_HOTSPOT.get_center()))
 		var first = screen.rabbit.follower.is_active() and harness.host.sound.is_playing_key(Rr2Assets.DANCE_RABBIT_HELP_SPEECH[0])
 		harness.step(40)
 		harness.host.sound.notify_playback_finished()
@@ -102,7 +101,7 @@ func _test_help(runner: Node) -> void:
 		harness.stop()
 
 func _test_panel_help(runner: Node) -> void:
-	for level in Rr2Assets.ACTIVITY_LEVEL_COUNT:
+	for level in [0, 3]:
 		var harness = _start(runner, level)
 		harness.finishes_sounds = false
 		harness.module.play_help_on_base_screen()

@@ -272,7 +272,6 @@ func _end_speech() -> void:
 	board.ring([])
 	clipboard.show_answer(rules.entry())
 	state = State.WAITING
-	restart_idle()
 	refresh_cursor()
 
 func _play_queued_effect(sound_key: String) -> void:

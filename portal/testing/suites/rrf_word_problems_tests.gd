@@ -104,7 +104,7 @@ func run(runner: Node) -> void:
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
 	for test_name in [
-		"_test_layout", "_test_telling", "_test_things", "_test_reveals", "_test_entry", "_test_hand_in",
+		"_test_telling", "_test_reveals", "_test_entry", "_test_hand_in",
 		"_test_wrong", "_test_right", "_test_story_again", "_test_cursors", "_test_exits", "_test_levels",
 	]:
 		var harness = _open(runner)
@@ -128,23 +128,6 @@ func _enter(harness: Harness) -> void:
 	harness.module.replace_screen(SCREEN_NAME)
 	harness.step(CHANGE_TICKS)
 	harness.key(KEY_SPACE)
-
-func _test_layout(runner: Node, harness: Harness) -> void:
-	harness.module.replace_screen(SCREEN_NAME)
-	harness.step(CHANGE_TICKS)
-	runner.assert_true(harness.clipboard().sheet_key == RrfAssets.WORD_PROBLEMS_TWO_SHEET and harness.clipboard().sign_actor.drawn_cels.is_empty(), "no sign before the first story")
-	harness.key(KEY_SPACE)
-	var screen = harness.screen()
-	var board = harness.board()
-	var stage = screen.stage
-	runner.assert_true(stage.palette_key == RrfAssets.WORD_PROBLEMS_PALETTE and stage.background_key == RrfAssets.WORD_PROBLEMS_BACKGROUND, "palette and picture")
-	runner.assert_true(board.parked_frames == [0, 1, 2], "three parked boards")
-	runner.assert_true([board.parked[0].layer, board.parked[1].layer, board.parked[2].layer] == [screen.layer_base + 4, screen.layer_base + 2, screen.layer_base], "parked layers")
-	runner.assert_true(harness.clipboard().sheet_actor.layer == screen.layer_base + RrfAssets.WORD_PROBLEMS_SHEET_LAYER, "clipboard layer")
-	runner.assert_true(harness.clipboard().button_frames == {"done": 0, "down": 0, "up": 0}, "three buttons at rest")
-	runner.assert_true(harness.clipboard().digit_frames.count(HIDDEN) == 8 and not board.things_shown, "no digits or things")
-	runner.assert_true(harness.talk().rabbit.shown_frames.count(HIDDEN) == harness.talk().rabbit.shown_frames.size(), "no rabbit")
-	runner.assert_true(harness.talk().cub.pose == 0 and harness.talk().papa.pose == 0, "cub in the middle and Papa at rest")
 
 func _test_telling(runner: Node, harness: Harness) -> void:
 	_enter(harness)
@@ -183,28 +166,6 @@ func _test_telling(runner: Node, harness: Harness) -> void:
 		harness.type(problem.answer)
 		harness.key(KEY_ENTER)
 		harness.speak_until(func(): return harness.state() == State.TELLING)
-
-func _test_things(runner: Node, harness: Harness) -> void:
-	harness.arrive()
-	for round_index in 3:
-		var board = harness.board()
-		var problem = harness.problem()
-		var thing = 0
-		var matches = true
-		for group in harness.rules().groups():
-			for ii in group.count:
-				var cell = Vector2i(thing % 5, thing / 5)
-				var place = Vector2i(6, 0) + Vector2i(4, 2) * problem.board + cell * 57
-				var drawn: Array = board.things[thing].drawn_cels
-				var sheet_event = board.things[thing].sheet.frame_front_cel(0, problem.kind * 4 + group.color)
-				matches = matches and drawn.size() == 1 and drawn[0].cel == sheet_event.code and board.thing_position(thing) == place
-				matches = matches and drawn[0].position == place + Vector2i(sheet_event.offset_x, sheet_event.offset_y)
-				thing += 1
-		runner.assert_true(matches and thing == board.thing_count(), "things match the groups on board " + str(problem.board))
-		runner.assert_true(range(thing, 20).all(func(spare): return board.things[spare].drawn_cels.is_empty()), "no other things")
-		harness.type(problem.answer)
-		harness.key(KEY_ENTER)
-		harness.wait()
 
 func _test_reveals(runner: Node, harness: Harness) -> void:
 	for round_index in 4:

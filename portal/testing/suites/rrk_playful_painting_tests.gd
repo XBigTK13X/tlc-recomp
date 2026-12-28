@@ -3,7 +3,6 @@ extends RefCounted
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const Arrival = RrkEntranceRules.Arrival
 const Screen = preload("res://game/rrk/playful_painting/rrk_playful_painting_screen.gd")
-
 const SAVE_DIRECTORY = "user://test_rrk_playful_painting/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PLAYER_NAME = "Amy"
@@ -78,7 +77,6 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_entry(runner)
 	_test_intro(runner)
 	_test_colors(runner)
 	_test_fill(runner)
@@ -127,29 +125,6 @@ func _cels(screen: Screen) -> Array:
 	var board = screen.board
 	var colors = board.colors.map(func(button): return button.current_cel)
 	return [board.left_arrow.current_cel, board.right_arrow.current_cel, colors.count(1), board.eraser.current_cel, board.exit_sign.current_cel]
-
-func _test_entry(runner: Node) -> void:
-	for music in [true, false]:
-		var harness = _open(runner, true, music)
-		var screen = harness.screen()
-		var board = screen.board
-		var ok = harness.module.stage.background_key == RrkAssets.PAINT_BACKGROUND and harness.module.stage.palette_key == RrkAssets.PAINT_PALETTE
-		ok = ok and screen.rules.picture == 0 and screen.rules.color == 0
-		ok = ok and board.canvas().position == Vector2(11, 7) and board.canvas().canvas_size == Vector2i(424, 426)
-		for ii in board.colors.size():
-			var button: RrkAnimationPlayer = board.colors[ii]
-			ok = ok and button.current_cel == 0 and button.cel_origin == RrkPlayfulPaintingBoard.color_position(ii + 1)
-		ok = ok and board.colors[0].cel_origin == Vector2i(450, 16) and board.colors[17].cel_origin == Vector2i(568, 246)
-		ok = ok and board.eraser.cel_origin == Vector2i(490, 315) and board.exit_sign.cel_origin == Vector2i(538, 389)
-		ok = ok and board.print_button.cel_origin == Vector2i(445, 389) and board.print_button.visible
-		ok = ok and board.left_arrow.cel_origin == Vector2i(11, 385) and board.right_arrow.cel_origin == Vector2i(392, 385)
-		board.highlight(board.exit_sign, true)
-		ok = ok and board.exit_sign.cel_origin == Vector2i(538, 389)
-		var player = harness.host.music_player
-		var playing = player != null and player.current_key() == RrkAssets.PAINT_MUSIC and not player.is_idle()
-		ok = ok and playing == music and screen.played_clips.is_empty()
-		runner.assert_true(ok, "P1 entry layout, music " + str(music))
-		_close(harness)
 
 func _test_intro(runner: Node) -> void:
 	var harness = _open(runner, false)

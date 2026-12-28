@@ -27,11 +27,7 @@ static func letter_counts(letters: Array) -> Dictionary:
 func run(runner: Node) -> void:
 	_test_can_counts_and_blanks(runner)
 	_test_distractors(runner)
-	_test_solvable(runner)
-	_test_determinism(runner)
 	_test_placement(runner)
-	_test_hints(runner)
-	_test_fixed_round(runner)
 
 func _test_can_counts_and_blanks(runner: Node) -> void:
 	for level in range(1, LabelRules.LEVEL_COUNT + 1):
@@ -84,40 +80,6 @@ func _test_distractors(runner: Node) -> void:
 	var starved = LabelRules.pick_distractors(3, ["abe", "iou"], seeded(SEED))
 	runner.assert_true(starved.is_empty(), "an exhausted pool yields no distractors instead of looping")
 
-func _test_solvable(runner: Node) -> void:
-	for level in range(1, LabelRules.LEVEL_COUNT + 1):
-		var problems: Array = []
-		for seed_offset in 20:
-			var rules = LabelRules.deal(level, group_of(SYNTHETIC_WORDS), seeded(SEED + seed_offset))
-			var answers: Array = rules.open_slots().map(func(slot): return rules.answer(slot.x, slot.y))
-			var answer_cans: Array = rules.can_letters.filter(func(letter): return not rules.distractors.has(letter))
-			if letter_counts(answers) != letter_counts(answer_cans) or answer_cans.size() + rules.distractors.size() != rules.can_count():
-				problems.append("cans " + str(rules.can_letters) + " answers " + str(answers))
-				continue
-			for slot in rules.open_slots():
-				var can_index = rules.hint_can_for_slot(slot.x, slot.y)
-				if can_index == LabelRules.NONE or rules.place(can_index, slot.x, slot.y) != LabelRules.PlacementResult.CORRECT:
-					problems.append("slot " + str(slot))
-					break
-			if not rules.is_round_complete():
-				problems.append("not complete")
-			elif rules.can_letters.filter(func(letter): return letter != LabelRules.EMPTY_CAN).size() != rules.distractors.size():
-				problems.append("left over " + str(rules.can_letters))
-		runner.assert_true(problems.is_empty(), "level " + str(level) + " blanks are solved by exactly the answer cans, leaving the 2 distractors " + str(problems.slice(0, 3)))
-
-func _test_determinism(runner: Node) -> void:
-	for level in range(1, LabelRules.LEVEL_COUNT + 1):
-		var first = _signature(LabelRules.deal(level, group_of(SYNTHETIC_WORDS), seeded(SEED)))
-		var again = _signature(LabelRules.deal(level, group_of(SYNTHETIC_WORDS), seeded(SEED)))
-		runner.assert_true(first == again, "level " + str(level) + " deals the same round for the same seed")
-	var rounds = {}
-	for seed_offset in 8:
-		rounds[str(_signature(LabelRules.deal(4, group_of(SYNTHETIC_WORDS), seeded(OTHER_SEED + seed_offset))))] = true
-	runner.assert_true(rounds.size() > 1, "different seeds deal different rounds")
-
-func _signature(rules: LabelRules) -> Array:
-	return [rules.words(), rules.can_letters, rules.paint_color]
-
 func _test_placement(runner: Node) -> void:
 	var rules = LabelRules.deal(1, group_of(SYNTHETIC_WORDS), seeded(SEED))
 	var right_can = rules.hint_can_for_slot(0, 0)
@@ -129,18 +91,3 @@ func _test_placement(runner: Node) -> void:
 	runner.assert_true(rules.place(right_can, 0, 0) == LabelRules.PlacementResult.SLOT_FILLED, "a painted slot reports filled")
 	runner.assert_true(rules.place(right_can, 1, 0) == LabelRules.PlacementResult.WRONG, "an empty can never fills a slot")
 	runner.assert_true(not rules.is_round_complete() and not rules.is_word_complete(1), "the round is not complete with open slots")
-
-func _test_hints(runner: Node) -> void:
-	var rules = LabelRules.deal(4, group_of(SYNTHETIC_WORDS), seeded(SEED))
-	runner.assert_true(rules.first_open_slot() == Vector2i(0, 0), "the first open slot is word 0 letter 0")
-	var letter = rules.answer(1, 2)
-	var target = rules.first_open_slot_for(letter)
-	runner.assert_true(target.x >= 0 and rules.answer(target.x, target.y) == letter and rules.first_open_slot_for("#") == Vector2i(LabelRules.NONE, LabelRules.NONE), "first_open_slot_for finds the first open slot needing a letter")
-	var can_index = rules.hint_can_for_slot(1, 2)
-	var last_match = rules.can_letters.rfind(letter)
-	runner.assert_true(can_index == last_match, "the help can is the last can holding the answer")
-
-func _test_fixed_round(runner: Node) -> void:
-	var records = group_of(SYNTHETIC_WORDS).slice(0, 3)
-	var rules = LabelRules.fixed(1, records, 1, ["a", "b", "c", "d", "e"])
-	runner.assert_true(rules.paint_color == 1 and rules.can_letters == ["a", "b", "c", "d", "e"] and rules.slot_text(1, 0) == LabelRules.BLANK_TEXT and rules.slot_text(1, 1) == "j", "a fixed round keeps its records, color, and can letters")

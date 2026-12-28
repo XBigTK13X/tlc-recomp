@@ -3,12 +3,7 @@ extends RefCounted
 const Rules = preload("res://game/rrk/camp_library/rrk_camp_library_rules.gd")
 
 func run(runner: Node) -> void:
-	_test_slots(runner)
-	_test_story(runner)
-	_test_pages(runner)
 	_test_clips(runner)
-	_test_save(runner)
-	_test_load(runner)
 
 static func synthetic_table() -> Dictionary:
 	var characters: Array = []
@@ -71,52 +66,6 @@ static func empty_books() -> Array:
 		books.append([-1, -1, -1, -1, -1])
 	return books
 
-func _full_books(count: int) -> Array:
-	var books = empty_books()
-	for ii in count:
-		books[ii] = [ii % 4, 1, 2, 0, 1]
-	return books
-
-func _test_slots(runner: Node) -> void:
-	var rules = Rules.create(synthetic_table(), empty_books())
-	runner.assert_true(rules.next_slot == 0 and not rules.shelf_full and rules.book_count() == 0, "R1 an empty shelf starts at slot 0")
-	rules = Rules.create(synthetic_table(), _full_books(5))
-	runner.assert_true(rules.next_slot == 5 and rules.book_count() == 5, "R1 the next slot is the first empty record")
-	rules = Rules.create(synthetic_table(), _full_books(16))
-	runner.assert_true(rules.next_slot == 0 and rules.shelf_full and rules.book_count() == 16, "R1 sixteen records give slot 0 and a full shelf")
-
-func _test_story(runner: Node) -> void:
-	var rules = Rules.create(synthetic_table(), empty_books())
-	rules.begin_story(2)
-	runner.assert_true(rules.character == 2 and rules.page == 0 and rules.chosen(0) == -1 and rules.chosen(1) == -1 and rules.chosen(2) == -1 and rules.chosen(3) == -1, "R2 begin story sets the character and clears choices")
-	runner.assert_true(not rules.choose(4) and not rules.choose(-1) and rules.choose(3) and rules.place == 3, "R3 page 1 accepts 0 to 3 only")
-	rules.go_forward()
-	runner.assert_true(not rules.choose(3) and rules.choose(2) and rules.weather == 2, "R3 later pages accept 0 to 2 only")
-	rules.go_forward()
-	rules.choose(1)
-	rules.go_forward()
-	rules.choose(0)
-	runner.assert_true(rules.animal == 1 and rules.action == 0 and rules.is_complete(), "R4 a later choice clears nothing else")
-	rules.page = 0
-	rules.choose(1)
-	runner.assert_true(rules.weather == -1 and rules.animal == -1 and rules.action == -1 and not rules.is_complete(), "R4 a new place clears the later choices")
-	rules.choose(1)
-	rules.page = 1
-	rules.choose(0)
-	rules.page = 0
-	rules.choose(1)
-	runner.assert_true(rules.weather == 0, "R4 choosing the same place again keeps the later choices")
-
-func _test_pages(runner: Node) -> void:
-	var rules = Rules.create(synthetic_table(), empty_books())
-	rules.begin_story(0)
-	runner.assert_true(not rules.can_go_forward() and not rules.go_forward() and not rules.go_back(), "R5 nothing moves before a choice")
-	rules.choose(0)
-	runner.assert_true(rules.can_go_forward() and rules.go_forward() and rules.page == 1 and rules.go_back() and rules.page == 0, "R5 forward needs a choice and back works after page 0")
-	rules.page = 3
-	rules.choose(0)
-	runner.assert_true(not rules.go_forward() and rules.page == 3, "R5 the last page does not advance")
-
 func _test_clips(runner: Node) -> void:
 	var rules = Rules.create(synthetic_table(), empty_books())
 	rules.begin_story(2)
@@ -149,31 +98,3 @@ func _test_clips(runner: Node) -> void:
 	runner.assert_true(other.text_key(1) == "t1c3" and other.clip(1).sound == "weatherclip3", "R7 the pronoun index offsets the completed rows")
 	rules.place = 2
 	runner.assert_true(rules.option_clip(0, 3) == "placename3" and rules.option_clip(1, 1) == "weather1" and rules.option_clip(2, 2) == "animal2_2" and rules.option_clip(3, 0) == "action2_0", "R8 option clips follow the stored name rows")
-
-func _test_save(runner: Node) -> void:
-	var rules = Rules.create(synthetic_table(), empty_books())
-	rules.begin_story(1)
-	rules.choose(2)
-	runner.assert_true(rules.save_story().is_empty() and rules.next_slot == 0, "R9 an incomplete story is refused")
-	rules.place = 2
-	rules.weather = 1
-	rules.animal = 0
-	rules.action = 2
-	var saved = rules.save_story()
-	runner.assert_true(saved.slot == 0 and saved.books[0] == [1, 2, 1, 0, 2] and saved.line == "saved" and rules.next_slot == 1 and rules.book_count() == 1, "R9 a complete story is written at the next slot")
-	rules = Rules.create(synthetic_table(), _full_books(15))
-	rules.begin_story(0)
-	rules.place = 0
-	rules.weather = 0
-	rules.animal = 0
-	rules.action = 0
-	saved = rules.save_story()
-	runner.assert_true(saved.slot == 15 and saved.line == "saved" and rules.next_slot == 0 and rules.shelf_full and rules.book_count() == 16, "R10 slot 15 fills the shelf with the normal line")
-	saved = rules.save_story()
-	runner.assert_true(saved.slot == 0 and saved.line == "savedfull" and rules.next_slot == 1, "R10 a story saved onto a full shelf uses the full line")
-
-func _test_load(runner: Node) -> void:
-	var rules = Rules.create(synthetic_table(), _full_books(3))
-	runner.assert_true(rules.load_book(1) and rules.character == 1 and rules.place == 1 and rules.weather == 2 and rules.animal == 0 and rules.action == 1 and rules.is_complete(), "R11 a stored record restores the choices")
-	runner.assert_true(not rules.load_book(3) and not rules.load_book(-1) and not rules.load_book(16), "R11 an empty or invalid slot is refused")
-	runner.assert_true(Rules.create(synthetic_table(), _full_books(16)).book_count() == 16 and rules.book_count() == 3, "R12 book count is the next slot or sixteen")

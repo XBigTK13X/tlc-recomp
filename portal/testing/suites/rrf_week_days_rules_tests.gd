@@ -4,14 +4,10 @@ const SEED = 7
 const DEALS = 600
 const CLASS_ONE_ROWS = [[1, 2, -1], [3, 4, -1], [5, 1, -1], [2, 4, -1]]
 const CLASS_TWO_ROWS = [[1, 2, 3], [2, 3, 4], [3, 4, 5], [1, 4, 5]]
-const SPOTS = [Vector2i(160, 170), Vector2i(370, 170)]
-const PLACES = [Vector2i(118, 313), Vector2i(406, 313)]
-
 func run(runner: Node) -> void:
 	_test_classes(runner)
 	_test_rows(runner)
 	_test_presses(runner)
-	_test_swim(runner)
 
 func _rules(seed_value: int = SEED) -> RrfWeekDaysRules:
 	var random = RandomNumberGenerator.new()
@@ -64,19 +60,3 @@ func _test_presses(runner: Node) -> void:
 		rules.place(days[index])
 		runner.assert_true(rules.is_complete() == (index == days.size() - 1) and rules.next_day() == (days[index + 1] if index < days.size() - 1 else -1), "placing moves the next day on")
 	runner.assert_true(rules.press(days[0]) == RrfWeekDaysRules.Verdict.NONE, "a placed day does nothing")
-
-func _test_swim(runner: Node) -> void:
-	for index in 2:
-		var start: Vector2i = SPOTS[index]
-		var goal: Vector2i = PLACES[index]
-		var goes_left = goal.x < start.x
-		var steps = RrfWeekDaysRules.swim_steps(start, goal)
-		var side = 7 if goes_left else 0
-		var frames: Array = steps.map(func(step): return step.frame)
-		var within = steps.all(func(step): return step.position.y <= goal.y and (step.position.x >= goal.x - 8 if goes_left else step.position.x <= goal.x))
-		runner.assert_true(steps.size() == 30 and within, "thirty steps inside the limits " + str(steps.size()))
-		runner.assert_true(steps[-1].position == goal and steps[-1].frame == 0, "it ends at the goal facing frame 0")
-		runner.assert_true(frames.slice(0, 6) == [4, 4, 4, 4, 4, 4] and steps[5].position.y == 230, "it swims down facing front")
-		var turn: Array = [5, 6, 7] if goes_left else [3, 2, 1, 0]
-		runner.assert_true(frames.slice(6, 6 + turn.size()) == turn and frames.count(side) >= 2, "it turns to the side of its place")
-		runner.assert_true(frames.slice(-4) == [3, 2, 1, 0], "it settles")

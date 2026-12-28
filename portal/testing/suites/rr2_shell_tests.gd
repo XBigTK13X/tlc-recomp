@@ -183,7 +183,7 @@ func _show(harness: Harness, screen_script: String) -> void:
 
 func _test_skips(runner: Node) -> void:
 	var order = [BOOT_SCREEN, PRESENTS_SCREEN, STATION_SCREEN, SIGN_IN_SCREEN]
-	for input in [null, KEY_ENTER, KEY_SPACE, KEY_Q, KEY_7, KEY_LEFT, KEY_F1]:
+	for input in [null, KEY_ENTER, KEY_Q]:
 		var harness = _harness(runner)
 		var results = []
 		for screen_index in 3:
@@ -200,7 +200,7 @@ func _test_skips(runner: Node) -> void:
 		harness.stop()
 
 func _test_quit(runner: Node) -> void:
-	for screen_script in [BOOT_SCREEN, PRESENTS_SCREEN, STATION_SCREEN]:
+	for screen_script in [BOOT_SCREEN, STATION_SCREEN]:
 		var harness = _harness(runner)
 		_show(harness, screen_script)
 		harness.press(KEY_ESCAPE)

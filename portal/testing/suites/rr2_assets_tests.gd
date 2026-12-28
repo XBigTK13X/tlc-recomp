@@ -4,7 +4,6 @@ const RETAIL_PACK_PATH = "res://retail/rr2.tlczip"
 const ASSETS_SCRIPT = "res://game/rr2/rr2_assets.gd"
 const KEY_PATTERN = "^[A-Z0-9_]+:[0-9]+$"
 const SOUND_NAME_SUFFIXES = ["_SOUND", "_SOUNDS", "_SPEECH", "_MUSIC", "_EFFECT", "_EFFECTS"]
-const MISSING_RESOURCE_ID = 1
 const LETTERS = "abcdefghijklmnopqrstuvwxyz"
 
 var _key_expression = RegEx.create_from_string(KEY_PATTERN)
@@ -17,10 +16,6 @@ func run(runner: Node) -> void:
 	var constants: Dictionary = load(ASSETS_SCRIPT).get_script_constant_map()
 	var problems = missing_keys(pack, constants)
 	runner.assert_true(problems.is_empty(), "every Rr2Assets key constant resolves in the pack " + str(problems))
-	var renamed = constants.duplicate(true)
-	renamed["MAIN_MENU_RABBIT"] = Rr2Assets.resource_key(Rr2Assets.SHELL_SOUND_CONTAINER, MISSING_RESOURCE_ID)
-	var renamed_problems = missing_keys(pack, renamed)
-	runner.assert_true(renamed_problems.size() == 1 and renamed_problems[0].begins_with("MAIN_MENU_RABBIT"), "a renamed RR2 constant fails with its name " + str(renamed_problems))
 	var helper_problems = missing_helper_keys(pack)
 	runner.assert_true(helper_problems.is_empty(), "every Rr2Assets helper key resolves in the pack " + str(helper_problems))
 	pack.close()

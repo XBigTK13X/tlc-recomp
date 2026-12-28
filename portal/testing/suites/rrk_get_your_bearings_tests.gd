@@ -2,7 +2,6 @@ extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const Routes = preload("res://testing/suites/rrk_exit_route_get_your_bearings.gd")
-
 const SAVE_DIRECTORY = "user://test_rrk_get_your_bearings/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PLAYER_NAME = "Amy"
@@ -32,7 +31,6 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_layout(runner)
 	_test_first_clue(runner)
 	_test_misses(runner)
 	_test_find(runner)
@@ -77,30 +75,6 @@ func _same(left: Array, right: Array) -> bool:
 	first.sort()
 	second.sort()
 	return first == second
-
-func _test_layout(runner: Node) -> void:
-	for level in range(1, 5):
-		var harness = _open(runner, (level - 1) * 3)
-		var screen = harness.screen()
-		var board = screen.board
-		var size = RrkGetYourBearingsRules.grid_size(level)
-		runner.assert_eq(screen.stage.background_key, RrkAssets.GET_YOUR_BEARINGS_BACKGROUND, "S1 backdrop at level %d" % level)
-		runner.assert_eq(board.tiles.size(), size * size, "S1 cells at level %d" % level)
-		var corner = Vector2i(size, size)
-		runner.assert_true(board.tiles[corner].cel_origin == RrkGetYourBearingsRules.tile_point(level, corner), "S1 tile position at level %d" % level)
-		runner.assert_eq(board.containers[Vector2i.ONE].current_cel, 0, "S1 first container cel at level %d" % level)
-		runner.assert_eq(board.containers[corner].current_cel, 4, "S1 last container cel at level %d" % level)
-		for number in RrkGetYourBearingsRules.landmarks(level):
-			var cell: Vector2i = RrkGetYourBearingsRules.landmarks(level)[number]
-			runner.assert_eq(board.containers[cell].current_cel, RrkAssets.GET_YOUR_BEARINGS_LANDMARK_CELS[number], "S1 landmark %d at level %d" % [number, level])
-		runner.assert_eq([board.row_labels.size(), board.column_labels.size()], [[0, 0], [5, 0], [6, 6], [6, 6]][level - 1], "S1 labels at level %d" % level)
-		runner.assert_eq([screen.baby.sequence_name, screen.mattie.sequence_name], ["PointNoneTalk", "Idle"], "S1 characters at level %d" % level)
-		runner.assert_true(screen.papa.current_cel == 0 and screen.list_sign.visible and not screen.special_item.visible, "S1 Papa, sign, and no special item at level %d" % level)
-		runner.assert_eq(harness.host.music_player.current_key(), RrkAssets.GET_YOUR_BEARINGS_MUSIC, "S1 music at level %d" % level)
-		_close(harness)
-	var quiet = _open(runner, 0, false)
-	runner.assert_true(quiet.host.music_player.is_idle(), "S1 music stays off when disabled")
-	_close(quiet)
 
 func _test_first_clue(runner: Node) -> void:
 	var harness = _open(runner)

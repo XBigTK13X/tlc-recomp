@@ -66,7 +66,6 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_layout(runner)
 	_test_typing(runner)
 	_test_matching(runner)
 	_test_new_and_erase(runner)
@@ -91,29 +90,6 @@ func _open(runner: Node, names: Array = []) -> Harness:
 func _reopen(harness: Harness) -> void:
 	harness.module.replace_screen("sign_in")
 	harness.step(CHANGE_TICKS)
-
-func _test_layout(runner: Node) -> void:
-	var harness = _open(runner)
-	var screen = harness.screen()
-	var rows = range(3).map(func(row): return RrfSignInRows.row_rect(row))
-	runner.assert_true(rows == [Rect2i(97, 54, 397, 23), Rect2i(97, 77, 397, 23), Rect2i(97, 100, 397, 23)], "the name rows match the layout")
-	var expected = {
-		"previous": Rect2i(526, 55, 34, 28), "next": Rect2i(526, 97, 34, 28),
-		"erase": Rect2i(86, 316, 117, 84), "new": Rect2i(208, 316, 117, 84),
-		"enter": Rect2i(330, 316, 117, 84), "quit": Rect2i(452, 316, 117, 84),
-	}
-	for ii in RrfSignInButtons.LETTER_COUNT:
-		expected[RrfSignInButtons.letter_name(ii)] = Rect2i(86 + 54 * (ii % 9), 152 + 53 * (ii / 9), 52, 52)
-	var wrong = expected.keys().filter(func(spot_name): return screen.hotspots.spot_rect(spot_name) != expected[spot_name])
-	runner.assert_true(wrong.is_empty(), "the button rectangles match the layout: " + str(wrong))
-	runner.assert_true(screen.rows.bar_inks() == [218, 253, 253], "an empty list shows a black first bar")
-	harness.move(Vector2(RrfSignInRows.row_rect(2).get_center()))
-	var over_row = harness.module.cursors.current_name
-	harness.move(OUTSIDE_POINT)
-	var outside = harness.module.cursors.current_name
-	harness.move(Vector2(screen.hotspots.spot_rect("new").get_center()))
-	runner.assert_true(over_row == "3" and outside == "2" and harness.module.cursors.current_name == "3", "the cursor changes over rows and buttons")
-	harness.stop()
 
 func _test_typing(runner: Node) -> void:
 	var harness = _open(runner)

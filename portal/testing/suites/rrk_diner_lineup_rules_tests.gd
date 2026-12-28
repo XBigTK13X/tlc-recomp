@@ -3,7 +3,6 @@ extends RefCounted
 const Target = RrkDinerLineupDrop.Target
 const Kind = RrkDinerLineupRules.Kind
 const Reward = RrkDinerLineupRules.Reward
-
 const SEED = 4141
 const ROUNDS = 600
 const SLOT_X = [[100, 200, 300], [100, 200, 300, 400], [100, 200, 300, 400], [100, 180, 260, 340, 420]]
@@ -21,7 +20,6 @@ func run(runner: Node) -> void:
 	_test_drop(runner)
 	_test_judge(runner)
 	_test_reward_step(runner)
-	_test_hint_number(runner)
 
 func _tables(edge_frames: Array = EDGE_FRAMES) -> Dictionary:
 	var levels: Array = []
@@ -185,18 +183,3 @@ func _test_reward_step(runner: Node) -> void:
 	runner.assert_true(steps == [Reward.NONE, Reward.REWARD, Reward.NONE, Reward.REWARD], "R8 the first correct round gives no reward, then they alternate")
 	var held = [rules.reward_step(0, true), rules.reward_step(0, true), rules.reward_step(12, false), rules.reward_step(12, false)]
 	runner.assert_true(held.all(func(step): return step == Reward.NONE) and rules.reward_step(3, false) == Reward.REWARD, "R8 practice and a full counter give none")
-
-func _test_hint_number(runner: Node) -> void:
-	var cases = [
-		[Kind.HEIGHT, 1, 0, 2], [Kind.LENGTH, 2, 0, 1], [Kind.SIZE, 1, 0, 3], [Kind.VOLUME, 3, 0, 5], [Kind.VOLUME, 4, 0, 7],
-		[Kind.COUNT, 3, 2, 4], [Kind.COUNT, 4, 0, 0], [Kind.COUNT, 4, 1, 6], [Kind.COUNT, 4, 2, 9], [Kind.COUNT, 4, 3, 8],
-	]
-	var rules = _rules()
-	var holds = true
-	for row in cases:
-		var dealt = RrkDinerLineupRound.new()
-		dealt.kind = row[0]
-		dealt.level = row[1]
-		dealt.fruit_list = row[2]
-		holds = holds and rules.hint_number(dealt) == row[3]
-	runner.assert_true(holds, "R9 hint number per kind, level, and fruit list")

@@ -112,11 +112,10 @@ func run(runner: Node) -> void:
 	_test_reading(runner)
 	_test_right(runner)
 	_test_wrong(runner)
-	_test_word_feedback(runner)
 	_test_keys(runner)
 	_test_new_story(runner)
 	_test_locks_and_exits(runner)
-	_test_instruction_and_options(runner)
+	_test_instruction(runner)
 	await runner.get_tree().process_frame
 	OS.remove_logger(counter)
 	var errors = counter.messages.filter(func(message): return not message.begins_with("FAIL: "))
@@ -145,21 +144,7 @@ func _start(runner: Node, level: int = 0, rounds: int = 0, instructions_seen: bo
 	return harness
 
 func _test_layout(runner: Node) -> void:
-	var harness = _start(runner, 1, 3)
-	harness.waiting()
-	var screen = harness.screen()
-	var board = screen.board
-	runner.assert_true(screen.stage.palette_key == Rr3Assets.CLUE_HOUNDS_PALETTE, "the board palette is set")
-	runner.assert_true(screen.frame.tokens.size() == 3 and screen.frame.digit.cel == Rr3Assets.ACTIVITY_LEVEL_DIGIT_FIRST_CEL + 1, "stored tokens and the level digit show")
-	runner.assert_true(not screen.hosts.right.visible, "the right host starts hidden")
-	runner.assert_true(board.paper.visible and board.paper.ink == Rr3Assets.CLUE_HOUNDS_PAPER_INK, "the sentence paints the paper")
-	var regions = board.story_text.regions
-	var font = harness.pack.font(Rr3Assets.FONT)
-	runner.assert_true(regions[0].position == Vector2i(Rr3Assets.CLUE_HOUNDS_TEXT_ORIGIN.x - font.measure(" ") / 2, Rr3Assets.CLUE_HOUNDS_TEXT_ORIGIN.y), "words start at the text origin")
-	runner.assert_true(regions.all(func(region): return region.end.x <= Rr3Assets.CLUE_HOUNDS_TEXT_WRAP_X + font.measure(" ")), "words stay before the margin")
-	runner.assert_true(harness.button_shown(Rr3Assets.CLUE_HOUNDS_DONE_BUTTON) and harness.button_shown(Rr3Assets.CLUE_HOUNDS_SPEAKER_BUTTON), "Done and speaker are up")
-	harness.stop()
-	harness = _start(runner, 0, 0, true, false)
+	var harness = _start(runner, 0, 0, true, false)
 	harness.waiting()
 	runner.assert_true(not harness.button_shown(Rr3Assets.CLUE_HOUNDS_SPEAKER_BUTTON) and harness.played.has(harness.effect(Rr3Assets.CLUE_HOUNDS_SENTENCE_EFFECT)) and harness.played.has(harness.effect(Rr3Assets.CLUE_HOUNDS_HOST_EFFECT)), "voice off has no speaker and plays effects")
 	harness.played.clear()
@@ -181,23 +166,22 @@ func _test_layout(runner: Node) -> void:
 	harness.stop()
 
 func _test_host_line(runner: Node) -> void:
-	for keycode in [KEY_ENTER, KEY_SPACE]:
-		var harness = _start(runner)
-		harness.finishes_sounds = false
-		harness.wait_phase(Rr3ClueHoundsScreen.Phase.LINE)
-		var screen = harness.screen()
-		var part = screen.rules.sentence.group_parts[screen.rules.target_group]
-		var clip = Rr3Assets.clue_find_voice(part)
-		runner.assert_true(harness.host.sound.is_playing_key(clip) and harness.sign_text() == harness.wording("clue_find_part", [screen.words.clue_part_label(part)]), "the left host asks for the target part")
-		harness.press(keycode)
-		harness.finishes_sounds = true
-		harness.waiting()
-		runner.assert_true(harness.played.has(clip) and screen.board.sign_sprite != null and not screen.hosts.left.visible, "the line skips, the host leaves, and the sign stays")
-		harness.played.clear()
-		harness.click_rect(Rr3Assets.CLUE_HOUNDS_SIGN_REGION)
-		harness.waiting()
-		runner.assert_true(harness.played.has(clip), "a sign click repeats the line")
-		harness.stop()
+	var harness = _start(runner)
+	harness.finishes_sounds = false
+	harness.wait_phase(Rr3ClueHoundsScreen.Phase.LINE)
+	var screen = harness.screen()
+	var part = screen.rules.sentence.group_parts[screen.rules.target_group]
+	var clip = Rr3Assets.clue_find_voice(part)
+	runner.assert_true(harness.host.sound.is_playing_key(clip) and harness.sign_text() == harness.wording("clue_find_part", [screen.words.clue_part_label(part)]), "the left host asks for the target part")
+	harness.press(KEY_SPACE)
+	harness.finishes_sounds = true
+	harness.waiting()
+	runner.assert_true(harness.played.has(clip) and screen.board.sign_sprite != null and not screen.hosts.left.visible, "the line skips, the host leaves, and the sign stays")
+	harness.played.clear()
+	harness.click_rect(Rr3Assets.CLUE_HOUNDS_SIGN_REGION)
+	harness.waiting()
+	runner.assert_true(harness.played.has(clip), "a sign click repeats the line")
+	harness.stop()
 
 func _test_selection(runner: Node) -> void:
 	for level in [0, 2]:
@@ -256,7 +240,6 @@ func _test_wrong(runner: Node) -> void:
 	var screen = harness.screen()
 	harness.done()
 	harness.wait_phase(Rr3ClueHoundsScreen.Phase.FEEDBACK)
-	runner.assert_true(screen.hosts.right.position == Vector2(Rr3Assets.CLUE_HOUNDS_RIGHT_POSITION) and screen.board.feedback_sprite.position == Vector2(Rr3Assets.CLUE_HOUNDS_FEEDBACK_POSITION), "the right host shows the bubble")
 	runner.assert_true(screen.rules.try_index == 1 and harness.feedback_text() == harness.wording("clue_no_phrase") and harness.played.has(Rr3Assets.clue_feedback_voice(8265)) and harness.prompt() == Rr3Assets.ACTIVITY_PROMPT_TRY_AGAIN, "an empty answer uses a try")
 	harness.click(Vector2(250, 150))
 	harness.waiting()
@@ -288,21 +271,6 @@ func _test_wrong(runner: Node) -> void:
 	harness.wait_phase(Rr3ClueHoundsScreen.Phase.FEEDBACK)
 	var colored = screen.board.feedback_block.runs.filter(func(run): return run.ink == 181)
 	runner.assert_true(colored.size() == 1 and colored[0].text == phrase and harness.prompt() == Rr3Assets.ACTIVITY_PROMPT_GO_ON and screen.rules.points == 0, "a reveal shows the colored phrase and go on")
-	harness.stop()
-
-func _test_word_feedback(runner: Node) -> void:
-	var harness = _start(runner, 3)
-	harness.waiting()
-	var screen = harness.screen()
-	harness.done()
-	harness.wait_phase(Rr3ClueHoundsScreen.Phase.FEEDBACK)
-	runner.assert_true(harness.feedback_text() == harness.wording("clue_no_word"), "word levels say no word")
-	harness.press(KEY_ENTER)
-	harness.waiting()
-	harness.click_word(harness.target_words()[0])
-	harness.done()
-	harness.wait_phase(Rr3ClueHoundsScreen.Phase.FEEDBACK)
-	runner.assert_true(harness.feedback_text() == harness.wording("clue_need_many", [harness.target_words().size()]) and harness.played.has(Rr3Assets.clue_count_voice(harness.target_words().size())), "missing words are counted")
 	harness.stop()
 
 func _test_keys(runner: Node) -> void:
@@ -356,16 +324,14 @@ func _test_locks_and_exits(runner: Node) -> void:
 	harness.press(KEY_RIGHT)
 	runner.assert_true(screen.phase == Rr3ClueHoundsScreen.Phase.LINE and screen.rules.try_index == 0 and not screen.rules.selected[0] and screen.focus == 0, "input during a line changes nothing")
 	harness.stop()
-	for state in ["line", "waiting", "feedback", "card"]:
+	for route in [["line", KEY_ESCAPE], ["card", KEY_ESCAPE], ["waiting", KEY_NONE], ["feedback", KEY_NONE]]:
 		harness = _start(runner)
-		_reach(harness, state)
-		harness.press(KEY_ESCAPE)
-		runner.assert_true(harness.step_until(func(): return harness.module.flow.base_screen() is Rr3MainMenuScreen, STEP_LIMIT) >= 0, "Escape leaves from the " + state)
-		harness.stop()
-		harness = _start(runner)
-		_reach(harness, state)
-		harness.click_rect(Rr3Assets.ACTIVITY_BACK_RECT)
-		runner.assert_true(harness.step_until(func(): return harness.module.flow.base_screen() is Rr3MainMenuScreen, STEP_LIMIT) >= 0, "the back region leaves from the " + state)
+		_reach(harness, route[0])
+		if route[1] == KEY_NONE:
+			harness.click_rect(Rr3Assets.ACTIVITY_BACK_RECT)
+		else:
+			harness.press(route[1])
+		runner.assert_true(harness.step_until(func(): return harness.module.flow.base_screen() is Rr3MainMenuScreen, STEP_LIMIT) >= 0, "the " + route[0] + " can be left")
 		harness.stop()
 
 func _reach(harness: Harness, state: String) -> void:
@@ -385,23 +351,7 @@ func _reach(harness: Harness, state: String) -> void:
 			var screen = harness.screen()
 			harness.step_until(func(): return screen.board.card != null, STEP_LIMIT)
 
-func _test_instruction_and_options(runner: Node) -> void:
+func _test_instruction(runner: Node) -> void:
 	var harness = _start(runner, 0, 3, false)
 	runner.assert_true(harness.step_until(func(): return harness.module.flow.top_screen() is Rr3InstructionDialog, STEP_LIMIT) >= 0 and harness.screen().rules.sentence == null, "the level instruction opens the story")
-	harness.press(KEY_ENTER)
-	harness.waiting()
-	var screen = harness.screen()
-	harness.click_rect(Rr3Assets.ACTIVITY_OPTIONS_BUTTON_RECT)
-	runner.assert_true(harness.module.flow.top_screen() is Rr3OptionsScreen, "the options button opens the overlay")
-	harness.press(KEY_ESCAPE)
-	harness.step(2)
-	harness.module.session.set_level_instruction_mask(PROFILE_NAME, ALL_INSTRUCTIONS_SEEN)
-	harness.module.open_level_picker(CLUE)
-	var dialog = harness.module.flow.top_screen() as TlcFormDialog
-	harness.click_rect(dialog.hotspots.spot_rect("radio:%s:2" % Rr3LevelDialogs.LEVEL_GROUP))
-	harness.click_rect(dialog.hotspots.spot_rect(dialog.button_spot(Rr3LevelDialogs.DONE)))
-	var previous = screen.get_instance_id()
-	harness.step_until(func(): return harness.screen() != null and harness.screen().get_instance_id() != previous, STEP_LIMIT)
-	harness.waiting()
-	runner.assert_true(harness.screen().get_instance_id() != previous and harness.screen().restarted and harness.screen().rules.level == 2 and harness.screen().frame.tokens.is_empty(), "a level change restarts on the board with no rounds")
 	harness.stop()

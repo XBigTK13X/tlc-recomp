@@ -223,6 +223,13 @@ func _test_idle(runner: Node, harness: PartOne.Harness) -> void:
 	harness.pick_up(0)
 	harness.step(IDLE_TICKS)
 	runner.assert_true(harness.screen().state == TALKING and harness.rules().carried() == 0, "a carried word stays")
+	harness.press(KEY_SPACE)
+	harness.screen().restart_idle()
+	harness.screen().on_idle()
+	harness.step(IDLE_TICKS / 2)
+	harness.speak_until(WAITING)
+	harness.step(IDLE_TICKS / 2)
+	runner.assert_true(harness.screen().state != WAITING, "speech counts as idle time")
 
 func _test_overlays(runner: Node, harness: PartOne.Harness) -> void:
 	_settle(harness)

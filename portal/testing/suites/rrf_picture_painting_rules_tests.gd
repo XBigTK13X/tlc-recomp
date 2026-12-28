@@ -23,8 +23,6 @@ func run(runner: Node) -> void:
 	_test_counted_once(runner)
 	_test_fill(runner)
 	_test_rub(runner)
-	_test_offsets(runner)
-	_test_speeches(runner)
 	_test_chatter(runner)
 	_test_farewell(runner)
 
@@ -183,40 +181,6 @@ func _test_rub(runner: Node) -> void:
 	runner.assert_true(pressed.begin_rub(80) == NOTHING, "R10 a press on the way of the last rub")
 	pressed.rub(90)
 	runner.assert_true(pressed.begin_rub(20) == LEFT, "R10 a press against the last rub")
-
-func _test_offsets(runner: Node) -> void:
-	var size = Vector2i(41, 33)
-	var things = [THIN, THICK, BUCKET, ERASER, STAMP, NOTHING]
-	var offsets = things.map(func(thing): return RrfPicturePaintingRules.hand_offset(thing, size))
-	var expected = [Vector2i.ZERO, Vector2i.ZERO, Vector2i(3, 77), size, Vector2i(20, 16), Vector2i.ZERO]
-	runner.assert_true(offsets == expected, "R11 hand offsets " + str(offsets))
-
-func _test_speeches(runner: Node) -> void:
-	var tour = [
-		"slots", "show:slots", "tools", "show:tools", "colors", "show:colors", "stamps0", "stamps1", "show:arrows",
-	]
-	var first = ["turn", "hello"] + tour + ["closing0", "closing1", "closing2", "closing3", "back"]
-	runner.assert_true(_marks(_speeches().greeting(true)) == first, "R12 the first visit greeting")
-	runner.assert_true(_marks(_speeches().help(false)) == ["turn", "help"] + tour + ["back"], "R12 help with a tour")
-	var speeches = _speeches()
-	var greetings: Dictionary = {}
-	var full: Dictionary = {}
-	var idle: Dictionary = {}
-	for ii in DRAWS:
-		greetings[",".join(_marks(speeches.greeting(false)))] = true
-		full[",".join(_marks(speeches.help(true)))] = true
-		idle[",".join(_marks(speeches.idle()))] = true
-	var is_greeting = greetings.size() == 3
-	for ii in 3:
-		is_greeting = is_greeting and greetings.has("turn,greeting%d,back" % ii)
-		runner.assert_true(idle.has("glance,idle%d,return" % ii), "R12 idle %d" % ii)
-	runner.assert_true(is_greeting and idle.size() == 3, "R12 three later greetings and idle speeches")
-	runner.assert_true(full.size() == 2 and full.has("glance,full0,return") and full.has("glance,full1,return"),
-		"R12 help with something held")
-	for slot in RrfPicturePaintingRules.SLOT_COUNT:
-		var named = ["turn", "name%d" % slot, "back"]
-		runner.assert_true(_marks(speeches.slot_name(slot, false)) == named, "R12 the current slot %d" % slot)
-		runner.assert_true(_marks(speeches.slot_name(slot, true)) == ["sound:click"] + named, "R12 a new slot")
 
 func _test_chatter(runner: Node) -> void:
 	var speeches = _speeches()

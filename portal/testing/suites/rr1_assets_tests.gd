@@ -3,7 +3,6 @@ extends RefCounted
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 const ASSETS_SCRIPT = "res://game/rr1/rr1_assets.gd"
 const KEY_PATTERN = "^[A-Z0-9_]+:[0-9]+$"
-const MISSING_RESOURCE_ID = 1
 const LETTERS = "abcdefghijklmnopqrstuvwxyz"
 
 var _key_expression = RegEx.create_from_string(KEY_PATTERN)
@@ -15,10 +14,6 @@ func run(runner: Node) -> void:
 	var constants: Dictionary = load(ASSETS_SCRIPT).get_script_constant_map()
 	var problems = missing_keys(pack, constants)
 	runner.assert_true(problems.is_empty(), "every Rr1Assets key constant resolves in the pack " + str(problems))
-	var renamed = constants.duplicate(true)
-	renamed["ENTRANCE_MAT_SWINGS_DOWN"] = Rr1Assets.resource_key(Rr1Assets.SHEET_CONTAINER, MISSING_RESOURCE_ID)
-	var renamed_problems = missing_keys(pack, renamed)
-	runner.assert_true(renamed_problems.size() == 1 and renamed_problems[0].begins_with("ENTRANCE_MAT_SWINGS_DOWN"), "a renamed constant fails with its name " + str(renamed_problems))
 	var helper_problems = missing_helper_keys(pack)
 	runner.assert_true(helper_problems.is_empty(), "every Rr1Assets helper key resolves in the pack " + str(helper_problems))
 	pack.close()

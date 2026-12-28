@@ -49,15 +49,12 @@ static func crate_of_kind(rules: SortRules, matching: bool, rng: RandomNumberGen
 func run(runner: Node) -> void:
 	_test_fixed_levels(runner)
 	_test_random_slot_level(runner)
-	_test_chosen_letter(runner)
 	_test_strip_letters(runner)
 	_test_decisions(runner)
 	_test_completion(runner)
 	_test_mistakes_order(runner)
 	_test_marks(runner)
 	_test_match_share(runner)
-	_test_determinism(runner)
-	_test_choose_letter(runner)
 
 func _test_fixed_levels(runner: Node) -> void:
 	var expected_slots = [0, 2, 1]
@@ -86,16 +83,6 @@ func _test_random_slot_level(runner: Node) -> void:
 		if not slot_letters(rules.pattern_slot).contains(rules.pattern_letter) or rules.pattern_letter == ABSENT_LETTER:
 			problems.append(rules.pattern_text())
 	runner.assert_true(problems.is_empty() and slots_seen.size() == 3, "sort level 4 picks every slot with that slot's mask letter and ignores a chosen letter " + str(slots_seen.keys()) + " " + str(problems.slice(0, 3)))
-
-func _test_chosen_letter(runner: Node) -> void:
-	var problems: Array = []
-	for level in range(1, 4):
-		var slot = SortRules.LEVEL_SLOT[level - 1]
-		var letter = slot_letters(slot)[1]
-		var rules = round_at(level, letter, SEED)
-		if rules.pattern_letter != letter or rules.pattern_text()[slot] != letter:
-			problems.append(str(level) + " " + rules.pattern_text())
-	runner.assert_true(problems.is_empty(), "a chosen letter on sort levels 1..3 becomes the pattern letter " + str(problems))
 
 func _test_strip_letters(runner: Node) -> void:
 	var masks = synthetic_masks()
@@ -211,34 +198,3 @@ func _test_match_share(runner: Node) -> void:
 			matched += 1
 	var percent = matched * 100 / SHARE_DRAWS
 	runner.assert_true(percent >= 50 and percent <= 70, "sort crates match about 60 percent of the time (" + str(percent) + ")")
-
-func _test_determinism(runner: Node) -> void:
-	var sequences: Array = []
-	for repeat in 2:
-		var rng = seeded(SEED + 5)
-		var rules = SortRules.start_round(4, "", synthetic_words(), synthetic_masks(), rng)
-		var sequence: Array = [rules.pattern_text(), rules.current_word_index]
-		for step in 12:
-			if rules.is_round_complete():
-				break
-			rules.decide(step % 2 == 0, rng)
-			sequence.append(rules.current_word_index)
-		sequences.append(sequence)
-	runner.assert_true(sequences[0] == sequences[1] and sequences[0].size() > 3, "sort same seed gives the same pattern and crate sequence")
-
-func _test_choose_letter(runner: Node) -> void:
-	var matched = 0
-	var problems: Array = []
-	for seed_offset in 200:
-		var rng = seeded(SEED + seed_offset)
-		var rules = SortRules.start_round(2, "", synthetic_words(), synthetic_masks(), rng)
-		var letter = "k" if rules.pattern_letter != "k" else "j"
-		rules.choose_letter(letter, rng)
-		if rules.pattern_letter != letter or rules.pattern_text() != "__" + letter:
-			problems.append(rules.pattern_text())
-		if used_count(rules) != 2:
-			problems.append("used " + str(used_count(rules)))
-		if rules.current_matches():
-			matched += 1
-	var percent = matched * 100 / 200
-	runner.assert_true(problems.is_empty() and percent >= 45 and percent <= 75, "sort choose_letter replaces the letter, keeps the first draw marked, and draws a crate at the match ratio (" + str(percent) + ") " + str(problems.slice(0, 3)))

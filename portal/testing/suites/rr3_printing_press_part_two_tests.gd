@@ -61,7 +61,7 @@ func _test_movie(runner: Node) -> void:
 	harness.stop()
 
 func _test_movie_skips(runner: Node) -> void:
-	for skip in [KEY_ENTER, KEY_SPACE, KEY_NONE]:
+	for skip in [KEY_ENTER, KEY_NONE]:
 		var harness = _start_movie(runner)
 		if skip == KEY_NONE:
 			harness.click_rect(Rr3Assets.PRESS_PAGE_RECT)

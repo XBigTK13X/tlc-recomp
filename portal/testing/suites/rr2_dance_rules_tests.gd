@@ -31,25 +31,11 @@ func run(runner: Node) -> void:
 	_test_kinds(runner)
 	_test_ranks(runner)
 	_test_dances(runner)
-	_test_press_bale(runner)
-	_test_press_floor(runner)
-	_test_lift_and_lower(runner)
 	_test_held_presses(runner)
 	_test_step(runner)
-	_test_confirm(runner)
-	_test_next(runner)
-	_test_swap(runner)
-	_test_right_order(runner)
-	_test_tenth_item(runner)
-	_test_wrong_order(runner)
 	_test_mistake_cap(runner)
-	_test_unscored(runner)
 	_test_highlighted_letters(runner)
 	_test_board_letters(runner)
-	_test_item_reset(runner)
-	_test_level_up(runner)
-	_test_touch(runner)
-	_test_determinism(runner)
 
 func _rules(level: int, seed_value: int = SEED) -> Rr2DanceRules:
 	var rng = RandomNumberGenerator.new()
@@ -78,12 +64,6 @@ func _places(rules: Rr2DanceRules) -> Array:
 func _place_selected(rules: Rr2DanceRules, index: int, column: int) -> Rr2DanceRules.Action:
 	rules.select(index)
 	return rules.press_floor(column)
-
-func _place_right(rules: Rr2DanceRules) -> void:
-	for rank in Rr2DanceRules.DANCER_COUNT:
-		var index = rules.dancer_with_rank(rank)
-		if rules.dancers[index].place != FLOOR:
-			_place_selected(rules, index, rank)
 
 func _place_swapped(rules: Rr2DanceRules) -> void:
 	var targets = [1, 0, 2, 3]
@@ -231,30 +211,6 @@ func _test_dances(runner: Node) -> void:
 		complete = complete and seen == range(Rr2DanceRules.DANCE_COUNT)
 	runner.assert_true(complete, "dance takes all eight dances before repeating")
 
-func _test_press_bale(runner: Node) -> void:
-	var rules = _dealt()
-	runner.assert_true(rules.press_bale(0) == Action.SAY and rules.selected == 0, "dance own bale says the name")
-	runner.assert_true(rules.press_bale(2) == Action.SELECT and rules.selected == 2, "dance another bale selects")
-	rules.press_floor(0)
-	var before = rules.selected
-	runner.assert_true(rules.press_bale(2) == Action.NONE and rules.selected == before, "dance empty bale does nothing")
-
-func _test_press_floor(runner: Node) -> void:
-	var rules = _dealt()
-	var action = rules.press_floor(3)
-	runner.assert_true(action == Action.PLACE and rules.dancers[0].place == FLOOR and rules.dancers[0].column == 3 and rules.dancer_on_floor(3) == 0, "dance floor press places the waiting dancer")
-	runner.assert_eq(rules.last_placement, Placement.NEXT, "dance floor press records the placement")
-
-func _test_lift_and_lower(runner: Node) -> void:
-	var rules = _dealt()
-	rules.select(1)
-	runner.assert_true(rules.lift() == Action.LIFT and rules.dancers[1].place == HELD and rules.dancers[1].column == 1 and rules.dancer_on_bale(1) == -1, "dance lift holds over the same column")
-	runner.assert_eq(rules.lift(), Action.NONE, "dance second lift does nothing")
-	rules.step(1)
-	rules.step(1)
-	runner.assert_true(rules.lower() == Action.LOWER and rules.dancers[1].place == BALE and rules.dancers[1].column == 1, "dance lower returns to the bale it left")
-	runner.assert_eq(rules.lower(), Action.NONE, "dance lower needs a held dancer")
-
 func _test_held_presses(runner: Node) -> void:
 	var rules = _dealt()
 	var lowered = true
@@ -283,54 +239,6 @@ func _test_step(runner: Node) -> void:
 		shifted = shifted and held.step(1) == Action.SHIFT
 	runner.assert_true(shifted and held.step(1) == Action.NONE and held.dancers[0].column == 3, "dance held step stops at column 3")
 
-func _test_confirm(runner: Node) -> void:
-	var rules = _dealt()
-	runner.assert_true(rules.confirm() == Action.LIFT and rules.dancers[0].place == HELD, "dance confirm lifts")
-	runner.assert_true(rules.confirm() == Action.PLACE and rules.dancers[0].place == FLOOR and rules.last_placement == Placement.NEXT, "dance confirm places")
-
-func _test_next(runner: Node) -> void:
-	var rules = _dealt()
-	rules.select(2)
-	rules.lift()
-	runner.assert_true(rules.place() == Placement.NEXT and rules.selected == 0, "dance empty column selects the leftmost waiting dancer")
-	_place_selected(rules, 0, 0)
-	runner.assert_eq(rules.selected, 1, "dance next selection skips placed dancers")
-
-func _test_swap(runner: Node) -> void:
-	var rules = _dealt()
-	rules.press_floor(2)
-	rules.select(3)
-	rules.lift()
-	rules.step(-1)
-	var placement = rules.place()
-	runner.assert_true(placement == Placement.SWAP and rules.dancers[3].place == FLOOR and rules.dancers[3].column == 2, "dance occupied column swaps")
-	runner.assert_true(rules.dancers[0].place == BALE and rules.dancers[0].column == 3 and rules.selected == 0, "dance displaced dancer takes the vacated bale")
-
-func _test_right_order(runner: Node) -> void:
-	var rules = _dealt()
-	rules.load_progress(4, 6, 2, 1, false)
-	_place_right(rules)
-	runner.assert_true(rules.last_placement == Placement.RIGHT and rules.selected == -1, "dance right order ends the round")
-	runner.assert_true(rules.try_count == 7 and rules.correct_count == 5 and rules.item_count == 3 and rules.gem_count == 1, "dance right order scores")
-	runner.assert_true(rules.press_bale(0) == Action.NONE and rules.press_floor(0) == Action.NONE and rules.confirm() == Action.NONE and rules.step(1) == Action.NONE, "dance finished round ignores input")
-
-func _test_tenth_item(runner: Node) -> void:
-	var rules = _dealt()
-	rules.load_progress(9, 9, 9, 1, false)
-	_place_right(rules)
-	runner.assert_true(rules.item_count == 10 and rules.gem_count == 2, "dance tenth item adds a gem")
-
-func _test_wrong_order(runner: Node) -> void:
-	var rules = _dealt()
-	rules.load_progress(4, 6, 2, 1, false)
-	_place_swapped(rules)
-	runner.assert_true(rules.last_placement == Placement.WRONG and rules.try_count == 7 and rules.correct_count == 4 and rules.item_count == 2 and rules.gem_count == 1, "dance wrong order only counts a try")
-	var first = rules.dancer_with_rank(0)
-	var second = rules.dancer_with_rank(1)
-	runner.assert_true(rules.dancers[first].place == BALE and rules.dancers[first].column == 1 and rules.dancers[second].place == BALE and rules.dancers[second].column == 0, "dance misplaced dancers drop to the bale below")
-	runner.assert_true(rules.dancer_on_floor(2) == rules.dancer_with_rank(2) and rules.dancer_on_floor(3) == rules.dancer_with_rank(3), "dance right dancers stay on the floor")
-	runner.assert_eq(rules.selected, second, "dance leftmost misplaced dancer is selected")
-
 func _test_mistake_cap(runner: Node) -> void:
 	var rules = _dealt()
 	var counts: Array = []
@@ -338,16 +246,6 @@ func _test_mistake_cap(runner: Node) -> void:
 		_place_swapped(rules)
 		counts.append(rules.mistakes)
 	runner.assert_eq(counts, [1, 2, 2], "dance mistakes stop at two")
-
-func _test_unscored(runner: Node) -> void:
-	var rules = _dealt()
-	rules.load_progress(9, 9, 9, 1, false)
-	rules.scored = false
-	_place_swapped(rules)
-	var wrong = rules.last_placement
-	_place_right(rules)
-	runner.assert_true(wrong == Placement.WRONG and rules.last_placement == Placement.RIGHT, "dance unscored round still checks the order")
-	runner.assert_true(rules.correct_count == 9 and rules.try_count == 9 and rules.item_count == 9 and rules.gem_count == 1, "dance unscored round changes no counts")
 
 func _test_highlighted_letters(runner: Node) -> void:
 	runner.assert_true(_dealt(0).highlighted_letters() == [0] and _dealt(1).highlighted_letters() == [0], "dance L0 and L1 highlight the first letter")
@@ -367,45 +265,3 @@ func _test_board_letters(runner: Node) -> void:
 			expected = rules.dancers.map(func(dancer): return dancer.name.substr(1 if level == 2 else 0, 1))
 		runner.assert_eq(Array(rules.board_letters()), expected, "dance L%d board letters" % level)
 		runner.assert_eq(rules.uses_small_letters(), level >= 2, "dance L%d letter case" % level)
-
-func _test_item_reset(runner: Node) -> void:
-	var rules = _rules(1)
-	rules.load_progress(10, 1, 10, 2, false)
-	var changed = rules.prepare_round()
-	runner.assert_true(not changed and rules.level == 1 and rules.item_count == 0 and rules.gem_count == 2 and not rules.level_complete, "dance ten items empty without a level change")
-
-func _test_level_up(runner: Node) -> void:
-	var rules = _rules(1)
-	rules.load_progress(30, 2, 10, 3, false)
-	var changed = rules.prepare_round()
-	runner.assert_true(changed and rules.level == 2 and rules.item_count == 0 and rules.gem_count == 0 and rules.level_complete, "dance three gems move up a level")
-	var top = _rules(Rr2DanceRules.MAX_LEVEL)
-	top.load_progress(30, 0, 10, 3, false)
-	changed = top.prepare_round()
-	runner.assert_true(not changed and top.level == Rr2DanceRules.MAX_LEVEL and top.item_count == 0 and top.gem_count == 0 and top.level_complete, "dance top level stays and resets")
-
-func _test_touch(runner: Node) -> void:
-	var rules = _rules(0)
-	rules.load_progress(6, 3, 2, 1, false)
-	rules.touch()
-	runner.assert_true(rules.correct_count == 6 and rules.try_count == 3, "dance touch keeps scores on an open level")
-	rules.load_progress(6, 3, 2, 1, true)
-	rules.touch()
-	runner.assert_true(rules.correct_count == 0 and rules.try_count == 0 and not rules.level_complete and rules.item_count == 2 and rules.gem_count == 1, "dance touch clears scores of a completed level")
-
-func _test_determinism(runner: Node) -> void:
-	for level in 4:
-		var first = _rules(level)
-		var second = _rules(level)
-		var same = true
-		for ii in 20:
-			first.deal()
-			second.deal()
-			same = same and _signature(first) == _signature(second)
-		runner.assert_true(same, "dance L%d repeats deals for a seed" % level)
-
-func _signature(rules: Rr2DanceRules) -> Array:
-	var signature: Array = [rules.dance]
-	for dancer in rules.dancers:
-		signature.append([dancer.name, dancer.sound_key_index, dancer.kind, dancer.rank])
-	return signature

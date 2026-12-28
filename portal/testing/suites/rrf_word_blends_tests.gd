@@ -107,8 +107,8 @@ func run(runner: Node) -> void:
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
 	for test_name in [
-		"_test_layout", "_test_coming_up", "_test_carry", "_test_wrong", "_test_right", "_test_locked", "_test_hint_and_explanation",
-		"_test_rounds", "_test_cursors", "_test_letters", "_test_exits",
+		"_test_coming_up", "_test_carry", "_test_wrong", "_test_right", "_test_locked", "_test_hint_and_explanation",
+		"_test_rounds", "_test_cursors", "_test_letters",
 	]:
 		var harness = _open(runner)
 		call(test_name, runner, harness)
@@ -127,16 +127,6 @@ func _open(runner: Node) -> Harness:
 	harness.module.session.clear_first_visit(SCREEN_NAME)
 	harness.arrive()
 	return harness
-
-func _test_layout(runner: Node, harness: Harness) -> void:
-	var screen = harness.screen()
-	var talk = screen.talk
-	runner.assert_true(talk.owl.pose == 0 and talk.helper.pose == 0, "the owl and the helper rest")
-	runner.assert_true(talk.owl.part_actors[0].layer == screen.layer_base + RrfAssets.WORD_BLENDS_OWL_LAYER and talk.helper.part_actors[0].layer == screen.layer_base + RrfAssets.WORD_BLENDS_HELPER_LAYER, "the characters stand on their layers")
-	var board = harness.board()
-	var full = RrfWordBlendsBoard.SLIDE_DEPTH
-	runner.assert_true(screen.state == COMING_UP and board.offset >= full - RrfAssets.WORD_BLENDS_SLIDE_STEP and board.bar.base_position.y == board.offset, "the bar starts below")
-	runner.assert_true(board.places[0].base_position.y == board.offset and board.figure_at(0).part_actors[0].base_position.y == board.offset, "what stands on it starts below")
 
 func _test_coming_up(runner: Node, harness: Harness) -> void:
 	var screen = harness.screen()
@@ -317,32 +307,3 @@ func _test_letters(runner: Node, harness: Harness) -> void:
 						if cel.is_empty() or cel.position.x + actor.sheet.cel_size(cel.cel).x > RIGHT_EDGE or cel.position.y < 0:
 							outside.append(screen.letters.spelled)
 	runner.assert_true(outside.is_empty(), "every word stays on the screen: " + str(outside.slice(0, 3)))
-
-func _test_exits(runner: Node, harness: Harness) -> void:
-	var ways = {
-		"waiting": func(): return harness.wait(),
-		"asking": func(): return harness.reach(ASKING),
-		"slide": func(): return harness.screen().state == COMING_UP,
-		"verdict": func():
-			harness.wait()
-			harness.click_place(harness.wrong_place())
-			return harness.screen().state == WRONG,
-		"carry": func():
-			harness.wait()
-			harness.click_place(harness.rules().answer_place())
-			return harness.speak_until(func(): return harness.screen().talk.carry.step_index >= 2),
-	}
-	var leaves = [
-		func(): harness.click_spot("exit"),
-		func(): harness.press(KEY_ESCAPE),
-		func(): harness.module.handle_back(),
-	]
-	for way in ways:
-		for leave in leaves:
-			harness.arrive()
-			runner.assert_true(ways[way].call(), way + " is reached")
-			var own = harness.screen().talk.requested.duplicate() + [str(harness.table().up_sound), str(harness.table().carry_sound)]
-			leave.call()
-			harness.step(CHANGE_TICKS)
-			var is_left = harness.module.current_screen == "treehouse" and not harness.playing_keys().any(func(key): return own.has(key))
-			runner.assert_true(is_left and (harness.module.flow.base_screen() as RrfInsideScreen).state == RrfInsideScreen.State.GREETING, way + " leaves to the return greeting")

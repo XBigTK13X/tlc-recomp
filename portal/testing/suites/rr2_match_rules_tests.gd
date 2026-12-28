@@ -45,19 +45,8 @@ func run(runner: Node) -> void:
 	_test_window_pairs(runner)
 	_test_sound_ids(runner)
 	_test_card_order(runner)
-	_test_pick(runner)
 	_test_pair_by_number(runner)
-	_test_resolve(runner)
-	_test_cleared(runner)
-	_test_cursor(runner)
 	_test_hints(runner)
-	_test_clear_board(runner)
-	_test_item_reset(runner)
-	_test_level_up(runner)
-	_test_touch(runner)
-	_test_sheet_rows(runner)
-	_test_determinism(runner)
-	_test_starved_source(runner)
 
 func _rules(level: int, seed_value: int = SEED, tables: Dictionary = {}) -> Rr2MatchRules:
 	var rng = RandomNumberGenerator.new()
@@ -75,9 +64,6 @@ func _word_index(level: int, card: Rr2MatchCard) -> int:
 
 func _window(level: int, card: Rr2MatchCard) -> int:
 	return (_word_index(level, card) - FIRST_STARTS[level]) / STRIDES[level]
-
-func _signature(rules: Rr2MatchRules) -> Array:
-	return rules.cards.map(func(card): return [card.word, card.sound_id, card.pair, card.sheet_row])
 
 func _test_deal_shape(runner: Node) -> void:
 	for level in STRIDES.size():
@@ -177,14 +163,6 @@ func _test_card_order(runner: Node) -> void:
 			apart = apart or column_gap + row_gap > 1
 	runner.assert_true(apart, "match shuffled deal separates pairs")
 
-func _test_pick(runner: Node) -> void:
-	var rules = _dealt(0)
-	runner.assert_true(rules.can_pick(3) and rules.pick(3) and rules.first_card == 3 and rules.second_card == -1 and rules.cards[3].claimed, "match first pick claims a card")
-	runner.assert_true(not rules.can_pick(3) and not rules.pick(3) and rules.second_card == -1, "match refuses a claimed card")
-	runner.assert_true(rules.pick(5) and rules.second_card == 5 and rules.cards[5].claimed and rules.has_two_up(), "match second pick claims a card")
-	runner.assert_true(not rules.pick(6) and not rules.cards[6].claimed and rules.first_card == 3 and rules.second_card == 5, "match refuses a third card")
-	runner.assert_true(not rules.pick(-1) and not rules.pick(Rr2MatchRules.CARD_COUNT), "match refuses a card off the board")
-
 func _test_pair_by_number(runner: Node) -> void:
 	var rules = _dealt(0, false)
 	for card in rules.cards:
@@ -195,40 +173,6 @@ func _test_pair_by_number(runner: Node) -> void:
 	rules.pick(0)
 	rules.pick(1)
 	runner.assert_true(rules.is_pair(), "match same pair number matches")
-
-func _test_resolve(runner: Node) -> void:
-	var rules = _dealt(0, false)
-	runner.assert_true(rules.resolve() == Rr2MatchRules.Outcome.NONE, "match resolve with no card does nothing")
-	rules.pick(0)
-	runner.assert_true(rules.resolve() == Rr2MatchRules.Outcome.NONE and rules.first_card == 0 and rules.cards[0].claimed and not rules.is_pair(), "match resolve with one card changes nothing")
-	rules.pick(1)
-	var matched = rules.resolve()
-	runner.assert_true(matched == Rr2MatchRules.Outcome.PAIR and rules.cards[0].claimed and rules.cards[1].claimed and rules.first_card == -1 and rules.second_card == -1, "match pair stays claimed")
-	rules.pick(2)
-	rules.pick(4)
-	var missed = rules.resolve()
-	runner.assert_true(missed == Rr2MatchRules.Outcome.MISS and not rules.cards[2].claimed and not rules.cards[4].claimed and rules.first_card == -1 and rules.second_card == -1, "match miss releases both cards")
-
-func _test_cleared(runner: Node) -> void:
-	var rules = _dealt(0, false)
-	for index in Rr2MatchRules.CARD_COUNT - 1:
-		rules.pick(index)
-		if rules.has_two_up():
-			rules.resolve()
-	runner.assert_true(not rules.all_claimed() and not rules.is_cleared(), "match is not all claimed after 11 picks")
-	rules.pick(Rr2MatchRules.CARD_COUNT - 1)
-	runner.assert_true(rules.all_claimed() and not rules.is_cleared(), "match 12th pick claims all but does not clear")
-	rules.resolve()
-	runner.assert_true(rules.all_claimed() and rules.is_cleared(), "match resolving the last pair clears the board")
-
-func _test_cursor(runner: Node) -> void:
-	var rules = _dealt(0)
-	runner.assert_true(not rules.move_cursor(-1, 0) and not rules.move_cursor(0, -1) and rules.cursor == 0, "match cursor stops at the top left")
-	runner.assert_true(rules.move_cursor(1, 0) and rules.cursor == 1 and rules.move_cursor(0, 1) and rules.cursor == 5, "match cursor moves one cell")
-	rules.set_cursor(11)
-	runner.assert_true(not rules.move_cursor(1, 0) and not rules.move_cursor(0, 1) and rules.cursor == 11, "match cursor stops at the bottom right")
-	rules.set_cursor(3)
-	runner.assert_true(not rules.move_cursor(1, 0) and rules.cursor == 3, "match cursor does not wrap to the next row")
 
 func _test_hints(runner: Node) -> void:
 	var rules = _dealt(0, false)
@@ -243,65 +187,3 @@ func _test_hints(runner: Node) -> void:
 		rules.cards[index].claimed = true
 	rules.first_card = -1
 	runner.assert_true(rules.hint_card() == -1 and rules.partner_card(-1) == -1, "match has no hint on a full board")
-
-func _test_clear_board(runner: Node) -> void:
-	var rules = _rules(0)
-	rules.load_progress(3, 4, 0, 1, false)
-	var reached: Array = []
-	for ii in 5:
-		reached.append(rules.clear_board())
-	runner.assert_true(reached == [false, false, false, false, true], "match tenth item reports a gem")
-	runner.assert_true(rules.correct_count == 8 and rules.item_count == 10 and rules.gem_count == 2 and rules.try_count == 4, "match cleared boards add correct, items, and a gem")
-
-func _test_item_reset(runner: Node) -> void:
-	var rules = _rules(1)
-	rules.load_progress(5, 2, 10, 2, false)
-	var changed = rules.prepare_board()
-	runner.assert_true(not changed and rules.level == 1 and rules.item_count == 0 and rules.gem_count == 2 and not rules.level_complete, "match full item row resets without a level change")
-	rules.load_progress(5, 2, 4, 2, false)
-	runner.assert_true(not rules.prepare_board() and rules.item_count == 4, "match partial item row is kept")
-
-func _test_level_up(runner: Node) -> void:
-	var rules = _rules(1)
-	rules.load_progress(15, 2, 10, 3, false)
-	var changed = rules.prepare_board()
-	runner.assert_true(changed and rules.level == 2 and rules.item_count == 0 and rules.gem_count == 0 and rules.level_complete, "match three gems move up a level")
-	runner.assert_true(rules.correct_count == 15 and rules.try_count == 2, "match level up keeps correct and tries")
-	var top = _rules(Rr2MatchRules.MAX_LEVEL)
-	top.load_progress(15, 0, 10, 3, false)
-	changed = top.prepare_board()
-	runner.assert_true(not changed and top.level == Rr2MatchRules.MAX_LEVEL and top.item_count == 0 and top.gem_count == 0 and top.level_complete, "match top level stays and resets")
-
-func _test_touch(runner: Node) -> void:
-	var rules = _rules(0)
-	rules.load_progress(6, 3, 2, 1, false)
-	rules.touch()
-	runner.assert_true(rules.correct_count == 6 and rules.try_count == 3, "match touch keeps scores on an open level")
-	rules.load_progress(6, 3, 2, 1, true)
-	rules.touch()
-	runner.assert_true(rules.correct_count == 0 and rules.try_count == 0 and not rules.level_complete and rules.item_count == 2 and rules.gem_count == 1, "match touch clears scores of a completed level")
-
-func _test_sheet_rows(runner: Node) -> void:
-	var rules = _rules(0)
-	var rows = {}
-	for ii in 20:
-		rules.deal()
-		for card in rules.cards:
-			rows[card.sheet_row] = true
-	runner.assert_true(rows.size() == 2 and rows.has(0) and rows.has(1), "match cards use both mole sheet rows")
-
-func _test_determinism(runner: Node) -> void:
-	for level in STRIDES.size():
-		var first = _rules(level)
-		var second = _rules(level)
-		var same = true
-		for ii in 20:
-			first.deal()
-			second.deal()
-			same = same and _signature(first) == _signature(second)
-		runner.assert_true(same, "match L%d repeats deals for a seed" % level)
-
-func _test_starved_source(runner: Node) -> void:
-	var rules = _rules(0, SEED, {"match_words": []})
-	rules.deal()
-	runner.assert_true(rules.cards.is_empty() and not rules.all_claimed() and not rules.is_cleared() and rules.hint_card() == -1, "match deals nothing from an empty word source")

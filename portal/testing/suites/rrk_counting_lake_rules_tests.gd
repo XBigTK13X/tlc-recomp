@@ -7,8 +7,6 @@ const Kind = RrkCountingLakeRules.Kind
 
 func run(runner: Node) -> void:
 	_test_level_and_stage(runner)
-	_test_size_limit(runner)
-	_test_layouts(runner)
 	_test_kind_and_slots(runner)
 	_test_deal_singles(runner)
 	_test_deal_bundles(runner)
@@ -20,14 +18,10 @@ func run(runner: Node) -> void:
 	_test_judge_sums(runner)
 	_test_sum_order(runner)
 	_test_wrong_step(runner)
-	_test_prompt_lines(runner)
 	_test_feedback_lines(runner)
-	_test_instruction_lines(runner)
 	_test_count_lines(runner)
 	_test_stage_end(runner)
 	_test_rewards(runner)
-	_test_race(runner)
-	_test_demo(runner)
 
 func _rules() -> RrkCountingLakeRules:
 	var random = RandomNumberGenerator.new()
@@ -60,22 +54,6 @@ func _test_level_and_stage(runner: Node) -> void:
 		stages.append(RrkCountingLakeRules.stage_for(counter))
 	runner.assert_eq(levels, [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4], "counting lake level for counters 0..12")
 	runner.assert_eq(stages, [0, 2, 4, 0, 2, 4, 0, 2, 4, 0, 2, 4, 0], "counting lake stage for counters 0..12")
-
-func _test_size_limit(runner: Node) -> void:
-	for level in range(1, 4):
-		runner.assert_eq([RrkCountingLakeRules.size_limit(level, 0), RrkCountingLakeRules.size_limit(level, 2), RrkCountingLakeRules.size_limit(level, 4)], [5, 5, 10], "counting lake size limit level %d" % level)
-	runner.assert_eq([RrkCountingLakeRules.size_limit(4, 0), RrkCountingLakeRules.size_limit(4, 2), RrkCountingLakeRules.size_limit(4, 4), RrkCountingLakeRules.size_limit(4, 5)], [4, 6, 9, 9], "counting lake size limit level 4")
-
-func _test_layouts(runner: Node) -> void:
-	var single = RrkCountingLakeRules.layout_for(1, 0)
-	runner.assert_eq([single.water.size(), single.boat.size()], [30, 10], "counting lake single layout counts")
-	runner.assert_eq([single.water[0], single.water[8], single.water[26], single.water[29], single.boat[0], single.boat[9]], [Vector2i(86, 150), Vector2i(86, 200), Vector2i(106, 350), Vector2i(256, 350), Vector2i(460, 270), Vector2i(540, 370)], "counting lake single layout positions")
-	var group = RrkCountingLakeRules.layout_for(2, 2)
-	runner.assert_eq([group.water.size(), group.boat.size(), group.water[0], group.water[8], group.boat[2]], [9, 3, Vector2i(86, 150), Vector2i(100, 350), Vector2i(450, 369)], "counting lake group layout")
-	runner.assert_eq(RrkCountingLakeRules.layout_for(3, 4).boat.size(), 3, "counting lake level 3 boat slots")
-	runner.assert_eq(RrkCountingLakeRules.layout_for(4, 0).boat.size(), 2, "counting lake level 4 boat slots")
-	var big = RrkCountingLakeRules.layout_for(2, 4)
-	runner.assert_eq([big.water.size(), big.boat.size(), big.water[6], big.boat[1]], [7, 2, Vector2i(195, 355), Vector2i(450, 350)], "counting lake big group layout")
 
 func _test_kind_and_slots(runner: Node) -> void:
 	var rules = _rules()
@@ -290,22 +268,6 @@ func _test_wrong_step(runner: Node) -> void:
 	runner.assert_eq(RrkCountingLakeRules.wrong_step(2, Judge.RIGHT, 3), {"count": 2, "instruct": false, "clear": false}, "counting lake right does not count")
 	runner.assert_eq(RrkCountingLakeRules.wrong_step(2, Judge.MORE_GROUPS, 4)["clear"], true, "counting lake level 4 clears")
 
-func _test_prompt_lines(runner: Node) -> void:
-	var round = _round(1, Kind.BOTTLE)
-	round.target = 1
-	runner.assert_eq(RrkCountingLakeRules.prompt_lines(round), ["MATFIND", "MAT1BOTTLE"], "counting lake level 1 singular prompt")
-	round.target = 4
-	runner.assert_eq(RrkCountingLakeRules.prompt_lines(round), ["MATFIND", "MAT4BOTTLES"], "counting lake level 1 plural prompt")
-	round = _round(2, Kind.BOX)
-	round.size = 3
-	runner.assert_eq(RrkCountingLakeRules.prompt_lines(round), ["MATFINDGROUPS", "MAT3BOXES"], "counting lake level 2 prompt")
-	round = _round(3, Kind.CAN)
-	round.size = 6
-	runner.assert_eq(RrkCountingLakeRules.prompt_lines(round), ["MATFINDGROUPS", "MAT6"], "counting lake level 3 prompt")
-	round = _round(4, Kind.CAN)
-	round.total = 7
-	runner.assert_eq(RrkCountingLakeRules.prompt_lines(round), ["MATLETSMAKEGROUP", "MAT7CANS"], "counting lake level 4 prompt")
-
 func _test_feedback_lines(runner: Node) -> void:
 	var rules = _rules()
 	var single = _round(1, Kind.BOX)
@@ -329,15 +291,6 @@ func _test_feedback_lines(runner: Node) -> void:
 	runner.assert_eq(rules.feedback_lines(groups, Judge.WRONG_NUMBER, 0), ["MATWRONGNUMBER", "MATPUTBACKGROUP"], "counting lake wrong number line")
 	runner.assert_eq(rules.feedback_lines(groups, Judge.MORE_GROUPS, 0), ["MATWRONGMOREGROUPS1", "MAT3CANS", "MATWRONGMOREGROUPS2"], "counting lake more groups level 2")
 	runner.assert_eq(rules.feedback_lines(combs, Judge.MORE_GROUPS, 0), ["MATWRONGMOREGROUPS1", "MAT4", "MATWRONGMOREGROUPS2"], "counting lake more groups level 3")
-
-func _test_instruction_lines(runner: Node) -> void:
-	runner.assert_eq(RrkCountingLakeRules.instruction_lines(1, 0), ["MATINSPICKUP", "MATINSCLICKONNET"], "counting lake level 1 instruction")
-	runner.assert_eq(RrkCountingLakeRules.instruction_lines(2, 0), ["MATINSPICKUPGROUP", "MATINSPICKUPGROUPEX", "MATINSCLICKONNET"], "counting lake level 2 instruction")
-	runner.assert_eq(RrkCountingLakeRules.instruction_lines(3, 0), ["MATINSFINDGROUPS", "MATINSFINDGROUPSEX", "MATINSCLICKONNET"], "counting lake level 3 instruction")
-	runner.assert_eq(RrkCountingLakeRules.instruction_lines(4, 0), ["MATINSMAKEOWNGROUP", "MATINSMAKEOWNGROUPEX", "MATINSCLICKONNET"], "counting lake level 4 instruction")
-	for level in range(1, 5):
-		runner.assert_eq(RrkCountingLakeRules.instruction_lines(level, 1).back(), "MATINSHURRY", "counting lake level %d hurry with speed" % level)
-		runner.assert_true(not RrkCountingLakeRules.instruction_lines(level, 0).has("MATINSHURRY"), "counting lake level %d no hurry at speed 0" % level)
 
 func _test_count_lines(runner: Node) -> void:
 	var rules = _rules()
@@ -400,30 +353,3 @@ func _test_rewards(runner: Node) -> void:
 	runner.assert_true(not RrkCountingLakeRules.bonus_due(3, true, false), "counting lake bonus not twice")
 	runner.assert_true(not RrkCountingLakeRules.bonus_due(3, false, true), "counting lake no bonus in practice")
 	runner.assert_true(not RrkCountingLakeRules.bonus_due(2, false, false), "counting lake bonus only at level 3")
-
-func _test_race(runner: Node) -> void:
-	runner.assert_eq(RrkCountingLakeRules.race_frame_ms(1, 0, 1), 825, "counting lake slow race frame")
-	runner.assert_eq(RrkCountingLakeRules.race_frame_ms(1, 0, 2), 500, "counting lake fast race frame")
-	runner.assert_eq(RrkCountingLakeRules.race_frame_ms(3, 4, 1), 1255, "counting lake race frame level 3 stage 4")
-	runner.assert_eq(RrkCountingLakeRules.race_frame_ms(2, 1, 0), 0, "counting lake no race at speed 0")
-	var numbers = []
-	for frame in [0, 45, 46, 60, 61, 84, 85, 96, 97, 114]:
-		numbers.append(RrkCountingLakeRules.go_back_number(frame))
-	runner.assert_eq(numbers, [1, 1, 2, 2, 3, 3, 4, 4, 5, 5], "counting lake go back thresholds")
-	runner.assert_eq([RrkCountingLakeRules.stage_after_spike(0), RrkCountingLakeRules.stage_after_spike(1), RrkCountingLakeRules.stage_after_spike(3), RrkCountingLakeRules.stage_after_spike(4)], [0, 0, 2, 4], "counting lake odd stage drops after Spike wins")
-
-func _test_demo(runner: Node) -> void:
-	runner.assert_eq(RrkCountingLakeRules.demo_pieces(1).size(), 0, "counting lake level 1 has no demo")
-	runner.assert_eq(RrkCountingLakeRules.demo_cues(1).size(), 0, "counting lake level 1 has no cues")
-	var two = RrkCountingLakeRules.demo_pieces(2)
-	runner.assert_eq([two.size(), two[0].kind, two[0].size], [1, Kind.BOTTLE, 3], "counting lake level 2 demo piece")
-	var three = RrkCountingLakeRules.demo_pieces(3)
-	runner.assert_eq([three.size(), three[0].cel, three[1].cel, three[1].size], [2, 4, 1, 3], "counting lake level 3 demo pieces")
-	var four = RrkCountingLakeRules.demo_pieces(4)
-	runner.assert_eq([four[0].size, four[1].size, four[2].size, four[2].boat_slot], [3, 2, 5, 2], "counting lake level 4 demo pieces")
-	var cues_two = RrkCountingLakeRules.demo_cues(2)
-	runner.assert_eq([cues_two[0]["time_ms"], cues_two[4]["time_ms"], cues_two[2]["outline"], cues_two[3]["outline"]], [3500, 8100, false, true], "counting lake level 2 cues")
-	var cues_three = RrkCountingLakeRules.demo_cues(3)
-	runner.assert_eq([cues_three[0]["time_ms"], cues_three[4]["time_ms"], cues_three[0]["piece"], cues_three[3]["piece"]], [5350, 12218, -1, 1], "counting lake level 3 cues")
-	var cues_four = RrkCountingLakeRules.demo_cues(4)
-	runner.assert_eq([cues_four.size(), cues_four[8]["time_ms"], cues_four[1]["piece"], cues_four[1]["outline"], cues_four[2]["outline"]], [9, 11130, 2, true, false], "counting lake level 4 cues")

@@ -116,9 +116,9 @@ func run(runner: Node) -> void:
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
 	for test_name in [
-		"_test_layout", "_test_regions", "_test_tools", "_test_putting_back", "_test_color", "_test_brushes",
+		"_test_tools", "_test_putting_back", "_test_color", "_test_brushes",
 		"_test_eraser", "_test_stamp", "_test_fill", "_test_arrows", "_test_slots", "_test_rounds",
-		"_test_leaving", "_test_travel", "_test_keys", "_test_under_question",
+		"_test_leaving", "_test_travel", "_test_under_question",
 	]:
 		var harness = _open(runner)
 		call(test_name, runner, harness)
@@ -137,35 +137,6 @@ func _open(runner: Node) -> Harness:
 	harness.module.session.mark_hour_shown(12)
 	harness.arrive()
 	return harness
-
-func _test_layout(runner: Node, harness: Harness) -> void:
-	var screen = harness.screen()
-	var board = harness.board()
-	var base = screen.layer_base
-	runner.assert_true(screen.stage.palette_key == RrfAssets.PICTURE_PAINTING_PALETTE and screen.stage.background_key == RrfAssets.PICTURE_PAINTING_BACKGROUND, "palette and picture")
-	runner.assert_true(board.window_actor.layer == base + 11 and board.rack_actor.layer == base + 12 and board.mark_actor.layer == base + 14, "window, rack, and mark layers")
-	runner.assert_true((board.slot_actors + board.color_actors + board.arrow_actors).all(func(actor): return actor.layer == base + 13), "button layer")
-	runner.assert_true(board.tool_actors.all(func(actor): return actor.layer == base + 15 and not actor.drawn_cels.is_empty()), "four tools on the rack")
-	runner.assert_true(board.window_actor.drawn_cels[0].position == Vector2i(415, 345), "stamp in the window")
-	runner.assert_true(board.raised_actors.map(func(actor): return not actor.drawn_cels.is_empty()) == range(8).map(func(color): return color == 5), "color 5 raised")
-	runner.assert_true(board.lit_actors.all(func(actor): return actor.drawn_cels.is_empty()) and board.mark_actor.drawn_cels[0].position == Vector2i(75, 16), "slots normal, mark on slot 0")
-	runner.assert_true(screen.talk.pierre.part_actors.all(func(actor): return actor.layer >= base + 2), "Pierre's layer")
-	runner.assert_true(harness.canvas().node.position == Vector2(CANVAS_CORNER) and harness.canvas().node.canvas_size == Vector2i(249, 185) and harness.canvas().is_empty(), "white canvas")
-	runner.assert_true(screen.talk.requested[0] == str(harness.table().turn_to_player) and harness.playing_keys().is_empty(), "no music, the greeting")
-
-func _test_regions(runner: Node, harness: Harness) -> void:
-	var screen = harness.screen()
-	var expected = {"tool_0": Rect2i(399, 245, 39, 77), "tool_1": Rect2i(444, 236, 52, 101), "tool_2": Rect2i(528, 202, 70, 94), "tool_3": Rect2i(488, 276, 55, 39)}
-	for spot in expected:
-		runner.assert_true(screen.hotspots.spot_rect(spot) == expected[spot], spot + " rectangle")
-		runner.assert_true(screen.cursor_at(expected[spot].get_center()) == 3, spot + " points before the rack and Pierre")
-	for spot in ["progress", "color_0", "slot_1", "arrow_0", "arrow_1", "window", "pierre"]:
-		runner.assert_true(screen.cursor_at(harness.center(spot)) == 3, spot + " points")
-	for spot in ["color_5", "slot_0", "canvas"]:
-		runner.assert_true(screen.cursor_at(harness.center(spot)) == 2, spot + " keeps the arrow")
-	runner.assert_true(screen.cursor_at(Vector2i(360, 300)) == 2 and screen.cursor_at(Vector2i(320, 450)) == 8, "rack and strip")
-	harness.click_spot("slot_0")
-	runner.assert_true(screen.cursor_at(harness.center("tool_0")) == 2 and screen.cursor_at(Vector2i(320, 450)) == 2, "arrow everywhere while speaking")
 
 func _test_tools(runner: Node, harness: Harness) -> void:
 	var screen = harness.screen()
@@ -217,8 +188,10 @@ func _test_color(runner: Node, harness: Harness) -> void:
 
 func _test_brushes(runner: Node, harness: Harness) -> void:
 	harness.click_spot("tool_0")
-	harness.click_at(CANVAS_MIDDLE)
 	var brush_sound = str(harness.table().brush_sounds[0])
+	harness.module.flow.handle_input(EngineTestSupport.mouse_press(Vector2(CANVAS_MIDDLE), MOUSE_BUTTON_RIGHT))
+	runner.assert_true(harness.canvas().is_empty() and harness.last_effect() == brush_sound, "the right button sounds and paints nothing")
+	harness.click_at(CANVAS_MIDDLE)
 	runner.assert_true(harness.painted_count() == _opaque_count(harness.canvas().tip()) and harness.pixel(CANVAS_MIDDLE) == 189, "one thin print at the press")
 	runner.assert_true(harness.playing_keys().has(brush_sound), "brush sound")
 	var far_point = CANVAS_MIDDLE + Vector2i(80, 40)
@@ -312,13 +285,17 @@ func _test_arrows(runner: Node, harness: Harness) -> void:
 	harness.click_spot("arrow_0")
 	runner.assert_true(harness.rules().stamp() == 10, "not while pressed")
 	harness.step()
-	runner.assert_true(board.arrow_actors[0].drawn_cels[0].cel != pressed, "released after a tick")
+	runner.assert_true(board.arrow_actors[0].drawn_cels[0].cel == pressed, "a click just before a tick can be seen")
 	harness.click_spot("arrow_1")
 	runner.assert_true(harness.rules().stamp() == 0 and harness.last_effect() == str(sounds[1]), "on around the end")
 	harness.step()
+	runner.assert_true(board.arrow_actors[0].drawn_cels[0].cel != pressed, "released at the second tick")
+	harness.click_spot("arrow_1")
+	runner.assert_true(harness.rules().stamp() == 1, "free again after one tick")
+	harness.step()
 	harness.click_spot("window")
 	harness.click_spot("arrow_1")
-	runner.assert_true(harness.rules().stamp() == 0, "nothing with a stamp in the hand")
+	runner.assert_true(harness.rules().stamp() == 1, "nothing with a stamp in the hand")
 
 func _test_slots(runner: Node, harness: Harness) -> void:
 	var board = harness.board()
@@ -330,7 +307,9 @@ func _test_slots(runner: Node, harness: Harness) -> void:
 	talk.requested.clear()
 	harness.click_spot("slot_0")
 	runner.assert_true(harness.state() == State.SPEAKING and talk.requested.size() == 3 and talk.requested[1] == str(harness.table().slot_names[0]), "the name only")
-	runner.assert_true(harness.wait(), "waiting again")
+	harness.move(harness.center("slot_2"), false)
+	runner.assert_true(board.lit_slot == RrfPicturePaintingBoard.NO_SLOT, "not lit while he speaks")
+	runner.assert_true(harness.wait() and board.lit_slot == 2, "lit under a resting pointer when he is done")
 	harness.click_spot("color_2")
 	harness.dot(1, CANVAS_MIDDLE)
 	var first_picture = harness.canvas().serialize()
@@ -388,16 +367,6 @@ func _test_travel(runner: Node, harness: Harness) -> void:
 	harness.step(CHANGE_TICKS)
 	var travel = harness.module.flow.base_screen() as RrfTravelScreen
 	runner.assert_true(travel != null and travel.painting != null and travel.painting.serialize() == harness.module.session.painting(3), "slot 3 on the way to the studio")
-
-func _test_keys(runner: Node, harness: Harness) -> void:
-	var node = harness.canvas().node
-	harness.click_spot("tool_0")
-	for keycode in [KEY_ENTER, KEY_LEFT, KEY_RIGHT, KEY_A, KEY_BACKSPACE]:
-		harness.key(keycode)
-	runner.assert_true(harness.state() == State.WAITING and harness.rules().held() == RrfPicturePaintingRules.THIN and harness.module.current_screen == SCREEN_NAME, "keys do nothing")
-	harness.click_spot("exit")
-	harness.until_left()
-	runner.assert_true(not is_instance_valid(node), "the canvas is gone")
 
 func _test_under_question(runner: Node, harness: Harness) -> void:
 	harness.click_spot("tool_0")

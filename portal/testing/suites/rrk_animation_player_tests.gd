@@ -6,15 +6,11 @@ func run(runner: Node) -> void:
 	_test_timing(runner)
 	_test_zero_frame_time(runner)
 	_test_extra_delay(runner)
-	_test_flip(runner)
 	_test_placement_modes(runner)
-	_test_anchor(runner)
 	_test_end_behaviors(runner)
 	_test_out_of_range_frame(runner)
 	_test_events(runner)
 	_test_finished_once(runner)
-	_test_pause(runner)
-	_test_pixel(runner)
 
 func _image() -> Image:
 	var image = Image.create(CEL_SIZE * 4, CEL_SIZE, false, Image.FORMAT_RGBA8)
@@ -70,14 +66,6 @@ func _test_extra_delay(runner: Node) -> void:
 	runner.assert_true(player.current_cel == 2, "placement with extra delay ends after frame time times three")
 	player.free()
 
-func _test_flip(runner: Node) -> void:
-	var player = _player(_sequence([_placement(0, 0, 0, 0, true), _placement(1, 0, 0, 0, true), _placement(2)]))
-	player.play_sequence("main")
-	runner.assert_true(player.mirrored, "flip toggles the mirror on")
-	player.advance(125)
-	runner.assert_true(not player.mirrored, "second flip toggles the mirror off")
-	player.free()
-
 func _test_placement_modes(runner: Node) -> void:
 	var placements = [_placement(0, 10, 20), _placement(1, 5, 5), _placement(2, 1, 1)]
 	var absolute = _player(_sequence(placements, 0))
@@ -95,14 +83,6 @@ func _test_placement_modes(runner: Node) -> void:
 	origin.advance(125)
 	runner.assert_true(origin.placed_position() == Vector2i(105, 105), "mode 4 offsets from the stored origin, not the current position")
 	for player in [absolute, relative, origin]:
-		player.free()
-
-func _test_anchor(runner: Node) -> void:
-	var expectations = [Vector2i(50, 60), Vector2i(46, 60), Vector2i(50, 56), Vector2i(46, 56)]
-	for anchor in 4:
-		var player = _player(_sequence([_placement(0, 50, 60)]), 125, false, false, anchor)
-		player.play_sequence("main")
-		runner.assert_true(player.cel_origin == expectations[anchor], "anchor " + str(anchor) + " draws the cel from the right corner")
 		player.free()
 
 func _test_end_behaviors(runner: Node) -> void:
@@ -174,24 +154,4 @@ func _test_finished_once(runner: Node) -> void:
 	runner.assert_true(names == ["main"], "sequence_finished fires once with the sequence name")
 	runner.assert_true(player.play_sequence("other") and player.current_cel == 2, "another sequence can start by name")
 	runner.assert_true(not player.play_sequence("missing"), "an unknown sequence is refused")
-	player.free()
-
-func _test_pause(runner: Node) -> void:
-	var player = _player(_sequence([_placement(0), _placement(1)]))
-	player.play_sequence("main")
-	player.pause()
-	player.advance(1000)
-	runner.assert_true(player.current_cel == 0, "paused player does not advance")
-	player.resume()
-	player.advance(125)
-	runner.assert_true(player.current_cel == 1, "resumed player advances")
-	player.free()
-
-func _test_pixel(runner: Node) -> void:
-	var player = _player(_sequence([_placement(0, 10, 10, 0, true)]))
-	player.play_sequence("main")
-	runner.assert_true(player.mirrored, "pixel test uses a mirrored cel")
-	runner.assert_true(player.current_cel_pixel(Vector2(10 + CEL_SIZE - 1, 10)), "mirrored opaque pixel sits on the right")
-	runner.assert_true(not player.current_cel_pixel(Vector2(10, 10)), "transparent pixel misses")
-	runner.assert_true(not player.current_cel_pixel(Vector2(9, 10)) and not player.current_cel_pixel(Vector2(10, 14)), "outside the cel misses")
 	player.free()

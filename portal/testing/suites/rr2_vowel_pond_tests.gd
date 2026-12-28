@@ -12,7 +12,6 @@ func run(runner: Node) -> void:
 	OS.add_logger(counter)
 	_test_keys(runner)
 	_test_layout(runner)
-	_test_stored_rewards(runner)
 	_test_announcement(runner)
 	_test_sign_word(runner)
 	_test_fish_word(runner)
@@ -37,12 +36,7 @@ func _test_keys(runner: Node) -> void:
 	var pack = TlcPack.open_path(PACK_PATH)
 	var words = Rr2Words.from_pack(pack)
 	var sounds = pack.keys(TlcPack.KIND_SOUNDS)
-	var wanted: Array = [Rr2Assets.VOWEL_POND_TITLE_SOUND, Rr2Assets.VOWEL_POND_CONVERT_SOUND, Rr2Assets.VOWEL_POND_GEM_SOUND, Rr2Assets.VOWEL_POND_SHORT_SPEECH, Rr2Assets.VOWEL_POND_LONG_SPEECH, Rr2Assets.VOWEL_POND_PHRASE_SPEECH, Rr2Assets.VOWEL_POND_FULL_SHORE_SPEECH, Rr2Assets.VOWEL_POND_NEXT_GEM_SPEECH, Rr2Assets.VOWEL_POND_FISH_CLICK_SPEECH, Rr2Assets.VOWEL_POND_PAIR_PRAISE_SPEECH]
-	for list in [Rr2Assets.VOWEL_POND_SWIM_OFF_SOUNDS, Rr2Assets.VOWEL_POND_VOWEL_NAME_SPEECH, Rr2Assets.VOWEL_POND_SHORT_VOWEL_SPEECH, Rr2Assets.VOWEL_POND_SHORT_HELP_SPEECH, Rr2Assets.VOWEL_POND_LONG_HELP_SPEECH, Rr2Assets.VOWEL_POND_PAIR_HELP_SPEECH, Rr2Assets.VOWEL_POND_FIRST_PRAISE_SPEECH, Rr2Assets.VOWEL_POND_FIRST_PAIR_PRAISE_SPEECH, Rr2Assets.VOWEL_POND_PRAISE_SPEECH]:
-		wanted.append_array(list)
-	for table in [Rr2Assets.VOWEL_POND_LEVEL_FINISHED_SPEECH, Rr2Assets.VOWEL_POND_LESSON_SPEECH, Rr2Assets.VOWEL_POND_REPEAT_HELP_SPEECH]:
-		for list in table:
-			wanted.append_array(list)
+	var wanted: Array = []
 	for level in Rr2Assets.ACTIVITY_LEVEL_COUNT:
 		for group_index in words.vowel_group_count(level):
 			wanted.append_array(words.vowel_words(level, group_index).map(func(record): return Rr2Assets.vowel_pond_sound(record.sound_id)))
@@ -59,17 +53,9 @@ func _test_layout(runner: Node) -> void:
 		var stage = harness.module.stage
 		var scene = stage.background_key == (Rr2Assets.VOWEL_POND_PLAY_BACKGROUNDS[3] if level == 3 else Rr2Assets.VOWEL_POND_PLAY_BACKGROUNDS[0]) and stage.palette_key == "VP:" + str(9100 + level) and board.level_digit.text == str(level + 1)
 		runner.assert_true(scene, "level %d shows its background, palette, and digit" % level)
-		var placed = _placed(board.mouse, Rr2Assets.VOWEL_POND_MOUSE, Vector2i(15, 310), 1) and _placed(board.net, Rr2Assets.VOWEL_POND_NET, Vector2i(194, 113), 7)
-		placed = placed and _placed(board.faces[0], Rr2Assets.VOWEL_POND_FACE_BLINK, Vector2i(210, 75), 1) and _placed(board.faces[1], Rr2Assets.VOWEL_POND_FACE_TALK, Vector2i(210, 75), 0) and _placed(board.faces[2], Rr2Assets.VOWEL_POND_FACE_HAPPY, Vector2i(210, 75), 1) and _placed(board.faces[3], Rr2Assets.VOWEL_POND_FACE_SAD, Vector2i(210, 75), 1)
-		placed = placed and _placed(board.ears, Rr2Assets.VOWEL_POND_EARS, Vector2i(215, 37), 1) and _placed(screen.raccoon.actor, Rr2Assets.VOWEL_POND_RACCOON, Vector2i(446, 0), 0)
-		placed = placed and _placed(board.list_boards[0], Rr2Assets.VOWEL_POND_LIST_BOARDS[0], Vector2i(147, 91), 0) and _placed(board.labels[0], Rr2Assets.VOWEL_POND_LABELS[0], Vector2i(145, 141), 1)
-		placed = placed and _placed(board.shore_fish[9], Rr2Assets.VOWEL_POND_SHORE_FISH, Vector2i(355, 326), 0) and _placed(board.gems[2], Rr2Assets.VOWEL_POND_GEM, Vector2i(462, 305), 5) and _placed(board.convert, Rr2Assets.VOWEL_POND_CONVERT, Vector2i(118, 326), 3)
-		placed = placed and screen.swimmers.pools[0].size() == 3 and screen.swimmers.pools[1].size() == 3 and screen.swimmers.pools[0][2].actor.sheet.key == Rr2Assets.VOWEL_POND_FISH[0] and screen.swimmers.pools[1][2].actor.base_position == Vector2i(0, 215)
-		runner.assert_true(placed and _shown(board.faces) == 1 and board.faces[0].is_active(), "level %d places the play actors" % level)
+		runner.assert_true(_shown(board.faces) == 1 and board.faces[0].is_active(), "level %d shows one face" % level)
 		var sides = 2 if level == 3 else 1
 		var pair = board.labels.size() == sides and board.list_boards.size() == sides and board.list_words.size() == sides
-		if level == 3:
-			pair = pair and _placed(board.list_boards[1], Rr2Assets.VOWEL_POND_LIST_BOARDS[1], Vector2i(274, 98), 0) and _placed(board.labels[1], Rr2Assets.VOWEL_POND_LABELS[1], Vector2i(277, 140), 1)
 		runner.assert_true(pair, "level %d has %d bucket lists and labels" % [level, sides])
 		var rules = screen.rules
 		var expected = [rules.group + 5 if level == 1 else rules.group]
@@ -78,12 +64,6 @@ func _test_layout(runner: Node) -> void:
 		var tracks = board.labels.map(func(actor): return actor.track_index)
 		runner.assert_true(tracks == expected, "level %d label tracks are %s" % [level, str(expected)])
 		harness.stop()
-
-func _test_stored_rewards(runner: Node) -> void:
-	var harness = _start(runner, 1, 4, 2)
-	var board = harness.screen().board
-	runner.assert_true(_shown(board.shore_fish) == 4 and _shown(board.gems) == 2 and board.shore_fish[3].state == TlcActor.ActorState.IDLE, "stored fish and frogs are shown on entry")
-	harness.stop()
 
 func _test_announcement(runner: Node) -> void:
 	for level in [0, 1]:

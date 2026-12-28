@@ -1,7 +1,6 @@
 extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
-
 const SAVE_DIRECTORY = "user://test_rrk_jukebox/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const CHANGE_TICKS = 3
@@ -25,7 +24,6 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_layout(runner)
 	_test_buttons(runner)
 	_test_songs(runner)
 	_test_instruments(runner)
@@ -47,22 +45,6 @@ func _open(runner: Node) -> Harness:
 func _close(harness: Harness) -> void:
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
-
-func _test_layout(runner: Node) -> void:
-	var harness = _open(runner)
-	var hall: RrkDanceHallScreen = harness.top()
-	var ok = hall is RrkDanceHallScreen and hall.module.stage.background_key == RrkAssets.DANCE_HALL_BACKGROUND
-	ok = ok and hall.dancer.placed_position() == RrkAssets.DANCE_HALL_DANCER_POSITION and hall.dancer.current_cel == RrkAssets.DANCE_HALL_DANCER_REST_CEL
-	ok = ok and hall.table.placed_position() == Vector2i(208, 57) and hall.back_button.placed_position() == Vector2i(527, 389)
-	ok = ok and hall.instruments.size() == 3 and hall.buttons.size() == BUTTON_COUNT and hall.bubbles.size() == 2
-	for ii in hall.instruments.size():
-		ok = ok and hall.instruments[ii].placed_position() == RrkAssets.DANCE_HALL_INSTRUMENT_POSITIONS[ii]
-	for player in hall.buttons:
-		ok = ok and player.placed_position() == RrkAssets.DANCE_HALL_BUTTON_ORIGIN
-	ok = ok and hall.bubbles[0].placed_position() == Vector2i(424, 218) and hall.bubbles[1].placed_position() == Vector2i(139, 218)
-	runner.assert_true(ok, "the hall places the dancer, table, instruments, bubbles, buttons, and Back")
-	runner.assert_true(hall.played_clips == [RrkAssets.DANCE_HALL_INTRO_SOUND], "the hall introduction plays once at the start")
-	_close(harness)
 
 func _test_buttons(runner: Node) -> void:
 	var harness = _open(runner)

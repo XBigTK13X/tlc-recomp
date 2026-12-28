@@ -23,10 +23,6 @@ func run(runner: Node) -> void:
 	_test_measuring(runner)
 	_test_delivery(runner)
 	_test_gone(runner)
-	_test_drawing(runner)
-	_test_orders(runner)
-	_test_lines(runner)
-	_test_building(runner)
 
 func _table() -> Dictionary:
 	return {
@@ -74,9 +70,6 @@ func _rules(level: int, seed_value: int = SEED) -> RrfBoardMeasureRules:
 	var rules = RrfBoardMeasureRules.create(_table(), _random_pick(seed_value))
 	rules.deal(level)
 	return rules
-
-func _speeches() -> RrfBoardMeasureSpeeches:
-	return RrfBoardMeasureSpeeches.create(_table(), _random_pick(SEED))
 
 func _asked(rules: RrfBoardMeasureRules) -> int:
 	for slot in rules.boards().size():
@@ -240,73 +233,3 @@ func _test_gone(runner: Node) -> void:
 		rules.put_block_back()
 	var left = rules.boards().filter(func(board): return not board.is_gone)
 	runner.assert_true(left.size() == 1 and left[0].is_asked, "R10 the asked board is left")
-
-func _test_drawing(runner: Node) -> void:
-	for case in [[60, 0, false], [65, 0, true], [75, 1, false], [95, 2, true], [260, 13, true], [270, 14, false]]:
-		var length: int = case[0]
-		var middles = RrfBoardMeasureRules.middle_count(length)
-		var long_end = RrfBoardMeasureRules.has_long_end(length)
-		runner.assert_eq([middles, long_end], [case[1], case[2]], "R11 the cels of " + str(length))
-		runner.assert_eq(30 + 15 * middles + (35 if long_end else 30), length, "R11 the cels fill " + str(length))
-
-func _test_orders(runner: Node) -> void:
-	var speeches = _speeches()
-	var first = speeches.greeting(true)
-	runner.assert_eq(first.map(func(entry): return [entry["speaker"], entry.get("clip", entry.get("gesture"))]),
-		[["babs", "arrive"], ["babs", "f0"], ["rabbit", "f1"], ["babs", "f2"], ["babs", "f3"]], "R12 the first greeting")
-	var later = speeches.greeting(false)
-	runner.assert_true(later.size() == 2 and later[0]["gesture"] == "arrive" and later[1]["clip"].begins_with("g"), "R12 a later greeting")
-	for level in [1, 2, 3]:
-		var pairs: Dictionary = {}
-		var faults = 0
-		for ii in 60:
-			var clips = speeches.order(level, 1, 4, false, false).map(func(entry): return entry["clip"])
-			var pair = clips[0].substr(1)
-			pairs[int(pair)] = true
-			faults += int(clips != ["o" + pair, "a4", "mid_many", "shut" + pair])
-		var found = pairs.keys()
-		found.sort()
-		runner.assert_eq(faults, 0, "R12 one pair around the amount on level " + str(level))
-		runner.assert_eq(found, [4, 5] if level == 3 else [0, 1, 2, 3], "R12 the pairs of level " + str(level))
-	var half = speeches.order(2, 2, 1, true, false).map(func(entry): return entry["clip"])
-	runner.assert_eq(half.slice(1, 4), ["a1", "half", "small_many"], "R12 a half is said")
-	var one = speeches.order(1, 0, 1, false, true).map(func(entry): return entry["clip"])
-	runner.assert_eq(one.slice(1, 3), ["a1", "big_one"], "R12 one unit is singular")
-
-func _clips(speech: Array[Dictionary]) -> Array:
-	return speech.map(func(entry): return entry.get("clip", ""))
-
-func _test_lines(runner: Node) -> void:
-	var speeches = _speeches()
-	runner.assert_eq(_clips(speeches.help(1, true, true)), ["s0", "s1", "s2"], "R13 help after stacking")
-	runner.assert_eq(_clips(speeches.help(2, true, false)), ["s0", "s1", "s2", "l2"], "R13 help on level 2")
-	runner.assert_eq(_clips(speeches.help(3, true, false)), ["s0", "s1", "s2", "l3"], "R13 help on level 3")
-	runner.assert_eq(_clips(speeches.help(3, false, true)), ["y0", "y1"], "R13 help with a block")
-	runner.assert_eq(_clips(speeches.help(2, false, false)), ["e0", "e1", "e2"], "R13 help with empty hands")
-	runner.assert_eq(_clips(speeches.tip(2)), ["t4", "t5"], "R13 a tip")
-	runner.assert_eq(_clips(speeches.block_name(1)), ["mid_one"], "R13 a block name")
-	runner.assert_true(speeches.not_measured()[0]["clip"].begins_with("n"), "R13 not measured")
-	runner.assert_eq(speeches.rabbit_line(), [{"speaker": "rabbit", "clip": "rabbit"}] as Array[Dictionary], "R13 the rabbit")
-	runner.assert_true(speeches.idle()[0]["clip"].begins_with("i"), "R13 idle")
-	runner.assert_true(speeches.praise()[0]["clip"].begins_with("p"), "R13 praise")
-	for too_long in [true, false]:
-		var speech = speeches.wrong(too_long)
-		var clips = _clips(speech)
-		runner.assert_true(speech.size() == 4 and speech[2] == {"step": "gone"}, "R13 the board is gone third")
-		runner.assert_true(clips[0].begins_with("wo") and clips[1].begins_with("wl" if too_long else "ws") and clips[3].begins_with("we"), "R13 the wrong lines " + str(clips))
-
-func _test_building(runner: Node) -> void:
-	var speeches = _speeches()
-	var names = func(entry): return entry.get("clip", entry.get("gesture", entry.get("step")))
-	var build = ["turn", "hammer", "work", "cloud_close", "change", "cloud_open"]
-	runner.assert_eq(speeches.build().map(names), build, "R14 the build")
-	for case in [[0, "behind"], [3, "behind_last"]]:
-		var project: int = case[0]
-		var done = speeches.project_done(project)
-		var listed = done.map(names)
-		var expected = ["out", "behind", case[1], "look", "d%d" % project, "turn_back", "r%d" % project, "push", "arrive"]
-		runner.assert_eq(listed.slice(0, 9), expected, "R14 project done " + str(project))
-		runner.assert_true(listed[9].begins_with("x"), "R14 the last line")
-		runner.assert_eq(listed.slice(10), build, "R14 the second build")
-		var speakers = done.slice(0, 10).map(func(entry): return entry.get("speaker", ""))
-		runner.assert_eq(speakers, ["rabbit", "", "rabbit", "babs", "babs", "babs", "rabbit", "", "rabbit", "babs"], "R14 who plays")

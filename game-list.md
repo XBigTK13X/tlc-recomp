@@ -3,26 +3,32 @@
 ## Reader Rabbit
 
 ### Reader Rabbit 1 (`./Reader Rabbit/RR 1`)
+- **Port:** Ported, not yet played through.
 - **Pipeline Reuse:** Tier 1 (~85–95% reuse). Baseline `PMAP`/`ASEQ`/`RRGB`/`NFNT`/`WAVE` engine with `246..255` static palette patching.
 - **Tablet UX:** Great. 100% point-and-click hub and drag-and-drop/tile mini-games; typing only needed at initial player sign-in.
 
 ### Reader Rabbit 2 (`./Reader Rabbit/RR 2`)
+- **Port:** Ported, not yet played through. Match and Dance are not yet checked against their specs.
 - **Pipeline Reuse:** Tier 1. The RR1 `ASEQ`/`PMAP`/`RRGB`/`SND`/`NFNT` readers parse RR2 unchanged at the same 512x384 size, and the `RR2_256`, `RR2_SND`, and `POPUP` containers are byte-identical to RR1's. New readers are needed for the data types `SSTR`, `STRN`, `WMGW`, `WMBW`, and `WMLF`; `LIPS` is present but never loaded, `FONT.DAT` adds `TEXT`, and the title sounds are bare `RIFF` without the TLC sound header. The structure is a main menu with four activities.
 - **Tablet UX:** Great. Taps cover navigation and activities with no dragging, and sign-in has on-screen letter keys. The last Word Mine level needs typed letters, Backspace, and Enter, which uses the system keyboard. Activities have no on-screen leave control, so leaving relies on Escape or Android back.
 
 ### Reader Rabbit 3 (`./Reader Rabbit/RR 3`)
+- **Port:** Ported, not yet played through.
 - **Pipeline Reuse:** Tier 2. A different engine generation from RR1 and RR2 (an object-oriented runtime with its own framework, at the same 512x384 size) that shares no resource format with them: no `ASEQ`, `PMAP`, `SND`, or `NFNT`. New readers are needed for `GGGG` graphics, `RRGB` palettes in a new layout, `TTTT` text, `FFFF` phrase lists, `FNT_` fonts, `WAVX` clips, and `SNDB` clip lists, plus a resource directory embedded in the EXE. Music is General MIDI, rendered at build time with `fluidsynth`. The structure is a main menu with four story activities and a newspaper screen that prints their stories. The shared Godot runtime, pack format, and portal shell are reused.
 - **Tablet UX:** Great. Taps cover navigation and activities; the only drag is an optional scroll bar thumb. Sign-in and the typed phrase choice in Ed Words use the system keyboard. Retail printing and text export become a page image and a text file saved in the profile's save directory, which most Android users cannot reach.
 
 ### Reader Rabbit Kindergarten (`./Reader Rabbit/RR K`)
+- **Port:** Ported, not yet played through. The entrances of paths 2 to 5 are not yet checked against their specs.
 - **Pipeline Reuse:** Tier 2. The Typhoon edition is a different engine generation from RR1 and RR2: resources live in OLE compound-file libraries (`.trl`, read with `olefile`) split across `TYPHOON/` and `LIBS/`, with new graphics, animation, text, and sound readers. The display is 640x480. The `surf.smk` intro movie is transcoded at build time to Ogg Theora with `ffmpeg`, and the serif font comes from a user-supplied TrueType file. The structure is a camp hub with five story paths of activities and a closing party. Speech recognition is dropped; every activity has a click path.
 - **Tablet UX:** Great. Play is taps plus drag and paint input, with no typing. Retail printing becomes a page preview and a PNG saved in the profile's save directory, which most Android users cannot reach.
 
 ### Reader Rabbit 1st Grade (`./Reader Rabbit/RR 1st`)
+- **Port:** Ported, not yet played through.
 - **Pipeline Reuse:** Tier 2. A Borland C++ engine that shares no resource format with RR1, RR2, or RR3 (no `PMAP` or `ASEQ`): resources live in two `.DF` containers with numeric ids, with new picture, animation, sound, font, cursor, and text readers. The display is 640x480. The 35 Smacker movies are transcoded at build time to Ogg Theora with `ffmpeg`. Input is the disc root or a disc image. The structure is a hub with four places of activities, a clock that tracks progress, and a finale. The shared Godot runtime, pack format, movie transcode, and portal shell are reused.
 - **Tablet UX:** Great. Play is taps and dragging, and sign-in has on-screen letter buttons, so no system keyboard is needed. Paintings are kept in the player's profile and reopened in the game.
 
 ### Reader Rabbit 2nd Grade (`./Reader Rabbit/RR 2nd`)
+- **Port:** Ported, not yet played through. The journal, e-mail, and shell screens are not yet checked against their specs.
 - **Pipeline Reuse:** Tier 2. Borland C++ `OM++` engine with NE resource files (`ASEQ`, `COMB`, `RRGB`, `LIPS`, `TEXT`, `NFNT`, `WAVE`); no `PMAP`. 640x480, six Smacker movies transcoded at build time.
 - **Tablet UX:** Good. Point-and-click screens and drag or tap pieces in e-mail; walking, jumping, and steering use held arrow keys and Space, so they need on-screen buttons; typed names and a typed journal story need the on-screen keyboard. Printing saves a PNG; voice recording is not ported.
 

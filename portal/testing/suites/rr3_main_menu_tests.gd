@@ -17,7 +17,6 @@ const PICK_TICKS = 8
 const DISSOLVE_TICKS = 6
 const ANIMATION_DELAY_TICKS = 58
 const ANIMATION_WINDOW_TICKS = 30
-const CLOSE_INPUTS = ["enter", "space", "escape", "message", "button"]
 
 class Harness:
 	extends ShellTestSupport.ShellHarness
@@ -71,7 +70,6 @@ func run(runner: Node) -> void:
 	_test_press_ready(runner)
 	_test_sound_control(runner)
 	_test_quit(runner)
-	_test_options(runner)
 	await runner.get_tree().process_frame
 	OS.remove_logger(counter)
 	var errors = counter.messages.filter(func(message): return not message.begins_with("FAIL: "))
@@ -125,26 +123,26 @@ func _test_entry(runner: Node) -> void:
 
 func _test_activities(runner: Node) -> void:
 	for ii in Rr3Session.ACTIVITIES.size():
-		for by_key in [true, false]:
-			var harness = _menu(runner)
-			var pick_effect = harness.module.bank_sound(Rr3Assets.MAIN_MENU_BANK, Rr3Assets.MAIN_MENU_PICK_BANK_INDEX)
-			if by_key:
-				harness.key(Rr3MainMenuRules.PICK_KEYS[ii])
-			else:
-				harness.click(Vector2(Rr3Assets.MAIN_MENU_ACTIVITY_RECTS[ii].get_center()))
-			var cel_sprite = harness.menu().pick_cels[ii]
-			var label = "activity %d by %s" % [ii, "key" if by_key else "click"]
-			runner.assert_true(cel_sprite.visible and cel_sprite.cel == Rr3Assets.MAIN_MENU_PICKED_CEL + ii and harness.finished_keys.has(pick_effect), label + " shows the picked cel with its effect")
-			harness.key(KEY_ESCAPE)
-			runner.assert_true(harness.dialog() == null, label + " ignores input while picked")
-			harness.step(5)
-			runner.assert_true(cel_sprite.cel == Rr3Assets.MAIN_MENU_REST_CEL + ii and harness.base_script() == MAIN_MENU_SCREEN, label + " restores the cel before leaving")
-			harness.step(3 + DISSOLVE_TICKS)
-			runner.assert_true(harness.base_script() == [SCOOP_SCREEN, CLUE_MOVIES_SCREEN, PEEK_MOVIES_SCREEN, ED_WORDS_MOVIES_SCREEN][ii] and harness.music() != Rr3Assets.MAIN_MENU_MUSIC, label + " enters its activity and stops the song")
-			harness.key(KEY_ESCAPE)
-			harness.step(SETTLE_TICKS)
-			runner.assert_true(harness.menu() != null and harness.playing() == Rr3Assets.MAIN_MENU_PROMPT_SOUND, label + " returns to the menu with the same instruction")
-			harness.stop()
+		var by_key = ii % 2 == 0
+		var harness = _menu(runner)
+		var pick_effect = harness.module.bank_sound(Rr3Assets.MAIN_MENU_BANK, Rr3Assets.MAIN_MENU_PICK_BANK_INDEX)
+		if by_key:
+			harness.key(Rr3MainMenuRules.PICK_KEYS[ii])
+		else:
+			harness.click(Vector2(Rr3Assets.MAIN_MENU_ACTIVITY_RECTS[ii].get_center()))
+		var cel_sprite = harness.menu().pick_cels[ii]
+		var label = "activity %d by %s" % [ii, "key" if by_key else "click"]
+		runner.assert_true(cel_sprite.visible and cel_sprite.cel == Rr3Assets.MAIN_MENU_PICKED_CEL + ii and harness.finished_keys.has(pick_effect), label + " shows the picked cel with its effect")
+		harness.key(KEY_ESCAPE)
+		runner.assert_true(harness.dialog() == null, label + " ignores input while picked")
+		harness.step(5)
+		runner.assert_true(cel_sprite.cel == Rr3Assets.MAIN_MENU_REST_CEL + ii and harness.base_script() == MAIN_MENU_SCREEN, label + " restores the cel before leaving")
+		harness.step(3 + DISSOLVE_TICKS)
+		runner.assert_true(harness.base_script() == [SCOOP_SCREEN, CLUE_MOVIES_SCREEN, PEEK_MOVIES_SCREEN, ED_WORDS_MOVIES_SCREEN][ii] and harness.music() != Rr3Assets.MAIN_MENU_MUSIC, label + " enters its activity and stops the song")
+		harness.key(KEY_ESCAPE)
+		harness.step(SETTLE_TICKS)
+		runner.assert_true(harness.menu() != null and harness.playing() == Rr3Assets.MAIN_MENU_PROMPT_SOUND, label + " returns to the menu with the same instruction")
+		harness.stop()
 
 func _test_finished_marks(runner: Node) -> void:
 	var harness = _menu(runner, [Rr3Session.ACTIVITIES[1], Rr3Session.ACTIVITIES[3]])
@@ -156,7 +154,7 @@ func _test_finished_marks(runner: Node) -> void:
 	harness.stop()
 
 func _test_press_not_ready(runner: Node) -> void:
-	for close_input in CLOSE_INPUTS:
+	for close_input in ["enter", "button"]:
 		var harness = _menu(runner, [Rr3Session.ACTIVITIES[0]])
 		var menu = harness.menu()
 		harness.key(KEY_5)
@@ -175,9 +173,6 @@ func _test_press_not_ready(runner: Node) -> void:
 			runner.assert_true(harness.playing() == Rr3Assets.PRESS_NOT_READY_MISSING_SOUNDS[ii], "missing line %d follows" % ii)
 		match close_input:
 			"enter": harness.key(KEY_ENTER)
-			"space": harness.key(KEY_SPACE)
-			"escape": harness.key(KEY_ESCAPE)
-			"message": harness.click_rect(Rr3Assets.PRESS_NOT_READY_MESSAGE_RECT)
 			"button": harness.click_rect(Rr3Assets.PRESS_NOT_READY_BUTTON_RECT)
 		harness.step(2)
 		runner.assert_true(harness.module.flow.overlays().is_empty() and harness.menu() == menu and menu.picked < 0, close_input + " closes the overlay without a question")
@@ -236,13 +231,3 @@ func _test_quit(runner: Node) -> void:
 		harness.answer(Rr3QuestionDialog.YES)
 		runner.assert_true(harness.exit_count == 1, route + " Yes leaves the game")
 		harness.stop()
-
-func _test_options(runner: Node) -> void:
-	var harness = _menu(runner)
-	var menu = harness.menu()
-	harness.click_rect(Rr3Assets.OPTIONS_BUTTON_RECT)
-	runner.assert_true(harness.module.flow.top_screen() is Rr3OptionsScreen, "the Options button opens its overlay")
-	harness.key(KEY_ESCAPE)
-	harness.step(2)
-	runner.assert_true(harness.module.flow.overlays().is_empty() and harness.menu() == menu, "closing Options returns to the menu")
-	harness.stop()

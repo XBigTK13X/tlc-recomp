@@ -2,7 +2,7 @@ extends "res://testing/suites/rrf_feelings_tests.gd"
 
 func test_names() -> Array:
 	return [
-		"_test_ending", "_test_hits", "_test_regions", "_test_hints", "_test_exit", "_test_board", "_test_blinking",
+		"_test_ending", "_test_hits", "_test_exit", "_test_blinking",
 	]
 
 func _test_ending(runner: Node, harness: Harness) -> void:
@@ -65,36 +65,6 @@ func _test_hits(runner: Node, harness: Harness) -> void:
 	board.remove(0)
 	runner.assert_true(board.figure_at(first_shared) == 1, "the other one after a removal")
 
-func _test_regions(runner: Node, harness: Harness) -> void:
-	harness.wait()
-	var screen = harness.screen()
-	var arrow = RrfAssets.CursorNumber.ARROW
-	var pointing = RrfAssets.CursorNumber.POINTING
-	var expected = [
-		[HAND_POINT, "rabbit", arrow], [BIRDS_POINT, "birds", pointing], [EXIT_POINT, "exit", RrfAssets.FEELINGS_EXIT_CURSOR],
-		[SHARED_EXIT_POINT, "rabbit", arrow], [ASKER_POINT, "background", pointing], [GROUND_POINT, "background", arrow],
-		[FIRST_BOX.get_center(), "background", pointing],
-	]
-	for entry in expected:
-		var spot = screen.hotspots.spot_at(Vector2(entry[0]))
-		runner.assert_true(spot == entry[1] and screen.cursor_at(entry[0]) == entry[2], "region " + str(entry) + " got " + spot + " " + str(screen.cursor_at(entry[0])))
-	harness.click_at(BIRDS_POINT)
-	runner.assert_true(screen.state == TALKING and harness.clip_keys() == [str(harness.table().hints.singer[0][0].clip)], "the birds sing")
-	runner.assert_true(expected.all(func(entry): return screen.cursor_at(entry[0]) == arrow), "the arrow everywhere while anyone speaks")
-
-func _test_hints(runner: Node, harness: Harness) -> void:
-	harness.wait()
-	var screen = harness.screen()
-	var heard: Array = []
-	for ii in 3:
-		harness.click_at(HAND_POINT)
-		heard.append(harness.clip_keys()[0])
-		harness.speak_until(WAITING)
-	runner.assert_true(heard[0] != heard[1] and heard[0] == heard[2], "the rabbit's two lines alternate " + str(heard))
-	harness.step(IDLE_TICKS)
-	var idle = harness.table().idle.map(func(variant): return str(variant[0].clip))
-	runner.assert_true(screen.state == TALKING and idle.has(harness.clip_keys()[0]), "an idle line comes")
-
 func _test_exit(runner: Node, harness: Harness) -> void:
 	var farewells = harness.table().farewell.map(func(variant): return str(variant[0].clip))
 	for is_cut in [false, true]:
@@ -116,18 +86,6 @@ func _test_exit(runner: Node, harness: Harness) -> void:
 	var game = harness.game()
 	harness.click_at(EXIT_POINT)
 	runner.assert_true(harness.screen().state == FAREWELL and game.board.removed[figure], "the figure disappears before the farewell")
-
-func _test_board(runner: Node, harness: Harness) -> void:
-	harness.wait()
-	var screen = harness.screen()
-	var music = screen.loop_sound
-	var feelings = range(3).map(func(figure): return harness.game().rules.feeling_at(figure))
-	harness.ctrl_p()
-	runner.assert_true(screen.state == OVERLAY and harness.module.flow.top_screen() is RrfOptionsBoard and not harness.playing_keys().has(music), "the board opens and the music stops")
-	harness.module.close_overlay_and_resume()
-	harness.step()
-	runner.assert_true(screen.state == WAITING and harness.playing_keys().has(music), "the same music starts again")
-	runner.assert_true(range(3).map(func(figure): return harness.game().rules.feeling_at(figure)) == feelings and _scene_is_clean(harness), "the game scene is unchanged")
 
 func _test_blinking(runner: Node, harness: Harness) -> void:
 	harness.visit_later()

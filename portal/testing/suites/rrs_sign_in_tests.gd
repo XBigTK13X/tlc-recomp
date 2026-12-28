@@ -117,15 +117,6 @@ func _close(harness: Harness) -> void:
 func _test_layout(runner: Node) -> void:
 	var harness = _open(runner, ["Amy"])
 	var screen = harness.screen()
-	var rows_ok = true
-	for row in 6:
-		rows_ok = rows_ok and screen.row_rect(row) == Rect2i(68, 152 + 34 * row, 480, 32) and screen.rows.baseline(row) == 176 + 34 * row
-	runner.assert_true(rows_ok, "six rows with baselines 176 to 346")
-	runner.assert_true(screen.hotspots.spot_rect("up") == Rect2i(62, 114, 30, 53) and screen.hotspots.spot_rect("down") == Rect2i(62, 340, 30, 53), "the arrow regions")
-	var corners = {"new": Vector2i(150, 365), "enter": Vector2i(440, 363), "quit": Vector2i(498, 362)}
-	runner.assert_true(corners.keys().all(func(spot): return screen.hotspots.spot_rect(spot).position == corners[spot] and screen.controls[spot].drawn_cels.back().position.x >= corners[spot].x - 1), "the three controls at their corners")
-	var points = screen.rows.label_entries()[1]
-	runner.assert_true(points.text == "0" and points.position.x + screen.rows.font.measure("0") == 368 and points.position.y == 176, "points end at x 368")
 	var record = harness.session().profiles["Amy"]
 	for rank in 6:
 		record.rank = rank

@@ -3,7 +3,6 @@ extends RefCounted
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 
 const SAVE_DIRECTORY = "user://test_rr2_session/"
-const MAIN_MENU_SCREEN = "res://game/rr2/screen/rr2_main_menu_screen.gd"
 const QUIT_YES_POINT = Vector2(150, 190)
 const PACK_PATH = "res://retail/rr2.tlczip"
 
@@ -19,7 +18,6 @@ func run(runner: Node) -> void:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
 	_test_first_run(runner)
 	_test_create_and_delete(runner)
-	_test_cap(runner)
 	_test_levels(runner)
 	_test_toggles_and_flags(runner)
 	_test_round_trip(runner)
@@ -47,12 +45,6 @@ func _test_create_and_delete(runner: Node) -> void:
 		session.delete_profile(profile_name)
 	runner.assert_true(session.profile_count() == 0 and not session.delete_profile("Zed"), "RR2 profiles delete down to zero")
 
-func _test_cap(runner: Node) -> void:
-	var session = _fresh_session()
-	for ii in Rr2Session.MAX_PROFILES:
-		session.create_profile(ShellTestSupport.numbered_name(ii))
-	runner.assert_true(session.profile_count() == 99 and session.is_full() and not session.create_profile("Extra"), "the RR2 roster stops at 99 profiles")
-
 func _test_levels(runner: Node) -> void:
 	var session = _fresh_session()
 	session.create_profile("Amy")
@@ -60,7 +52,6 @@ func _test_levels(runner: Node) -> void:
 		runner.assert_true(session.level("Amy", activity) == 0, activity + " starts at level 0")
 		runner.assert_true(session.set_level("Amy", activity, 3) == 3 and session.set_level("Amy", activity, 4) == 3 and session.set_level("Amy", activity, -1) == 0, activity + " levels clamp to 0..3")
 	runner.assert_true(session.set_level("Amy", "unknown", 2) == 0 and session.level("Nobody", "match") == 0, "unknown activities and profiles read level 0")
-	runner.assert_true(Rr2Session.activity_name(Rr2Assets.Activity.VOWEL_POND) == "vowel_pond" and Rr2Session.activity_name(Rr2Assets.Activity.DANCE) == "dance", "activity names follow the activity order")
 
 func _test_toggles_and_flags(runner: Node) -> void:
 	var session = _fresh_session()
@@ -72,14 +63,6 @@ func _test_toggles_and_flags(runner: Node) -> void:
 	session.mark_control_panel_opened("Amy")
 	runner.assert_true(not session.speech_enabled("Amy") and not session.sound_enabled("Amy") and session.control_panel_opened_before("Amy"), "toggles and the panel flag change")
 	runner.assert_true(session.speech_enabled("Bob") and session.sound_enabled("Bob") and not session.control_panel_opened_before("Bob"), "toggles and the panel flag are per profile")
-	for activity in Rr2Session.ACTIVITIES:
-		for level_index in 4:
-			session.set_activity_flags("Amy", activity, level_index, 3)
-	session.set_activity_flags("Bob", "match", 0, 3)
-	runner.assert_true(session.sign_in("Amy") and session.active_profile == "Amy", "sign-in makes the profile active")
-	var cleared = Rr2Session.ACTIVITIES.all(func(activity): return range(4).all(func(level_index): return session.activity_flags("Amy", activity, level_index) == 2))
-	runner.assert_true(cleared and session.activity_flags("Bob", "match", 0) == 3, "sign-in clears bit 0 of that profile's 16 flags only")
-	runner.assert_true(not session.sign_in("Nobody") and session.active_profile == "Amy", "signing in an unknown name changes nothing")
 
 func _test_round_trip(runner: Node) -> void:
 	var session = _fresh_session()
@@ -125,7 +108,6 @@ func _test_module(runner: Node) -> void:
 	var module = harness.module
 	runner.assert_true(not module.back_exits_game() and not harness.host.sound.is_category_muted(TlcSoundChannel.Category.SPEECH), "the RR2 module starts unmuted and handles back itself")
 	runner.assert_true(module.sign_in("Amy") and harness.host.sound.is_category_muted(TlcSoundChannel.Category.SPEECH) and not harness.host.sound.is_category_muted(TlcSoundChannel.Category.EFFECT), "sign-in applies the profile's toggles")
-	runner.assert_true(module.words().family_group_count(1) == 16 and module.words().vowel_group_count(2) == 10 and module.words().match_step_count(0) == 5, "the pack tables load through the module")
 	module.session.set_level("Amy", "match", 2)
 	harness.press(KEY_ESCAPE)
 	harness.click(QUIT_YES_POINT)

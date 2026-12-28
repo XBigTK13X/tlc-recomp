@@ -171,7 +171,6 @@ func _order(completion: Array = []) -> void:
 
 func _wait() -> void:
 	state = State.WAITING
-	restart_idle()
 	refresh_cursor()
 
 func _finish_speech() -> void:

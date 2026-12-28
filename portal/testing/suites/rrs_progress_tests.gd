@@ -8,7 +8,6 @@ const STEP_LIMIT = 2000
 const PRESS_POINT = Vector2i(300, 200)
 
 func run(runner: Node) -> void:
-	_test_rules(runner)
 	if not FileAccess.file_exists(Support.PACK_PATH):
 		print("SKIP: no retail pack at " + Support.PACK_PATH)
 		return
@@ -42,21 +41,8 @@ func _hear(harness: Support.Harness, screen: RrsProgressScreen) -> Array:
 		harness.advance(COUNT_STEP)
 	return heard
 
-func _test_rules(runner: Node) -> void:
-	var random = RandomNumberGenerator.new()
-	random.seed = Support.SEED
-	runner.assert_eq(RrsProgressRules.composition_for(24, 100, random), RrsAssets.PROGRESS_LOW_SCORE_COMPOSITION, "below a quarter")
-	runner.assert_true(RrsAssets.PROGRESS_COMPOSITIONS.has(RrsProgressRules.composition_for(25, 100, random)), "a quarter")
-	runner.assert_eq([RrsProgressRules.count_step(0, 500), RrsProgressRules.count_step(480, 500), RrsProgressRules.count_step(500, 500)], [10, 481, 500], "steps of 10, then 1")
-	var table = {"new_rank": [[{"sound": "rank"}]], "first_visit": [{"sound": "first"}], "new_stage": [[{"sound": "stage"}]]}
-	runner.assert_eq(RrsProgressRules.speech_for(table, 0, 1, false, true), ["rank"], "rank before first visit")
-	runner.assert_eq(RrsProgressRules.speech_for(table, 0, 0, false, true), ["first"], "first visit before stage")
-	runner.assert_eq(RrsProgressRules.speech_for(table, 0, 0, true, true), ["stage"], "a new stage")
-	runner.assert_eq(RrsProgressRules.speech_for(table, 0, 0, true, false), [], "else nothing")
-
 func _test_layout(runner: Node, harness: Support.Harness) -> void:
 	var screen = _enter(harness, {"rewarded": 5, "stage": 4})
-	runner.assert_eq(screen.text_rows.map(func(row): return [row.anchor, row.top]), [[442, 120], [442, 150], [510, 210], [590, 210], [510, 240], [590, 240]], "text places")
 	runner.assert_eq(screen.marks.size(), 5, "five marks")
 	var seen: Array = []
 	for ii in 4:

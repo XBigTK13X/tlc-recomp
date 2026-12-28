@@ -8,9 +8,8 @@ The retail decompilation is a research source only. None of its code, function n
 ## Current Work
 Six games have a first port: `rr1` to `rr3` (Reader Rabbit 1 to 3), `rrk` (Kindergarten), `rrf` (1st Grade), and `rrs` (2nd Grade, whose retail files are named `RR2G*`; `rr2` is a different game). The per-game checklists are finished and archived. Do not resume them, and do not plan walkthrough or regression items: the user dropped those.
 
-- Now: `airef/gaps/`, finishing what the ports are missing. Start from `airef/gaps/README.md`.
-- After that: `airef/vorbis/`, Ogg Vorbis sound in every pack. Start from `airef/vorbis/prompt/README.md`.
-- In both, work only the item named by the session prompt, then stop.
+- Now: `airef/vorbis/`, Ogg Vorbis sound in every pack. Start from `airef/vorbis/prompt/README.md`.
+- Work only the item named by the session prompt, then stop.
 
 ## Reference Docs (`airef/README.md` is the index)
 Read by section, only when the task needs it.

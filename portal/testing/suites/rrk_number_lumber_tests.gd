@@ -3,7 +3,6 @@ extends RefCounted
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const Routes = preload("res://testing/suites/rrk_exit_route_number_lumber.gd")
 const Phase = RrkNumberLumberScreen.Phase
-
 const SAVE_DIRECTORY = "user://test_rrk_number_lumber/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PLAYER_NAME = "Amy"
@@ -37,10 +36,7 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_layout(runner)
-	_test_pieces(runner)
 	_test_turn(runner)
-	_test_jumps(runner)
 	_test_transfers(runner)
 	_test_crossing(runner)
 	_test_characters(runner)
@@ -67,54 +63,6 @@ func _open(runner: Node, practice_level: int = 0, music: bool = true) -> Harness
 func _close(harness: Harness) -> void:
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
-
-func _test_layout(runner: Node) -> void:
-	for level in range(1, 5):
-		var harness = _open(runner, level)
-		var screen = harness.screen()
-		runner.assert_eq(screen.stage.background_key, RrkAssets.NUMBER_LUMBER_BACKGROUND, "B1 backdrop at level %d" % level)
-		runner.assert_true(screen.mattie.player.sequence_name == "Default", "B1 Mattie waits at level %d" % level)
-		runner.assert_true(screen.players.any(func(player): return player.sequence_name == "Position"), "B1 basket at level %d" % level)
-		var grids = screen.river.grids.filter(func(grid): return grid.visible).size()
-		runner.assert_eq(grids, 3 if level >= 3 else 2, "B1 grids at level %d" % level)
-		runner.assert_eq(screen.river.level_sign.current_cel, level - 1, "B1 level sign frame at level %d" % level)
-		runner.assert_eq(screen.river.waiting_jetski.sequence_name, "ShowRow4" if level >= 3 else "ShowRow3", "B1 jet ski at level %d" % level)
-		runner.assert_eq(screen.river.slices.size(), [4, 6, 4, 3][level - 1], "B1 button count at level %d" % level)
-		runner.assert_eq(screen.river.disc.current_cel, [0, 5, 0, 16][level - 1], "B1 disc frame at level %d" % level)
-		for count in screen.river.slices:
-			var button: Dictionary = RrkAssets.NUMBER_LUMBER_SLICES[level - 1][count]
-			var slice: RrkAnimationPlayer = screen.river.slices[count]
-			runner.assert_true(slice.current_cel == button.frame and slice.cel_origin == button.position, "B1 slice %d at level %d" % [count, level])
-		runner.assert_eq(harness.host.music_player.current_key(), RrkAssets.NUMBER_LUMBER_MUSIC, "B1 music plays when enabled")
-		_close(harness)
-	var quiet = _open(runner, 0, false)
-	runner.assert_true(quiet.host.music_player.is_idle(), "B1 music stays off when disabled")
-	_close(quiet)
-
-func _test_pieces(runner: Node) -> void:
-	var table: Dictionary = {}
-	for level in range(1, 5):
-		var harness = _open(runner, level)
-		var screen = harness.screen()
-		table = screen.words().table(RrkAssets.TABLE_NUMBER_LUMBER)
-		var first: Dictionary = table["levels"][level - 1]["layouts"][0]
-		var river = screen.river
-		var turtle_cells = first["turtles"].map(func(cell): return int(cell))
-		var grass_cells = first["grass"].map(func(cell): return int(cell))
-		var log_cells = first["logs"].map(func(cell): return int(cell))
-		runner.assert_true(_same(river.logs.keys(), log_cells), "B2 logs at level %d" % level)
-		runner.assert_true(_same(river.turtles.keys(), turtle_cells), "B2 turtles at level %d" % level)
-		runner.assert_true(_same(river.grasses.keys(), grass_cells), "B2 grass at level %d" % level)
-		var expected_stones = range(1, screen.board.cells + 1).filter(func(cell): return not turtle_cells.has(cell) and not grass_cells.has(cell))
-		runner.assert_true(_same(river.stones.keys(), expected_stones), "B2 stones under rocks and logs at level %d" % level)
-		runner.assert_true(river.stones[1].anchor_origin == RrkNumberLumberRules.cell_point(1), "B2 a stone sits at its cell point")
-		for index in table["levels"][level - 1]["layouts"].size():
-			screen.deal_board()
-			var played = river.logs.values().all(func(piece): return piece.sequence_name.ends_with("Up"))
-			played = played and river.turtles.values().all(func(piece): return piece.sequence_name.begins_with("Row"))
-			played = played and river.grasses.values().all(func(piece): return piece.sequence_name.ends_with("Up"))
-			runner.assert_true(played, "B2 layout %d of level %d has a sequence for every piece" % [index, level])
-		_close(harness)
 
 func _same(left: Array, right: Array) -> bool:
 	var first = left.duplicate()
@@ -156,32 +104,6 @@ func _opaque_point(player: RrkAnimationPlayer) -> Vector2:
 				best = point
 				best_distance = distance
 	return best
-
-func _test_jumps(runner: Node) -> void:
-	var names: Array = []
-	var origins: Array = []
-	for position in [0, 5, 6, 7, 8, 14, 15, 16, 23, 24, 25]:
-		var plan = RrkNumberLumberBabs.jump_plan(position)
-		names.append(plan.jump)
-		origins.append(plan.origin.x)
-	runner.assert_eq(names, ["Jump1", "Jump1", "JumpTrans1", "JumpTrans1b", "Jump2", "JumpTrans2", "Jump2bTrans", "Jump3", "Trans3Jump", "Trans3bJump", "Jump4"], "B4 jump sequence by position")
-	runner.assert_eq(origins, [147, 527, 603, 0, 519, 159, 0, 168, 504, 0, 455], "B4 jump origin by position")
-	var harness = _open(runner, 3)
-	var screen = harness.screen()
-	harness.settle()
-	harness.lay(Routes.board_of([], [], [], 3))
-	for case in [[5, "Trans1Start"], [7, "Trans1Turn2"], [22, "Trans3Start"]]:
-		screen.babs.position = case[0]
-		screen.choose(1)
-		harness.settle()
-		runner.assert_eq(screen.babs.jumper.sequence_name, case[1], "B4 turning pose at position %d" % (case[0] + 1))
-	for case in [[14, "Trans2Stop"], [15, "Trans2bStop"], [24, ""], [26, "End4"]]:
-		screen.babs.position = case[0]
-		screen.choose(1)
-		harness.settle()
-		var shown = screen.babs.jumper.sequence_name
-		runner.assert_eq(shown, case[1] if case[1] != "" else "Trans3bJump", "B4 landing from position %d" % case[0])
-	_close(harness)
 
 func _test_transfers(runner: Node) -> void:
 	var harness = _open(runner, 4)

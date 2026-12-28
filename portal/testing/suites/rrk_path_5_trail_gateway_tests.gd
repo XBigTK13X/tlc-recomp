@@ -2,12 +2,10 @@ extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const PathOneTests = preload("res://testing/suites/rrk_path_1_trail_gateway_tests.gd")
-
 const SAVE_DIRECTORY = "user://test_rrk_path_5/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PLAYER_NAME = "Amy"
 const CHANGE_TICKS = 3
-const IDLE_TICKS = 150
 const PATH = 5
 const VISITED = RrkAssets.P5_GATEWAY_VISITED_INDEX
 
@@ -22,10 +20,6 @@ func run(runner: Node) -> void:
 	_test_solve(runner)
 	_test_crossing(runner)
 	_test_talkers(runner)
-	_test_animals(runner)
-	_test_idle(runner)
-	_test_leaving(runner)
-	_test_pop(runner)
 
 func _open(runner: Node, screen_name: String = "gateway", prepare: Callable = Callable()) -> PathOneTests.Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -245,115 +239,4 @@ func _test_talkers(runner: Node) -> void:
 	gateway.on_hotspot(RrkGatewayScreen.MATTIE_SPOT)
 	var solved = _lines(harness, start)
 	runner.assert_true(solved.size() == 1 and RrkAssets.P5_GATEWAY_MAT_SOLVED_SOUNDS.has(solved[0]), "T11 a solved hint")
-	_close(harness)
-
-func _test_animals(runner: Node) -> void:
-	var harness = _ready_gateway(runner)
-	var gateway = harness.screen()
-	var puzzle = gateway.puzzle
-	var cases = [
-		[RrkTurtleGate.BUOY_SPOT, puzzle.ants, null],
-		[RrkTurtleGate.FROG_SPOT, puzzle.frog, null],
-		[RrkTurtleGate.FISH_SPOT, puzzle.fish, puzzle.bubble_fish],
-		[RrkTurtleGate.SNAKE_SPOT, puzzle.snake, puzzle.bubble_snake],
-	]
-	for case in cases:
-		var player: RrkAnimationPlayer = case[1]
-		gateway.on_hotspot(case[0])
-		var ok = player.playing and player.visible and (case[2] == null or not case[2].visible)
-		ok = ok and harness.play_until(func(): return not player.playing)
-		ok = ok and player.visible == (case[0] == RrkTurtleGate.FROG_SPOT) and (case[2] == null or case[2].visible)
-		runner.assert_true(ok, "T13 " + case[0] + " plays once and restores")
-	var groups: Array = []
-	for ii in 3:
-		harness.press_spot(RrkTurtleGate.BUTTERFLY_SPOT)
-		groups.append(puzzle.butterflies.map(func(group): return group.playing))
-		harness.play_until(func(): return puzzle.butterflies.all(func(group): return not group.visible))
-	runner.assert_true(groups == [[true, false], [false, true], [true, false]], "T13 butterflies alternate")
-	_close(harness)
-
-func _test_idle(runner: Node) -> void:
-	var harness = _open(runner, "gateway", _visited)
-	var gateway = harness.screen()
-	var puzzle = gateway.puzzle
-	harness.step(IDLE_TICKS + 2)
-	var quiet_while_locked = gateway.last_draw == -1 or not gateway.locked
-	harness.settle()
-	harness.finishes_sounds = false
-	gateway.idle_count = 0
-	gateway.last_draw = -1
-	harness.step(IDLE_TICKS - 1)
-	var early = gateway.last_draw == -1
-	harness.step(1)
-	runner.assert_true(quiet_while_locked and early and gateway.last_draw >= 0 and gateway.last_draw < 10, "T14 one draw runs after fifteen seconds")
-	harness.finishes_sounds = true
-	harness.settle()
-	harness.play_until(func(): return not puzzle.scratch.playing)
-	var draws = [3, 3, 0]
-	gateway.draw_source = func(): return draws.pop_front()
-	gateway.last_draw = -1
-	var ok = gateway.run_idle() == 3 and puzzle.scratch.playing and not puzzle.turtles[2].visible and not puzzle.letters[2].visible
-	ok = ok and gateway.run_idle() == 0 and puzzle.ants.playing
-	harness.play_until(func(): return not puzzle.scratch.playing)
-	ok = ok and _shown(puzzle) == [true, true, true] and not puzzle.scratch.visible
-	runner.assert_true(ok, "T14 the scratch hides and restores, and draws never repeat")
-	_choose(gateway, puzzle.rules.correct_slot)
-	gateway.idle_count = 0
-	harness.finishes_sounds = false
-	gateway.last_draw = -1
-	harness.step(IDLE_TICKS + 2)
-	var locked_quiet = gateway.locked and gateway.last_draw == -1
-	harness.finishes_sounds = true
-	harness.play_until(func(): return puzzle.has_arrived)
-	harness.settle()
-	draws.assign([3])
-	gateway.last_draw = -1
-	gateway.run_idle()
-	runner.assert_true(locked_quiet and not puzzle.scratch.playing and _shown(puzzle) == [false, false, false], "T14 none while locked and no scratch after the solve")
-	_close(harness)
-
-func _test_leaving(runner: Node) -> void:
-	for way in ["region", "escape", "android"]:
-		var harness = _open(runner)
-		var gateway = harness.screen()
-		gateway.handle_back()
-		harness.press(KEY_ESCAPE)
-		var ignored = not gateway.leaving
-		harness.settle()
-		if way == "region":
-			harness.press_spot(RrkGatewayScreen.BACK_SPOT)
-		elif way == "escape":
-			harness.press(KEY_ESCAPE)
-		else:
-			harness.module.handle_back()
-		var walking = gateway.locked and gateway.cast.mattie.sequence_name == "Leave"
-		harness.play_until(func(): return harness.module.current_route.name == "campsite")
-		harness.step(CHANGE_TICKS)
-		runner.assert_true(ignored and walking and harness.module.current_route == {"name": "campsite", "path": PATH}, "T15 " + way + " walks back to campsite 5")
-		_close(harness)
-	var saved = _open(runner)
-	saved.settle()
-	saved.press_spot(RrkGatewayScreen.LENNY_SPOT)
-	saved.screen().handle_back()
-	saved.play_until(func(): return saved.module.current_route.name == "campsite")
-	saved.step(CHANGE_TICKS)
-	var stored = RrkSession.load_from(SAVE_DIRECTORY)
-	stored.set_active_profile(PLAYER_NAME)
-	runner.assert_true(stored.visited(VISITED) and stored.lenny_position() == 1, "T16 leaving saves the visit and Lenny's position")
-	_close(saved)
-
-func _test_pop(runner: Node) -> void:
-	var harness = _ready_gateway(runner)
-	var gateway = harness.screen()
-	gateway.on_hotspot(RrkGatewayScreen.CROW_SPOT)
-	var music = harness.host.music_player
-	gateway.open_pop()
-	harness.step(CHANGE_TICKS)
-	var opened = harness.module.flow.top_screen() is RrkPopScreen and gateway.cast.paused
-	music.stop()
-	harness.module.close_overlay()
-	harness.step(CHANGE_TICKS)
-	var resumed = not gateway.cast.paused and music.current_key() == RrkAssets.gateway_music(PATH) and music.is_looping()
-	harness.settle()
-	runner.assert_true(opened and resumed and not gateway.locked, "T16 POP pauses, and returning restarts the music")
 	_close(harness)

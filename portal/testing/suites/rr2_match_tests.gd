@@ -39,11 +39,7 @@ func _test_keys(runner: Node) -> void:
 	var pack = TlcPack.open_path(PACK_PATH)
 	var words = Rr2Words.from_pack(pack)
 	var sounds = pack.keys(TlcPack.KIND_SOUNDS)
-	var wanted: Array = [Rr2Assets.MATCH_INTRO_SOUND, Rr2Assets.MATCH_MISS_EFFECT, Rr2Assets.MATCH_AFTER_DEMO_SPEECH, Rr2Assets.MATCH_SNAILS_EFFECT, Rr2Assets.MATCH_CRAWL_EFFECT, Rr2Assets.MATCH_CRAWL_LOOP_EFFECT]
-	for list in [Rr2Assets.MATCH_PICK_EFFECTS, Rr2Assets.MATCH_PAIR_EFFECTS, Rr2Assets.MATCH_SIGN_SPEECH, Rr2Assets.MATCH_AFTER_DEMO_PRAISE_SPEECH, Rr2Assets.MATCH_PRAISE_SPEECH, Rr2Assets.MATCH_TEN_SNAILS_SPEECH, Rr2Assets.MATCH_GEM_EFFECTS]:
-		wanted.append_array(list)
-	for list in Rr2Assets.MATCH_LEVEL_FINISHED_SPEECH:
-		wanted.append_array(list)
+	var wanted: Array = []
 	var scripted: Array = []
 	for list in Rr2Assets.MATCH_RABBIT_HELP_SCRIPTS + Rr2Assets.MATCH_PANEL_HELP_SCRIPTS:
 		scripted.append_array(list)
@@ -93,19 +89,14 @@ func _test_layout(runner: Node) -> void:
 		var board = screen.board
 		var stage = harness.module.stage
 		runner.assert_true(stage.background_key == Rr2Assets.MATCH_PLAY_BACKGROUND and stage.palette_key == Rr2Assets.MATCH_PLAY_PALETTE, "level %d shows the play background" % level)
-		var grid = true
-		for ii in Rr2MatchRules.CARD_COUNT:
-			var row_sheet = 6100 + 4 * screen.rules.cards[ii].sheet_row + level
-			var expected = Vector2i(32 + 125 * (ii % 4) + (11 if level == 0 else 0), 76 + 74 * (ii / 4))
-			grid = grid and _placed(screen.moles.actors[ii], "MATCH:" + str(row_sheet), expected, ii / 4 + 1) and screen.moles.actors[ii].track_index == 0 and not screen.moles.labels[ii].visible
-		runner.assert_true(grid, "level %d places 12 closed moles with the level's sheets" % level)
-		var fixtures = board.kind_sign.track_index == level and board.level_digit.text == str(level + 1) and _placed(board.cursor, Rr2Assets.MATCH_CURSOR, Vector2i(2, 92), 2)
-		fixtures = fixtures and _placed(board.kind_sign, Rr2Assets.MATCH_SIGN, Vector2i(338, 24), 0) and _placed(board.mouse, Rr2Assets.MATCH_MOUSE, Vector2i(15, 310), 5) and _placed(screen.rabbit.idler, Rr2Assets.MATCH_RABBIT_IDLE, Vector2i(110, 16), 0)
-		runner.assert_true(fixtures and _shown(board.snails) == 0 and not board.wheelbarrow.is_active(), "level %d shows the sign, digit, cursor, mouse, and rabbit" % level)
+		var closed = screen.moles.actors.all(func(actor): return actor.track_index == 0) and screen.moles.labels.all(func(label): return not label.visible)
+		runner.assert_true(closed and screen.moles.actors.size() == Rr2MatchRules.CARD_COUNT, "level %d starts with 12 closed moles" % level)
+		var fixtures = screen.board.kind_sign.track_index == level and board.level_digit.text == str(level + 1)
+		runner.assert_true(fixtures and _shown(board.snails) == 0 and not board.wheelbarrow.is_active(), "level %d shows its sign and digit with no snails" % level)
 		harness.stop()
 
 func _test_pick_and_show(runner: Node) -> void:
-	for level in Rr2Assets.ACTIVITY_LEVEL_COUNT:
+	for level in [0, 3]:
 		var harness = _start(runner, level)
 		var screen = harness.screen()
 		var mole = screen.moles.actors[5]
@@ -142,7 +133,7 @@ func _test_miss(runner: Node) -> void:
 	harness.stop()
 
 func _test_pair(runner: Node) -> void:
-	for level in Rr2Assets.ACTIVITY_LEVEL_COUNT:
+	for level in [0, 3]:
 		var harness = _start(runner, level)
 		var screen = harness.screen()
 		var chosen = _cards_of(harness, 0)

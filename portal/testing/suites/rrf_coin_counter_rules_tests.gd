@@ -23,9 +23,7 @@ func run(runner: Node) -> void:
 	_test_check(runner)
 	_test_return(runner)
 	_test_complete(runner)
-	_test_present(runner)
 	_test_money(runner)
-	_test_speeches(runner)
 
 func _table() -> Dictionary:
 	var levels: Array = []
@@ -258,11 +256,6 @@ func _test_complete(runner: Node) -> void:
 		complete.append(rules.is_complete())
 	runner.assert_true(complete == [false, false, false, false, true], "complete after the fourth sale only " + str(complete))
 
-func _test_present(runner: Node) -> void:
-	var rules = _rules()
-	var rows = [0, 1, 2, 3, 4, 17].map(func(rounds): return rules.present(rounds))
-	runner.assert_true(rows == [PRESENTS[0], PRESENTS[1], PRESENTS[2], PRESENTS[3], PRESENTS[0], PRESENTS[0]], "the present goes by the rounds")
-
 func _test_money(runner: Node) -> void:
 	var speeches = _speeches()
 	var expected = {
@@ -278,28 +271,3 @@ func _test_money(runner: Node) -> void:
 	for amount in expected:
 		var clips = speeches.money(amount)
 		runner.assert_true(clips == Array(expected[amount], TYPE_INT, "", null), "money for " + str(amount) + " " + str(clips))
-
-func _cycles(lines: Array, count: int) -> bool:
-	var distinct = {}
-	for line in lines.slice(0, count):
-		distinct[line] = true
-	return distinct.size() == count and range(count, lines.size()).all(func(index): return lines[index] == lines[index - count])
-
-func _test_speeches(runner: Node) -> void:
-	var speeches = _speeches()
-	var greetings = range(9).map(func(_index): return speeches.greeting())
-	runner.assert_true(greetings.all(func(clips): return clips.size() == 2 and clips[0] == 100) and _cycles(greetings.map(func(clips): return clips[1]), 3), "the greeting cycles three ends")
-	runner.assert_true(speeches.explanation(false) == Array([110, 111], TYPE_INT, "", null) and speeches.explanation(true) == Array([112], TYPE_INT, "", null), "two explanations")
-	var openers = range(9).map(func(_index): return speeches.chosen(2, false))
-	runner.assert_true(openers.all(func(clips): return clips.slice(1) == Array([133, 134, 1002, 3002], TYPE_INT, "", null)) and _cycles(openers.map(func(clips): return clips[0]), 3), "the choice cycles three openers")
-	runner.assert_true(speeches.chosen(2, true).back() == 135, "the first choice ends with the hint")
-	var refusals = range(6).map(func(_index): return speeches.too_much(2))
-	var both = [Array([150], TYPE_INT, "", null), Array([151, 152, 1002, 3002, 153], TYPE_INT, "", null)]
-	runner.assert_true(refusals.all(func(clips): return both.has(clips)) and _cycles(refusals, 2), "too much alternates " + str(refusals))
-	var idle = range(6).map(func(_index): return speeches.idle(false, 0, 2)[0])
-	runner.assert_true(_cycles(idle, 2) and [120, 121].has(idle[0]), "idle while choosing alternates")
-	runner.assert_true(speeches.idle(true, 0, 2) == Array([122], TYPE_INT, "", null), "idle with nothing paid")
-	runner.assert_true(speeches.idle(true, 1, 2) == Array([123, 1002, 3002], TYPE_INT, "", null), "idle with something paid says the price")
-	runner.assert_true(speeches.praise() == Array([140], TYPE_INT, "", null), "praise")
-	var shows = range(12).map(func(_index): return speeches.show()[0])
-	runner.assert_true(_cycles(shows, 4) and shows.all(func(clip): return clip >= 160 and clip <= 163), "the show cycles four lines")

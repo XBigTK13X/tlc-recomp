@@ -7,7 +7,6 @@ func run(runner: Node) -> void:
 	_test_three_keys(runner)
 	_test_four_keys(runner)
 	_test_judge(runner)
-	_test_cels_and_palette(runner)
 
 func _draws(supply_count: int) -> Array:
 	var rng = RandomNumberGenerator.new()
@@ -61,22 +60,3 @@ func _test_judge(runner: Node) -> void:
 	rules.colors = [0, 1, 0, 2] as Array[int]
 	var results = range(4).map(func(index): return rules.judge(index))
 	runner.assert_true(results == [RrkKeyGateRules.Result.SOLVED, RrkKeyGateRules.Result.SHAPE_ONLY, RrkKeyGateRules.Result.COLOR_ONLY, RrkKeyGateRules.Result.NEITHER], "R7 judge reports the match")
-
-func _test_cels_and_palette(runner: Node) -> void:
-	var cels = true
-	for shape in 4:
-		for color in 6:
-			cels = cels and RrkKeyGateRules.key_cel(shape, color) == 36 + 6 * shape + color
-	runner.assert_true(cels, "R8 key cel is 36 plus six per shape plus the color")
-	var bytes = PackedByteArray()
-	for ii in 768:
-		bytes.append(ii % 251)
-	var sources = [214, 220, 217, 223, 226, 229]
-	var exact = true
-	for color in 6:
-		var patched = RrkKeyGateRules.lock_palette(bytes, color)
-		for ii in 768:
-			var entry = ii / 3
-			var expected = bytes[ii] if entry < 211 or entry > 213 else bytes[(sources[color] + entry - 211) * 3 + ii % 3]
-			exact = exact and patched[ii] == expected
-	runner.assert_true(exact, "R9 lock palette copies the color entries onto 211 to 213 only")

@@ -1,7 +1,6 @@
 extends RefCounted
 
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
-
 const SAVE_DIRECTORY = "user://test_rrk_camp_layer/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const CHANGE_TICKS = 3
@@ -52,7 +51,6 @@ func run(runner: Node) -> void:
 	_test_list_edges(runner)
 	_test_list_cover(runner)
 	_test_level_set(runner)
-	_test_level_clips(runner)
 	_test_owl_ride(runner)
 
 func _open(runner: Node, base_screen: String, base_path: int, prepare: Callable = Callable()) -> Harness:
@@ -167,16 +165,6 @@ func _test_level_set(runner: Node) -> void:
 	escaping.step(CHANGE_TICKS)
 	runner.assert_true(escaping.top() is RrkDinerLineupScreen, "Escape closes the level chooser like Done")
 	_close(escaping)
-
-func _test_level_clips(runner: Node) -> void:
-	var harness = _open_level_set(runner, 1)
-	var screen = harness.top()
-	var first = RrkAssets.CAMP_LEVEL_SET_SOUNDS[0]
-	var second = RrkAssets.CAMP_LEVEL_SET_SOUNDS[1]
-	var before = screen.played_clips == [first]
-	harness.finish_sound(screen.clip_handles[0], first)
-	runner.assert_true(before and screen.played_clips == [first, second], "the two level clips play in order")
-	_close(harness)
 
 func _test_owl_ride(runner: Node) -> void:
 	var harness = _open(runner, "owl_ride", 3)

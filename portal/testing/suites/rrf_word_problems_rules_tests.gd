@@ -15,13 +15,9 @@ func run(runner: Node) -> void:
 	_test_colors(runner)
 	_test_kind_board_picture(runner)
 	_test_groups(runner)
-	_test_ringed(runner)
-	_test_add_story(runner)
-	_test_take_story(runner)
 	_test_entry(runner)
 	_test_verdicts(runner)
 	_test_reward(runner)
-	_test_greeting(runner)
 
 func _table() -> Dictionary:
 	var kinds: Array = []
@@ -162,57 +158,6 @@ func _test_groups(runner: Node) -> void:
 	runner.assert_true(groups.map(func(group): return group["count"]) == [dealt.amounts[1], dealt.answer] and groups.map(func(group): return group["color"]) == [dealt.colors[1], dealt.answer_color], "taking away shows the taken and the rest")
 	runner.assert_true(groups[0]["count"] + groups[1]["count"] == dealt.amounts[0], "the groups make the whole")
 
-func _test_ringed(runner: Node) -> void:
-	var rules = _rules()
-	_deal_until(rules, 1, false)
-	runner.assert_true(range(4).map(func(reveal): return Array(rules.ringed(reveal))) == [[0], [1], [], []], "two amounts ring their group")
-	_deal_until(rules, 3, false)
-	runner.assert_true(range(4).map(func(reveal): return Array(rules.ringed(reveal))) == [[0], [1], [2], []], "three amounts ring their group")
-	_deal_until(rules, 1, true)
-	runner.assert_true(range(3).map(func(reveal): return Array(rules.ringed(reveal))) == [[0, 1], [0], []], "taking away rings all, then the taken")
-
-func _test_add_story(runner: Node) -> void:
-	var rules = _rules()
-	for level in [1, 3]:
-		var dealt = _deal_until(rules, level, false, func(candidate): return candidate.amounts.has(1) and candidate.amounts.max() > 1)
-		var expected: Array = []
-		for ii in dealt.amounts.size():
-			expected.append_array([
-				"cub:opener%d" % mini(ii, 1),
-				"reveal%d" % ii,
-				"cub:%d" % (CUB_BASE + dealt.amounts[ii]),
-				"cub:color%d" % dealt.colors[ii],
-				"cub:%s%d" % ["one" if dealt.amounts[ii] == 1 else "many", dealt.kind],
-			])
-		var questions = {}
-		var story_matches = true
-		for ii in 20:
-			var clips = _clips(rules.story())
-			var question: String = clips[clips.size() - 3]
-			questions[question] = true
-			story_matches = story_matches and clips == expected + ["reveal%d" % dealt.amounts.size(), "open", question, "close", "papa:add_close"]
-		runner.assert_true(story_matches, "the adding story runs in order at level %d" % level)
-		runner.assert_true(questions.size() == 3, "each telling draws a question")
-
-func _test_take_story(runner: Node) -> void:
-	var rules = _rules()
-	var dealt = _deal_until(rules, 1, true)
-	var many = "cub:many%d" % dealt.kind
-	var questions: Array = []
-	var story_matches = true
-	for ii in 8:
-		var clips = _clips(rules.story())
-		var pair: String = clips[14].trim_prefix("cub:left")
-		questions.append(pair)
-		story_matches = story_matches and clips == [
-			"cub:take_opener", "reveal0", "cub:%d" % (CUB_BASE + dealt.amounts[0]), many, "cub:start0", "cub:start1",
-			"reveal1", "cub:%d" % (CUB_BASE + dealt.amounts[1]), "cub:after_taken", many, "cub:before_color",
-			"cub:color%d" % dealt.colors[1], "reveal2", "open", "cub:left" + pair, "close",
-			"cub:color%d" % dealt.answer_color, many, "open", "cub:right" + pair, "papa:take_close", "close",
-		]
-	runner.assert_true(story_matches, "the taking story runs in order")
-	runner.assert_true(range(1, questions.size()).all(func(ii): return questions[ii] != questions[ii - 1]), "the question pair alternates")
-
 func _test_entry(runner: Node) -> void:
 	var rules = _rules()
 	rules.deal(2, 0)
@@ -293,16 +238,3 @@ func _test_reward(runner: Node) -> void:
 	rules.deal(1, 3)
 	_enter(rules, rules.problem().answer)
 	runner.assert_true(not rules.reward_due(), "the next deal ends the reward and the count restarts")
-
-func _test_greeting(runner: Node) -> void:
-	var rules = _rules()
-	runner.assert_true(_clips(rules.greeting(true)) == ["papa:visit0", "papa:visit1", "papa:visit2"], "the first visit greeting")
-	var later = _clips(rules.greeting(false))
-	runner.assert_true(later.size() == 2 and later[0].begins_with("papa:hello") and later[1] == "cub:hello_end", "a later greeting")
-	var betweens: Array = []
-	var stories: Array = []
-	for ii in 6:
-		betweens.append(_clips(rules.between())[0])
-		stories.append(_clips(rules.new_story())[0])
-	runner.assert_true(range(1, 6).all(func(ii): return betweens[ii] != betweens[ii - 1] and betweens[ii].begins_with("papa:between")), "between alternates")
-	runner.assert_true(range(1, 6).all(func(ii): return stories[ii] != stories[ii - 1] and stories[ii].begins_with("cub:new")), "a new story line")

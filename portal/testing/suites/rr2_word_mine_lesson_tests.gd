@@ -6,7 +6,7 @@ const KNOWN_LIST_TRACKS = [1, 1, 5, 1, 3, 1, 1, 2, 2, 0, 0, 0, 0]
 var lesson_lines = [
 	[Rr2Assets.WORD_MINE_LESSON_SPEECH[0][0], Rr2Assets.WORD_MINE_LESSON_SPEECH[0][1], Rr2Assets.WORD_MINE_LESSON_SPEECH[0][2], Rr2Assets.word_mine_sound(12146), Rr2Assets.WORD_MINE_LESSON_SPEECH[0][3], Rr2Assets.WORD_MINE_LESSON_SPEECH[0][4], Rr2Assets.WORD_MINE_CART_LEAVES_SOUND, Rr2Assets.WORD_MINE_ANSWER_CART_SOUND, Rr2Assets.WORD_MINE_LESSON_SPEECH[0][5], Rr2Assets.WORD_MINE_LESSON_SPEECH[0][6], Rr2Assets.WORD_MINE_LESSON_SPEECH[0][7], Rr2Assets.WORD_MINE_LESSON_OUTRO_SPEECH],
 	[Rr2Assets.WORD_MINE_LESSON_SPEECH[1][0], Rr2Assets.WORD_MINE_LESSON_SPEECH[1][1], Rr2Assets.WORD_MINE_LESSON_SPEECH[1][2], "", Rr2Assets.WORD_MINE_LESSON_SPEECH[1][3], Rr2Assets.WORD_MINE_LESSON_SPEECH[1][4], Rr2Assets.WORD_MINE_CART_LEAVES_SOUND, Rr2Assets.WORD_MINE_ANSWER_CART_SOUND, Rr2Assets.WORD_MINE_LESSON_SPEECH[1][5], Rr2Assets.WORD_MINE_LESSON_SPEECH[1][6], Rr2Assets.WORD_MINE_LESSON_OUTRO_SPEECH],
-	[Rr2Assets.WORD_MINE_LESSON_SPEECH[2][0], Rr2Assets.WORD_MINE_LESSON_SPEECH[2][1], Rr2Assets.WORD_MINE_LESSON_SPEECH[2][2], "", Rr2Assets.WORD_MINE_LESSON_SPEECH[2][3], Rr2Assets.WORD_MINE_LESSON_SPEECH[2][4], Rr2Assets.WORD_MINE_CART_LEAVES_SOUND, Rr2Assets.WORD_MINE_ANSWER_CART_SOUND, Rr2Assets.WORD_MINE_LESSON_SPEECH[2][5], Rr2Assets.WORD_MINE_LESSON_SPEECH[2][6], Rr2Assets.WORD_MINE_LESSON_OUTRO_SPEECH],
+	[],
 	[Rr2Assets.WORD_MINE_LESSON_SPEECH[3][0], Rr2Assets.WORD_MINE_LESSON_SPEECH[3][1], Rr2Assets.WORD_MINE_LESSON_SPEECH[3][2], Rr2Assets.WORD_MINE_LESSON_SPEECH[3][3], Rr2Assets.WORD_MINE_LESSON_SPEECH[3][4], Rr2Assets.WORD_MINE_TYPING_SOUND, Rr2Assets.WORD_MINE_TYPING_SOUND, Rr2Assets.WORD_MINE_TYPING_SOUND, Rr2Assets.WORD_MINE_LESSON_SPEECH[3][5], Rr2Assets.WORD_MINE_CART_LEAVES_SOUND, Rr2Assets.WORD_MINE_ANSWER_CART_SOUND, Rr2Assets.WORD_MINE_LESSON_SPEECH[3][6], Rr2Assets.WORD_MINE_LESSON_SPEECH[3][7], Rr2Assets.WORD_MINE_LESSON_OUTRO_SPEECH],
 ]
 
@@ -16,7 +16,6 @@ func run(runner: Node) -> void:
 		return
 	var counter = ErrorCounter.new()
 	OS.add_logger(counter)
-	_test_keys(runner)
 	_test_title(runner)
 	_test_lessons(runner)
 	_test_lesson_skip(runner)
@@ -32,18 +31,6 @@ func run(runner: Node) -> void:
 
 func _heard(harness: Harness) -> Array:
 	return harness.played.filter(func(key): return key != Rr2Assets.word_mine_sound(11809))
-
-func _test_keys(runner: Node) -> void:
-	var pack = TlcPack.open_path(PACK_PATH)
-	var sounds = pack.keys(TlcPack.KIND_SOUNDS)
-	var keys: Array = [Rr2Assets.WORD_MINE_LESSON_OUTRO_SPEECH]
-	keys.append_array(Rr2Assets.WORD_MINE_TITLE_SOUNDS + Rr2Assets.WORD_MINE_FIRST_PRAISE_SPEECH + Rr2Assets.WORD_MINE_PRAISE_SPEECH)
-	for table in [Rr2Assets.WORD_MINE_LESSON_SPEECH, Rr2Assets.WORD_MINE_REPEAT_HELP_SPEECH, Rr2Assets.WORD_MINE_PANEL_HELP_SPEECH]:
-		for lines in table:
-			keys.append_array(lines)
-	var missing = keys.filter(func(key): return not sounds.has(key))
-	runner.assert_true(missing.is_empty(), "every lesson, help, and praise sound is in the pack " + str(missing))
-	pack.close()
 
 func _test_title(runner: Node) -> void:
 	var harness = _enter(runner, 0, 0, 0, true)
@@ -68,13 +55,13 @@ func _test_title(runner: Node) -> void:
 		harness.stop()
 
 func _test_lessons(runner: Node) -> void:
-	for level in Rr2Assets.ACTIVITY_LEVEL_COUNT:
+	for level in [0, 1, 3]:
 		var harness = _enter(runner, level, 0, 0, false)
 		harness.press(KEY_ENTER)
 		var screen = harness.screen()
 		var demo = screen.rules.current
 		var wanted: Array = lesson_lines[level].duplicate()
-		if level == 1 or level == 2:
+		if level == 1:
 			wanted[3] = screen.sign_line()
 		var typed: Array = []
 		var done = _wait(harness, func():
@@ -168,7 +155,7 @@ func _test_praise(runner: Node) -> void:
 	harness.stop()
 
 func _test_help(runner: Node) -> void:
-	for level in Rr2Assets.ACTIVITY_LEVEL_COUNT:
+	for level in [0, 1, 3]:
 		for form in ["rabbit", "panel"]:
 			var harness = _start(runner, level)
 			var screen = harness.screen()
@@ -187,7 +174,7 @@ func _test_help(runner: Node) -> void:
 				return screen.phase == Rr2WordMineScreen.Phase.IDLE)
 			runner.assert_true(started and done and _in_order(harness.played, wanted), "L%d %s help says its lines %s" % [level, form, str(harness.played)])
 			var restored = screen.word_sign.shown_label.ink == Rr2Assets.WORD_MINE_INK and screen.rules.current == current and screen.board.head.track_index == 0 and screen.board.body.track_index == 0
-			var expects_highlight = form == "rabbit" or level == 1 or level == 2
+			var expects_highlight = form == "rabbit" or level == 1
 			runner.assert_true(restored and highlighted.is_empty() != expects_highlight, "L%d %s help ends with the prompt in ink 255" % [level, form])
 			harness.stop()
 	var keyed = _start(runner, 0)

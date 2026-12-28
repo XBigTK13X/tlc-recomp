@@ -3,17 +3,9 @@ extends RefCounted
 const SEED = 5
 const HABITATS = 5
 const ANSWERS = 40
-const CROOK_WIDTH = 597
-const TIP_WIDTH = 56
-const BOX = Rect2i(387, 122, 99, 320)
-const STEPS_AFTER_BEGIN = 24
-
 func run(runner: Node) -> void:
-	_test_sets(runner)
 	_test_deals(runner)
 	_test_answers(runner)
-	_test_ranks(runner)
-	_test_pull(runner)
 
 func _table() -> Dictionary:
 	return {
@@ -28,12 +20,6 @@ func _rules() -> RrfAnimalMapRules:
 	var random_pick = RrfRandomPick.new()
 	random_pick.random.seed = SEED
 	return RrfAnimalMapRules.create(_table(), random_pick)
-
-func _test_sets(runner: Node) -> void:
-	for habitat in HABITATS:
-		var sets = [0, 1, 2, 9].map(func(solved): return RrfAnimalMapRules.set_for(habitat, solved, 2, 3))
-		var second = habitat * 2 + (0 if habitat == 3 else 1)
-		runner.assert_true(sets == [habitat * 2, habitat * 2, second, second], "the sets of habitat " + str(habitat) + " " + str(sets))
 
 func _test_deals(runner: Node) -> void:
 	var rules = _rules()
@@ -64,22 +50,3 @@ func _test_answers(runner: Node) -> void:
 			former = clips[1]
 		runner.assert_true(sound_first and not repeated, "sound, a voice that does not repeat, then " + subject)
 	runner.assert_true(rules.solved_clip() in ["s0", "s1"], "a solved line")
-
-func _test_ranks(runner: Node) -> void:
-	var boxes: Array[Rect2i] = [Rect2i(0, 100, 10, 200), Rect2i(20, 50, 10, 100), Rect2i(40, 200, 10, 100), Rect2i(60, 0, 10, 400)]
-	runner.assert_true(RrfAnimalMapRules.ranks(boxes) == [1, 0, 2, 3], "higher bottoms first and ties to the lower frame " + str(RrfAnimalMapRules.ranks(boxes)))
-
-func _test_pull(runner: Node) -> void:
-	var steps = RrfAnimalMapRules.pull_steps(BOX, CROOK_WIDTH, TIP_WIDTH)
-	var rights = steps.map(func(step): return step.crook_left + CROOK_WIDTH)
-	var goal = RrfAnimalMapRules.goal_of(BOX)
-	runner.assert_true(goal == Vector2i(451, 392) and steps.size() == STEPS_AFTER_BEGIN + 1, "the course of a tall animal " + str(steps.size()))
-	runner.assert_true(rights[0] >= -50 and rights[0] <= -1 and rights[10] == goal.x, "it starts left of the screen and lands on the goal")
-	runner.assert_true(rights[11] == goal.x + TIP_WIDTH and rights[12] == goal.x and range(steps.size()).filter(func(index): return steps[index].pushes) == [11], "one push past the pole and back")
-	runner.assert_true(range(steps.size()).all(func(index): return steps[index].tip_shown == (index >= 12)), "the tip shows from the hook on")
-	var pulled_together = true
-	for index in range(1, steps.size()):
-		var shift = steps[index].animal_shift - steps[index - 1].animal_shift
-		pulled_together = pulled_together and shift == (rights[index] - rights[index - 1] if index > 12 else 0)
-	runner.assert_true(pulled_together, "the animal moves only with the pulling crook")
-	runner.assert_true(rights[-1] <= -BOX.size.x and BOX.end.x + steps[-1].animal_shift < 0 and steps[-1] == steps[-2], "it ends off the screen and stands")

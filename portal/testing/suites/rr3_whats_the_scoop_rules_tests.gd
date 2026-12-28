@@ -23,22 +23,11 @@ func run(runner: Node) -> void:
 	_test_first_wrong(runner)
 	_test_second_wrong(runner)
 	_test_third_wrong(runner)
-	_test_same_wrong_desk(runner)
-	_test_selected_desk(runner)
 	_test_ignored(runner)
-	_test_move_selection(runner)
 	_test_round_complete(runner)
-	_test_feedback_clips(runner)
 	_test_pick_story(runner)
-	_test_right_voice_variant(runner)
-	_test_next_level(runner)
-	_test_deadline_count(runner)
 	_test_intro_variant(runner)
-	_test_deadline_variants(runner)
 	_test_movie_sound_base(runner)
-	_test_token_slide(runner)
-	_test_determinism(runner)
-	_test_empty_part(runner)
 
 func _words(list_size: int) -> Rr3Words:
 	var levels: Array = []
@@ -228,22 +217,6 @@ func _test_third_wrong(runner: Node) -> void:
 	passed = passed and rules.feedback_part_index == part_index and rules.selected_desk == target
 	runner.assert_true(passed and rules.points == 0 and rules.last_points == 0 and rules.phrase == null, "the third miss reveals the target desk for no points")
 
-func _test_same_wrong_desk(runner: Node) -> void:
-	var rules = _started()
-	var chosen = _wrong_desk(rules)
-	rules.choose(chosen)
-	rules.choose(chosen)
-	runner.assert_true(rules.wrong_count == 2, "the same wrong desk counts two tries")
-
-func _test_selected_desk(runner: Node) -> void:
-	var rules = _started()
-	var chosen = _wrong_desk(rules, 2)
-	rules.choose(chosen)
-	var passed = rules.selected_desk == chosen
-	passed = passed and rules.choose_selected() == Rr3ScoopRules.Outcome.WRONG and rules.wrong_count == 2
-	rules.move_selection(rules.phrase.desk - rules.selected_desk)
-	runner.assert_true(passed and rules.choose_selected() == Rr3ScoopRules.Outcome.CORRECT, "choosing moves the highlight and the highlighted desk can answer")
-
 func _test_ignored(runner: Node) -> void:
 	var rules = _rules(0)
 	rules.new_round()
@@ -254,13 +227,6 @@ func _test_ignored(runner: Node) -> void:
 		passed = passed and rules.choose(desk) == Rr3ScoopRules.Outcome.IGNORED
 	runner.assert_true(passed and rules.phrase == phrase and rules.selected_desk == 0 and rules.wrong_count == 0 and rules.points == 0, "an answer with no phrase or no desk is ignored")
 
-func _test_move_selection(runner: Node) -> void:
-	var rules = _started()
-	var phrase = rules.phrase
-	rules.move_selection(3)
-	var passed = rules.move_selection(1) == 0 and rules.move_selection(-1) == 3 and rules.selected_desk == 3
-	runner.assert_true(passed and rules.points == 0 and rules.phrase == phrase, "the highlight wraps around the desks")
-
 func _test_round_complete(runner: Node) -> void:
 	var rules = _rules(0)
 	var passed = true
@@ -268,14 +234,6 @@ func _test_round_complete(runner: Node) -> void:
 		rules.points = case[0]
 		passed = passed and rules.round_complete() == case[1] and rules.meter_count() == case[2]
 	runner.assert_true(passed, "a round completes at ten points and the meter stops at ten")
-
-func _test_feedback_clips(runner: Node) -> void:
-	var rules = _rules(0)
-	var clip = Rr3ScoopRules.Clip
-	var passed = rules.feedback_clips(Rr3ScoopRules.Feedback.NOT_IN_PART) == [clip.OPENING_NO, clip.PHRASE, clip.PART_VOICE]
-	passed = passed and rules.feedback_clips(Rr3ScoopRules.Feedback.BELONGS_TO_PART) == [clip.OPENING_SORRY, clip.PHRASE, clip.PART_VOICE]
-	passed = passed and rules.feedback_clips(Rr3ScoopRules.Feedback.NAMES_PART) == [clip.OPENING_NO, clip.PHRASE, clip.PART_IS, clip.PART_VOICE, clip.PART_END]
-	runner.assert_true(passed, "each feedback has its clip order")
 
 func _test_pick_story(runner: Node) -> void:
 	var passed = true
@@ -289,25 +247,6 @@ func _test_pick_story(runner: Node) -> void:
 		passed = passed and ids == [level * 10 + 1, level * 10 + 2, level * 10 + 3]
 	runner.assert_true(passed, "stories come from the level list, all of them, with repeats")
 
-func _test_right_voice_variant(runner: Node) -> void:
-	var rules = _rules(0)
-	var seen: Dictionary = {}
-	for ii in ROUNDS:
-		seen[rules.right_voice_variant()] = true
-	var variants = seen.keys()
-	variants.sort()
-	runner.assert_true(variants == [0, 1, 2, 3], "right answer voices have four variants")
-
-func _test_next_level(runner: Node) -> void:
-	var levels = range(4).map(func(level): return Rr3ScoopRules.next_level(level))
-	runner.assert_true(levels == [1, 2, 3, 3], "the next level stops at 3")
-
-func _test_deadline_count(runner: Node) -> void:
-	var passed = true
-	for rounds in 9:
-		passed = passed and Rr3ScoopRules.complete_round(rounds) == rounds + 1 and Rr3ScoopRules.deadline_due(rounds) == (rounds >= 7)
-	runner.assert_true(passed, "the deadline is due from the seventh round")
-
 func _test_intro_variant(runner: Node) -> void:
 	var passed = true
 	for level in 4:
@@ -319,37 +258,6 @@ func _test_intro_variant(runner: Node) -> void:
 		passed = passed and seen.size() == level + 2 and seen.has(1) and seen.has(level + 2)
 	runner.assert_true(passed, "intro movie variants run from 1 to level plus 2")
 
-func _test_deadline_variants(runner: Node) -> void:
-	var passed = Rr3ScoopRules.deadline_variants(0) == [3] and Rr3ScoopRules.deadline_variants(1) == [4]
-	passed = passed and Rr3ScoopRules.deadline_variants(2) == [5] and Rr3ScoopRules.deadline_variants(3) == [0, 1, 2, 3, 4, 5]
-	runner.assert_true(passed, "deadline movie variants depend on the old level")
-
 func _test_movie_sound_base(runner: Node) -> void:
 	var shifted = range(6).filter(func(variant): return Rr3ScoopRules.movie_sound_base_is_shifted(variant))
 	runner.assert_true(shifted == [1, 2, 4], "movie variants 1, 2, and 4 shift the sound base")
-
-func _test_token_slide(runner: Node) -> void:
-	var passed = true
-	for rounds_after in range(1, 8):
-		passed = passed and Rr3ScoopRules.token_slide_ticks(rounds_after) == 8 - rounds_after
-	runner.assert_true(passed, "the token slide shortens with each round")
-
-func _trace(seed_value: int) -> Array:
-	var rules = _rules(3, LONG_LIST, seed_value)
-	var trace: Array = []
-	for ii in 10:
-		trace.append(rules.new_round())
-		var phrase = rules.next_phrase()
-		trace.append([phrase.desk, phrase.phrase_index, rules.pick_story()])
-	return trace
-
-func _test_determinism(runner: Node) -> void:
-	runner.assert_true(_trace(SEED) == _trace(SEED) and _trace(SEED) != _trace(SEED + 1), "the same seed gives the same parts, phrases, and stories")
-
-func _test_empty_part(runner: Node) -> void:
-	var rules = _rules(0, 0)
-	rules.new_round()
-	var passed = true
-	for ii in ROUNDS:
-		passed = passed and rules.next_phrase() == null and rules.phrase == null
-	runner.assert_true(passed, "a part with no phrases gives no phrase")

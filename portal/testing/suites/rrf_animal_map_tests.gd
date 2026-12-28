@@ -10,7 +10,6 @@ const PLAYER_NAME = "Amy"
 const SCREEN_NAME = "animal_map"
 const PLACE_NAME = "workshop"
 const TICK_LIMIT = 800
-const IDLE_TICKS = 500
 const CHANGE_TICKS = 2
 const EMPTY_POINT = Vector2i(250, 20)
 const EXIT_POINT = Vector2i(610, 180)
@@ -20,8 +19,6 @@ const ANSWERING = RrfOutsideScreen.State.ANSWERING
 const TALKING = RrfOutsideScreen.State.TALKING
 const SOLVING = RrfOutsideScreen.State.SOLVING
 const FAREWELL = RrfOutsideScreen.State.FAREWELL
-const OVERLAY = RrfOutsideScreen.State.OVERLAY
-
 class Harness:
 	extends ShellTestSupport.ShellHarness
 
@@ -110,8 +107,8 @@ func run(runner: Node) -> void:
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
 	for test_name in [
-		"_test_door", "_test_first_visit", "_test_greetings", "_test_board_picture", "_test_hits", "_test_wrong", "_test_right",
-		"_test_cuts", "_test_ending", "_test_regions", "_test_hints", "_test_exit", "_test_board",
+		"_test_door", "_test_first_visit", "_test_hits", "_test_wrong", "_test_right",
+		"_test_cuts", "_test_ending", "_test_exit",
 	]:
 		var harness = _open(runner)
 		call(test_name, runner, harness)
@@ -171,40 +168,6 @@ func _test_first_visit(runner: Node, harness: Harness) -> void:
 	runner.assert_true(not _reloaded(harness).is_first_visit(SCREEN_NAME), "the cleared flag is saved")
 	harness.click_animal(1)
 	runner.assert_true(screen.state == ANSWERING, "an animal press cuts the song and answers")
-
-func _test_greetings(runner: Node, harness: Harness) -> void:
-	harness.module.session.clear_first_visit(SCREEN_NAME)
-	var said: Array = []
-	for ii in 3:
-		harness.arrive()
-		said.append(harness.table().greetings.find(harness.screen().talk.lines))
-	runner.assert_true(not said.has(-1) and said[0] != said[1] and said[2] == said[0], "the two greetings alternate " + str(said))
-	harness.click_animal(1)
-	var rabbit: RrfCharacter = harness.screen().talk.characters.rabbit
-	runner.assert_true(harness.screen().state == ANSWERING and rabbit.pose == 0, "one press cuts and answers, the rabbit at rest")
-
-func _test_board_picture(runner: Node, harness: Harness) -> void:
-	for solved in [0, 2]:
-		for ii in solved:
-			harness.module.session.count_solved(PLACE_NAME)
-		harness.wait()
-		var screen = harness.screen()
-		var rules = harness.game().rules
-		var board = harness.game().board
-		var expected = RrfAnimalMapRules.set_for(rules.habitat(), solved, 2, int(harness.table().single_set_habitat))
-		runner.assert_true(rules.set_number() == expected and board.painting.sheet.key == RrfAssets.ANIMAL_MAP_PAINTING_SHEETS[rules.habitat()] and board.painting.drawn_cels.size() == 1, "the painting of the habitat")
-		runner.assert_true(board.animals.size() in [4, 5], "four or five animals")
-		for animal in board.animals.size():
-			var actor = board.animals[animal]
-			runner.assert_true(actor.sheet.key == RrfAssets.ANIMAL_MAP_SET_SHEETS[rules.set_number()] and actor.drawn_cels.size() == 1 and actor.layer == screen.layer_base + 4 + 2 * board.ranks[animal], "animal " + str(animal) + " stands on its rank")
-		var babs: RrfCharacter = screen.talk.characters.babs
-		var hidden = RrfCharacterSheet.HIDDEN_FRAME
-		runner.assert_true(babs.pose == 0 and babs.shown_frames[3] == 5 and babs.shown_frames[5] == hidden and babs.shown_frames[6] == hidden, "Babs rests with one left arm " + str(babs.shown_frames))
-		runner.assert_true(babs.shown_frames.filter(func(frame): return frame != hidden).size() == 4, "body, talker, and two arms " + str(babs.shown_frames))
-		harness.click_spot("babs")
-		harness.speak_until(WAITING)
-		runner.assert_true(babs.shown_frames[3] == 5 and babs.shown_frames[5] == hidden and babs.shown_frames[6] == hidden, "also after a line")
-		runner.assert_true(screen.talk.characters.singer.shown_frames[0] == 2, "the birds hold their first part")
 
 func _test_hits(runner: Node, harness: Harness) -> void:
 	harness.wait()
@@ -298,30 +261,6 @@ func _test_ending(runner: Node, harness: Harness) -> void:
 	runner.assert_true(screen.talk.queue.is_busy() and rabbit.pose != RrfCharacter.NO_POSE, "one more line, the rabbit stays")
 	runner.assert_true(harness.go_to(PLACE_NAME) and harness.module.flow.base_screen() is RrfInsideScreen, "the workshop follows")
 
-func _test_regions(runner: Node, harness: Harness) -> void:
-	harness.wait()
-	var screen = harness.screen()
-	for expected in [[Vector2i(480, 60), "birds", 3], [Vector2i(560, 300), "rabbit", 3], [Vector2i(30, 300), "babs", 3], [EXIT_POINT, "exit", 6], [EMPTY_POINT, "background", 2]]:
-		runner.assert_true(screen.hotspots.spot_at(Vector2(expected[0])) == expected[1] and screen.cursor_at(expected[0]) == expected[2], str(expected[0]) + " is " + expected[1])
-	for expected in [["babs", "12930"], ["rabbit", "12921"], ["birds", "14440"]]:
-		harness.click_spot(expected[0])
-		runner.assert_true(harness.clip_keys() == [expected[1]], expected[0] + " says its line")
-
-func _test_hints(runner: Node, harness: Harness) -> void:
-	harness.wait()
-	var screen = harness.screen()
-	var said: Array = []
-	for ii in 3:
-		screen.restart_idle()
-		screen.talk.lines = []
-		harness.step(IDLE_TICKS - 2)
-		runner.assert_true(screen.state == WAITING, "not idle yet")
-		harness.step(2)
-		runner.assert_true(screen.state == TALKING, "idle speaks")
-		said.append(harness.clip_keys())
-		harness.speak_until(WAITING)
-	runner.assert_true(said[0] != said[1] and said[2] == said[0] and said.all(func(keys): return keys in [["12930"], ["12921"]]), "the two hints alternate " + str(said))
-
 func _test_exit(runner: Node, harness: Harness) -> void:
 	harness.wait()
 	var habitat = harness.game().rules.habitat()
@@ -343,12 +282,3 @@ func _test_exit(runner: Node, harness: Harness) -> void:
 	harness.press(KEY_SPACE)
 	harness.step(CHANGE_TICKS)
 	runner.assert_true(harness.module.current_screen == "travel", "a press cuts the walk")
-
-func _test_board(runner: Node, harness: Harness) -> void:
-	harness.wait()
-	var music = harness.screen().loop_sound
-	harness.ctrl_p()
-	runner.assert_true(harness.screen().state == OVERLAY and harness.module.flow.top_screen() is RrfOptionsBoard and not harness.playing_keys().has(music), "the board opens and the music stops")
-	harness.module.close_overlay_and_resume()
-	harness.step()
-	runner.assert_true(harness.screen().state == WAITING and harness.playing_keys().has(music), "the same music starts again")

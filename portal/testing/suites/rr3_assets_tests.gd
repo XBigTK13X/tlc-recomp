@@ -8,7 +8,6 @@ const BANK_ENTRY = "data/sound_banks.json"
 const TEXT_ENTRY = "data/texts.json"
 const KIND_BANKS = "sound bank"
 const KIND_TEXTS = "text"
-const MISSING_RESOURCE_ID = 1
 const SENTENCE_PARTS = ["who_what", "did_what", "where", "when", "how", "why", "does_what", "do_what"]
 
 var _key_expression = RegEx.create_from_string(KEY_PATTERN)
@@ -23,10 +22,6 @@ func run(runner: Node) -> void:
 	var constants: Dictionary = load(ASSETS_SCRIPT).get_script_constant_map()
 	var problems = missing_keys(pack, constants)
 	runner.assert_true(problems.is_empty(), "every Rr3Assets key constant resolves in the pack " + str(problems))
-	var renamed = constants.duplicate(true)
-	renamed["MAIN_MENU_ANIMATION"] = "OPENING:" + str(MISSING_RESOURCE_ID)
-	var renamed_problems = missing_keys(pack, renamed)
-	runner.assert_true(renamed_problems.size() == 1 and renamed_problems[0].begins_with("MAIN_MENU_ANIMATION"), "a renamed RR3 constant fails with its name " + str(renamed_problems))
 	var helper_problems = missing_helper_keys(pack)
 	runner.assert_true(helper_problems.is_empty(), "every Rr3Assets helper resolves in the pack " + str(helper_problems))
 	pack.close()

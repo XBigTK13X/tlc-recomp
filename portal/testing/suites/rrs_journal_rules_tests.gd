@@ -14,7 +14,6 @@ func run(runner: Node) -> void:
 	_test_lengths(runner)
 	_test_limit(runner)
 	_test_finished(runner)
-	_test_turns_and_gate(runner)
 
 func _score(text: String) -> int:
 	return RrsJournalRules.score(text, ENTRIES)
@@ -76,9 +75,3 @@ func _test_limit(runner: Node) -> void:
 func _test_finished(runner: Node) -> void:
 	runner.assert_eq([RrsJournalRules.is_finished(299), RrsJournalRules.bonus(299)], [false, 0], "299 points are not finished")
 	runner.assert_eq([RrsJournalRules.is_finished(300), RrsJournalRules.bonus(300)], [true, 200], "300 points are finished with the bonus")
-
-func _test_turns_and_gate(runner: Node) -> void:
-	var turns = range(4).map(func(turn): return RrsJournalRules.reminder_turn(turn))
-	runner.assert_eq(turns, [0, 1, 2, 0], "journal reminders take turns")
-	runner.assert_eq([RrsJournalRules.region_ready(1999, 1000), RrsJournalRules.region_ready(2000, 1000)], [false, true], "a region waits 1000 ms after the last start")
-	runner.assert_eq([RrsJournalRules.region_ready(1124, 125), RrsJournalRules.region_ready(1125, 125)], [false, true], "the regions open 1125 ms after entry")

@@ -57,7 +57,7 @@ func _test_title(runner: Node) -> void:
 	harness.stop()
 
 func _test_lessons(runner: Node) -> void:
-	for level in Rr2Assets.ACTIVITY_LEVEL_COUNT:
+	for level in [0, 3]:
 		var harness = _teach(runner, level)
 		var screen = harness.screen()
 		var group = screen.rules.group

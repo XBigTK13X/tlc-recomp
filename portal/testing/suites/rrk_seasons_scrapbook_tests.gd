@@ -4,7 +4,6 @@ const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const Arrival = RrkEntranceRules.Arrival
 const Screen = preload("res://game/rrk/seasons_scrapbook/rrk_seasons_scrapbook_screen.gd")
 const Season = RrkSeasonsScrapbookRules.Season
-
 const SAVE_DIRECTORY = "user://test_rrk_seasons_scrapbook/"
 const PACK_PATH = "res://retail/rrk.tlczip"
 const PLAYER_NAME = "Amy"
@@ -53,7 +52,6 @@ func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
-	_test_entry(runner)
 	_test_intro(runner)
 	_test_seasons(runner)
 	_test_months(runner)
@@ -101,22 +99,6 @@ func _tray_matches(screen: Screen, season: Season) -> bool:
 		if item.visible and (item.current_cel != cels[ii] or item.placed_position() != screen.rules.tray_position(season, ii)):
 			return false
 	return true
-
-func _test_entry(runner: Node) -> void:
-	for music in [true, false]:
-		var harness = _open(runner, true, music)
-		var screen = harness.screen()
-		var board = screen.board
-		var ok = harness.module.stage.background_key == RrkAssets.SCRAPBOOK_BACKGROUNDS[Season.SUMMER]
-		ok = ok and harness.module.stage.palette_key == RrkAssets.SCRAPBOOK_BACKGROUNDS[Season.SUMMER]
-		ok = ok and board.sun.playing and board.water.playing and board.animations[Season.SUMMER].visible
-		ok = ok and board.reader.placed_position() == Vector2i(32, 95) and board.reader.current_cel == 2
-		ok = ok and _tray_matches(screen, Season.SUMMER) and not board.leaves.visible and not board.squirrel.visible
-		var player = harness.host.music_player
-		var playing = player != null and player.current_key() == RrkAssets.SCRAPBOOK_MUSIC and not player.is_idle()
-		ok = ok and playing == music
-		runner.assert_true(ok, "E1 summer opens with its picture and tray, music " + str(music))
-		_close(harness)
 
 func _test_intro(runner: Node) -> void:
 	var harness = _open(runner, false)

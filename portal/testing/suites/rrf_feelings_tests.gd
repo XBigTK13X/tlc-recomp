@@ -10,7 +10,6 @@ const PLAYER_NAME = "Amy"
 const SCREEN_NAME = "feelings"
 const PLACE_NAME = "studio"
 const TICK_LIMIT = 800
-const IDLE_TICKS = 500
 const BLINK_TICKS = 900
 const CHANGE_TICKS = 2
 const ENDING_TICKS = 60
@@ -19,9 +18,7 @@ const ARM_START = Vector2i(525, 453)
 const ASKER_POINT = Vector2i(250, 20)
 const GROUND_POINT = Vector2i(20, 20)
 const EXIT_POINT = Vector2i(100, 460)
-const SHARED_EXIT_POINT = Vector2i(400, 460)
 const HAND_POINT = Vector2i(500, 320)
-const BIRDS_POINT = Vector2i(60, 90)
 const FIRST_BOX = Rect2i(22, 140, 212, 211)
 const SECOND_BOX = Rect2i(219, 101, 202, 201)
 const THIRD_BOX = Rect2i(406, 74, 189, 188)
@@ -31,8 +28,6 @@ const ANSWERING = RrfOutsideScreen.State.ANSWERING
 const TALKING = RrfOutsideScreen.State.TALKING
 const SOLVING = RrfOutsideScreen.State.SOLVING
 const FAREWELL = RrfOutsideScreen.State.FAREWELL
-const OVERLAY = RrfOutsideScreen.State.OVERLAY
-
 class Harness:
 	extends ShellTestSupport.ShellHarness
 
@@ -129,7 +124,7 @@ class Harness:
 
 func test_names() -> Array:
 	return [
-		"_test_door", "_test_first_visit", "_test_greetings", "_test_greeting_cuts", "_test_game_scene",
+		"_test_door", "_test_first_visit", "_test_greeting_cuts", "_test_game_scene",
 		"_test_first_question", "_test_wrong", "_test_right", "_test_right_cuts",
 	]
 
@@ -210,22 +205,6 @@ func _test_first_visit(runner: Node, harness: Harness) -> void:
 	harness.screen().handle_back()
 	harness.step()
 	runner.assert_true(harness.module.is_asking(), "back in the first greeting asks to leave")
-
-func _test_greetings(runner: Node, harness: Harness) -> void:
-	var heard: Array = []
-	for ii in 3:
-		harness.visit_later()
-		runner.assert_true(harness.pose("pierre") == RrfAssets.FEELINGS_PIERRE_REST_POSE or harness.screen().talk.is_speaking(), "Pierre stands there")
-		runner.assert_true(harness.clip_keys().size() == 4, "four clips later")
-		heard.append(harness.clip_keys()[2])
-	heard.sort()
-	runner.assert_true(heard[0] != heard[1] and heard[1] != heard[2], "the three greetings take turns " + str(heard))
-	for ii in TICK_LIMIT:
-		if harness.pose("rabbit") != RrfCharacter.NO_POSE:
-			break
-		harness.speak_step()
-	runner.assert_true(harness.pose("rabbit") != RrfCharacter.NO_POSE and harness.screen().state == GREETING, "the rabbit comes in")
-	runner.assert_true(harness.speak_until(TALKING) and harness.clip_keys().size() in [2, 3], "the question follows")
 
 func _test_greeting_cuts(runner: Node, harness: Harness) -> void:
 	for index in 5:

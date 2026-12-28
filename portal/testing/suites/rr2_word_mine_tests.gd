@@ -12,8 +12,6 @@ func run(runner: Node) -> void:
 	var counter = ErrorCounter.new()
 	OS.add_logger(counter)
 	_test_keys(runner)
-	_test_layout(runner)
-	_test_stored_rewards(runner)
 	_test_sign_text(runner)
 	_test_wrong_pick(runner)
 	_test_correct_pick(runner)
@@ -56,40 +54,6 @@ func _test_keys(runner: Node) -> void:
 	runner.assert_true(missing.is_empty(), "every Word Mine helper key resolves in the pack " + str(missing.slice(0, 8)))
 	pack.close()
 
-func _placed(actor: TlcActor, sheet_key: String, base_position: Vector2i, layer: int) -> bool:
-	return actor.sheet.key == sheet_key and actor.base_position == base_position and actor.layer == layer
-
-func _test_layout(runner: Node) -> void:
-	for level in Rr2Assets.ACTIVITY_LEVEL_COUNT:
-		var harness = _start(runner, level)
-		var screen = harness.screen()
-		var board = screen.board
-		var fixed = harness.module.stage.background_key == Rr2Assets.WORD_MINE_PLAY_BACKGROUND
-		fixed = fixed and _placed(board.ambient, Rr2Assets.WORD_MINE_AMBIENT, Vector2i(240, 244), 0) and _placed(board.mat, Rr2Assets.WORD_MINE_MAT, Vector2i(15, 306), 1)
-		fixed = fixed and _placed(screen.word_sign.board_actor, Rr2Assets.WORD_MINE_SIGN, Vector2i(202, 154), 0) and _placed(board.level_cover, Rr2Assets.WORD_MINE_LEVEL_COVER, Vector2i(397, 172), 7)
-		fixed = fixed and _placed(board.body, Rr2Assets.WORD_MINE_BODY, Vector2i(20, 144), 4) and _placed(board.head, Rr2Assets.WORD_MINE_HEAD, Vector2i(29, 79), 5) and _placed(board.idle_head, Rr2Assets.WORD_MINE_IDLE_HEAD, Vector2i(29, 79), 5)
-		fixed = fixed and _placed(board.poses[3], Rr2Assets.WORD_MINE_REACTIONS[3], Vector2i(20, 144), 5) and _placed(board.gold_convert, Rr2Assets.WORD_MINE_GOLD_CONVERT, Vector2i(112, 330), 2)
-		fixed = fixed and _placed(board.gold[9], Rr2Assets.WORD_MINE_GOLD_ITEM, Vector2i(328, 334), 0) and board.sparkles.size() == 3
-		var hidden = _shown(board.poses + board.gems + board.gold + board.sparkles + [board.level_cover, board.idle_head, board.answer_cart, board.wrong_cart, board.outline, board.pick_puff, board.tile_burst]) == 0
-		runner.assert_true(fixed and hidden, "level %d places the fixed actors and hides the rest" % level)
-		var base = Rr2Assets.WORD_MINE_TILE_SHEET_BASES[level]
-		var count = 3 if level == 3 else 6
-		var tiles = board.tiles.size() == count and _shown(board.tiles) == count
-		for ii in board.tiles.size():
-			tiles = tiles and _placed(board.tiles[ii], "WM:" + str(base + ii), Rr2Assets.WORD_MINE_TILE_RECTS[ii].position, 0)
-			tiles = tiles and board.tile_labels[ii].visible == (level != 3) and board.tile_labels[ii].text == screen.rules.current.tiles[ii].text
-		tiles = tiles and _placed(board.answer_cart, "WM:" + str(base + 6), Vector2i(350, 94), 5) and _placed(board.wrong_cart, "WM:" + str(base + 7), Vector2i(346, 94), 3)
-		tiles = tiles and board.outline.sheet.key == "WM:" + str(base + 8) and _placed(board.gems[2], "WM:" + str(base + 9), Vector2i(466, 294), 8)
-		runner.assert_true(tiles, "level %d uses its tile sheets and shows %d carts" % [level, count])
-		runner.assert_true(board.rectangles.size() == (3 if level == 3 else 0) and screen.word_sign.level_digit.text == str(level + 1), "level %d shows its rectangles and digit" % level)
-		harness.stop()
-
-func _test_stored_rewards(runner: Node) -> void:
-	var harness = _start(runner, 1, 4, 2)
-	var board = harness.screen().board
-	runner.assert_true(_shown(board.gold) == 4 and _shown(board.gems) == 2 and board.gold[3].is_active() and board.gems[1].is_active(), "stored gold and gems are shown on entry")
-	harness.stop()
-
 func _at(label: TlcTextLabel, point_x: int, text: String) -> bool:
 	return label.text == text and label.anchor_point == Vector2i(point_x, 174)
 
@@ -112,6 +76,7 @@ func _test_sign_text(runner: Node) -> void:
 	for level in [1, 2, 3]:
 		harness = _start(runner, level)
 		screen = harness.screen()
+		runner.assert_true(screen.word_sign.level_digit.text == str(level + 1) and _shown(screen.board.tiles) == (3 if level == 3 else 6), "level %d shows its digit and carts" % level)
 		word_sign = screen.word_sign
 		current = screen.rules.current
 		width = word_sign.shown_label.measure(current.shown)

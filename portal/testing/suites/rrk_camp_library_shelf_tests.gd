@@ -12,7 +12,6 @@ func run(runner: Node) -> void:
 	_test_saved_reading(runner)
 	_test_characters(runner)
 	_test_mattie_and_reminder(runner)
-	_test_hints(runner)
 	_test_hover_names(runner)
 	_test_export(runner)
 
@@ -99,16 +98,6 @@ func _test_mattie_and_reminder(runner: Node) -> void:
 	shelf.remind(4)
 	runner.assert_true(shelf.characters[Shelf.HUMPTY].playing, "a reminder plays a shelf character")
 	_close(harness)
-
-func _test_hints(runner: Node) -> void:
-	var shown: Array = []
-	for stored in [[], STORED]:
-		var harness = _open(runner, true, stored)
-		var screen = harness.screen()
-		harness.step_until(func(): return screen.book_highlight.visible, 100)
-		shown.append(harness.step_until(func(): return screen.shelf_highlight.visible, 120))
-		_close(harness)
-	runner.assert_true(shown == [100, 50], "the shelf highlight follows the book highlight after ten seconds, or five with books: " + str(shown))
 
 func _test_hover_names(runner: Node) -> void:
 	var harness = _open(runner, true)

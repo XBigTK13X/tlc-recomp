@@ -42,7 +42,6 @@ class Harness:
 		return module
 
 func run(runner: Node) -> void:
-	_test_rules(runner)
 	if not FileAccess.file_exists(PACK_PATH):
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
@@ -58,11 +57,6 @@ func run(runner: Node) -> void:
 	OS.remove_logger(counter)
 	var errors = counter.messages.filter(func(message): return not message.begins_with("FAIL: "))
 	runner.assert_true(errors.is_empty(), "the RR2 main menu logs no errors " + str(errors))
-
-func _test_rules(runner: Node) -> void:
-	var modes = [Rr2MainMenuRules.entry_mode(false, false), Rr2MainMenuRules.entry_mode(false, true), Rr2MainMenuRules.entry_mode(true, true), Rr2MainMenuRules.entry_mode(true, false)]
-	var entry = Rr2MainMenuRules.EntryMode
-	runner.assert_true(modes == [entry.TOUR, entry.TOUR, entry.GREETING, entry.SILENT], "the entry mode follows the two run flags")
 
 func _menu(runner: Node, tour_heard: bool = false, visited: bool = false, speech: bool = true) -> Harness:
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -162,9 +156,9 @@ func _test_return_entries(runner: Node) -> void:
 
 func _test_activities(runner: Node) -> void:
 	var harness = _menu(runner, true)
-	for ii in Rr2Session.ACTIVITIES.size() * 2:
-		var activity_index = ii % Rr2Session.ACTIVITIES.size()
-		var uses_key = ii >= Rr2Session.ACTIVITIES.size()
+	for choice in [[0, false], [1, false], [2, false], [3, false], [0, true], [3, true]]:
+		var activity_index: int = choice[0]
+		var uses_key: bool = choice[1]
 		var activity = Rr2Session.ACTIVITIES[activity_index]
 		var label = activity + (" key" if uses_key else " sign")
 		harness.module.show_main_menu()

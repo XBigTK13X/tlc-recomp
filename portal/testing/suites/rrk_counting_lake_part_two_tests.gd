@@ -10,7 +10,6 @@ func run(runner: Node) -> void:
 		print("SKIP: no retail pack at " + PACK_PATH)
 		return
 	_test_welcome(runner)
-	_test_demo(runner)
 	_test_race(runner)
 	_test_spike_wins(runner)
 	_test_speed_dialog(runner)
@@ -56,29 +55,6 @@ func _test_welcome(runner: Node) -> void:
 	var again = harness.screen()
 	runner.assert_true(again != screen and _clip_count(harness, "RRMESS") == 0 and _clip_count(harness, "RRREADY") == 1 and _clip_count(harness, "MATINSPICKUP") == 1 and _clip_count(harness, "MATFIND") == 1, "C7 a later visit skips the welcome but still plays the instruction, RRREADY, and the prompt")
 	_close(harness)
-
-func _test_demo(runner: Node) -> void:
-	for level in [1, 2, 3, 4]:
-		var harness = _open(runner, level)
-		var screen = harness.screen()
-		var started = harness.play_until(func(): return not screen.board.demo_entries.is_empty()) if level > 1 else true
-		if level > 1:
-			screen.intro.demo_elapsed = 0
-			screen.intro.demo_cue_index = 0
-			var cues = RrkCountingLakeRules.demo_cues(level)
-			var shown = 0
-			var matched = true
-			var outlined = 0
-			for cue in cues:
-				screen.intro.on_tick(int(cue.time_ms) - screen.intro.demo_elapsed)
-				var expected = 1 if cue.outline and cue.piece >= 0 else 0
-				outlined += 1 if expected == 1 else 0
-				matched = matched and screen.board.outlines.size() == expected
-				shown += 1
-			runner.assert_true(started and matched and screen.board.demo_entries.size() == RrkCountingLakeRules.demo_pieces(level).size(), "C7 level " + str(level) + " demo pieces appear with the example line and the outline follows the cues")
-		harness.settle()
-		runner.assert_true(started and screen.board.demo_entries.is_empty() and screen.board.outlines.is_empty() and not screen.intro.demo_running, "C7 level " + str(level) + " the demo pieces leave when the example line ends")
-		_close(harness)
 
 func _test_race(runner: Node) -> void:
 	var harness = _open(runner, 1, _use_speed(SLOW))

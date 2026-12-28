@@ -178,7 +178,6 @@ func _ask_for_board() -> void:
 func _wait() -> void:
 	talk.rest()
 	state = State.WAITING
-	restart_idle()
 
 func _finish_speech() -> void:
 	if state == State.GREETING:

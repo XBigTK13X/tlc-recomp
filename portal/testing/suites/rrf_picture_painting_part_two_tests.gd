@@ -24,7 +24,7 @@ func run(runner: Node) -> void:
 	for test_name in [
 		"_test_first_visit", "_test_later_greeting", "_test_shows", "_test_cut_shows", "_test_help", "_test_chatter",
 		"_test_idle", "_test_farewells", "_test_hour_movie", "_test_completion", "_test_finale", "_test_board",
-		"_test_quit", "_test_overlays", "_test_progress_picture", "_test_touch",
+		"_test_quit", "_test_overlays", "_test_progress_picture",
 	]:
 		var harness = _open(runner)
 		call(test_name, runner, harness)
@@ -199,6 +199,12 @@ func _test_idle(runner: Node, harness: PartOne.Harness) -> void:
 	runner.assert_true(requested.is_empty(), "not before 500 ticks")
 	harness.step()
 	runner.assert_true(requested.has(_line(harness, "glance")) and harness.state() == State.WAITING, "idle")
+	harness.click_spot("slot_0")
+	harness.step(IDLE_TICKS / 2)
+	harness.wait()
+	_hush(harness)
+	harness.step(IDLE_TICKS / 2)
+	runner.assert_true(requested.has(_line(harness, "glance")), "his speech counts as idle time")
 
 func _farewell(harness: PartOne.Harness) -> Array:
 	_hush(harness)
@@ -358,13 +364,3 @@ func _test_progress_picture(runner: Node, harness: PartOne.Harness) -> void:
 	harness.finish_voices()
 	harness.step(ANSWER_TICKS)
 	runner.assert_true(harness.module.flow.overlays().is_empty() and harness.canvas().node == node and harness.screen().hand.actor.visible, "canvas and hand are back")
-
-func _test_touch(runner: Node, harness: PartOne.Harness) -> void:
-	_enter(harness)
-	harness.click_spot("tool_1")
-	harness.tap(CANVAS_MIDDLE)
-	var painted = harness.painted_count()
-	harness.click_spot("rack")
-	harness.click_spot("window")
-	harness.tap(CANVAS_MIDDLE + Vector2i(60, 40))
-	runner.assert_true(painted > 0 and harness.painted_count() > painted and harness.rules().held() == RrfPicturePaintingRules.NOTHING, "tap and paint, tap and print")

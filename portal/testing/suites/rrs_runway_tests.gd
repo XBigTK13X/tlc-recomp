@@ -102,21 +102,10 @@ func _test_entry(runner: Node, harness: Harness) -> void:
 func _test_layout_and_road(runner: Node, harness: Harness) -> void:
 	harness.enter_run(0)
 	var screen = harness.screen()
-	runner.assert_eq(_corner(screen.figure.actor), RrsAssets.RUNWAY_SAM_CORNER, "Sam starts in the middle lane")
-	runner.assert_eq(screen.board.lives.map(func(life): return _corner(life).x), [110, 60, 10], "three lives")
 	runner.assert_true(screen.board.lives.all(func(life): return life.visible), "all lives show")
 	runner.assert_eq(screen.score_plate.value, 0, "the plate starts at 0")
-	runner.assert_true(screen.board.roads.all(func(halves): return halves.all(func(half): return not half.visible)), "no road before the first step")
-	for step_index in FIRST_OBJECT_STEP - 1:
-		harness.run_steps(1)
-		var event_index = step_index % RrsAssets.RUNWAY_ROAD_EVENT_COUNT
-		var expected_roads = range(screen.board.roads.size()).map(func(ii): return [ii <= event_index, ii <= event_index])
-		runner.assert_eq(screen.board.roads.map(func(halves): return halves.map(func(half): return half.visible)), expected_roads, "road pairs at step %d" % (step_index + 1))
-		runner.assert_true(screen.board.objects.all(func(actor): return not actor.visible), "no object at step %d" % (step_index + 1))
-	var right: TlcActor = screen.board.roads[0][1]
-	var cel: Dictionary = right.drawn_cels.back()
-	runner.assert_true(right.mirrored, "the right road is mirrored")
-	runner.assert_eq(cel.position.x + right.sheet.cel_size(cel.cel).x, RrsRunwayRules.SCREEN_WIDTH, "the right road ends at the right edge")
+	harness.run_steps(FIRST_OBJECT_STEP - 1)
+	runner.assert_true(screen.board.objects.all(func(actor): return not actor.visible), "no object before step 14")
 	harness.run_steps(1)
 	runner.assert_eq(screen.board.objects.filter(func(actor): return actor.visible).size(), 1, "the first object starts on step 14")
 

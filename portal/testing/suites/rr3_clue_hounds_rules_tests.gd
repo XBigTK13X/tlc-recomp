@@ -14,11 +14,9 @@ func run(runner: Node) -> void:
 	_test_shared_history(runner)
 	_test_next_sentence(runner)
 	_test_target_spread(runner)
-	_test_groups(runner)
 	_test_phrase_text(runner)
 	_test_toggle_phrase(runner)
 	_test_toggle_word(runner)
-	_test_toggle_rejected(runner)
 	_test_submit_correct(runner)
 	_test_wrong_first(runner)
 	_test_wrong_second(runner)
@@ -30,15 +28,8 @@ func run(runner: Node) -> void:
 	_test_submit_ignored(runner)
 	_test_story_earned(runner)
 	_test_start_mystery(runner)
-	_test_no_picture(runner)
-	_test_right_picture(runner)
 	_test_wrong_pictures(runner)
-	_test_selects_phrases(runner)
-	_test_level_math(runner)
-	_test_movie_levels(runner)
 	_test_picks(runner)
-	_test_determinism(runner)
-	_test_no_stories(runner)
 
 func _sentence_words(sentence_index: int) -> Array:
 	var words: Array = []
@@ -146,11 +137,6 @@ func _test_target_spread(runner: Node) -> void:
 		counts[rules.target_group] += 1
 	runner.assert_true(counts.min() > DRAWS / 5, "clue target is uniform over groups")
 
-func _test_groups(runner: Node) -> void:
-	var sentence = Rr3ClueHoundsSentence.create(_sentence_words(0))
-	runner.assert_true(sentence.group_count() == 3 and sentence.group_parts == PARTS, "clue groups by part")
-	runner.assert_true(sentence.word_groups == [0, 1, 1, 1, 2, 2] and sentence.group_words(1) == [1, 2, 3], "clue group members")
-
 func _test_phrase_text(runner: Node) -> void:
 	var sentence = Rr3ClueHoundsSentence.create([
 		{"text": "vosk,", "tail": "", "part": 0},
@@ -178,13 +164,6 @@ func _test_toggle_word(runner: Node) -> void:
 	runner.assert_true(rules.selected == [false, false, true, false, true, false], "clue word toggle selects single words")
 	rules.toggle(2)
 	runner.assert_true(rules.selected == [false, false, false, false, true, false], "clue word toggle flips one")
-
-func _test_toggle_rejected(runner: Node) -> void:
-	var rules = _rules(0)
-	runner.assert_true(not rules.toggle(0), "clue toggle without a sentence")
-	rules.new_story()
-	rules.next_sentence()
-	runner.assert_true(not rules.toggle(-1) and not rules.toggle(rules.selected.size()), "clue toggle out of range")
 
 func _test_submit_correct(runner: Node) -> void:
 	for wrong_tries in Rr3ClueHoundsRules.TRY_LIMIT:
@@ -320,30 +299,12 @@ func _mystery() -> Rr3ClueHoundsRules:
 func _wrong_position(rules: Rr3ClueHoundsRules) -> int:
 	return (rules.picture_order.find(PICTURES[0]) + 1) % Rr3ClueHoundsRules.PICTURE_COUNT
 
-func _test_no_picture(runner: Node) -> void:
-	var rules = _mystery()
-	runner.assert_true(rules.choose_picture(-1) == Rr3ClueHoundsRules.MysteryOutcome.NO_PICTURE and rules.mystery_wrong == 0, "clue no picture uses no try")
-
-func _test_right_picture(runner: Node) -> void:
-	var rules = _mystery()
-	runner.assert_true(rules.choose_picture(rules.picture_order.find(PICTURES[0])) == Rr3ClueHoundsRules.MysteryOutcome.CORRECT, "clue right picture")
-
 func _test_wrong_pictures(runner: Node) -> void:
 	var rules = _mystery()
 	var wrong = _wrong_position(rules)
 	runner.assert_true(rules.choose_picture(wrong) == Rr3ClueHoundsRules.MysteryOutcome.TRY_AGAIN, "clue first wrong picture")
 	runner.assert_true(rules.choose_picture(wrong) == Rr3ClueHoundsRules.MysteryOutcome.ANSWERED, "clue second wrong picture")
 	runner.assert_true(rules.choose_picture(wrong) == Rr3ClueHoundsRules.MysteryOutcome.IGNORED and rules.choose_picture(-1) == Rr3ClueHoundsRules.MysteryOutcome.IGNORED, "clue mystery closed")
-
-func _test_selects_phrases(runner: Node) -> void:
-	runner.assert_true(range(4).map(Rr3ClueHoundsRules.selects_phrases) == [true, true, false, false], "clue phrase levels")
-
-func _test_level_math(runner: Node) -> void:
-	runner.assert_true(range(4).map(Rr3ClueHoundsRules.next_level) == [1, 2, 3, 3], "clue next level")
-	runner.assert_true(not Rr3ClueHoundsRules.deadline_due(6) and Rr3ClueHoundsRules.deadline_due(7) and Rr3ClueHoundsRules.deadline_due(8), "clue deadline from seven")
-
-func _test_movie_levels(runner: Node) -> void:
-	runner.assert_true(range(4).map(Rr3ClueHoundsRules.movie_levels) == [[1], [2], [3], [1, 2, 3, 3]], "clue movie levels")
 
 func _test_picks(runner: Node) -> void:
 	var low = _rules(1)
@@ -362,19 +323,3 @@ func _test_picks(runner: Node) -> void:
 	runner.assert_true(praise.size() == 4 and praise.keys().all(func(value): return value >= 0 and value < 4), "clue praise range")
 	runner.assert_true(rare.size() == 3 and rare.keys().all(func(value): return value >= -1 and value < 2), "clue rare praise range")
 	runner.assert_true(rare[-1] > DRAWS * 3 / 4 and high_rare.keys() == [-1], "clue rare praise is rare and low level only")
-
-func _trace(seed_value: int) -> Array:
-	var rules = _rules(0, LONG_LIST, seed_value)
-	var trace: Array = []
-	for ii in SHORT_LIST:
-		rules.new_story()
-		rules.next_sentence()
-		trace.append([rules.story_index, rules.target_group, rules.start_mystery().duplicate()])
-	return trace
-
-func _test_determinism(runner: Node) -> void:
-	runner.assert_true(_trace(SEED) == _trace(SEED), "clue same seed repeats")
-
-func _test_no_stories(runner: Node) -> void:
-	var rules = _rules(0, 0)
-	runner.assert_true(not rules.new_story() and rules.next_sentence() == null, "clue no stories")

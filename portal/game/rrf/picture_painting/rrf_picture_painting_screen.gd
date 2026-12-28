@@ -67,7 +67,7 @@ func on_tick() -> void:
 		return
 	super()
 	canvas.tick()
-	board.release_arrow()
+	board.step_arrows()
 	talk.tick()
 	if not talk.is_speaking():
 		_finish_speech()
@@ -96,6 +96,7 @@ func set_frozen(frozen: bool) -> void:
 
 func resumed_from_overlay() -> void:
 	restart_idle()
+	_light_slot()
 	refresh_cursor()
 
 func picture_closed() -> void:
@@ -202,9 +203,7 @@ func _step_chatter() -> void:
 		_chatter_ticks = CHATTER_TICKS
 
 func _move(event: InputEventMouse) -> void:
-	var slot = RrfPicturePaintingBoard.number_of(hotspots.spot_at(Vector2(pointer_position)), RrfPicturePaintingBoard.SLOT_SPOT)
-	if state == State.WAITING:
-		board.light(slot)
+	_light_slot()
 	if not canvas.is_stroking:
 		return
 	if event.button_mask & MOUSE_BUTTON_MASK_LEFT == 0:
@@ -213,6 +212,10 @@ func _move(event: InputEventMouse) -> void:
 	canvas.stroke_to(pointer_position)
 	if rules.held() == RrfPicturePaintingRules.ERASER:
 		_play_rub(rules.rub(pointer_position.x))
+
+func _light_slot() -> void:
+	if state == State.WAITING:
+		board.light(RrfPicturePaintingBoard.number_of(hotspots.spot_at(Vector2(pointer_position)), RrfPicturePaintingBoard.SLOT_SPOT))
 
 func _press(button_index: MouseButton) -> void:
 	if state == State.FAREWELL or state == State.PARTING:
@@ -327,14 +330,15 @@ func _use_canvas(is_held: bool) -> void:
 	elif held == RrfPicturePaintingRules.BUCKET:
 		canvas.start_fill(pointer_position)
 		_play_effect(str(_table["fill_sound"]))
+	elif held == RrfPicturePaintingRules.ERASER:
+		var direction = rules.begin_rub(pointer_position.x)
+		if is_held:
+			canvas.begin_stroke(pointer_position)
+			_play_rub(direction)
 	else:
-		canvas.begin_stroke(pointer_position)
-		if held == RrfPicturePaintingRules.ERASER:
-			_play_rub(rules.begin_rub(pointer_position.x))
-		else:
-			_brush_handle = _play_effect(str(_table["brush_sounds"][held]))
-		if not is_held:
-			_end_stroke()
+		_brush_handle = _play_effect(str(_table["brush_sounds"][held]))
+		if is_held:
+			canvas.begin_stroke(pointer_position)
 
 func _end_stroke() -> void:
 	canvas.end_stroke()
@@ -368,7 +372,7 @@ func _cut() -> void:
 
 func _wait() -> void:
 	state = State.WAITING
-	restart_idle()
+	_light_slot()
 	refresh_cursor()
 
 func _ask_for_board() -> void:

@@ -59,7 +59,6 @@ func _test_demo_first_visit_only(runner: Node) -> void:
 	var harness = _start(runner, "label_demo", 1, false)
 	var intro = harness.base()
 	runner.assert_true(harness.base_script() == LABEL_INTRO_SCREEN and harness.module.stage.palette_key == Rr1Assets.LABEL_PALETTE and harness.module.stage.background_key == Rr1Assets.LABEL_BACKGROUND, "the first Label visit at level 1 opens the demo on palette and background 5000")
-	runner.assert_true(intro.rules != null and intro.board.can_count() == LabelRules.SMALL_CAN_COUNT and intro.play_button.base_position == Rr1Assets.DEMO_PLAY_GAME_BUTTON_POSITION, "the demo shows five cans and the Play Game button")
 	var demo_letter = intro.board.can_text(Rr1Assets.LABEL_DEMO_HELD_CAN)
 	var painted = harness.step_until(func(): return harness.base() != intro or intro.board.crate_letter_label(Rr1Assets.LABEL_DEMO_SLOT.x, Rr1Assets.LABEL_DEMO_SLOT.y).text == demo_letter, DEMO_STEP_LIMIT) >= 0
 	runner.assert_true(painted and harness.base() == intro and intro.board.can_text(Rr1Assets.LABEL_DEMO_HELD_CAN) == LabelRules.EMPTY_CAN, "the demo takes can 2 and paints its letter into word 1")

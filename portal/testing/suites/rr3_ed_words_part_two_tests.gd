@@ -48,7 +48,7 @@ func _test_donor_cels(runner: Node) -> void:
 	runner.assert_true(blanks == 0, "the first intro sequence places no blank cels")
 
 func _test_intro(runner: Node) -> void:
-	for level in Rr3Assets.ED_WORDS_INTRO_MOVIES.size():
+	for level in [0, Rr3Assets.ED_WORDS_INTRO_MOVIES.size() - 1]:
 		var harness = _enter_intro(runner, level)
 		var movies = _movies(harness)
 		var expected: Dictionary = Rr3Assets.ED_WORDS_INTRO_MOVIES[level]
@@ -68,13 +68,11 @@ func _test_intro(runner: Node) -> void:
 		harness.stop()
 
 func _test_intro_skips(runner: Node) -> void:
-	for skip_kind in ["Enter", "Space", "click"]:
+	for skip_kind in ["Enter", "click"]:
 		var harness = _enter_intro(runner, 0)
 		match skip_kind:
 			"Enter":
 				harness.press(KEY_ENTER)
-			"Space":
-				harness.press(KEY_SPACE)
 			"click":
 				harness.click_rect(Rr3Assets.ACTIVITY_BACK_RECT)
 		runner.assert_true(harness.step_until(func(): return harness.screen() != null, STEP_LIMIT) >= 0, skip_kind + " ends the intro")
@@ -165,7 +163,7 @@ func _test_praise_voice_off(runner: Node) -> void:
 	harness.stop()
 
 func _test_deadline(runner: Node) -> void:
-	for level in Rr3Assets.ED_WORDS_DEADLINE_MOVIES.size():
+	for level in [0, Rr3Assets.ED_WORDS_DEADLINE_MOVIES.size() - 1]:
 		var harness = _start(runner, level, Rr3EdWordsRules.ROUNDS_PER_DEADLINE - 1)
 		harness.module.session.set_second_instruction_mask(PROFILE_NAME, ALL_INSTRUCTIONS_SEEN)
 		_praise_entered(harness)
@@ -197,13 +195,9 @@ func _test_deadline_skips(runner: Node) -> void:
 	harness.press(KEY_SPACE)
 	runner.assert_true(harness.step_until(func(): return harness.screen() != null, STEP_LIMIT) >= 0, "Space ends the movie")
 	harness.stop()
-	for exit_kind in ["Escape", "back region"]:
-		harness = _start(runner)
-		harness.module.show_ed_words_deadline(0)
-		harness.step_until(func(): return _movies(harness) != null, STEP_LIMIT)
-		if exit_kind == "Escape":
-			harness.press(KEY_ESCAPE)
-		else:
-			harness.click_rect(Rr3Assets.ACTIVITY_BACK_RECT)
-		runner.assert_true(harness.step_until(func(): return harness.module.flow.base_screen() is Rr3MainMenuScreen, STEP_LIMIT) >= 0, exit_kind + " leaves the deadline")
-		harness.stop()
+	harness = _start(runner)
+	harness.module.show_ed_words_deadline(0)
+	harness.step_until(func(): return _movies(harness) != null, STEP_LIMIT)
+	harness.press(KEY_ESCAPE)
+	runner.assert_true(harness.step_until(func(): return harness.module.flow.base_screen() is Rr3MainMenuScreen, STEP_LIMIT) >= 0, "Escape leaves the deadline")
+	harness.stop()

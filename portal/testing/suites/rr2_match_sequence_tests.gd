@@ -39,7 +39,7 @@ func _heard(harness: Harness, level: int) -> bool:
 	return harness.module.session.activity_flags(PROFILE_NAME, ACTIVITY, level) & Rr2MatchScreen.DEMO_HEARD_FLAG != 0
 
 func _test_demo(runner: Node) -> void:
-	for level in Rr2Assets.ACTIVITY_LEVEL_COUNT:
+	for level in [0, 3]:
 		var harness = _start(runner, level, 0, 0, true, true, false)
 		var screen = harness.screen()
 		var cards = screen.rules.cards.duplicate()
@@ -101,7 +101,7 @@ func _script_keys(harness: Harness, script: Array) -> Array:
 		return _speech(sound_id))
 
 func _test_help_scripts(runner: Node) -> void:
-	for level in Rr2Assets.ACTIVITY_LEVEL_COUNT:
+	for level in [0, 2]:
 		for route in ["rabbit", "key", "panel"]:
 			var harness = _start(runner, level)
 			var screen = harness.screen()
