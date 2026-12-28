@@ -2,6 +2,7 @@ extends RefCounted
 
 func run(runner: Node) -> void:
 	_test_gray_cursor(runner)
+	_test_hot_spot_outside_art(runner)
 	_test_hide_show_restore(runner)
 	_test_host_stop(runner)
 
@@ -20,6 +21,18 @@ func _test_gray_cursor(runner: Node) -> void:
 	runner.assert_true(image.get_pixel(0, 0) == Color(0, 0, 0, 1) and image.get_pixel(1, 0) == Color(1, 1, 1, 1), "without a palette a gray cursor keeps its own colors")
 	runner.assert_true(image.get_pixel(2, 0).a == 0.0, "transparent gray pixels stay transparent")
 	runner.assert_true(cursors.hot_spot("gray") == Vector2i(2, 1) and cursors.cursor_size("gray") == Vector2i(3, 2), "hot spot and size come from the arguments")
+
+func _test_hot_spot_outside_art(runner: Node) -> void:
+	var cursors = _cursors()
+	var source = Image.create(3, 2, false, Image.FORMAT_LA8)
+	source.fill(Color(1, 1, 1, 1))
+	cursors.add_cursor("outside", source, Rect2i(0, 0, 3, 2), Vector2i(4, 1))
+	for scale_factor in [1.0, 2.0]:
+		cursors.set_window_scale(scale_factor)
+		var image = cursors.cursor_image("outside")
+		var hot_point = cursors.scaled_hot_spot("outside")
+		runner.assert_true(Rect2i(Vector2i.ZERO, image.get_size()).has_point(hot_point), "the cursor image covers a hot spot past its art at scale %s" % scale_factor)
+		runner.assert_true(image.get_pixelv(hot_point).a == 0.0, "the added cursor area is transparent at scale %s" % scale_factor)
 
 func _test_hide_show_restore(runner: Node) -> void:
 	var cursors = _cursors()

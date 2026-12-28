@@ -51,7 +51,8 @@ func cursor_image(cursor_name: String) -> Image:
 	var entry: Dictionary = _cursors[cursor_name]
 	var source: Image = entry.image
 	var region: Rect2i = entry.region
-	var colored = Image.create(region.size.x, region.size.y, false, Image.FORMAT_RGBA8)
+	var padded_size = region.size.max(entry.hot_spot + Vector2i.ONE)
+	var colored = Image.create(padded_size.x, padded_size.y, false, Image.FORMAT_RGBA8)
 	for row in region.size.y:
 		for column in region.size.x:
 			var sample = source.get_pixel(region.position.x + column, region.position.y + row)
@@ -60,7 +61,7 @@ func cursor_image(cursor_name: String) -> Image:
 			colored.set_pixel(column, row, _color_of(sample))
 	var steps = scale_steps()
 	if steps > 1:
-		colored.resize(region.size.x * steps, region.size.y * steps, Image.INTERPOLATE_NEAREST)
+		colored.resize(padded_size.x * steps, padded_size.y * steps, Image.INTERPOLATE_NEAREST)
 	return colored
 
 func _color_of(sample: Color) -> Color:
