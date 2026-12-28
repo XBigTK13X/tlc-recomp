@@ -2,6 +2,8 @@ extends RefCounted
 
 const TestSupport = preload("res://testing/suites/test_support.gd")
 const WINDOW_SIZES = [Vector2i(1280, 720), Vector2i(1920, 1200), Vector2i(2560, 1600), Vector2i(800, 600)]
+const GAMES_BAR = 72.0
+const BASE_SIZE = Vector2(1280, 720)
 const GAME_PIXEL = Vector2(400, 350)
 
 func run(runner: Node) -> void:
@@ -20,6 +22,7 @@ func run(runner: Node) -> void:
 	_test_keys(runner, host)
 	_test_pause_resume(runner, host)
 	await _test_back_button(runner, host)
+	await _test_games_button(runner)
 	await _test_hint_button(runner)
 	await _test_virtual_keyboard(runner)
 	await _resize_window(runner, WINDOW_SIZES[0])
@@ -39,10 +42,12 @@ func _resize_window(runner: Node, window_size: Vector2i) -> void:
 
 func _expected_window_position(window_size: Vector2i, scaling_mode: String) -> Vector2:
 	var window = Vector2(window_size)
-	var scale_factor = minf(window.x / 512.0, window.y / 384.0)
+	var bar = GAMES_BAR * minf(window.x / BASE_SIZE.x, window.y / BASE_SIZE.y)
+	var scale_factor = minf((window.x - bar) / 512.0, window.y / 384.0)
 	if scaling_mode == Portal.Settings.SCALING_MODE_INTEGER:
 		scale_factor = maxf(1.0, floorf(scale_factor))
 	var offset = (window - Vector2(512, 384) * scale_factor) * 0.5
+	offset.x = maxf(offset.x, bar)
 	return offset + (GAME_PIXEL + Vector2(0.5, 0.5)) * scale_factor
 
 func _test_click_mapping(runner: Node, host: Node, window_size: Vector2i, scaling_mode: String) -> void:
@@ -98,6 +103,53 @@ func _test_back_button(runner: Node, host: Node) -> void:
 	host.module.exits_on_back = true
 	Portal.handle_back()
 	runner.assert_true(await TestSupport.wait_for_scene(runner, TestSupport.GAME_PICKER_SCRIPT) != null, "back at a top level that allows it returns to the launcher")
+
+func _test_games_button(runner: Node) -> void:
+	for window_size in [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1024, 768)]:
+		for scaling_mode in Portal.Settings.SCALING_MODES:
+			Portal.Settings.set_scaling_mode(scaling_mode)
+			var host = await TestSupport.enter_game(runner, {"game_id": TestSupport.FIXTURE_GAME_ID, "force_touch_hint": false})
+			if host == null:
+				runner.assert_true(false, "GameHost starts for the Games button test")
+				return
+			await _resize_window(runner, window_size)
+			var label = " at " + str(window_size) + " " + scaling_mode
+			var button_rect = host.games_button.get_global_rect()
+			var screen_rect = Rect2(Vector2.ZERO, host.size)
+			runner.assert_true(host.games_button.is_visible_in_tree() and screen_rect.encloses(button_rect) and not button_rect.intersects(host.game_rect), "the Games button is on screen and off the game picture" + label)
+			runner.assert_true(screen_rect.grow(1.0).encloses(host.game_rect) and (window_size.x != 1024 or host.game_rect.size.x > host.size.x * 0.94), "the whole game picture fits and barely shrinks" + label)
+			await _test_leave_question(runner, host, label)
+	Portal.Settings.set_scaling_mode(Portal.Settings.SCALING_MODE_FIT)
+
+func _click_control(runner: Node, control: Control) -> void:
+	await TestSupport.wait_frames(runner, 2)
+	TestSupport.click_window(runner, control.get_global_transform_with_canvas() * (control.size * 0.5) * runner.get_window().get_final_transform().get_scale())
+
+func _test_leave_question(runner: Node, host: Node, label: String) -> void:
+	host.module.received_events.clear()
+	await _click_control(runner, host.games_button)
+	runner.assert_true(host.is_asking_to_leave() and host.game_host.clock.is_paused() and host.game_host.sound.is_paused(), "the Games button asks first and pauses the game" + label)
+	if not host.is_asking_to_leave():
+		host.exit_game()
+		await TestSupport.wait_for_scene(runner, TestSupport.GAME_PICKER_SCRIPT)
+		return
+	host.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	host.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	TestSupport.press_key(runner, KEY_A)
+	runner.assert_true(host.game_host.clock.is_paused() and host.module.received_events.is_empty(), "the game stays paused and hears nothing during the question" + label)
+	await _click_control(runner, host.leave_question.no_button)
+	runner.assert_true(not host.is_asking_to_leave() and not host.game_host.clock.is_paused() and host.module.can_process(), "No goes back to the running game" + label)
+	TestSupport.press_key(runner, KEY_A)
+	runner.assert_true(not host.module.received_events.is_empty(), "keys reach the game again after No" + label)
+	host.ask_to_leave()
+	Portal.handle_back()
+	runner.assert_true(not host.is_asking_to_leave() and not host.game_host.clock.is_paused(), "Android back answers No" + label)
+	host.ask_to_leave()
+	TestSupport.press_key(runner, KEY_ESCAPE)
+	runner.assert_true(not host.is_asking_to_leave(), "Escape answers No" + label)
+	host.ask_to_leave()
+	await _click_control(runner, host.leave_question.yes_button)
+	runner.assert_true(await TestSupport.wait_for_scene(runner, TestSupport.GAME_PICKER_SCRIPT) != null, "Yes returns to the launcher" + label)
 
 func _test_hint_button(runner: Node) -> void:
 	var host = await TestSupport.enter_game(runner, {"game_id": TestSupport.FIXTURE_GAME_ID, "force_touch_hint": true})

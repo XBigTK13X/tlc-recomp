@@ -6,6 +6,7 @@ const MAXIMUM_CURSOR_EDGE = 256
 var window_scale = 1.0
 var current_name = ""
 var is_hidden = false
+var is_outside_game = false
 var _cursors: Dictionary = {}
 var _palette: PackedByteArray = PackedByteArray()
 
@@ -90,6 +91,15 @@ func hide_cursor() -> void:
 func show_cursor() -> void:
 	_set_hidden(false)
 
+func set_outside_game(outside: bool) -> void:
+	if outside == is_outside_game:
+		return
+	is_outside_game = outside
+	_apply_visibility()
+
+func pointer_shown() -> bool:
+	return is_outside_game or not is_hidden
+
 func restore() -> void:
 	show_cursor()
 	current_name = ""
@@ -100,8 +110,11 @@ func _set_hidden(hidden: bool) -> void:
 	if hidden == is_hidden:
 		return
 	is_hidden = hidden
+	_apply_visibility()
+
+func _apply_visibility() -> void:
 	if _is_active_platform():
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if hidden else Input.MOUSE_MODE_VISIBLE
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if pointer_shown() else Input.MOUSE_MODE_HIDDEN
 
 func _is_active_platform() -> bool:
 	if OS.has_feature("android"):

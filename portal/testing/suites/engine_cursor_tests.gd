@@ -43,6 +43,10 @@ func _test_hide_show_restore(runner: Node) -> void:
 	cursors.show_cursor()
 	runner.assert_true(not cursors.is_hidden and cursors.current_name == "gray", "show_cursor keeps the chosen cursor")
 	cursors.hide_cursor()
+	cursors.set_outside_game(true)
+	runner.assert_true(cursors.pointer_shown(), "a hidden cursor shows outside the game picture")
+	cursors.set_outside_game(false)
+	runner.assert_true(not cursors.pointer_shown(), "the cursor hides again inside the game picture")
 	cursors.restore()
 	runner.assert_true(not cursors.is_hidden and cursors.current_name == "", "restore shows and clears")
 

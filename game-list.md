@@ -12,7 +12,7 @@
 - **Port:** Ported, not yet played through. Match and Dance are not yet checked against their specs.
 - **Pack:** about 33 MB.
 - **Pipeline Reuse:** Tier 1. The RR1 `ASEQ`/`PMAP`/`RRGB`/`SND`/`NFNT` readers parse RR2 unchanged at the same 512x384 size, and the `RR2_256`, `RR2_SND`, and `POPUP` containers are byte-identical to RR1's. New readers are needed for the data types `SSTR`, `STRN`, `WMGW`, `WMBW`, and `WMLF`; `LIPS` is present but never loaded, `FONT.DAT` adds `TEXT`, and the title sounds are bare `RIFF` without the TLC sound header. The structure is a main menu with four activities.
-- **Tablet UX:** Great. Taps cover navigation and activities with no dragging, and sign-in has on-screen letter keys. The last Word Mine level needs typed letters, Backspace, and Enter, which uses the system keyboard. Activities have no on-screen leave control, so leaving relies on Escape or Android back.
+- **Tablet UX:** Great. Taps cover navigation and activities with no dragging, and sign-in has on-screen letter keys. The last Word Mine level needs typed letters, Backspace, and Enter, which uses the system keyboard. Activities have no on-screen leave control of their own, so stepping back one screen relies on Escape or Android back. The portal's Games button leaves the game from anywhere.
 
 ### Reader Rabbit 3 (`./Reader Rabbit/RR 3`)
 - **Port:** Ported, not yet played through.
