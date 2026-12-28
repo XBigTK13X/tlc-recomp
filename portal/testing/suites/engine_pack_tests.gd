@@ -7,6 +7,7 @@ const UNPREFIXED_PACK_PATH = "user://engine_pack_unprefixed.tlczip"
 func run(runner: Node) -> void:
 	_test_padded_riff(runner)
 	_test_unprefixed_keys(runner)
+	_test_vorbis_sounds(runner)
 	if not FileAccess.file_exists(EngineTestSupport.RETAIL_PACK_PATH):
 		print("SKIP: TlcPack retail suite, no pack at " + EngineTestSupport.RETAIL_PACK_PATH)
 		return
@@ -29,18 +30,26 @@ func run(runner: Node) -> void:
 func _test_unprefixed_keys(runner: Node) -> void:
 	var writer = ZIPPacker.new()
 	writer.open(UNPREFIXED_PACK_PATH)
-	for entry in ["manifest.json", "sheets/12.json", "sounds/12_0.wav", "backgrounds/7.png", "sheets/first/3.json"]:
+	for entry in ["manifest.json", "sheets/12.json", "sounds/12_0.wav", "sounds/13_0.ogg", "backgrounds/7.png", "sheets/first/3.json"]:
 		writer.start_file(entry)
 		writer.write_file("{}".to_utf8_buffer())
 		writer.close_file()
 	writer.close()
 	var pack = TlcPack.open_path(UNPREFIXED_PACK_PATH)
 	runner.assert_true(pack.keys(TlcPack.KIND_SHEETS) == ["12", "first:3"], "plain and prefixed sheet keys are both listed")
-	runner.assert_true(pack.keys(TlcPack.KIND_SOUNDS) == ["12_0"] and pack.keys(TlcPack.KIND_BACKGROUNDS) == ["7"], "plain sound and background keys are listed")
+	runner.assert_true(pack.keys(TlcPack.KIND_SOUNDS) == ["12_0", "13_0"] and pack.has_sound("12_0") and pack.has_sound("13_0") and not pack.has_sound("14_0") and pack.keys(TlcPack.KIND_BACKGROUNDS) == ["7"], "plain WAV, Vorbis, and background keys are listed")
 	runner.assert_true(TlcPack.resource_entry(TlcPack.KIND_SHEETS, "12", ".json") == "sheets/12.json", "a plain key has no folder")
 	runner.assert_true(TlcPack.background_entry("7") == "backgrounds/7.png", "a plain background key has no folder")
 	pack.close()
 	DirAccess.remove_absolute(UNPREFIXED_PACK_PATH)
+
+func _test_vorbis_sounds(runner: Node) -> void:
+	var pack = EngineTestSupport.fixture_pack()
+	var stream = pack.sound(EngineTestSupport.FIXTURE_TONE)
+	runner.assert_true(stream is AudioStreamOggVorbis and pack.sound(EngineTestSupport.FIXTURE_TONE) == stream, "an .ogg entry loads as a cached Vorbis stream")
+	runner.assert_true(TlcSoundStream.sample_rate(stream) == 11025 and is_equal_approx(stream.get_length(), 1.0), "a Vorbis clip keeps its rate and length")
+	runner.assert_true(pack.keys(TlcPack.KIND_SOUNDS).size() == 3 and pack.has_sound(EngineTestSupport.FIXTURE_TONE), "Vorbis keys are listed")
+	pack.close()
 
 func _test_palettes(runner: Node, pack: TlcPack, expected_count: int) -> void:
 	var keys = pack.keys(TlcPack.KIND_PALETTES)
@@ -82,8 +91,8 @@ func _test_sounds(runner: Node, pack: TlcPack, expected_count: int) -> void:
 	var all_valid = true
 	for key in keys:
 		var stream = pack.sound(key)
-		all_valid = all_valid and stream is AudioStreamWAV and stream.format == AudioStreamWAV.FORMAT_8_BITS and not stream.stereo and stream.data.size() > 0
-	runner.assert_true(keys.size() == expected_count and all_valid, "every sound loads as an 8-bit mono AudioStreamWAV (" + str(keys.size()) + ")")
+		all_valid = all_valid and stream != null and TlcSoundStream.frame_count(stream) > 0
+	runner.assert_true(keys.size() == expected_count and all_valid, "every sound loads and is not empty (" + str(keys.size()) + ")")
 
 func _test_fonts(runner: Node, pack: TlcPack, expected_count: int) -> void:
 	var keys = pack.keys(TlcPack.KIND_FONTS)
@@ -109,7 +118,7 @@ func _test_cache_and_close(runner: Node, pack: TlcPack) -> void:
 
 func _test_padded_riff(runner: Node) -> void:
 	var odd = PackedByteArray([82, 73, 70, 70, 5, 0, 0, 0, 87, 65, 86, 69, 1])
-	var padded = TlcPack.padded_riff(odd)
+	var padded = TlcSoundStream.padded_riff(odd)
 	runner.assert_true(padded.size() == odd.size() + 1 and padded[padded.size() - 1] == 0 and padded.decode_u32(4) == padded.size() - 8 and odd.size() == 13, "an odd-length RIFF gets its missing pad byte and a matching RIFF size")
 	var even = padded.duplicate()
-	runner.assert_true(TlcPack.padded_riff(even) == even, "an even-length RIFF is unchanged")
+	runner.assert_true(TlcSoundStream.padded_riff(even) == even, "an even-length RIFF is unchanged")

@@ -59,7 +59,7 @@ class Harness:
 			if not _playing.has(key):
 				heard.append(key)
 		_playing = playing
-		looped = looped or host.sound_pool._voices.any(func(voice): return voice != null and voice.stream.loop_mode != AudioStreamWAV.LOOP_DISABLED)
+		looped = looped or host.sound_pool._voices.any(func(voice): return voice != null and TlcSoundStream.is_looping(voice.stream))
 
 	func tick() -> void:
 		step()

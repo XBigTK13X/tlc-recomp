@@ -10,6 +10,7 @@ const TINY_CLIP_BYTES = 100
 const NATURAL_FINISH_FRAME_LIMIT = 600
 const AUDIO_CLEANUP_FRAMES = 5
 const PAUSE_PROBE_MS = 100
+const VORBIS_LOOP_SECONDS = 0.4
 
 var _pool: TlcSoundPool
 var _finished_handles: Array = []
@@ -19,7 +20,7 @@ func run(runner: Node) -> void:
 		"_test_six_voices_then_queue", "_test_queue_order", "_test_stop_playing", "_test_stop_queued",
 		"_test_stop_all", "_test_mute", "_test_mute_drops_queued", "_test_pause",
 		"_test_natural_finish", "_test_native_clips", "_test_sequence_await", "_test_sequence_cancel", "_test_host",
-		"_test_sixteen_voices", "_test_volume", "_test_loop", "_test_rewritten_rate",
+		"_test_sixteen_voices", "_test_volume", "_test_loop", "_test_vorbis", "_test_rewritten_rate",
 		"_test_interrupt_lower", "_test_interrupt_equal", "_test_refuse", "_test_loop_survives_effect", "_test_position",
 	]:
 		_pool = TlcSoundPool.new()
@@ -190,6 +191,19 @@ func _test_loop(runner: Node) -> void:
 	_pool.stop(handle)
 	runner.assert_true(not _pool.is_active(handle) and _finished_handles.has(handle), "stop ends a loop")
 	runner.assert_true(plain.loop_mode == AudioStreamWAV.LOOP_DISABLED, "other clips do not loop")
+
+func _test_vorbis(runner: Node) -> void:
+	var pack = EngineTestSupport.fixture_pack()
+	_pool.pack = pack
+	var key = EngineTestSupport.FIXTURE_TONE_2048_FRAMES
+	var looping = _pool.play(key, TlcSoundChannel.Category.EFFECT, 0.0, true)
+	var once = _pool.play(key)
+	runner.assert_true(_pool.players[0].stream.loop and not pack.sound(key).loop, "a Vorbis loop leaves the pack's stream unchanged")
+	await runner.get_tree().create_timer(VORBIS_LOOP_SECONDS).timeout
+	runner.assert_true(_finished_handles == [once] and _pool.is_active(looping) and _pool.players[0].playing, "a Vorbis clip finishes once while its loop keeps playing")
+	_pool.stop(looping)
+	_pool.pack = null
+	pack.close()
 
 func _test_rewritten_rate(runner: Node) -> void:
 	var stream = _clip(22255)

@@ -14,11 +14,14 @@ from pipeline.tlc import (
     progress,
     resource_export,
     sound,
+    vorbis,
 )
 from pipeline.tlc.pe_image import PeImage
 
 GAME_ID = "rr2"
 TITLE = "Reader Rabbit 2"
+PLAYBACK_RATE = 22050
+SOUND_QUALITY = 3
 WAVE_TYPE_ID = 144
 WAVE_TYPE_NAME = "SND"
 VERSION_TEXT_KEY = "FONT:50"
@@ -139,7 +142,7 @@ def build(loaded):
         "sounds": parse_all(
             "sounds",
             resources["SND"],
-            lambda blob: (sound.riff_bytes(blob), sound.inspect(blob)),
+            lambda blob: (sound.parse(blob), sound.inspect(blob)),
         ),
         "fonts": parse_all("fonts", resources["NFNT"], bitmap_font.parse),
         "texts": {key: sound.decode_text(blob) for key, blob in resources["TEXT"].items()},
@@ -162,10 +165,11 @@ def write_pack(pack_path, loaded, built):
         writer.add_png(entry_path("sheets", key, "png"), png_bytes)
     sound_formats = {}
     sound_keys = sorted_keys(built["sounds"])
-    for index, key in enumerate(sound_keys, start=1):
-        progress.report("pack sounds", index, len(sound_keys))
-        riff, info = built["sounds"][key]
-        writer.add_bytes(entry_path("sounds", key, "wav"), riff)
+    jobs = [(built["sounds"][key][0], PLAYBACK_RATE) for key in sound_keys]
+    for index, (key, encoded) in enumerate(zip(sound_keys, vorbis.encode_all(jobs, SOUND_QUALITY)), start=1):
+        progress.report("encode sounds", index, len(sound_keys))
+        info = built["sounds"][key][1]
+        writer.add_bytes(entry_path("sounds", key, "ogg"), encoded, compress=False)
         format_key = sound.format_key(info)
         sound_formats[format_key] = sound_formats.get(format_key, 0) + 1
     for key in sorted_keys(built["fonts"]):
@@ -186,7 +190,8 @@ def write_pack(pack_path, loaded, built):
     writer.add_json(
         "manifest.json",
         {
-            "format_version": pack_writer.FORMAT_VERSION,
+            "format_version": pack_writer.VORBIS_FORMAT_VERSION,
+            "sound_encoding": vorbis.describe(SOUND_QUALITY),
             "game_id": GAME_ID,
             "title": TITLE,
             "retail_version_text": retail_version_text(built["texts"]),

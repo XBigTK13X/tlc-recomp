@@ -6,6 +6,7 @@ import zipfile
 import pytest
 
 from pipeline.games.rr2 import extract
+from pipeline.tlc import pack_writer
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RR2_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rr2d")
@@ -45,6 +46,12 @@ def test_manifest_and_layout(rr2_built_pack):
         names = set(archive.namelist())
         manifest = json.loads(archive.read("manifest.json"))
         tables = json.loads(archive.read("data/tables.json"))
+        sound_names = [name for name in names if name.startswith("sounds/")]
+        assert all(name.endswith(".ogg") and archive.read(name).startswith(b"OggS") for name in sound_names)
+    assert manifest["format_version"] == pack_writer.VORBIS_FORMAT_VERSION
+    assert manifest["sound_encoding"]["codec"] == "vorbis"
+    assert manifest["sound_encoding"]["quality"] == 3
+    assert manifest["sound_encoding"]["encoder_version"]
     assert manifest["game_id"] == extract.GAME_ID
     assert manifest["counts"] == EXPECTED_COUNTS
     assert manifest["retail_version_text"].startswith("Copyright")
@@ -52,7 +59,7 @@ def test_manifest_and_layout(rr2_built_pack):
     assert sum(1 for name in names if name.startswith("palettes/")) == EXPECTED_COUNTS["palettes"]
     assert sum(1 for name in names if name.startswith("sounds/")) == EXPECTED_COUNTS["sounds"]
     assert "palettes/9103.pal" in names
-    assert "sounds/TITLESND/500.wav" in names
+    assert "sounds/TITLESND/500.ogg" in names
     assert "word_mine_legal_words" in tables
 
 

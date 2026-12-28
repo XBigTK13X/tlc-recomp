@@ -17,10 +17,17 @@ def riff_bytes(blob):
 
 
 def inspect(blob):
+    info = parse(blob)
+    del info["pcm"]
+    return info
+
+
+def parse(blob):
     riff = riff_bytes(blob)
     cursor = 12
     format_fields = None
     data_length = None
+    data_start = None
     chunk_ids = []
     while cursor + 8 <= len(riff):
         chunk_id = riff[cursor : cursor + 4]
@@ -33,6 +40,7 @@ def inspect(blob):
             format_fields = struct.unpack_from("<HHIIHH", riff, payload_start)
         elif chunk_id == b"data":
             data_length = chunk_length
+            data_start = payload_start
         cursor = payload_start + chunk_length + (chunk_length & 1)
     if format_fields is None or data_length is None:
         raise SoundFormatError(f"missing fmt or data chunk, found {chunk_ids}")
@@ -51,6 +59,7 @@ def inspect(blob):
         "frame_count": frame_count,
         "duration_ms": round(frame_count * 1000 / rate),
         "chunks": chunk_ids,
+        "pcm": riff[data_start : data_start + data_length],
     }
 
 

@@ -27,5 +27,7 @@ def test_fixture_registry_and_packs(tmp_path):
             assert image.mode == "L"
             assert image.size == (fixture_pack.FIXTURE_BACKGROUND_WIDTH, fixture_pack.FIXTURE_BACKGROUND_HEIGHT)
             assert image.tobytes() == fixture_pack.fixture_background_indices()
+        for resource_id in fixture_pack.FIXTURE_TONES:
+            assert archive.read(f"sounds/FIXTURE_256/{resource_id}.ogg").startswith(b"OggS")
     with zipfile.ZipFile(registry["games"][1]["pack"]) as archive:
         assert json.loads(archive.read("manifest.json"))["format_version"] != pack_writer.FORMAT_VERSION

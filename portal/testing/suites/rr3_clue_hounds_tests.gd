@@ -194,7 +194,7 @@ func _test_selection(runner: Node) -> void:
 		var selected: Array = range(screen.rules.selected.size()).filter(func(ii): return screen.rules.selected[ii])
 		var wanted: Array = Array(screen.rules.sentence.group_words(screen.rules.sentence.word_groups[5])) if level == 0 else [5]
 		runner.assert_true(selected == wanted and screen.board.story_text.highlights.size() == wanted.size(), "level %d click selects %s" % [level, str(wanted)])
-		runner.assert_true(screen.board.story_text.labels[5].ink == Rr3Assets.CLUE_HOUNDS_PAPER_INK and harness.played.has(harness.effect(Rr3Assets.CLUE_HOUNDS_TOGGLE_EFFECT)), "a selected word is highlighted with a sound")
+		runner.assert_true(screen.board.story_text.labels[5].ink == Rr3Assets.CLUE_HOUNDS_PAPER_INK and harness.host.sound.is_playing_key(harness.effect(Rr3Assets.CLUE_HOUNDS_TOGGLE_EFFECT)), "a selected word is highlighted with a sound")
 		harness.press(KEY_RIGHT)
 		runner.assert_true(screen.focus == (screen.rules.sentence.word_groups[5] + 1 if level == 0 else 6), "level %d keys go on from the clicked word" % level)
 		harness.stop()

@@ -4,13 +4,14 @@ import sys
 
 from pipeline import build_config
 from pipeline.games.rr3 import catalog, data_tables, fingerprint, fonts, graphics, music, sheets, sounds, texts
-from pipeline.tlc import ne_container, pack_writer, palette, progress, resource_export, sound
+from pipeline.tlc import ne_container, pack_writer, palette, progress, resource_export, sound, vorbis
 from pipeline.tlc.pe_image import PeImage
 
 GAME_ID = "rr3"
 TITLE = "Reader Rabbit 3"
 RESOURCE_TYPES = ("FFFF", "FNT_", "GGGG", "RRGB", "SNDB", "TTTT", "WAVX")
 MUSIC_CONTAINER = "MUSIC"
+SOUND_QUALITY = 3
 VERSION_PATTERN = re.compile(rb"(v\d+(?:\.\d+)*)Copyright \x00([^\x00]+)\x00")
 REPOSITORY_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
@@ -155,14 +156,14 @@ def write_pack(pack_path, loaded, built, rendered_music):
         writer.add_png(entry_path("sheets", key, "png"), png_bytes)
     sound_formats = {}
     sound_keys = sorted_keys(built["sounds"])
-    for index, key in enumerate(sound_keys, start=1):
-        progress.report("pack sounds", index, len(sound_keys))
-        parsed = built["sounds"][key]
-        writer.add_bytes(entry_path("sounds", key, "wav"), sounds.to_wav(parsed))
-        format_key = sound.format_key(parsed)
+    for key in sound_keys:
+        format_key = sound.format_key(built["sounds"][key])
         sound_formats[format_key] = sound_formats.get(format_key, 0) + 1
-    for key, wave_bytes in sorted(rendered_music.items()):
-        writer.add_bytes(entry_path("sounds", key, "wav"), wave_bytes)
+    clips = [(key, built["sounds"][key]) for key in sound_keys] + sorted(rendered_music.items())
+    jobs = [(clip, clip["rate"]) for _, clip in clips]
+    for index, ((key, _), encoded) in enumerate(zip(clips, vorbis.encode_all(jobs, SOUND_QUALITY)), start=1):
+        progress.report("encode sounds", index, len(clips))
+        writer.add_bytes(entry_path("sounds", key, "ogg"), encoded, compress=False)
     for key in sorted_keys(built["fonts"]):
         document, png_bytes = resource_export.font_entries(built["fonts"][key])
         writer.add_json(entry_path("fonts", key, "json"), document)
@@ -187,7 +188,8 @@ def write_pack(pack_path, loaded, built, rendered_music):
     writer.add_json(
         "manifest.json",
         {
-            "format_version": pack_writer.FORMAT_VERSION,
+            "format_version": pack_writer.VORBIS_FORMAT_VERSION,
+            "sound_encoding": vorbis.describe(SOUND_QUALITY),
             "game_id": GAME_ID,
             "title": TITLE,
             "retail_version_text": built["version_text"],

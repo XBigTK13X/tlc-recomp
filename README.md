@@ -60,6 +60,8 @@ The retail Record and Playback feature of the journal, which records the player'
 ### 2. Configure `build.json`
 Copy `example-build.json` to `build.json` (gitignored). For each game, set `retail_path` (relative to the repo root or absolute) and `enabled`. Games that are disabled, or that have no retail path, are skipped and stay disabled in the launcher.
 
+Every game needs `ffmpeg` with the `libvorbis` encoder on `PATH`; the build stops before extracting anything when it is missing.
+
 Reader Rabbit 3 also needs `fluidsynth` on `PATH` and a General MIDI soundfont that you supply: set `soundfont_path` on the `rr3` entry. The extraction renders the retail MIDI music with it; the soundfont itself is not shipped.
 
 Reader Rabbit's Kindergarten needs `ffmpeg` and `ffprobe` on `PATH`, with the `libtheora` and `libvorbis` encoders, to turn the intro movie (`surf.smk`) into Ogg Theora video. It also needs a TrueType serif font such as Times New Roman or Liberation Serif: set `font_path` on the `rrk` entry. The retail libraries are read with `olefile`, which `uv sync` installs. The extraction reports a clear error when any of these is missing.

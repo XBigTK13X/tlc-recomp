@@ -7,7 +7,7 @@ import sys
 import zipfile
 
 FORBIDDEN_PREFIXES = ["airef/", "work/", "dist/", "portal/retail/"]
-FORBIDDEN_EXTENSIONS = [".dll", ".exe", ".dat", ".iso", ".wav", ".tlczip", ".z"]
+FORBIDDEN_EXTENSIONS = [".dll", ".exe", ".dat", ".iso", ".wav", ".ogg", ".oga", ".tlczip", ".z"]
 BINARY_SIGNATURES = {
     "MZ executable": b"MZ",
     "NE executable": b"NE",

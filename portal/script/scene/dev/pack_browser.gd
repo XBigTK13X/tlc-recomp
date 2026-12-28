@@ -283,7 +283,7 @@ func play_sound(key: String) -> void:
 	sound.play(key, SOUND_PRIORITY)
 	var stream = pack.sound(key)
 	if stream != null:
-		_status.text = key + "  " + str(stream.mix_rate) + " Hz  " + str(snappedf(stream.get_length(), 0.001)) + " s  " + str(stream.data.size()) + " bytes"
+		_status.text = key + "  " + TlcSoundStream.description(stream)
 
 func _show_font() -> void:
 	_clear_font_preview()

@@ -91,6 +91,17 @@ def check_repository(tmp_path, tracked_text):
     return subprocess.run([sys.executable, "checker.py"], cwd=repo_root, capture_output=True, text=True)
 
 
+@pytest.mark.parametrize("file_name", ["tone.ogg", "tone.OGA"])
+def test_staged_vorbis_file_fails_the_check(tmp_path, file_name):
+    with open(os.path.join(str(tmp_path), file_name), "wb") as handle:
+        handle.write(b"synthetic")
+    subprocess.run(["git", "init", "-q"], cwd=str(tmp_path), check=True)
+    subprocess.run(["git", "add", file_name], cwd=str(tmp_path), check=True)
+    completed = check_repository(tmp_path, "nothing retail\n")
+    assert completed.returncode == 1
+    assert f"{file_name}: forbidden extension" in completed.stderr
+
+
 def test_eight_word_story_run_fails_the_check(tmp_path):
     completed = check_repository(tmp_path, "Yak, wim; VAT urn tog sap rig quo.\n")
     assert completed.returncode == 1

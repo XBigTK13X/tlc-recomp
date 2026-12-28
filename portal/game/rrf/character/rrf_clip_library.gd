@@ -16,7 +16,7 @@ static func from_pack(pack: TlcPack) -> RrfClipLibrary:
 
 func clip(key: String) -> RrfClip:
 	var track = RrfTrack.from_data(_track_data[key]) if _track_data.has(key) else null
-	var has_sound = _pack.has_entry(TlcPack.resource_entry(TlcPack.KIND_SOUNDS, key, ".wav"))
+	var has_sound = _pack.has_sound(key)
 	if track == null and not has_sound:
 		push_error("RrfClipLibrary: clip " + key + " is not in the pack")
 	return RrfClip.create(key if has_sound else "", track)

@@ -132,7 +132,7 @@ func _test_activities(runner: Node) -> void:
 			harness.click(Vector2(Rr3Assets.MAIN_MENU_ACTIVITY_RECTS[ii].get_center()))
 		var cel_sprite = harness.menu().pick_cels[ii]
 		var label = "activity %d by %s" % [ii, "key" if by_key else "click"]
-		runner.assert_true(cel_sprite.visible and cel_sprite.cel == Rr3Assets.MAIN_MENU_PICKED_CEL + ii and harness.finished_keys.has(pick_effect), label + " shows the picked cel with its effect")
+		runner.assert_true(cel_sprite.visible and cel_sprite.cel == Rr3Assets.MAIN_MENU_PICKED_CEL + ii and harness.host.sound.is_playing_key(pick_effect), label + " shows the picked cel with its effect")
 		harness.key(KEY_ESCAPE)
 		runner.assert_true(harness.dialog() == null, label + " ignores input while picked")
 		harness.step(5)

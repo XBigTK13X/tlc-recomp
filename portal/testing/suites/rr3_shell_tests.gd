@@ -52,6 +52,7 @@ func run(runner: Node) -> void:
 		return
 	var counter = ErrorCounter.new()
 	OS.add_logger(counter)
+	_test_sound_format(runner)
 	_test_natural_order(runner)
 	_test_titles(runner)
 	_test_keys(runner)
@@ -73,6 +74,19 @@ func _harness(runner: Node) -> Harness:
 func _jump(harness: Harness, segment: Rr3Assets.OpeningSegment) -> void:
 	harness.module.show_opening(segment, false)
 	harness.step()
+
+func _test_sound_format(runner: Node) -> void:
+	var harness = _harness(runner)
+	var channel = harness.host.sound
+	channel.stop()
+	var clip = AudioStreamWAV.new()
+	clip.mix_rate = 11025
+	var samples = PackedByteArray()
+	samples.resize(1000)
+	clip.data = samples
+	channel.play_stream("short_low_rate", clip, 1)
+	runner.assert_true(channel.is_playing_key("short_low_rate") and channel.player.stream.mix_rate == 11025, "RR3 plays a short clip, at its own rate")
+	harness.stop()
 
 func _test_natural_order(runner: Node) -> void:
 	var harness = _harness(runner)

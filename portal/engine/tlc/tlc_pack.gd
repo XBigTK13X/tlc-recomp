@@ -1,7 +1,7 @@
 class_name TlcPack
 extends RefCounted
 
-const SUPPORTED_FORMAT_VERSION = 1
+const SUPPORTED_FORMAT_VERSIONS = [1, 2]
 const MANIFEST_ENTRY = "manifest.json"
 const TABLES_ENTRY = "data/tables.json"
 const TEXTS_ENTRY = "data/texts.json"
@@ -12,9 +12,6 @@ const KIND_SHEETS = "sheets"
 const KIND_SOUNDS = "sounds"
 const KIND_FONTS = "fonts"
 const FONT_FILE_EXTENSION = ".ttf"
-const RIFF_ALIGNMENT = 2
-const RIFF_SIZE_OFFSET = 4
-const RIFF_HEADER_SIZE = 8
 
 var path = ""
 var cache_directory = "user://cache/"
@@ -141,17 +138,26 @@ func sheet(key: String) -> TlcAnimationSheet:
 	_sheets[key] = loaded_sheet
 	return loaded_sheet
 
-func sound(key: String) -> AudioStreamWAV:
+func sound(key: String) -> AudioStream:
 	if _sounds.has(key):
 		return _sounds[key]
-	var wave_bytes = read_entry(resource_entry(KIND_SOUNDS, key, ".wav"))
-	if wave_bytes.is_empty():
+	var extension = _sound_extension(key)
+	if extension == "":
 		return null
-	var stream = AudioStreamWAV.load_from_buffer(padded_riff(wave_bytes))
+	var stream = TlcSoundStream.from_bytes(read_entry(resource_entry(KIND_SOUNDS, key, extension)), extension)
 	if stream == null:
 		return null
 	_sounds[key] = stream
 	return stream
+
+func has_sound(key: String) -> bool:
+	return _sound_extension(key) != ""
+
+func _sound_extension(key: String) -> String:
+	for extension in TlcSoundStream.EXTENSIONS:
+		if has_entry(resource_entry(KIND_SOUNDS, key, extension)):
+			return extension
+	return ""
 
 func font(key: String) -> TlcBitmapFont:
 	if _fonts.has(key):
@@ -218,14 +224,6 @@ func close() -> void:
 		_zip.close()
 		_zip = null
 
-static func padded_riff(wave_bytes: PackedByteArray) -> PackedByteArray:
-	if wave_bytes.size() % RIFF_ALIGNMENT == 0 or wave_bytes.size() < RIFF_HEADER_SIZE:
-		return wave_bytes
-	var padded = wave_bytes.duplicate()
-	padded.append(0)
-	padded.encode_u32(RIFF_SIZE_OFFSET, padded.size() - RIFF_HEADER_SIZE)
-	return padded
-
 static func palette_entry(key: String) -> String:
 	return KIND_PALETTES + "/" + key.get_slice(":", 1) + ".pal"
 
@@ -272,7 +270,7 @@ func _open(pack_path: String) -> bool:
 	return true
 
 func _index_keys() -> void:
-	var extensions = {KIND_BACKGROUNDS: "png", KIND_SHEETS: "json", KIND_SOUNDS: "wav", KIND_FONTS: "json"}
+	var extensions = {KIND_BACKGROUNDS: [".png"], KIND_SHEETS: [".json"], KIND_SOUNDS: TlcSoundStream.EXTENSIONS, KIND_FONTS: [".json"]}
 	var palette_ids: Array = []
 	for kind in extensions:
 		_keys_by_kind[kind] = []
@@ -283,9 +281,9 @@ func _index_keys() -> void:
 			palette_ids.append(parts[1].get_basename())
 		elif parts.size() == 3 and parts[0] == KIND_PALETTES and parts[2].get_extension() == "pal":
 			_keys_by_kind[KIND_PALETTES].append(parts[1] + ":" + parts[2].get_basename())
-		elif parts.size() == 3 and extensions.has(parts[0]) and parts[2].get_extension() == extensions[parts[0]]:
+		elif parts.size() == 3 and extensions.has(parts[0]) and extensions[parts[0]].has("." + parts[2].get_extension()):
 			_keys_by_kind[parts[0]].append(parts[1] + ":" + parts[2].get_basename())
-		elif parts.size() == 2 and extensions.has(parts[0]) and parts[1].get_extension() == extensions[parts[0]]:
+		elif parts.size() == 2 and extensions.has(parts[0]) and extensions[parts[0]].has("." + parts[1].get_extension()):
 			_keys_by_kind[parts[0]].append(parts[1].get_basename())
 	for palette_id in palette_ids:
 		var palette_key = palette_id

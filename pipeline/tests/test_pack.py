@@ -32,9 +32,9 @@ def test_entry_layout(rr1_built_pack):
         assert names == sorted(names)
         for info in infos:
             assert info.date_time == pack_writer.FIXED_TIMESTAMP
-            if info.filename.endswith(".png"):
+            if info.filename.endswith((".png", ".ogg")):
                 assert info.compress_type == zipfile.ZIP_STORED
-            if info.filename.endswith((".json", ".wav")):
+            if info.filename.endswith(".json"):
                 assert info.compress_type == zipfile.ZIP_DEFLATED
         prefixes = {}
         for name in names:
@@ -49,7 +49,12 @@ def test_entry_layout(rr1_built_pack):
             "sounds": 879,
         }
         manifest = json.loads(archive.read("manifest.json"))
-        assert manifest["format_version"] == 1
+        assert manifest["format_version"] == pack_writer.VORBIS_FORMAT_VERSION
+        assert manifest["sound_encoding"]["codec"] == "vorbis"
+        assert manifest["sound_encoding"]["quality"] == 3
+        assert manifest["sound_encoding"]["encoder_version"]
+        sound_names = [name for name in names if name.startswith("sounds/")]
+        assert all(name.endswith(".ogg") and archive.read(name).startswith(b"OggS") for name in sound_names)
         assert manifest["game_id"] == "rr1"
         assert manifest["retail_version_text"]
         assert len(manifest["retail_hashes"]) == 14

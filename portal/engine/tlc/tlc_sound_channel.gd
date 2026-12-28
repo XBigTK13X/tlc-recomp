@@ -6,12 +6,12 @@ signal finished(key: String)
 enum Category { SPEECH, EFFECT }
 
 const OUTPUT_MIX_RATE = 22050
-const SHORT_CLIP_BYTES = 2048
+const SHORT_CLIP_FRAMES = 2048
 
 var pack: TlcPack = null
 var player: AudioStreamPlayer
 var output_mix_rate = OUTPUT_MIX_RATE
-var short_clip_bytes = SHORT_CLIP_BYTES
+var short_clip_frames = SHORT_CLIP_FRAMES
 var _paused = false
 var _current_key = ""
 var _current_priority = 0
@@ -25,11 +25,11 @@ func _init() -> void:
 	add_child(player)
 	player.finished.connect(notify_playback_finished)
 
-func register_stream(key: String, stream: AudioStreamWAV) -> void:
+func register_stream(key: String, stream: AudioStream) -> void:
 	_registered_streams[key] = stream
 
 func play(key: String, priority: int, category: Category = Category.EFFECT) -> bool:
-	var stream: AudioStreamWAV = _registered_streams.get(key)
+	var stream: AudioStream = _registered_streams.get(key)
 	if stream == null and pack != null:
 		stream = pack.sound(key)
 	if stream == null:
@@ -37,7 +37,7 @@ func play(key: String, priority: int, category: Category = Category.EFFECT) -> b
 		return false
 	return play_stream(key, stream, priority, category)
 
-func play_stream(key: String, stream: AudioStreamWAV, priority: int, category: Category = Category.EFFECT) -> bool:
+func play_stream(key: String, stream: AudioStream, priority: int, category: Category = Category.EFFECT) -> bool:
 	if is_category_muted(category):
 		finished.emit(key)
 		return true
@@ -46,7 +46,8 @@ func play_stream(key: String, stream: AudioStreamWAV, priority: int, category: C
 	var interrupted_key = _current_key
 	player.stop()
 	_current_priority = priority
-	var completes_now = stream.data.is_empty() or stream.data.size() < short_clip_bytes
+	var frame_count = TlcSoundStream.frame_count(stream)
+	var completes_now = frame_count == 0 or frame_count < short_clip_frames
 	if completes_now:
 		_current_key = ""
 		player.stream = null
@@ -111,8 +112,8 @@ func _interrupt_current() -> void:
 	_current_key = ""
 	finished.emit(key)
 
-func _output_stream(key: String, stream: AudioStreamWAV) -> AudioStreamWAV:
-	if output_mix_rate == 0 or stream.mix_rate == output_mix_rate:
+func _output_stream(key: String, stream: AudioStream) -> AudioStream:
+	if not stream is AudioStreamWAV or output_mix_rate == 0 or stream.mix_rate == output_mix_rate:
 		return stream
 	if not _output_streams.has(key):
 		var resampled: AudioStreamWAV = stream.duplicate()

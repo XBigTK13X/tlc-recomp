@@ -24,11 +24,11 @@ func _init() -> void:
 	add_child(player)
 	player.finished.connect(_on_track_ended)
 
-func register_stream(key: String, stream: AudioStreamWAV) -> void:
+func register_stream(key: String, stream: AudioStream) -> void:
 	_registered_streams[key] = stream
 
 func play(key: String, loop: bool = false) -> int:
-	var stream: AudioStreamWAV = _registered_streams.get(key)
+	var stream: AudioStream = _registered_streams.get(key)
 	if stream == null and pack != null:
 		stream = pack.sound(key)
 	if stream == null:
@@ -36,18 +36,18 @@ func play(key: String, loop: bool = false) -> int:
 		return NO_HANDLE
 	return play_stream(key, stream, loop)
 
-func play_stream(key: String, stream: AudioStreamWAV, loop: bool = false) -> int:
+func play_stream(key: String, stream: AudioStream, loop: bool = false) -> int:
 	var replaced_handle = _handle
 	var replaced_key = _key
 	_release()
 	_last_handle += 1
 	var handle = _last_handle
-	var is_silent = _muted or stream.data.is_empty()
+	var is_silent = _muted or TlcSoundStream.frame_count(stream) == 0
 	if not is_silent:
 		_handle = handle
 		_key = key
 		_looping = loop
-		player.stream = TlcSoundPool.looped_copy(stream) if loop and seamless_loops else _without_loop(stream)
+		player.stream = TlcSoundStream.looped_copy(stream) if loop and seamless_loops else TlcSoundStream.without_loop(stream)
 		_waiting = _held
 		if not _waiting:
 			player.play()
@@ -104,13 +104,6 @@ func _apply_pause() -> void:
 	elif not _paused and not _held:
 		_waiting = false
 		player.play()
-
-static func _without_loop(stream: AudioStreamWAV) -> AudioStreamWAV:
-	if stream.loop_mode == AudioStreamWAV.LOOP_DISABLED:
-		return stream
-	var single_pass: AudioStreamWAV = stream.duplicate()
-	single_pass.loop_mode = AudioStreamWAV.LOOP_DISABLED
-	return single_pass
 
 func _release() -> void:
 	_handle = NO_HANDLE

@@ -13,7 +13,7 @@ class Request:
 
 	var handle = 0
 	var key = ""
-	var stream: AudioStreamWAV = null
+	var stream: AudioStream = null
 	var category = TlcSoundChannel.Category.EFFECT
 	var volume_db = 0.0
 	var priority = 0
@@ -63,26 +63,11 @@ func _build_voices(count: int) -> void:
 static func descriptor_volume_db(hundredths: int) -> float:
 	return clampf(hundredths / 100.0, SILENT_DB, 0.0)
 
-static func looped_copy(stream: AudioStreamWAV) -> AudioStreamWAV:
-	var copy: AudioStreamWAV = stream.duplicate()
-	var bytes_per_sample = 1
-	match stream.format:
-		AudioStreamWAV.FORMAT_16_BITS:
-			bytes_per_sample = 2
-		AudioStreamWAV.FORMAT_IMA_ADPCM:
-			bytes_per_sample = 1
-	if stream.stereo:
-		bytes_per_sample *= 2
-	copy.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	copy.loop_begin = 0
-	copy.loop_end = stream.data.size() / bytes_per_sample
-	return copy
-
-func register_stream(key: String, stream: AudioStreamWAV) -> void:
+func register_stream(key: String, stream: AudioStream) -> void:
 	_registered_streams[key] = stream
 
 func play(key: String, category: TlcSoundChannel.Category = TlcSoundChannel.Category.EFFECT, volume_db: float = 0.0, loop: bool = false, priority: int = 0) -> int:
-	var stream: AudioStreamWAV = _registered_streams.get(key)
+	var stream: AudioStream = _registered_streams.get(key)
 	if stream == null and pack != null:
 		stream = pack.sound(key)
 	if stream == null:
@@ -90,16 +75,17 @@ func play(key: String, category: TlcSoundChannel.Category = TlcSoundChannel.Cate
 		return NO_HANDLE
 	return play_stream(key, stream, category, volume_db, loop, priority)
 
-func play_stream(key: String, stream: AudioStreamWAV, category: TlcSoundChannel.Category = TlcSoundChannel.Category.EFFECT, volume_db: float = 0.0, loop: bool = false, priority: int = 0) -> int:
+func play_stream(key: String, stream: AudioStream, category: TlcSoundChannel.Category = TlcSoundChannel.Category.EFFECT, volume_db: float = 0.0, loop: bool = false, priority: int = 0) -> int:
+	var is_empty = TlcSoundStream.frame_count(stream) == 0
 	var request = Request.new()
 	_last_handle += 1
 	request.handle = _last_handle
 	request.key = key
-	request.stream = looped_copy(stream) if loop and not stream.data.is_empty() else stream
+	request.stream = TlcSoundStream.looped_copy(stream) if loop and not is_empty else stream
 	request.category = category
 	request.volume_db = volume_db
 	request.priority = priority
-	if is_category_muted(category) or stream.data.is_empty():
+	if is_category_muted(category) or is_empty:
 		finished.emit(request.handle, key)
 		return request.handle
 	var voice_index = _voices.find(null)

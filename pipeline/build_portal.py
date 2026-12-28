@@ -7,6 +7,7 @@ import traceback
 import zipfile
 
 from pipeline import build_config, launcher_covers
+from pipeline.tlc import vorbis
 
 REGISTRY_FILE_NAME = "registry.json"
 REGISTRY_FORMAT_VERSION = 1
@@ -122,6 +123,8 @@ def build(entries, output_directory, portal_directory, module_loader=load_pipeli
             print(f"skip {entry.game_id}: {reason}")
             continue
         planned.append((entry, pipeline_module))
+    if planned:
+        vorbis.require_encoder()
     games = []
     failures = []
     for index, (entry, pipeline_module) in enumerate(planned, start=1):
@@ -197,7 +200,11 @@ def main(arguments):
     except build_config.BuildConfigError as error:
         print(error, file=sys.stderr)
         return 1
-    games, failures = build(entries, output_directory, os.path.dirname(output_directory))
+    try:
+        games, failures = build(entries, output_directory, os.path.dirname(output_directory))
+    except vorbis.VorbisError as error:
+        print(error, file=sys.stderr)
+        return 1
     if failures:
         for game_id, message in failures:
             print(f"FAILED {game_id}: {message}", file=sys.stderr)

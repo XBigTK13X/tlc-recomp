@@ -18,7 +18,7 @@ func run(runner: Node) -> void:
 	for test_name in [
 		"_test_play_once", "_test_replace", "_test_stop", "_test_loop_ignored",
 		"_test_mute", "_test_pause", "_test_sound_voices", "_test_host",
-		"_test_seamless_loop", "_test_hold", "_test_play_while_held", "_test_hold_and_pause", "_test_stop_while_held",
+		"_test_seamless_loop", "_test_vorbis", "_test_hold", "_test_play_while_held", "_test_hold_and_pause", "_test_stop_while_held",
 	]:
 		_music = TlcMusicPlayer.new()
 		runner.add_child(_music)
@@ -154,6 +154,20 @@ func _test_seamless_loop(runner: Node) -> void:
 	runner.assert_true(_music.player.stream.loop_mode == AudioStreamWAV.LOOP_DISABLED, "a track that does not loop still plays once")
 	await _wait_until(runner, func(): return _music.is_idle())
 	runner.assert_true(_finished.back() == once, "a track that does not loop still finishes")
+
+func _test_vorbis(runner: Node) -> void:
+	var pack = EngineTestSupport.fixture_pack()
+	var source: AudioStreamOggVorbis = pack.sound(EngineTestSupport.FIXTURE_TONE_2048_FRAMES)
+	_music.seamless_loops = true
+	var handle = _music.play_stream("tone", source, true)
+	await runner.get_tree().create_timer(0.3).timeout
+	runner.assert_true(_music.is_active(handle) and _music.player.playing and _finished.is_empty() and not source.loop, "a seamless Vorbis loop does not end and leaves the source unchanged")
+	_finished.clear()
+	source.loop = true
+	var once = _music.play_stream("tone", source)
+	await _wait_until(runner, func(): return _music.is_idle())
+	runner.assert_true(_finished == [handle, once] and source.loop, "a looping Vorbis stream plays once when no loop is asked for")
+	pack.close()
 
 func _test_hold(runner: Node) -> void:
 	var handle = _music.play("long")

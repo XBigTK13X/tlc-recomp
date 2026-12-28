@@ -1,15 +1,15 @@
 import hashlib
-import io
 import json
 import os
 import shutil
-import wave
+import struct
 import zipfile
 
 import pytest
 
 from pipeline import build_config
 from pipeline.games.rr3 import extract, music, sequences, sheets
+from pipeline.tlc import pack_writer
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RR3_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rr3d")
@@ -146,13 +146,18 @@ def test_two_builds_are_identical(rr3_built_packs):
 def test_pack_contents(rr3_built_packs):
     with zipfile.ZipFile(rr3_built_packs["paths"][0]) as archive:
         manifest = json.loads(archive.read("manifest.json"))
-        music_entries = [name for name in archive.namelist() if name.startswith("sounds/MUSIC/")]
-        with wave.open(io.BytesIO(archive.read(music_entries[0]))) as reader:
-            music_format = (reader.getnchannels(), reader.getsampwidth(), reader.getframerate())
+        sound_entries = {name: archive.read(name) for name in archive.namelist() if name.startswith("sounds/")}
+    music_entries = [name for name in sound_entries if name.startswith("sounds/MUSIC/")]
+    header = sound_entries[music_entries[0]]
+    music_format = struct.unpack_from("<BI", header, header.index(b"\x01vorbis") + 11)
     assert manifest["game_id"] == "rr3"
+    assert manifest["format_version"] == pack_writer.VORBIS_FORMAT_VERSION
+    assert manifest["sound_encoding"]["codec"] == "vorbis"
+    assert manifest["sound_encoding"]["quality"] == 3
+    assert all(name.endswith(".ogg") and data.startswith(b"OggS") for name, data in sound_entries.items())
     assert manifest["retail_version_text"].startswith("Copyright © ")
     assert len(music_entries) == 8
-    assert music_format == (1, 2, 22050)
+    assert music_format == (1, 22050)
 
 
 def test_donor_cels_follow_the_sheets_own_cels(monkeypatch):

@@ -6,6 +6,7 @@ from pipeline.tlc import png_writer
 FIXED_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 DEFLATE_LEVEL = 9
 FORMAT_VERSION = 1
+VORBIS_FORMAT_VERSION = 2
 
 
 class PackWriter:

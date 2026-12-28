@@ -17,7 +17,7 @@ func run(runner: Node) -> void:
 	for test_name in [
 		"_test_plays_when_idle", "_test_drop", "_test_interrupt", "_test_mute_completes_immediately",
 		"_test_finished_order", "_test_short_clip", "_test_output_rate", "_test_native_rate_and_format",
-		"_test_tiny_clip_plays", "_test_empty_clip", "_test_stop",
+		"_test_tiny_clip_plays", "_test_empty_clip", "_test_vorbis", "_test_stop",
 		"_test_say_awaits_completion", "_test_say_cancel", "_test_say_muted_and_dropped",
 	]:
 		_channel = TlcSoundChannel.new()
@@ -129,7 +129,7 @@ func _test_native_rate_and_format(runner: Node) -> void:
 		runner.assert_true(output.mix_rate == expected[0] and output.format == expected[2] and output.data.size() == LONG_CLIP_BYTES, "a channel without a rate override keeps the rate and format of " + key)
 
 func _test_tiny_clip_plays(runner: Node) -> void:
-	_channel.short_clip_bytes = 0
+	_channel.short_clip_frames = 0
 	_channel.register_stream("tiny", _clip(TINY_CLIP_BYTES, LOW_MIX_RATE))
 	var started = _channel.play("tiny", 1)
 	runner.assert_true(started and _channel.current_key() == "tiny" and _finished_keys.is_empty(), "a channel without a short clip limit plays a 100 byte clip")
@@ -140,10 +140,26 @@ func _test_tiny_clip_plays(runner: Node) -> void:
 	runner.assert_true(_finished_keys == ["tiny"] and not _channel.is_playing(), "the 100 byte clip finishes")
 
 func _test_empty_clip(runner: Node) -> void:
-	_channel.short_clip_bytes = 0
+	_channel.short_clip_frames = 0
 	_channel.register_stream("empty", _clip(0, LOW_MIX_RATE))
 	var started = _channel.play("empty", 1)
 	runner.assert_true(started and _finished_keys == ["empty"] and not _channel.is_playing(), "an empty clip completes at once on any channel")
+
+func _test_vorbis(runner: Node) -> void:
+	var pack = EngineTestSupport.fixture_pack()
+	_channel.pack = pack
+	_channel.play(EngineTestSupport.FIXTURE_TONE_2047_FRAMES, 1)
+	runner.assert_true(_finished_keys == [EngineTestSupport.FIXTURE_TONE_2047_FRAMES] and not _channel.is_playing(), "a Vorbis clip of 2047 frames completes at once")
+	_finished_keys.clear()
+	_channel.play(EngineTestSupport.FIXTURE_TONE_2048_FRAMES, 1)
+	runner.assert_true(_channel.is_playing() and _channel.player.stream is AudioStreamOggVorbis, "a Vorbis clip of 2048 frames plays")
+	for frame_index in NATURAL_FINISH_FRAME_LIMIT:
+		if not _channel.is_playing():
+			break
+		await runner.get_tree().process_frame
+	runner.assert_true(_finished_keys == [EngineTestSupport.FIXTURE_TONE_2048_FRAMES], "a Vorbis clip finishes")
+	_channel.pack = null
+	pack.close()
 
 func _test_stop(runner: Node) -> void:
 	_channel.play("low", 7)

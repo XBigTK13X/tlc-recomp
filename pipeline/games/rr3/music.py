@@ -69,4 +69,4 @@ def render(midi_bytes, soundfont_path, work_directory):
             raise MusicRenderError(f"{SYNTH_BINARY} failed: {result.stderr.strip()}")
         with open(audio_path, "rb") as file_handle:
             stereo_bytes = file_handle.read()
-    return sounds.to_wav({"channels": 1, "rate": SAMPLE_RATE, "bits": SAMPLE_BITS, "pcm": mix_to_mono(stereo_bytes)})
+    return {"channels": 1, "rate": SAMPLE_RATE, "bits": SAMPLE_BITS, "pcm": mix_to_mono(stereo_bytes)}

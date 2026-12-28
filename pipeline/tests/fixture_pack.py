@@ -1,8 +1,9 @@
 import json
+import math
 import os
 import sys
 
-from pipeline.tlc import pack_writer, png_writer
+from pipeline.tlc import pack_writer, png_writer, vorbis
 
 FIXTURE_GAME_ID = "fixture"
 FIXTURE_TITLE = "Fixture Game"
@@ -11,6 +12,9 @@ FIXTURE_RESOURCE_ID = 1
 FIXTURE_BACKGROUND_WIDTH = 64
 FIXTURE_BACKGROUND_HEIGHT = 48
 FIXTURE_MODULE = "res://testing/fixture/fixture_module.gd"
+FIXTURE_TONES = {1: (11025, 11025), 2: (22050, 2048), 3: (22050, 2047)}
+FIXTURE_TONE_QUALITY = 3
+FIXTURE_TONE_HERTZ = 440
 STALE_GAME_ID = "stale"
 ORPHAN_GAME_ID = "orphan"
 REGISTRY_BUILT_AT = "2026-12-04T00:00:00Z"
@@ -31,6 +35,11 @@ def fixture_background_indices():
     return bytes(values)
 
 
+def fixture_tone(rate, frames):
+    pcm = bytes(round(128 + 64 * math.sin(2 * math.pi * FIXTURE_TONE_HERTZ * ii / rate)) for ii in range(frames))
+    return vorbis.encode({"channels": 1, "rate": rate, "bits": 8, "pcm": pcm}, rate, FIXTURE_TONE_QUALITY)
+
+
 def write_fixture_pack(pack_path, game_id, format_version):
     writer = pack_writer.PackWriter(pack_path)
     writer.add_json(
@@ -41,7 +50,7 @@ def write_fixture_pack(pack_path, game_id, format_version):
             "title": FIXTURE_TITLE,
             "retail_version_text": "synthetic fixture",
             "retail_hashes": {},
-            "counts": {"palettes": 1, "backgrounds": 1},
+            "counts": {"palettes": 1, "backgrounds": 1, "sounds": len(FIXTURE_TONES)},
             "containers": [FIXTURE_CONTAINER],
         },
     )
@@ -50,6 +59,8 @@ def write_fixture_pack(pack_path, game_id, format_version):
         f"backgrounds/{FIXTURE_CONTAINER}/{FIXTURE_RESOURCE_ID}.png",
         png_writer.encode_l8(FIXTURE_BACKGROUND_WIDTH, FIXTURE_BACKGROUND_HEIGHT, fixture_background_indices()),
     )
+    for resource_id, (rate, frames) in FIXTURE_TONES.items():
+        writer.add_bytes(f"sounds/{FIXTURE_CONTAINER}/{resource_id}.ogg", fixture_tone(rate, frames))
     writer.close()
 
 
@@ -69,7 +80,7 @@ def write_fixture_registry(output_directory):
     stale_pack = os.path.abspath(os.path.join(output_directory, f"{STALE_GAME_ID}.tlczip"))
     planned = [
         (good_pack, FIXTURE_GAME_ID, pack_writer.FORMAT_VERSION),
-        (stale_pack, STALE_GAME_ID, pack_writer.FORMAT_VERSION + 1),
+        (stale_pack, STALE_GAME_ID, pack_writer.VORBIS_FORMAT_VERSION + 1),
     ]
     for index, (pack_path, game_id, format_version) in enumerate(planned, start=1):
         print(f"[{index}/{len(planned)}] {game_id} -> {pack_path}")

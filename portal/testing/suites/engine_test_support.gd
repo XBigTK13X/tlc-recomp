@@ -1,5 +1,9 @@
 extends RefCounted
 
+const TestSupport = preload("res://testing/suites/test_support.gd")
+const FIXTURE_TONE = "FIXTURE_256:1"
+const FIXTURE_TONE_2048_FRAMES = "FIXTURE_256:2"
+const FIXTURE_TONE_2047_FRAMES = "FIXTURE_256:3"
 const CEL_SIZE = 4
 const CEL_COUNT = 8
 const RETAIL_PACK_PATH = "res://retail/rr1.tlczip"
@@ -63,6 +67,9 @@ static func retail_pack() -> TlcPack:
 		print("SKIP: no retail pack at " + RETAIL_PACK_PATH)
 		return null
 	return TlcPack.open_path(RETAIL_PACK_PATH)
+
+static func fixture_pack() -> TlcPack:
+	return TlcPack.open_path(TestSupport.fixture_registry_path().get_base_dir().path_join("fixture.tlczip"))
 
 static func mouse_press(point: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT, pressed: bool = true) -> InputEventMouseButton:
 	var event = InputEventMouseButton.new()

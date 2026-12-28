@@ -153,13 +153,17 @@ func _check_image(entry: String, expected_format: Image.Format, label: String, b
 	return image
 
 func _check_sound() -> void:
-	var entry = "sounds/" + _resource_id_path(Rr1Assets.WALK_UP_SPEECH) + ".wav"
-	var stream = AudioStreamWAV.load_from_buffer(_zip.read_file(entry))
+	var entry = ""
+	var stream: AudioStream = null
+	for extension in TlcSoundStream.EXTENSIONS:
+		entry = "sounds/" + _resource_id_path(Rr1Assets.WALK_UP_SPEECH) + extension
+		if _zip.file_exists(entry):
+			stream = TlcSoundStream.from_bytes(_zip.read_file(entry), extension)
+			break
 	if stream == null:
 		_report("FAIL sound " + entry + " did not load")
 		return
-	var bits = "8-bit" if stream.format == AudioStreamWAV.FORMAT_8_BITS else "format " + str(stream.format)
-	_report("sound " + entry + " " + bits + " " + str(stream.mix_rate) + " Hz stereo=" + str(stream.stereo) + " length=" + str(snappedf(stream.get_length(), 0.01)) + " s")
+	_report("sound " + entry + " " + TlcSoundStream.description(stream))
 	_player.stream = stream
 	_player.play()
 	_report("sound playing=" + str(_player.playing))

@@ -38,6 +38,7 @@ func _count_points() -> bool:
 	var sound = screen.module.bank_sound(Rr3Assets.SCOOP_BOARD_BANK, Rr3Assets.ACTIVITY_POINT_BANK_INDEX)
 	for ii in screen.rules.last_points:
 		shown += 1
+		screen.stop_sound()
 		screen.sound_channel().play(sound, POINT_PRIORITY, TlcSoundChannel.Category.EFFECT)
 		screen.frame.show_meter(mini(shown, Rr3ScoopRules.METER_PIECES))
 		if not await screen.sequence.wait_ms(Rr3Assets.ACTIVITY_POINT_MILLISECONDS):

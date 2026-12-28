@@ -34,7 +34,7 @@ func _test_fixture_registry(runner: Node) -> void:
 	runner.assert_true(pack != null and pack.is_open(), "open_game returns an open TlcPack")
 	if pack == null:
 		return
-	runner.assert_true(pack.format_version() == TlcPack.SUPPORTED_FORMAT_VERSION and pack.game_id() == "fixture", "pack manifest reports format_version and game_id")
+	runner.assert_true(TlcPack.SUPPORTED_FORMAT_VERSIONS.has(pack.format_version()) and pack.game_id() == "fixture", "pack manifest reports format_version and game_id")
 	var palette = pack.palette_texture("FIXTURE_256:1")
 	runner.assert_true(palette != null and palette.get_size() == Vector2(256, 1), "fixture palette loads as a 256x1 texture")
 	var background = pack.background_image("FIXTURE_256:1")
