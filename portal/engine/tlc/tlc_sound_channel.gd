@@ -5,18 +5,15 @@ signal finished(key: String)
 
 enum Category { SPEECH, EFFECT }
 
-const OUTPUT_MIX_RATE = 22050
 const SHORT_CLIP_FRAMES = 2048
 
 var pack: TlcPack = null
 var player: AudioStreamPlayer
-var output_mix_rate = OUTPUT_MIX_RATE
 var short_clip_frames = SHORT_CLIP_FRAMES
 var _paused = false
 var _current_key = ""
 var _current_priority = 0
 var _muted_categories: Dictionary = {}
-var _output_streams: Dictionary = {}
 var _registered_streams: Dictionary = {}
 
 func _init() -> void:
@@ -53,7 +50,7 @@ func play_stream(key: String, stream: AudioStream, priority: int, category: Cate
 		player.stream = null
 	else:
 		_current_key = key
-		player.stream = _output_stream(key, stream)
+		player.stream = stream
 		player.play()
 		player.stream_paused = _paused
 	if interrupted_key != "":
@@ -111,12 +108,3 @@ func _interrupt_current() -> void:
 	var key = _current_key
 	_current_key = ""
 	finished.emit(key)
-
-func _output_stream(key: String, stream: AudioStream) -> AudioStream:
-	if not stream is AudioStreamWAV or output_mix_rate == 0 or stream.mix_rate == output_mix_rate:
-		return stream
-	if not _output_streams.has(key):
-		var resampled: AudioStreamWAV = stream.duplicate()
-		resampled.mix_rate = output_mix_rate
-		_output_streams[key] = resampled
-	return _output_streams[key]

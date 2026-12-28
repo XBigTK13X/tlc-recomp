@@ -190,7 +190,7 @@ def write_pack(pack_path, loaded, built):
     writer.add_json(
         "manifest.json",
         {
-            "format_version": pack_writer.VORBIS_FORMAT_VERSION,
+            "format_version": pack_writer.FORMAT_VERSION,
             "sound_encoding": vorbis.describe(SOUND_QUALITY),
             "game_id": GAME_ID,
             "title": TITLE,

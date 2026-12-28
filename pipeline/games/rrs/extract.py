@@ -4,7 +4,7 @@ import sys
 from pipeline.games.rrs import catalog, data_tables, fingerprint, pack_entries, resources as resource_types
 from pipeline.games.rrs.research.retail_layout import CURSOR_NORMAL
 from pipeline.games.rrs.resources import UnknownResourceTypeError
-from pipeline.tlc import movie, ne_container, pack_writer, progress
+from pipeline.tlc import movie, ne_container, pack_writer, progress, vorbis
 
 GAME_ID = "rrs"
 TITLE = "Reader Rabbit's 2nd Grade"
@@ -122,6 +122,7 @@ def manifest(loaded, built):
     header_fields = ("width", "height", "frames", "duration")
     return {
         "format_version": pack_writer.FORMAT_VERSION,
+        "sound_encoding": vorbis.describe(pack_entries.SOUND_QUALITY),
         "game_id": GAME_ID,
         "title": TITLE,
         "retail_version_text": "",

@@ -1,5 +1,7 @@
 from pipeline.games.rrf import animations, entries, fonts, passages, pictures, sheets, sounds, texts
-from pipeline.tlc import png_writer, progress
+from pipeline.tlc import png_writer, progress, vorbis
+
+SOUND_QUALITY = 3
 
 
 def sorted_keys(found):
@@ -112,8 +114,11 @@ def passage_document(passage):
 
 
 def write_sounds(writer, built, counts):
-    for key, clip in steps("pack sounds", built["clips"]):
-        writer.add_bytes(f"sounds/{key}.wav", sounds.to_wav(clip), compress=False)
+    keys = sorted_keys(built["clips"])
+    jobs = [(sounds.to_pcm(built["clips"][key]), sounds.SAMPLE_RATE) for key in keys]
+    for index, (key, payload) in enumerate(zip(keys, vorbis.encode_all(jobs, SOUND_QUALITY)), start=1):
+        progress.report("pack sounds", index, len(keys))
+        writer.add_bytes(f"sounds/{key}.ogg", payload, compress=False)
     counts["sounds"] = len(built["clips"])
     counts["tracks"] = len(built["tracks"])
     writer.add_json("data/sounds.json", {key: {"duration_ms": value} for key, value in built["durations"].items()}, compress=False)

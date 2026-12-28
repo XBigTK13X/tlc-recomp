@@ -2,7 +2,7 @@ import os
 import sys
 
 from pipeline.games.rrf import catalog, cursors, data_tables, df_container, fingerprint, movies, pack_entries, resources, unused_resources
-from pipeline.tlc import movie, pack_writer, progress
+from pipeline.tlc import movie, pack_writer, progress, vorbis
 
 GAME_ID = "rrf"
 TITLE = "Reader Rabbit's 1st Grade"
@@ -50,6 +50,7 @@ def write_pack(pack_path, loaded, built, transcoded):
         "manifest.json",
         {
             "format_version": pack_writer.FORMAT_VERSION,
+            "sound_encoding": vorbis.describe(pack_entries.SOUND_QUALITY),
             "game_id": GAME_ID,
             "title": TITLE,
             "retail_version_text": "",

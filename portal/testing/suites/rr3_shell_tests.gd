@@ -1,5 +1,6 @@
 extends RefCounted
 
+const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 const ShellTestSupport = preload("res://testing/suites/shell_test_support.gd")
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const PACK_PATH = "res://retail/rr3.tlczip"
@@ -79,13 +80,8 @@ func _test_sound_format(runner: Node) -> void:
 	var harness = _harness(runner)
 	var channel = harness.host.sound
 	channel.stop()
-	var clip = AudioStreamWAV.new()
-	clip.mix_rate = 11025
-	var samples = PackedByteArray()
-	samples.resize(1000)
-	clip.data = samples
-	channel.play_stream("short_low_rate", clip, 1)
-	runner.assert_true(channel.is_playing_key("short_low_rate") and channel.player.stream.mix_rate == 11025, "RR3 plays a short clip, at its own rate")
+	channel.play_stream("short_low_rate", EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_TINY), 1)
+	runner.assert_true(channel.is_playing_key("short_low_rate"), "RR3 plays a short clip")
 	harness.stop()
 
 func _test_natural_order(runner: Node) -> void:

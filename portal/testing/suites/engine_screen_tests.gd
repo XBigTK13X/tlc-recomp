@@ -87,7 +87,7 @@ func _flow(runner: Node) -> Array:
 	var clock = TlcClock.new()
 	var stage = EngineTestSupport.synthetic_stage()
 	var channel = TlcSoundChannel.new()
-	channel.register_stream("speech", _long_clip())
+	channel.register_stream("speech", EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_LONG))
 	stage.sound_channel = channel
 	stage.attach_clock(clock)
 	var flow = TlcScreenFlow.create(stage, clock)
@@ -105,15 +105,6 @@ func _free_flow(runner: Node, parts: Array) -> void:
 	for part in [parts[1], parts[2], parts[3]]:
 		runner.remove_child(part)
 		part.free()
-
-static func _long_clip() -> AudioStreamWAV:
-	var stream = AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_8_BITS
-	stream.mix_rate = TlcSoundChannel.OUTPUT_MIX_RATE
-	var data = PackedByteArray()
-	data.resize(TlcSoundChannel.OUTPUT_MIX_RATE * 5)
-	stream.data = data
-	return stream
 
 func _test_lifecycle(runner: Node) -> void:
 	var parts = _flow(runner)
@@ -324,7 +315,7 @@ func _test_sequence_steps(runner: Node) -> void:
 		await sequence.until_sound_idle()
 		results.append("idle")
 	idle.call()
-	channel.register_stream("other", _long_clip())
+	channel.register_stream("other", EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_LONG))
 	channel.play("other", 2)
 	runner.assert_true(results.is_empty(), "until_sound_idle keeps waiting when a cut sound is replaced")
 	channel.notify_playback_finished()

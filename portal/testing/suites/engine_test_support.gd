@@ -4,6 +4,12 @@ const TestSupport = preload("res://testing/suites/test_support.gd")
 const FIXTURE_TONE = "FIXTURE_256:1"
 const FIXTURE_TONE_2048_FRAMES = "FIXTURE_256:2"
 const FIXTURE_TONE_2047_FRAMES = "FIXTURE_256:3"
+const FIXTURE_TONE_LONG = "FIXTURE_256:4"
+const FIXTURE_TONE_BRIEF = "FIXTURE_256:5"
+const FIXTURE_TONE_TINY = "FIXTURE_256:6"
+const FIXTURE_TONE_22255_HERTZ = "FIXTURE_256:7"
+const FIXTURE_TONE_SHORT = "FIXTURE_256:8"
+const FIXTURE_TONE_EMPTY = "FIXTURE_256:9"
 const CEL_SIZE = 4
 const CEL_COUNT = 8
 const RETAIL_PACK_PATH = "res://retail/rr1.tlczip"
@@ -70,6 +76,12 @@ static func retail_pack() -> TlcPack:
 
 static func fixture_pack() -> TlcPack:
 	return TlcPack.open_path(TestSupport.fixture_registry_path().get_base_dir().path_join("fixture.tlczip"))
+
+static func tone(key: String) -> AudioStreamOggVorbis:
+	var pack = fixture_pack()
+	var stream: AudioStreamOggVorbis = pack.sound(key)
+	pack.close()
+	return stream
 
 static func mouse_press(point: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT, pressed: bool = true) -> InputEventMouseButton:
 	var event = InputEventMouseButton.new()

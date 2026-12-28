@@ -12,7 +12,7 @@ FIXTURE_RESOURCE_ID = 1
 FIXTURE_BACKGROUND_WIDTH = 64
 FIXTURE_BACKGROUND_HEIGHT = 48
 FIXTURE_MODULE = "res://testing/fixture/fixture_module.gd"
-FIXTURE_TONES = {1: (11025, 11025), 2: (22050, 2048), 3: (22050, 2047)}
+FIXTURE_TONES = {1: (11025, 11025), 2: (22050, 2048), 3: (22050, 2047), 4: (22050, 110250), 5: (22050, 2205), 6: (11025, 100), 7: (22255, 22255), 8: (22050, 1000), 9: (22050, 0)}
 FIXTURE_TONE_QUALITY = 3
 FIXTURE_TONE_HERTZ = 440
 STALE_GAME_ID = "stale"
@@ -80,7 +80,7 @@ def write_fixture_registry(output_directory):
     stale_pack = os.path.abspath(os.path.join(output_directory, f"{STALE_GAME_ID}.tlczip"))
     planned = [
         (good_pack, FIXTURE_GAME_ID, pack_writer.FORMAT_VERSION),
-        (stale_pack, STALE_GAME_ID, pack_writer.VORBIS_FORMAT_VERSION + 1),
+        (stale_pack, STALE_GAME_ID, pack_writer.FORMAT_VERSION + 1),
     ]
     for index, (pack_path, game_id, format_version) in enumerate(planned, start=1):
         print(f"[{index}/{len(planned)}] {game_id} -> {pack_path}")

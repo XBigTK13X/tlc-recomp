@@ -6,6 +6,7 @@ import zipfile
 import pytest
 
 from pipeline.games.rrf import animations, extract, fingerprint, pack_entries, pictures, resources, sheets, table_readers, unused_resources
+from pipeline.tlc import pack_writer
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RRF_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rrf")
@@ -87,7 +88,7 @@ def expected_entries(found):
         folder = "backgrounds" if sheets.is_backdrop(animations.decode_animation(payload)) else "sheets"
         names.append(f"{folder}/{key}.png")
     names += [f"sheets/{key}.json" for key in found["character"]]
-    names += [f"sounds/{key}.wav" for kind in ("sound", "speech") for key in found[kind]]
+    names += [f"sounds/{key}.ogg" for kind in ("sound", "speech") for key in found[kind]]
     names += [f"fonts/{key}.json" for key in found["font"]]
     names += [f"{key}.ogv" for key in found["movie"]]
     return names
@@ -111,6 +112,16 @@ def built_pack():
 @pytest.mark.slow
 def test_counts(built_pack):
     assert built_pack[0] == EXPECTED_COUNTS
+
+
+@pytest.mark.slow
+def test_sounds_are_vorbis(built_pack):
+    with zipfile.ZipFile(built_pack[1]) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        sound_names = [name for name in archive.namelist() if name.startswith("sounds/")]
+        assert all(name.endswith(".ogg") and archive.read(name).startswith(b"OggS") for name in sound_names)
+    assert manifest["format_version"] == pack_writer.FORMAT_VERSION
+    assert manifest["sound_encoding"]["quality"] == 3
 
 
 @pytest.mark.slow

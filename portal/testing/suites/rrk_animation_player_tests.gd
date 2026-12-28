@@ -1,5 +1,6 @@
 extends RefCounted
 
+const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 const CEL_SIZE = 4
 
 func run(runner: Node) -> void:
@@ -121,8 +122,7 @@ func _test_out_of_range_frame(runner: Node) -> void:
 
 func _test_events(runner: Node) -> void:
 	var pool = TlcSoundPool.new()
-	var stream = AudioStreamWAV.new()
-	stream.data = PackedByteArray([0, 0, 0, 0])
+	var stream = EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_TINY)
 	pool.register_stream("TEST:beep", stream)
 	var events = [
 		{"frame": 0, "type": 0, "sound": "TEST:beep"},

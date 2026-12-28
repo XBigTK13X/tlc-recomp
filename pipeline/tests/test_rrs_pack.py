@@ -5,7 +5,7 @@ import zipfile
 import pytest
 
 from pipeline.games.rrs import extract, fingerprint, pack_entries
-from pipeline.tlc import movie
+from pipeline.tlc import movie, pack_writer
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RRS_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rrs")
@@ -65,6 +65,16 @@ def test_counts_match_the_retail_totals(built_pack):
 
 
 @pytest.mark.slow
+def test_sounds_are_vorbis(built_pack):
+    with zipfile.ZipFile(built_pack["path"]) as archive:
+        manifest = read_json(archive, "manifest.json")
+        sound_names = [name for name in archive.namelist() if name.startswith("sounds/")]
+        assert all(name.endswith(".ogg") and archive.read(name).startswith(b"OggS") for name in sound_names)
+    assert manifest["format_version"] == pack_writer.FORMAT_VERSION
+    assert manifest["sound_encoding"]["quality"] == 3
+
+
+@pytest.mark.slow
 def test_every_loaded_resource_and_movie_has_a_pack_entry(built_pack):
     loaded = built_pack["loaded"]
     with zipfile.ZipFile(built_pack["path"]) as archive:
@@ -74,7 +84,7 @@ def test_every_loaded_resource_and_movie_has_a_pack_entry(built_pack):
             "LIPS": read_json(archive, "data/lips.json"),
             "TEXT": read_json(archive, "data/texts.json"),
         }
-    entry_kinds = {"RRGB": (("palettes", "pal"),), "WAVE": (("sounds", "wav"),), "NFNT": (("fonts", "json"),)}
+    entry_kinds = {"RRGB": (("palettes", "pal"),), "WAVE": (("sounds", "ogg"),), "NFNT": (("fonts", "json"),)}
     entry_kinds["ASEQ"] = (("sheets", "json"), ("backgrounds", "png"))
     assert set(loaded["resources"]) == set(documents) | set(entry_kinds)
     for type_name, entries in loaded["resources"].items():
@@ -102,7 +112,7 @@ def test_composition_references_resolve_to_pack_entries(built_pack):
             if "key" in row:
                 assert pack_entries.entry_path("sheets", row["key"], "json") in names, (key, row["number"])
             for entry in row["sounds"]:
-                assert pack_entries.entry_path("sounds", entry["key"], "wav") in names, (key, entry["sound"])
+                assert pack_entries.entry_path("sounds", entry["key"], "ogg") in names, (key, entry["sound"])
 
 
 @pytest.mark.slow

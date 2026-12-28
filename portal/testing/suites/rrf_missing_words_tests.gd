@@ -48,7 +48,7 @@ class Harness:
 		return host.sound_pool._voices.filter(func(voice): return voice != null).map(func(voice): return voice.key)
 
 	func loops() -> bool:
-		return host.sound_pool._voices.any(func(voice): return voice != null and TlcSoundStream.is_looping(voice.stream))
+		return host.sound_pool._voices.any(func(voice): return voice != null and voice.stream.loop)
 
 	func speak_step() -> void:
 		finish_voices()

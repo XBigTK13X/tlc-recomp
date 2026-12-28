@@ -6,7 +6,6 @@ import pytest
 
 from pipeline.games.rrf import animations, entries, extract, sounds
 from pipeline.games.rrf.sounds import AnimationTrack, CharacterTrack, SoundError
-from pipeline.tlc import sound as wav_format
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RRF_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rrf")
@@ -15,7 +14,7 @@ SOUND_COUNT = 1166
 SPEECH_COUNTS = {CharacterTrack: 1498, AnimationTrack: 88, type(None): 9}
 TRACK_COUNTS = {CharacterTrack: 183, AnimationTrack: 1}
 PART_COUNTS = {1: 12, 2: 85, 3: 616, 4: 381, 5: 485, 6: 1, 7: 45, 8: 14, 10: 42}
-WAV_FORMATS = {"22050Hz_8bit_1ch": 2767}
+CLIP_COUNT = 2767
 
 SAMPLES = b"\x00\x7f\x80\xff\x01"
 
@@ -44,13 +43,9 @@ def speech(sound, track=None, size_change=0):
 ROWS = ([2, 2, 1, 255], [0, 254, 5, 255], [7, 255])
 
 
-def test_wav_holds_the_samples_the_player_sends():
-    wav = sounds.to_wav(sounds.decode_sound(kwav()))
-    assert wav[44:49] == b"\x80\xff\x00\x7f\x81"
-    assert len(wav) == 50
-    info = wav_format.inspect(wav)
-    assert (info["rate"], info["bits"], info["channels"], info["frame_count"]) == (22050, 8, 1, 5)
-    assert struct.unpack_from("<I", wav, 4)[0] == len(wav) - 8
+def test_pcm_holds_the_samples_the_player_sends():
+    parsed = sounds.to_pcm(sounds.decode_sound(kwav()))
+    assert parsed == {"channels": 1, "bits": 8, "pcm": b"\x80\xff\x00\x7f\x81"}
 
 
 def test_clip_duration_comes_from_the_fixed_rate():
@@ -159,14 +154,9 @@ def retail():
 def test_retail_sounds(retail):
     clips = retail[entries.SOUND] + retail[entries.ANIMATION] + [item.clip for item in retail[entries.SPEECH]]
     assert len(retail[entries.SOUND]) == SOUND_COUNT
-    formats = collections.Counter()
+    assert len(clips) == CLIP_COUNT
     for clip in clips:
-        wav = sounds.to_wav(clip)
-        info = wav_format.inspect(wav)
-        formats[wav_format.format_key(info)] += 1
-        assert info["frame_count"] == len(clip.samples)
-        assert len(wav) == 44 + len(clip.samples) + len(clip.samples) % 2
-    assert formats == WAV_FORMATS
+        assert len(sounds.to_pcm(clip)["pcm"]) == len(clip.samples)
 
 
 def test_retail_tracks(retail):

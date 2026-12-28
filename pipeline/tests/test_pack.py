@@ -49,7 +49,7 @@ def test_entry_layout(rr1_built_pack):
             "sounds": 879,
         }
         manifest = json.loads(archive.read("manifest.json"))
-        assert manifest["format_version"] == pack_writer.VORBIS_FORMAT_VERSION
+        assert manifest["format_version"] == pack_writer.FORMAT_VERSION
         assert manifest["sound_encoding"]["codec"] == "vorbis"
         assert manifest["sound_encoding"]["quality"] == 3
         assert manifest["sound_encoding"]["encoder_version"]

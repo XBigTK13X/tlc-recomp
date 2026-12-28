@@ -2,9 +2,6 @@ extends RefCounted
 
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 
-const MIX_RATE = 22050
-const LONG_TRACK_BYTES = 22050 * 5
-const BRIEF_TRACK_BYTES = 2205
 const FRAME_LIMIT = 600
 const HOLD_FRAMES = 30
 const REPLACE_AFTER_SECONDS = 0.2
@@ -18,29 +15,19 @@ func run(runner: Node) -> void:
 	for test_name in [
 		"_test_play_once", "_test_replace", "_test_stop", "_test_loop_ignored",
 		"_test_mute", "_test_pause", "_test_sound_voices", "_test_host",
-		"_test_seamless_loop", "_test_vorbis", "_test_hold", "_test_play_while_held", "_test_hold_and_pause", "_test_stop_while_held",
+		"_test_seamless_loop", "_test_hold", "_test_play_while_held", "_test_hold_and_pause", "_test_stop_while_held",
 	]:
 		_music = TlcMusicPlayer.new()
 		runner.add_child(_music)
 		_finished.clear()
 		_music.finished.connect(func(handle, _key): _finished.append(handle))
-		_music.register_stream("long", _track(LONG_TRACK_BYTES))
-		_music.register_stream("brief", _track(BRIEF_TRACK_BYTES))
+		_music.register_stream("long", EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_LONG))
+		_music.register_stream("brief", EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_BRIEF))
 		await call(test_name, runner)
 		_music.stop()
 		await EngineTestSupport.wait_frames(runner, AUDIO_CLEANUP_FRAMES)
 		runner.remove_child(_music)
 		_music.free()
-
-static func _track(byte_count: int) -> AudioStreamWAV:
-	var stream = AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_8_BITS
-	stream.mix_rate = MIX_RATE
-	stream.stereo = false
-	var data = PackedByteArray()
-	data.resize(byte_count)
-	stream.data = data
-	return stream
 
 func _wait_until(runner: Node, condition: Callable) -> void:
 	for frame_index in FRAME_LIMIT:
@@ -73,12 +60,11 @@ func _test_stop(runner: Node) -> void:
 	runner.assert_true(_finished == [handle] and _music.is_idle() and _music.player.stream == null, "stop ends the track and reports it once")
 
 func _test_loop_ignored(runner: Node) -> void:
-	var looped = _track(BRIEF_TRACK_BYTES)
-	looped.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	looped.loop_end = BRIEF_TRACK_BYTES
+	var looped = EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_BRIEF)
+	looped.loop = true
 	var handle = _music.play_stream("looped", looped)
 	await _wait_until(runner, func(): return _music.is_idle())
-	runner.assert_true(_finished == [handle] and looped.loop_mode == AudioStreamWAV.LOOP_FORWARD, "a looping stream plays once and is left unchanged")
+	runner.assert_true(_finished == [handle] and looped.loop, "a looping stream plays once and is left unchanged")
 
 func _test_mute(runner: Node) -> void:
 	var playing = _music.play("long")
@@ -108,7 +94,7 @@ func _test_pause(runner: Node) -> void:
 func _test_sound_voices(runner: Node) -> void:
 	var pool = TlcSoundPool.new()
 	runner.add_child(pool)
-	pool.register_stream("long", _track(LONG_TRACK_BYTES))
+	pool.register_stream("long", EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_LONG))
 	var track = _music.play("long")
 	var voices: Array[int] = []
 	for ii in TlcSoundPool.VOICE_COUNT:
@@ -128,7 +114,7 @@ func _test_host(runner: Node) -> void:
 	runner.assert_true(music == host.use_music_player() and music.is_paused(), "the host owns one music player, paused when the host already is")
 	host.resume()
 	runner.assert_true(not music.is_paused(), "the music resumes with the host")
-	music.register_stream("long", _track(LONG_TRACK_BYTES))
+	music.register_stream("long", EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_LONG))
 	var handle = music.play("long")
 	host.pause()
 	runner.assert_true(music.is_paused() and music.player.stream_paused, "the music pauses with the host")
@@ -139,35 +125,21 @@ func _test_host(runner: Node) -> void:
 	host.free()
 
 func _test_seamless_loop(runner: Node) -> void:
-	var source = _track(BRIEF_TRACK_BYTES)
+	var source = EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_BRIEF)
 	_music.play_stream("brief", source, true)
-	runner.assert_true(_music.player.stream.loop_mode == AudioStreamWAV.LOOP_DISABLED, "a loop restarts from the end signal by default")
+	runner.assert_true(not _music.player.stream.loop, "a loop restarts from the end signal by default")
 	_music.seamless_loops = true
 	var handle = _music.play_stream("brief", source, true)
-	var looped: AudioStreamWAV = _music.player.stream
-	runner.assert_true(looped.loop_mode == AudioStreamWAV.LOOP_FORWARD and looped.loop_begin == 0 and looped.loop_end == BRIEF_TRACK_BYTES, "a seamless loop repeats the whole track sample for sample")
-	runner.assert_true(source.loop_mode == AudioStreamWAV.LOOP_DISABLED and _music.is_looping(), "a seamless loop leaves the source stream unchanged")
+	var looped: AudioStreamOggVorbis = _music.player.stream
+	runner.assert_true(looped.loop and looped.loop_offset == 0.0, "a seamless loop repeats the whole track")
+	runner.assert_true(not source.loop and _music.is_looping(), "a seamless loop leaves the source stream unchanged")
 	_finished.clear()
 	await runner.get_tree().create_timer(0.3).timeout
 	runner.assert_true(_finished.is_empty() and _music.is_active(handle) and _music.player.playing, "a seamless loop does not end")
 	var once = _music.play_stream("brief", source)
-	runner.assert_true(_music.player.stream.loop_mode == AudioStreamWAV.LOOP_DISABLED, "a track that does not loop still plays once")
+	runner.assert_true(not _music.player.stream.loop, "a track that does not loop still plays once")
 	await _wait_until(runner, func(): return _music.is_idle())
 	runner.assert_true(_finished.back() == once, "a track that does not loop still finishes")
-
-func _test_vorbis(runner: Node) -> void:
-	var pack = EngineTestSupport.fixture_pack()
-	var source: AudioStreamOggVorbis = pack.sound(EngineTestSupport.FIXTURE_TONE_2048_FRAMES)
-	_music.seamless_loops = true
-	var handle = _music.play_stream("tone", source, true)
-	await runner.get_tree().create_timer(0.3).timeout
-	runner.assert_true(_music.is_active(handle) and _music.player.playing and _finished.is_empty() and not source.loop, "a seamless Vorbis loop does not end and leaves the source unchanged")
-	_finished.clear()
-	source.loop = true
-	var once = _music.play_stream("tone", source)
-	await _wait_until(runner, func(): return _music.is_idle())
-	runner.assert_true(_finished == [handle, once] and source.loop, "a looping Vorbis stream plays once when no loop is asked for")
-	pack.close()
 
 func _test_hold(runner: Node) -> void:
 	var handle = _music.play("long")

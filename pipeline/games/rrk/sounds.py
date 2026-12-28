@@ -156,22 +156,6 @@ def parse_wav(blob, descriptor=None):
     )
 
 
-def to_wav(clip):
-    block_align = clip.channels * clip.bits // 8
-    format_chunk = struct.pack(
-        "<HHIIHH",
-        sound.PCM_FORMAT,
-        clip.channels,
-        clip.playback_rate,
-        clip.playback_rate * block_align,
-        block_align,
-        clip.bits,
-    )
-    body = b"WAVEfmt " + struct.pack("<I", len(format_chunk)) + format_chunk
-    body += b"data" + struct.pack("<I", len(clip.pcm)) + clip.pcm + bytes(len(clip.pcm) & 1)
-    return b"RIFF" + struct.pack("<I", len(body)) + body
-
-
 def decode_all(loaded):
     clips = {}
     for library_name, parsed in loaded["libraries"].items():

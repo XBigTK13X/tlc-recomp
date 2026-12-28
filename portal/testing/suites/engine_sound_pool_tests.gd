@@ -2,11 +2,6 @@ extends RefCounted
 
 const EngineTestSupport = preload("res://testing/suites/engine_test_support.gd")
 
-const LONG_CLIP_BYTES = 22050 * 5
-const BRIEF_CLIP_BYTES = 2205
-const MIX_RATE = 22050
-const LOW_MIX_RATE = 11025
-const TINY_CLIP_BYTES = 100
 const NATURAL_FINISH_FRAME_LIMIT = 600
 const AUDIO_CLEANUP_FRAMES = 5
 const PAUSE_PROBE_MS = 100
@@ -27,23 +22,13 @@ func run(runner: Node) -> void:
 		runner.add_child(_pool)
 		_finished_handles.clear()
 		_pool.finished.connect(func(handle, _key): _finished_handles.append(handle))
-		_pool.register_stream("long", _clip(LONG_CLIP_BYTES))
-		_pool.register_stream("brief", _clip(BRIEF_CLIP_BYTES))
+		_pool.register_stream("long", EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_LONG))
+		_pool.register_stream("brief", EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_BRIEF))
 		await call(test_name, runner)
 		_pool.stop_all()
 		await EngineTestSupport.wait_frames(runner, AUDIO_CLEANUP_FRAMES)
 		runner.remove_child(_pool)
 		_pool.free()
-
-static func _clip(byte_count: int) -> AudioStreamWAV:
-	var stream = AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_8_BITS
-	stream.mix_rate = MIX_RATE
-	stream.stereo = false
-	var data = PackedByteArray()
-	data.resize(byte_count)
-	stream.data = data
-	return stream
 
 func _play_many(count: int, category: TlcSoundChannel.Category = TlcSoundChannel.Category.EFFECT) -> Array[int]:
 	var handles: Array[int] = []
@@ -120,18 +105,14 @@ func _test_natural_finish(runner: Node) -> void:
 	runner.assert_true(_finished_handles == [handle] and _pool.is_idle(), "a clip that plays out frees its voice")
 
 func _test_native_clips(runner: Node) -> void:
-	var low_rate = _clip(TINY_CLIP_BYTES)
-	low_rate.mix_rate = LOW_MIX_RATE
-	var wide = _clip(LONG_CLIP_BYTES)
-	wide.format = AudioStreamWAV.FORMAT_16_BITS
-	var tiny = _pool.play_stream("low_rate", low_rate)
-	_pool.play_stream("wide", wide)
-	runner.assert_true(_pool.players[0].stream.mix_rate == LOW_MIX_RATE and _pool.players[1].stream.format == AudioStreamWAV.FORMAT_16_BITS and _pool.players[1].stream.mix_rate == MIX_RATE, "a voice keeps the rate and format of its clip")
+	var tiny = _pool.play_stream("low_rate", EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_TINY))
+	_pool.play("long")
+	runner.assert_true(TlcSoundStream.sample_rate(_pool.players[0].stream) == 11025 and TlcSoundStream.sample_rate(_pool.players[1].stream) == 22050, "a voice keeps the rate of its clip")
 	for frame_index in NATURAL_FINISH_FRAME_LIMIT:
 		if not _pool.is_active(tiny):
 			break
 		await runner.get_tree().process_frame
-	runner.assert_true(_finished_handles == [tiny], "a 100 byte clip plays on a voice and finishes")
+	runner.assert_true(_finished_handles == [tiny], "a 100 frame clip plays on a voice and finishes")
 
 func _test_sequence_await(runner: Node) -> void:
 	var sequence = TlcSequence.create(TlcClock.new(), null)
@@ -177,20 +158,20 @@ func _test_volume(runner: Node) -> void:
 	_pool.stop(quiet)
 	runner.assert_true(is_equal_approx(_pool.players[0].volume_db, 0.0) and _pool.is_active(normal), "a released voice returns to full volume")
 
-func _registered_brief() -> AudioStreamWAV:
+func _registered_brief() -> AudioStreamOggVorbis:
 	return _pool._registered_streams["brief"]
 
 func _test_loop(runner: Node) -> void:
 	var handle = _pool.play("brief", TlcSoundChannel.Category.EFFECT, 0.0, true)
-	var stream: AudioStreamWAV = _pool.players[0].stream
-	runner.assert_true(stream.loop_mode == AudioStreamWAV.LOOP_FORWARD and stream.loop_end == BRIEF_CLIP_BYTES, "a loop plays the whole clip forward")
+	var stream: AudioStreamOggVorbis = _pool.players[0].stream
+	runner.assert_true(stream.loop and stream.loop_offset == 0.0, "a loop plays the whole clip forward")
 	runner.assert_true(_pool.players[0].stream != _registered_brief(), "the registered stream is copied")
 	runner.assert_true(_pool.is_active(handle), "a looping clip stays active until stopped")
 	_pool.play("brief")
-	var plain: AudioStreamWAV = _pool.players[1].stream
+	var plain: AudioStreamOggVorbis = _pool.players[1].stream
 	_pool.stop(handle)
 	runner.assert_true(not _pool.is_active(handle) and _finished_handles.has(handle), "stop ends a loop")
-	runner.assert_true(plain.loop_mode == AudioStreamWAV.LOOP_DISABLED, "other clips do not loop")
+	runner.assert_true(not plain.loop, "other clips do not loop")
 
 func _test_vorbis(runner: Node) -> void:
 	var pack = EngineTestSupport.fixture_pack()
@@ -206,12 +187,11 @@ func _test_vorbis(runner: Node) -> void:
 	pack.close()
 
 func _test_rewritten_rate(runner: Node) -> void:
-	var stream = _clip(22255)
-	stream.mix_rate = 22255
+	var stream = EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_22255_HERTZ)
 	runner.assert_true(absf(stream.get_length() - 1.0) < 0.001, "a 22255 Hz clip is one second for 22255 samples")
 	_pool.register_stream("odd", stream)
 	var handle = _pool.play("odd")
-	runner.assert_true(_pool.players[0].stream.mix_rate == 22255 and _pool.is_active(handle), "the pool plays it at its own rate")
+	runner.assert_true(TlcSoundStream.sample_rate(_pool.players[0].stream) == 22255 and _pool.is_active(handle), "the pool plays it at its own rate")
 
 func _play_ranked(priorities: Array) -> Array[int]:
 	_pool.priority_interrupts = true
@@ -282,7 +262,7 @@ func _test_host(runner: Node) -> void:
 	runner.assert_true(pool == host.use_sound_pool() and pool.is_paused(), "the host owns one pool, paused when the host already is")
 	host.resume()
 	runner.assert_true(not pool.is_paused(), "the pool resumes with the host")
-	pool.register_stream("long", _clip(LONG_CLIP_BYTES))
+	pool.register_stream("long", EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_LONG))
 	var handle = pool.play("long")
 	host.pause()
 	runner.assert_true(pool.is_paused(), "the pool pauses with the host")

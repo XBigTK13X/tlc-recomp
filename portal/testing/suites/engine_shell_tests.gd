@@ -409,9 +409,7 @@ func _test_harness(runner: Node) -> void:
 	runner.assert_true(harness.host.sound_pool == null, "finishing voices makes no sound pool")
 	var pool = harness.host.use_sound_pool()
 	runner.add_child(harness.host)
-	var stream = AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_8_BITS
-	stream.data = PackedByteArray([0, 0, 0, 0])
+	var stream = EngineTestSupport.tone(EngineTestSupport.FIXTURE_TONE_TINY)
 	var voice = pool.play_stream("voice", stream)
 	var song = pool.play_stream("song", stream, TlcSoundChannel.Category.EFFECT, 0.0, true)
 	harness.finish_voices([song])

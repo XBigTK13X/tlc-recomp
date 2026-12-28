@@ -119,8 +119,8 @@ func _is_playable(entry: Dictionary) -> bool:
 	var format_version = pack.format_version()
 	var pack_game_id = pack.game_id()
 	pack.close()
-	if not TlcPack.SUPPORTED_FORMAT_VERSIONS.has(format_version):
-		Portal.Log.warn("Game " + entry.game_id + " hidden: pack format_version " + str(format_version) + " is not one of " + str(TlcPack.SUPPORTED_FORMAT_VERSIONS))
+	if format_version != TlcPack.SUPPORTED_FORMAT_VERSION:
+		Portal.Log.warn("Game " + entry.game_id + " hidden: pack format_version " + str(format_version) + " is not " + str(TlcPack.SUPPORTED_FORMAT_VERSION))
 		return false
 	if pack_game_id != entry.game_id:
 		Portal.Log.warn("Game " + entry.game_id + " hidden: pack reports game_id " + pack_game_id)

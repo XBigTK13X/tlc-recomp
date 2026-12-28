@@ -48,7 +48,7 @@ def test_manifest_and_layout(rr2_built_pack):
         tables = json.loads(archive.read("data/tables.json"))
         sound_names = [name for name in names if name.startswith("sounds/")]
         assert all(name.endswith(".ogg") and archive.read(name).startswith(b"OggS") for name in sound_names)
-    assert manifest["format_version"] == pack_writer.VORBIS_FORMAT_VERSION
+    assert manifest["format_version"] == pack_writer.FORMAT_VERSION
     assert manifest["sound_encoding"]["codec"] == "vorbis"
     assert manifest["sound_encoding"]["quality"] == 3
     assert manifest["sound_encoding"]["encoder_version"]

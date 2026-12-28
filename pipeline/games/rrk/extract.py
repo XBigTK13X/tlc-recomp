@@ -3,10 +3,11 @@ import sys
 
 from pipeline import build_config
 from pipeline.games.rrk import animations, catalog, data_tables, fingerprint, fonts, graphics, libraries, pack_entries, sounds, texts
-from pipeline.tlc import movie, pack_writer, progress
+from pipeline.tlc import movie, pack_writer, progress, vorbis
 
 GAME_ID = "rrk"
 TITLE = "Reader Rabbit's Kindergarten"
+SOUND_QUALITY = 3
 MOVIE_SOURCE = "TYPHOON/surf.smk"
 MOVIE_ENTRY = "movies/surf.ogv"
 MOVIE_WORK_NAME = "rrk_surf.ogv"
@@ -102,10 +103,12 @@ def write_sounds(writer, built):
     keys = sorted_keys(built["clips"])
     sound_formats = {}
     sound_data = {}
-    for index, key in enumerate(keys, start=1):
+    clips = [built["clips"][key] for key in keys]
+    jobs = [({"channels": clip.channels, "bits": clip.bits, "pcm": clip.pcm}, clip.playback_rate) for clip in clips]
+    encoded = vorbis.encode_all(jobs, SOUND_QUALITY)
+    for index, (key, clip, payload) in enumerate(zip(keys, clips, encoded), start=1):
         progress.report("pack sounds", index, len(keys))
-        clip = built["clips"][key]
-        writer.add_bytes(entry_path("sounds", key, "wav"), sounds.to_wav(clip), compress=False)
+        writer.add_bytes(entry_path("sounds", key, "ogg"), payload, compress=False)
         format_key = f"{clip.playback_rate}Hz_{clip.bits}bit_{clip.channels}ch"
         sound_formats[format_key] = sound_formats.get(format_key, 0) + 1
         sound_data[key] = {
@@ -143,6 +146,7 @@ def write_pack(pack_path, loaded, built, font_bytes, movie_bytes, movie_header):
         "manifest.json",
         {
             "format_version": pack_writer.FORMAT_VERSION,
+            "sound_encoding": vorbis.describe(SOUND_QUALITY),
             "game_id": GAME_ID,
             "title": TITLE,
             "retail_version_text": "",

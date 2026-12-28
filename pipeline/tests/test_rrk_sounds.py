@@ -136,14 +136,6 @@ def test_missing_descriptor_is_allowed_and_bad_ones_are_not():
         sounds.parse_wav(simple(), make_descriptor(kind=1))
 
 
-def test_to_wav_round_trips_with_the_playback_rate():
-    clip = sounds.parse_wav(simple(rate=22050), make_descriptor(frequency=22255))
-    again = sounds.parse_wav(sounds.to_wav(clip))
-    assert again.pcm == PCM
-    assert again.wav_rate == 22255
-    assert again.riff_size_matches()
-
-
 def test_lip_sync_and_midi_evidence_is_found_when_present():
     entry = {
         "storage": "LipSync/Mouth",

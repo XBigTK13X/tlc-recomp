@@ -6,12 +6,7 @@ from pipeline.games.rrf import entries
 SAMPLE_RATE = 22050
 CHANNEL_COUNT = 1
 SAMPLE_BITS = 8
-PCM_FORMAT = 1
 SIGN_FLIP = bytes(sample ^ 0x80 for sample in range(256))
-RIFF_HEADER = struct.Struct("<4sI4s")
-FORMAT_CHUNK = struct.Struct("<4sIHHIIHH")
-FORMAT_SIZE = 16
-CHUNK_HEADER = struct.Struct("<4sI")
 
 SOUND_MAGIC = b"KWAV"
 SOUND_HEADER = struct.Struct("<4sI")
@@ -164,18 +159,5 @@ DECODERS = {
 }
 
 
-def to_wav(clip):
-    block_align = CHANNEL_COUNT * SAMPLE_BITS // 8
-    data_size = len(clip.samples)
-    body = FORMAT_CHUNK.pack(
-        b"fmt ",
-        FORMAT_SIZE,
-        PCM_FORMAT,
-        CHANNEL_COUNT,
-        SAMPLE_RATE,
-        SAMPLE_RATE * block_align,
-        block_align,
-        SAMPLE_BITS,
-    )
-    body += CHUNK_HEADER.pack(b"data", data_size) + clip.samples.translate(SIGN_FLIP) + bytes(data_size & 1)
-    return RIFF_HEADER.pack(b"RIFF", len(body) + 4, b"WAVE") + body
+def to_pcm(clip):
+    return {"channels": CHANNEL_COUNT, "bits": SAMPLE_BITS, "pcm": clip.samples.translate(SIGN_FLIP)}

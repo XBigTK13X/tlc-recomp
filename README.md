@@ -19,46 +19,48 @@ For Reader Rabbit 1 Deluxe (`rr1`), `retail_path` can be any of:
 - the `RR1CDWIN` folder itself
 - the disc image, for example `airef/games/rr1d.iso`
 
-The pipeline needs `RR32.EXE` plus the asset containers next to it in `RR1CDWIN`: `RR1_256.DLL`, `RR1_SND.DLL`, `FONT.DAT`, and the `MATCH`, `TRAIN`, `SORT`, `LABEL`, and `POPUP` DLLs in both their plain and `256` variants. File name case does not matter.
+The pipeline needs `RR32.EXE` plus the asset containers next to it in `RR1CDWIN`: `RR1_256.DLL`, `RR1_SND.DLL`, `FONT.DAT`, and the `MATCH`, `TRAIN`, `SORT`, `LABEL`, and `POPUP` DLLs in both their plain and `256` variants. File name case does not matter. The pack, `rr1.tlczip`, is about 12 MB.
 
 For Reader Rabbit 2 (`rr2`), `retail_path` can be any of:
 - the disc root copied as-is, for example `airef/games/rr2d/` containing `RR2CDWIN/`
 - the `RR2CDWIN` folder itself
 - the disc image, for example `airef/games/rr2d.iso`
 
-The pipeline needs `RR2_32.EXE` plus these files next to it in `RR2CDWIN`: `FONT.DAT` and the `RR2_256`, `RR2_SND`, `TITLESND`, `RR2DLL`, `RR2SOUND`, `SIGNIN`, `MAINMENU`, `RR2POP`, `POPRR2`, `POPUP`, `WM`, `WMSOUND1`, `WMSOUND2`, `VP`, `VPSOUND`, `MATCH`, `MATCHSFX`, `MATCHSND`, `DANCE`, `DANCESFX`, and `DANCESND` DLLs. File name case does not matter.
+The pipeline needs `RR2_32.EXE` plus these files next to it in `RR2CDWIN`: `FONT.DAT` and the `RR2_256`, `RR2_SND`, `TITLESND`, `RR2DLL`, `RR2SOUND`, `SIGNIN`, `MAINMENU`, `RR2POP`, `POPRR2`, `POPUP`, `WM`, `WMSOUND1`, `WMSOUND2`, `VP`, `VPSOUND`, `MATCH`, `MATCHSFX`, `MATCHSND`, `DANCE`, `DANCESFX`, and `DANCESND` DLLs. File name case does not matter. The pack, `rr2.tlczip`, is about 33 MB.
 
 For Reader Rabbit 3 (`rr3`), `retail_path` can be any of:
 - the disc root copied as-is, for example `airef/games/rr3d/` containing `RR3WIN32/`
 - the `RR3WIN32` folder itself
 - the disc image, for example `airef/games/rr3d.iso`
 
-The pipeline needs `RR3WIN.EXE` plus these files next to it in `RR3WIN32`: the `RR300` through `RR307`, `OPENING`, `SCOOPWHO`, `LEVEL1` through `LEVEL4`, `HNDSPK1` through `HNDSPK4`, `SNEAK1` through `SNEAK3`, and `SOUNDFX` DLLs, and the `BINTRO`, `BINTRO2`, `BMENU1`, `BMENU2`, `BMENU3`, `BELESONG`, `BSPTUNE`, and `BTYPING` `.MID` files. File name case does not matter. The 16-bit `RR3WIN16` folder is not used. The pack, `rr3.tlczip`, is about 94 MB.
+The pipeline needs `RR3WIN.EXE` plus these files next to it in `RR3WIN32`: the `RR300` through `RR307`, `OPENING`, `SCOOPWHO`, `LEVEL1` through `LEVEL4`, `HNDSPK1` through `HNDSPK4`, `SNEAK1` through `SNEAK3`, and `SOUNDFX` DLLs, and the `BINTRO`, `BINTRO2`, `BMENU1`, `BMENU2`, `BMENU3`, `BELESONG`, `BSPTUNE`, and `BTYPING` `.MID` files. File name case does not matter. The 16-bit `RR3WIN16` folder is not used. The pack, `rr3.tlczip`, is about 43 MB.
 
 For Reader Rabbit's Kindergarten (`rrk`, the Typhoon edition), `retail_path` can be any of:
 - the disc root copied as-is, for example `airef/games/rrk/`, which holds two directories the pipeline reads: `TYPHOON/` and `LIBS/`
 - a folder that contains both `TYPHOON/` and `LIBS/`
 - the disc image, for example `airef/games/rrk.iso`
 
-The pipeline needs `rrk32.exe`, `rrk32.ini`, and `surf.smk` in `TYPHOON/`, plus `mainmenu.trl` in `TYPHOON/` and the other 40 `.trl` OLE libraries in `LIBS/` (`Common`, `Intro`, `Items`, `Closing`, `Pop`, `Practice`, `Progress`, `signin`, `Path1A` through `Path5E`, and the rest). File name case does not matter. The pack, `rrk.tlczip`, is about 219 MB (uncompressed audio).
+The pipeline needs `rrk32.exe`, `rrk32.ini`, and `surf.smk` in `TYPHOON/`, plus `mainmenu.trl` in `TYPHOON/` and the other 40 `.trl` OLE libraries in `LIBS/` (`Common`, `Intro`, `Items`, `Closing`, `Pop`, `Practice`, `Progress`, `signin`, `Path1A` through `Path5E`, and the rest). File name case does not matter. The pack, `rrk.tlczip`, is about 81 MB.
 
 For Reader Rabbit's 1st Grade (`rrf`), `retail_path` can be any of:
 - the disc root copied as-is, for example `airef/games/rrf/`
 - the disc image, for example `airef/games/rrf.iso`
 
-The pipeline needs `RRF.EXE`, `RRF.INI`, and `EDATA_HD.DF` in the disc root, plus `EDATA_CD.DF` in `DATA/` and the 35 Smacker movies in `DATA/MOVIES/` (`OPENING`, `TRANSIT`, `CLOCKHRS`, and `FINALE` folders). An installed copy works only if it also holds `DATA/`. File name case does not matter. The pack, `rrf.tlczip`, is about 237 MB (uncompressed audio and the transcoded movies).
+The pipeline needs `RRF.EXE`, `RRF.INI`, and `EDATA_HD.DF` in the disc root, plus `EDATA_CD.DF` in `DATA/` and the 35 Smacker movies in `DATA/MOVIES/` (`OPENING`, `TRANSIT`, `CLOCKHRS`, and `FINALE` folders). An installed copy works only if it also holds `DATA/`. File name case does not matter. The pack, `rrf.tlczip`, is about 160 MB (mostly sound and the transcoded movies).
 
 For Reader Rabbit's 2nd Grade (`rrs`), `retail_path` can be any of:
 - the disc root copied as-is, for example `airef/games/rrs/`, which holds two directories the pipeline reads: `RR2G/` and `DATA/` (with `DATA/SKILLWAY/`)
 - a folder that contains both `RR2G/` and `DATA/`
 - the disc image, for example `airef/games/rrs.iso`
 
-The pipeline needs `RR2GW32.EXE` in `RR2G/`; `RR2G.INI`, 28 `.RSC` resource files, and six `.SMK` movies (`RRINTR2`, `COMETS`, `OPENS`, `SONG1`, `SONG2`, `CLOSING`) in `DATA/`; and `SW01.RSC` through `SW30.RSC` in `DATA/SKILLWAY/`. File name case does not matter. The 16-bit `RR2GW16.EXE` is not used. The retail files are named `RR2G*`, but this is not Reader Rabbit 2. The pack, `rrs.tlczip`, is about 175 MB.
+The pipeline needs `RR2GW32.EXE` in `RR2G/`; `RR2G.INI`, 28 `.RSC` resource files, and six `.SMK` movies (`RRINTR2`, `COMETS`, `OPENS`, `SONG1`, `SONG2`, `CLOSING`) in `DATA/`; and `SW01.RSC` through `SW30.RSC` in `DATA/SKILLWAY/`. File name case does not matter. The 16-bit `RR2GW16.EXE` is not used. The retail files are named `RR2G*`, but this is not Reader Rabbit 2. The pack, `rrs.tlczip`, is about 94 MB.
 
 The retail Record and Playback feature of the journal, which records the player's voice, is not ported: its controls are hidden and no microphone is used.
 
 ### 2. Configure `build.json`
 Copy `example-build.json` to `build.json` (gitignored). For each game, set `retail_path` (relative to the repo root or absolute) and `enabled`. Games that are disabled, or that have no retail path, are skipped and stay disabled in the launcher.
+
+All six packs together are about 424 MB. Sound is stored as Ogg Vorbis.
 
 Every game needs `ffmpeg` with the `libvorbis` encoder on `PATH`; the build stops before extracting anything when it is missing.
 

@@ -80,23 +80,6 @@ def parse_wavx(blob):
     return parsed
 
 
-def to_wav(parsed):
-    block_align = parsed["channels"] * parsed["bits"] // 8
-    format_chunk = struct.pack(
-        "<HHIIHH",
-        sound.PCM_FORMAT,
-        parsed["channels"],
-        parsed["rate"],
-        parsed["rate"] * block_align,
-        block_align,
-        parsed["bits"],
-    )
-    pcm = parsed["pcm"]
-    body = b"WAVEfmt " + struct.pack("<I", len(format_chunk)) + format_chunk
-    body += b"data" + struct.pack("<I", len(pcm)) + pcm + bytes(len(pcm) & 1)
-    return b"RIFF" + struct.pack("<I", len(body)) + body
-
-
 def parse_bank(blob, directory):
     if len(blob) < 2:
         raise SoundFormatError("sound bank has no count")

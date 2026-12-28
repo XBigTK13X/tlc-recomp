@@ -1,11 +1,12 @@
 from pipeline.games.rrs import compositions, palettes, sequences, sounds
 from pipeline.games.rrs.research.retail_layout import CURSOR_NORMAL, SCREEN_FILES, STARTUP_FILES
 from pipeline.games.rrs.table_readers import resource_key
-from pipeline.tlc import palette, progress, resource_export
+from pipeline.tlc import palette, progress, resource_export, sound, vorbis
 
 SIGN_IN_PALETTE_KEY = "SIGNIN:30200"
 CURSOR_KEY = f"EXE:{CURSOR_NORMAL}"
 SKILLWAY_ROOM_PREFIXES = ("SW0", "SW1", "SW2", "SW3")
+SOUND_QUALITY = 3
 
 
 def split_key(key):
@@ -91,10 +92,11 @@ def write_sounds(writer, built):
     keys = sorted_keys(built["sounds"])
     roles = sounds.roles(keys, built["lips"].keys(), built["compositions"].values())
     sound_data = {}
-    for index, key in enumerate(keys, start=1):
+    jobs = [(sound.parse(built["sounds"][key]["riff"]), built["sounds"][key]["rate"]) for key in keys]
+    for index, (key, payload) in enumerate(zip(keys, vorbis.encode_all(jobs, SOUND_QUALITY)), start=1):
         progress.report("pack sounds", index, len(keys))
         clip = built["sounds"][key]
-        writer.add_bytes(entry_path("sounds", key, "wav"), clip["riff"], compress=False)
+        writer.add_bytes(entry_path("sounds", key, "ogg"), payload, compress=False)
         sound_data[key] = {"role": roles[key], "rate": clip["rate"], "duration_ms": clip["duration_ms"]}
     writer.add_json("data/sounds.json", sound_data, compress=False)
     writer.add_json("data/lips.json", {key: record["mouths"] for key, record in built["lips"].items()}, compress=False)

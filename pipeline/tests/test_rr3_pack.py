@@ -151,7 +151,7 @@ def test_pack_contents(rr3_built_packs):
     header = sound_entries[music_entries[0]]
     music_format = struct.unpack_from("<BI", header, header.index(b"\x01vorbis") + 11)
     assert manifest["game_id"] == "rr3"
-    assert manifest["format_version"] == pack_writer.VORBIS_FORMAT_VERSION
+    assert manifest["format_version"] == pack_writer.FORMAT_VERSION
     assert manifest["sound_encoding"]["codec"] == "vorbis"
     assert manifest["sound_encoding"]["quality"] == 3
     assert all(name.endswith(".ogg") and data.startswith(b"OggS") for name, data in sound_entries.items())

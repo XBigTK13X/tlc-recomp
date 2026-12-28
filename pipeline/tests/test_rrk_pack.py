@@ -6,7 +6,7 @@ import pytest
 
 from pipeline import build_config
 from pipeline.games.rrk import animations, extract, fingerprint, fonts, pack_entries
-from pipeline.tlc import movie
+from pipeline.tlc import movie, pack_writer
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RRK_RETAIL_ROOT = os.path.join(REPO_ROOT, "airef", "games", "rrk")
@@ -102,7 +102,7 @@ def test_every_loaded_resource_has_a_pack_entry(built_pack):
         texts = json.loads(archive.read("data/texts.json"))
         sounds = json.loads(archive.read("data/sounds.json"))
     resources = built_pack["loaded"]["resources"]
-    folders = {"ANI": ("sheets", ("json", "png")), "CUR": ("cursors", ("json", "png")), "SND": ("sounds", ("wav",)), "BCK": ("backgrounds", ("png",))}
+    folders = {"ANI": ("sheets", ("json", "png")), "CUR": ("cursors", ("json", "png")), "SND": ("sounds", ("ogg",)), "BCK": ("backgrounds", ("png",))}
     for kind, (folder, extensions) in folders.items():
         for key in resources[kind]:
             if (kind, key) in SKIPPED_RESOURCES:
@@ -124,15 +124,21 @@ def test_entries_are_stored_uncompressed(built_pack):
         assert {info.compress_type for info in archive.infolist()} == {zipfile.ZIP_STORED}
 
 
-def test_wav_headers_carry_the_playback_rate(built_pack):
+def test_vorbis_headers_carry_the_playback_rate(built_pack):
     with zipfile.ZipFile(built_pack["path"]) as archive:
         sounds = json.loads(archive.read("data/sounds.json"))
         differing = [key for key, entry in sounds.items() if entry["playback_rate"] != entry["wav_rate"]]
         assert differing
         key = differing[0]
         library_name, resource_id = key.split(":")
-        wav = archive.read(f"sounds/{library_name}/{resource_id}.wav")
-    assert int.from_bytes(wav[24:28], "little") == sounds[key]["playback_rate"]
+        ogg = archive.read(f"sounds/{library_name}/{resource_id}.ogg")
+        manifest = json.loads(archive.read("manifest.json"))
+        sound_names = [name for name in archive.namelist() if name.startswith("sounds/")]
+    identification = ogg.index(b"\x01vorbis")
+    assert int.from_bytes(ogg[identification + 12 : identification + 16], "little") == sounds[key]["playback_rate"]
+    assert all(name.endswith(".ogg") for name in sound_names)
+    assert manifest["format_version"] == pack_writer.FORMAT_VERSION
+    assert manifest["sound_encoding"]["quality"] == 3
 
 
 def test_palette_entries_hold_the_system_colors(built_pack):

@@ -1,7 +1,7 @@
 class_name TlcPack
 extends RefCounted
 
-const SUPPORTED_FORMAT_VERSIONS = [1, 2]
+const SUPPORTED_FORMAT_VERSION = 2
 const MANIFEST_ENTRY = "manifest.json"
 const TABLES_ENTRY = "data/tables.json"
 const TEXTS_ENTRY = "data/texts.json"
@@ -141,23 +141,16 @@ func sheet(key: String) -> TlcAnimationSheet:
 func sound(key: String) -> AudioStream:
 	if _sounds.has(key):
 		return _sounds[key]
-	var extension = _sound_extension(key)
-	if extension == "":
+	if not has_sound(key):
 		return null
-	var stream = TlcSoundStream.from_bytes(read_entry(resource_entry(KIND_SOUNDS, key, extension)), extension)
+	var stream = TlcSoundStream.from_bytes(read_entry(resource_entry(KIND_SOUNDS, key, TlcSoundStream.EXTENSION)))
 	if stream == null:
 		return null
 	_sounds[key] = stream
 	return stream
 
 func has_sound(key: String) -> bool:
-	return _sound_extension(key) != ""
-
-func _sound_extension(key: String) -> String:
-	for extension in TlcSoundStream.EXTENSIONS:
-		if has_entry(resource_entry(KIND_SOUNDS, key, extension)):
-			return extension
-	return ""
+	return has_entry(resource_entry(KIND_SOUNDS, key, TlcSoundStream.EXTENSION))
 
 func font(key: String) -> TlcBitmapFont:
 	if _fonts.has(key):
@@ -270,7 +263,7 @@ func _open(pack_path: String) -> bool:
 	return true
 
 func _index_keys() -> void:
-	var extensions = {KIND_BACKGROUNDS: [".png"], KIND_SHEETS: [".json"], KIND_SOUNDS: TlcSoundStream.EXTENSIONS, KIND_FONTS: [".json"]}
+	var extensions = {KIND_BACKGROUNDS: [".png"], KIND_SHEETS: [".json"], KIND_SOUNDS: [TlcSoundStream.EXTENSION], KIND_FONTS: [".json"]}
 	var palette_ids: Array = []
 	for kind in extensions:
 		_keys_by_kind[kind] = []

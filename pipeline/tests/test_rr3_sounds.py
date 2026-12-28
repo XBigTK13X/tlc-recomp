@@ -41,18 +41,12 @@ def test_wavx(name, pcm, size_adjust):
     parsed = sounds.parse_wavx(wave_blob(chunks, size_adjust))
     assert parsed["pcm"] == pcm
     assert parsed["name"] == (None if name is None else name.decode())
-    written = sounds.to_wav(parsed)
-    info = sound.inspect(written)
-    assert (info["rate"], info["bits"], info["channels"], info["frame_count"]) == (22050, 8, 1, len(pcm))
-    assert info["chunks"] == ["fmt ", "data"]
-    assert sound.riff_bytes(written) == written
-    assert sounds.parse_wavx(written)["pcm"] == pcm
 
 
 def test_wavx_16_bit():
     parsed = sounds.parse_wavx(wave_blob([format_chunk(bits=16), chunk(b"data", b"\1\0\2\0")]))
     assert parsed["bits"] == 16
-    assert sound.inspect(sounds.to_wav(parsed))["frame_count"] == 2
+    assert parsed["pcm"] == b"\1\0\2\0"
 
 
 @pytest.mark.parametrize(
@@ -153,8 +147,7 @@ def test_retail_clips():
         for blob in types.get("WAVX", {}).values():
             parsed = sounds.parse_wavx(blob)
             assert len(blob) % 512 == 0
-            written = sounds.to_wav(parsed)
-            assert sound.inspect(written)["frame_count"] == len(parsed["pcm"]) // (parsed["bits"] // 8)
+            assert len(parsed["pcm"]) % (parsed["bits"] // 8) == 0
             formats[(parsed["rate"], parsed["bits"])] += 1
             names[parsed["name"] is None] += 1
             clip_count += 1

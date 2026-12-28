@@ -25,7 +25,6 @@ static func launcher_art(pack: TlcPack) -> Texture2D:
 func start(game_host: TlcGameHost) -> void:
 	session = Rr3Session.load_from(game_host.save_directory)
 	start_shell(game_host)
-	host.sound.output_mix_rate = 0
 	host.sound.short_clip_frames = 0
 	apply_sound_settings()
 	dissolve = Rr3Dissolve.create(stage, host.clock)
