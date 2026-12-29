@@ -6,13 +6,14 @@ import sys
 import traceback
 import zipfile
 
-from pipeline import build_config, launcher_covers
+from pipeline import build_config, launcher_covers, pack_cache
 from pipeline.tlc import vorbis
 
 REGISTRY_FILE_NAME = "registry.json"
 REGISTRY_FORMAT_VERSION = 1
 PACK_EXTENSION = ".tlczip"
 PARTIAL_SUFFIX = ".partial"
+REBUILD_FLAG = "--rebuild"
 
 
 def load_pipeline_module(game_id):
@@ -91,9 +92,8 @@ def delete_stale_packs(output_directory, kept_game_ids):
         if file_name.endswith(PARTIAL_SUFFIX):
             os.remove(os.path.join(output_directory, file_name))
             continue
-        if not file_name.endswith(PACK_EXTENSION):
-            continue
-        if file_name[: -len(PACK_EXTENSION)] in kept_game_ids:
+        game_id, extension = os.path.splitext(file_name)
+        if extension not in (PACK_EXTENSION, pack_cache.STAMP_EXTENSION) or game_id in kept_game_ids:
             continue
         os.remove(os.path.join(output_directory, file_name))
         deleted.append(file_name)
@@ -113,7 +113,30 @@ def write_registry(output_directory, games):
     return registry_path
 
 
-def build(entries, output_directory, portal_directory, module_loader=load_pipeline_module):
+def current_manifest(entry, pack_path, inputs, rebuild):
+    reasons = ["rebuild requested"] if rebuild else pack_cache.rebuild_reasons(pack_path, inputs)
+    if not reasons:
+        try:
+            return read_manifest(pack_path)
+        except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+            reasons = ["pack is unreadable"]
+    print(f"extracting {entry.game_id}: {', '.join(reasons)}", flush=True)
+    return None
+
+
+def build_or_reuse(entry, pipeline_module, output_directory, rebuild):
+    pack_path = os.path.join(output_directory, entry.game_id + PACK_EXTENSION)
+    inputs = pack_cache.input_stamp(entry)
+    manifest = current_manifest(entry, pack_path, inputs, rebuild)
+    if manifest is not None:
+        print(f"{entry.game_id} is unchanged, keeping its pack", flush=True)
+        return manifest
+    manifest = build_one(entry, pipeline_module, output_directory)
+    pack_cache.write_stamp(pack_path, inputs)
+    return manifest
+
+
+def build(entries, output_directory, portal_directory, module_loader=load_pipeline_module, rebuild=False):
     os.makedirs(output_directory, exist_ok=True)
     planned = []
     for entry in entries:
@@ -130,7 +153,7 @@ def build(entries, output_directory, portal_directory, module_loader=load_pipeli
     for index, (entry, pipeline_module) in enumerate(planned, start=1):
         print(f"[{index}/{len(planned)}] {entry.game_id} from {entry.retail_path}", flush=True)
         try:
-            manifest = build_one(entry, pipeline_module, output_directory)
+            manifest = build_or_reuse(entry, pipeline_module, output_directory, rebuild)
         except Exception as error:
             traceback.print_exc()
             failures.append((entry.game_id, f"{type(error).__name__}: {error}"))
@@ -190,8 +213,10 @@ def check_main(arguments):
 def main(arguments):
     if arguments and arguments[0] == "--check":
         return check_main(arguments[1:])
+    rebuild = REBUILD_FLAG in arguments
+    arguments = [argument for argument in arguments if argument != REBUILD_FLAG]
     if len(arguments) != 2:
-        print("usage: python -m pipeline.build_portal <build_json_path> <retail_output_directory>", file=sys.stderr)
+        print("usage: python -m pipeline.build_portal [--rebuild] <build_json_path> <retail_output_directory>", file=sys.stderr)
         return 2
     build_json_path, output_directory = arguments
     output_directory = os.path.abspath(output_directory)
@@ -201,7 +226,7 @@ def main(arguments):
         print(error, file=sys.stderr)
         return 1
     try:
-        games, failures = build(entries, output_directory, os.path.dirname(output_directory))
+        games, failures = build(entries, output_directory, os.path.dirname(output_directory), rebuild=rebuild)
     except vorbis.VorbisError as error:
         print(error, file=sys.stderr)
         return 1

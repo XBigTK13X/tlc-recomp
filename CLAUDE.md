@@ -32,6 +32,7 @@ build_portal.sh              build.json -> extraction -> Godot export
 debug.sh                     extraction if missing -> launch portal in editor/run
 pipeline/                    Python extraction pipeline
   build_portal.py            build.json -> packs and registry.json
+  pack_cache.py              skips extraction for packs whose inputs did not change
   launcher_covers.py         airef/cover/<game_id>.jpeg -> portal/retail/<game_id>.cover, optional
   tlc/                       shared TLC format readers and pack writer
   games/rr1/                 RR1 fingerprint, extraction, data tables, research dumps

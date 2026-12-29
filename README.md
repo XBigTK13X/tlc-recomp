@@ -111,7 +111,9 @@ On the first run, `portal/export_presets.cfg` (gitignored) is created from `expo
 - `dist/tlc-portal.x86_64` (Linux, with the pack embedded)
 - `dist/tlc-portal.apk` (Android, arm64)
 
-Use `./build_portal.sh debug` for debug exports.
+Use `./build_portal.sh debug` for debug exports. Debug and release share the same packs, and a game is extracted again only when its retail files, extraction code, soundfont or font, or tool versions change. Add `--rebuild` to extract every game anyway.
+
+A release build stops at once if the keystore settings are missing.
 
 Extracted assets and exports never leave your machine through this repository: `airef/`, `portal/retail/`, `work/`, and `dist/` are gitignored, and `tools/check_clean_room.py` blocks commits that contain retail bytes.
 
