@@ -146,7 +146,11 @@ func _test_crossing(runner: Node) -> void:
 	runner.assert_true(harness.play_until(func(): return screen.phase == Phase.CROSSING), "B6 reaching the last place ends the crossing")
 	runner.assert_true(screen.babs.jumps_left > 0 and not screen.babs.jumper.visible and screen.river.waiting_jetski.visible, "B6 only one Babs jumps, onto a waiting jet ski, with jumps left over")
 	runner.assert_true(harness.play_until(func(): return not screen.river.waiting_jetski.visible) and screen.river.riding_jetski.sequence_name == "ExitRow3", "B6 the waiting jet ski leaves with the ride")
-	runner.assert_true(harness.play_until(func(): return screen.talking_babs.player.sequence_name == "FarShore"), "B6 Babs plays on the far shore")
+	var seen_twice = [false]
+	runner.assert_true(harness.play_until(func():
+		seen_twice[0] = seen_twice[0] or (screen.river.riding_jetski.visible and screen.talking_babs.player.visible)
+		return screen.talking_babs.player.visible and screen.talking_babs.player.sequence_name == "FarShore"), "B6 Babs plays on the far shore")
+	runner.assert_true(not seen_twice[0] and not screen.river.riding_jetski.visible, "B6 Babs is never on the jet ski and the shore at once")
 	runner.assert_true(screen.river.stones[1].sequence_name == "Row1Down", "B6 the board sinks")
 	runner.assert_true(harness.play_until(func(): return screen.board != first), "B6 the next board is dealt")
 	var layouts: Array = screen.words().table(RrkAssets.TABLE_NUMBER_LUMBER)["levels"][0]["layouts"]

@@ -39,6 +39,12 @@ func allows_bezel() -> bool:
 func allows_options() -> bool:
 	return false
 
+func can_toggle_options() -> bool:
+	return allows_options()
+
+func toggle_options() -> void:
+	module.press_options_chord()
+
 func allows_quit_question() -> bool:
 	return false
 

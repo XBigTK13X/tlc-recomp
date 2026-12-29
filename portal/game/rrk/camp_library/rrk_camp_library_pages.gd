@@ -192,7 +192,7 @@ func _show_sentence(page_index: int) -> void:
 		screen.release_widget(sentence)
 	var text = screen.module.host.pack.text(rules.text_key(page_index))
 	sentence = RrkTextBlock.make_words(face, text, RrkAssets.LIBRARY_INK_BLACK, RrkAssets.LIBRARY_TEXT_RECT.size.x, RrkAssets.LIBRARY_TEXT_RECT.position)
-	sentence.z_index = screen.layer_base + RrkAssets.LIBRARY_LAYER_TEXT
+	sentence.z_index = RrkAssets.LIBRARY_LAYER_TEXT
 	screen.add_widget(sentence)
 
 func _hide_arrows() -> void:

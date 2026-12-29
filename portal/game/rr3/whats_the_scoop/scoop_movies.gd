@@ -11,7 +11,7 @@ var kind: Kind = Kind.INTRO
 var old_level = 0
 var rules: Rr3ScoopRules = null
 var variant = 0
-var movie: Array[TlcActor] = []
+var movie: Array[Rr3SequenceActor] = []
 var _command: Command = Command.NONE
 var _effect_key = ""
 
@@ -90,17 +90,13 @@ func _play_movie(sheet_keys: Array, sound_base: int) -> bool:
 	_clear_movie()
 	_command = Command.NONE
 	for sheet_key in sheet_keys:
-		var actor = TlcActor.new()
-		actor.load_sheet(Rr3SheetPoses.layered(stage.pack.sheet(sheet_key)))
+		var actor = Rr3SequenceActor.create(stage.pack.sheet(sheet_key))
 		add_actor(actor, 0)
 		actor.screen_callback.connect(_on_sheet_sound.bind(sound_base))
 		movie.append(actor)
 	for actor in movie.duplicate():
-		actor.play(Rr3Assets.SheetTrack.FIRST)
-	return await sequence.until(func(): return _command != Command.NONE or movie.any(_is_done))
-
-func _is_done(actor: TlcActor) -> bool:
-	return actor.state == TlcActor.ActorState.STOPPED and not actor.is_active()
+		actor.start()
+	return await sequence.until(func(): return _command != Command.NONE or movie.any(func(actor): return actor.is_finished()))
 
 func _clear_movie() -> void:
 	for actor in movie:

@@ -60,4 +60,4 @@ func _place(actor: TlcActor, sheet_key: String) -> void:
 
 func _blacken() -> void:
 	curtain = TlcInkRect.create(full_screen(), RrsAssets.SIGN_IN_BLACK_INK, true)
-	stage.add_overlay_node(curtain)
+	stage.add_overlay_node(curtain, layer_base)

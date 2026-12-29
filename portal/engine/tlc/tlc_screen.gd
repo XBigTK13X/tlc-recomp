@@ -63,14 +63,17 @@ func add_actor(actor: TlcActor, layer: int) -> TlcActor:
 func actors() -> Array[TlcActor]:
 	return _actors
 
+func text_layer() -> Node2D:
+	return stage.text_layer_at(layer_base)
+
 func create_text_label(font_key: String, text: String, ink: int, point: Vector2i, alignment: TlcTextLabel.Alignment = TlcTextLabel.Alignment.LEFT) -> TlcTextLabel:
-	var label = stage.create_text_label(font_key, text, ink, point, alignment)
+	var label = stage.create_text_label(font_key, text, ink, point, alignment, layer_base)
 	if label != null:
 		_text_labels.append(label)
 	return label
 
 func add_text_label(label: TlcTextLabel) -> TlcTextLabel:
-	stage.add_text_label(label)
+	stage.add_text_label(label, layer_base)
 	_text_labels.append(label)
 	return label
 
@@ -80,7 +83,7 @@ func add_background_label(label: TlcTextLabel) -> TlcTextLabel:
 	return label
 
 func add_widget(widget: Node2D) -> Node2D:
-	stage.text_layer.add_child(widget)
+	text_layer().add_child(widget)
 	_widgets.append(widget)
 	return widget
 
@@ -88,7 +91,7 @@ func release_widget(widget: Node2D) -> void:
 	if widget == null or not _widgets.has(widget):
 		return
 	_widgets.erase(widget)
-	stage.text_layer.remove_child(widget)
+	text_layer().remove_child(widget)
 	widget.free()
 
 func set_frozen(frozen: bool) -> void:
@@ -119,6 +122,6 @@ func release_owned_nodes() -> void:
 		label.free()
 	_text_labels.clear()
 	for widget in _widgets:
-		stage.text_layer.remove_child(widget)
+		text_layer().remove_child(widget)
 		widget.free()
 	_widgets.clear()

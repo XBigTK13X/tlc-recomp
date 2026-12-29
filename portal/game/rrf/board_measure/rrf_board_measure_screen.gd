@@ -124,6 +124,9 @@ func on_pointer(event: InputEventMouse) -> bool:
 		hand.remember_touch(pointer_position)
 	return true
 
+func can_toggle_options() -> bool:
+	return super() and (state == State.WAITING or state == State.SPEAKING or (state == State.GREETING and not talk.is_first_greeting))
+
 func on_key_event(event: InputEventKey) -> bool:
 	restart_idle()
 	if event.echo or state == State.LEAVING:

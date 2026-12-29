@@ -296,7 +296,8 @@ func _label_texts(harness: Harness) -> Array:
 	return _labels(harness).map(func(label): return label.text)
 
 func _labels(harness: Harness) -> Array:
-	return harness.module.stage.text_layer.get_children()
+	var panel = harness.panel()
+	return (panel.text_layer() if panel != null else harness.module.stage.text_layer).get_children()
 
 func _test_scores(runner: Node) -> void:
 	var harness = _open(runner)

@@ -80,6 +80,9 @@ func on_pointer(event: InputEventMouse) -> bool:
 		_press(spot)
 	return true
 
+func can_toggle_options() -> bool:
+	return state == State.OPEN or state == State.RETURNING
+
 func on_key_event(event: InputEventKey) -> bool:
 	if event.echo:
 		return true

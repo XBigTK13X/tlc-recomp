@@ -18,18 +18,16 @@ func run(outcome: Rr3ScoopRules.Outcome, desk: int, phrase: Rr3ScoopPhrase) -> b
 
 func _right(desk: int) -> bool:
 	var board = screen.board
-	board.clear_phrase()
-	board.clear_poses()
-	var departure = board.play_sheet(Rr3Assets.SCOOP_PHRASE_DEPARTURE, Rr3ScoopBoard.FRONT_LAYER, Rr3Assets.SCOOP_DEPARTURE_SOUND_BASE)
-	if not await screen.sequence.until_finished(departure):
+	var departure = await _depart()
+	if departure == null:
 		return false
+	var reaction = board.play_sheet(Rr3Assets.SCOOP_RIGHT_REACTIONS[desk], Rr3ScoopBoard.SEQUENCE_LAYER, Rr3Assets.SCOOP_RIGHT_SOUND_BASE)
 	screen.release_actor(departure)
-	var reaction = board.play_sheet(Rr3Assets.SCOOP_RIGHT_REACTIONS[desk], Rr3ScoopBoard.FRONT_LAYER, Rr3Assets.SCOOP_RIGHT_SOUND_BASE)
-	board.stop_idle_when_drawn(desk, reaction)
+	board.replace_idle(desk)
 	var voice = Rr3Assets.scoop_desk_voice(desk, true, screen.rules.right_voice_variant())
 	if not await screen.voices.run(reaction, [Rr3Assets.SCOOP_RIGHT_VOICE_DELAY_TICKS[desk], voice]):
 		return false
-	board.rest(reaction)
+	board.rest(reaction, Rr3ScoopBoard.reporter_pose(desk))
 	return await _count_points()
 
 func _count_points() -> bool:
@@ -48,12 +46,12 @@ func _count_points() -> bool:
 func _wrong(outcome: Rr3ScoopRules.Outcome, desk: int, phrase: Rr3ScoopPhrase) -> bool:
 	var board = screen.board
 	screen.stop_typing_song()
-	board.clear_poses()
-	var reaction = board.play_sheet(Rr3Assets.SCOOP_WRONG_REACTIONS[desk], Rr3ScoopBoard.BEHIND_EDGE_LAYER, Rr3Assets.SCOOP_WRONG_SOUND_BASE)
-	board.stop_idle_when_drawn(desk, reaction)
+	board.clear_pose(Rr3ScoopBoard.reporter_pose(desk))
+	var reaction = board.play_sheet(Rr3Assets.SCOOP_WRONG_REACTIONS[desk], Rr3ScoopBoard.SEQUENCE_LAYER, Rr3Assets.SCOOP_WRONG_SOUND_BASE)
+	board.replace_idle(desk)
 	if not await screen.voices.run(reaction, [0, Rr3Assets.scoop_desk_voice(desk, false)]):
 		return false
-	board.rest(reaction)
+	board.rest(reaction, Rr3ScoopBoard.reporter_pose(desk))
 	board.highlight(screen.rules.selected_desk)
 	if not await screen.dialog.run(phrase):
 		return false
@@ -65,14 +63,19 @@ func _wrong(outcome: Rr3ScoopRules.Outcome, desk: int, phrase: Rr3ScoopPhrase) -
 	return true
 
 func _reveal() -> bool:
-	var board = screen.board
-	board.clear_phrase()
-	var departure = board.play_sheet(Rr3Assets.SCOOP_PHRASE_DEPARTURE, Rr3ScoopBoard.FRONT_LAYER, Rr3Assets.SCOOP_DEPARTURE_SOUND_BASE)
-	if not await screen.sequence.until_finished(departure):
+	var departure = await _depart()
+	if departure == null:
 		return false
+	var reveal = screen.board.play_sheet(Rr3Assets.SCOOP_REVEAL, Rr3ScoopBoard.SEQUENCE_LAYER, REVEAL_SOUND_BASE)
 	screen.release_actor(departure)
-	var reveal = board.play_sheet(Rr3Assets.SCOOP_REVEAL, Rr3ScoopBoard.FRONT_LAYER, REVEAL_SOUND_BASE)
 	if not await screen.sequence.until_finished(reveal):
 		return false
 	screen.release_actor(reveal)
 	return true
+
+func _depart() -> Rr3SequenceActor:
+	var board = screen.board
+	board.clear_phrase()
+	var departure = board.play_sheet(Rr3Assets.SCOOP_PHRASE_DEPARTURE, Rr3ScoopBoard.SEQUENCE_LAYER, Rr3Assets.SCOOP_DEPARTURE_SOUND_BASE)
+	board.clear_pose(Rr3ScoopBoard.RABBIT_POSE)
+	return departure if await screen.sequence.until_finished(departure) else null

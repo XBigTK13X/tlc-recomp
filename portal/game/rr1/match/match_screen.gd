@@ -72,6 +72,12 @@ func on_tick() -> void:
 		_help_requested = false
 		_play_hint(true)
 
+func options_spot() -> String:
+	return MAT_SPOT
+
+func can_toggle_options() -> bool:
+	return super() and is_accepting()
+
 func on_hotspot(spot_name: String) -> void:
 	if not is_accepting():
 		return

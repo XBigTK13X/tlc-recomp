@@ -12,8 +12,8 @@ var kind: Kind = Kind.INTRO
 var old_level = 0
 var scene: Dictionary = {}
 var group_index = 0
-var movie_actors: Array[TlcActor] = []
-var loop_actor: TlcActor = null
+var movie_actors: Array[Rr3SequenceActor] = []
+var loop_actor: Rr3SequenceActor = null
 var voice = ""
 var voice_tail = false
 var _command: Command = Command.NONE
@@ -44,8 +44,8 @@ func on_key(keycode: Key) -> void:
 		_command = Command.SKIP
 
 func on_tick() -> void:
-	if loop_actor != null and _is_done(loop_actor):
-		loop_actor.play(Rr3Assets.SheetTrack.FIRST)
+	if loop_actor != null and loop_actor.is_finished():
+		loop_actor.start()
 
 func _leave() -> void:
 	sequence.cancel()
@@ -98,22 +98,18 @@ func _play(movie_scene: Dictionary) -> bool:
 			movie_actors.append(_sheet_actor(sheet_key, SHEET_LAYER))
 		for old_actor in previous:
 			release_actor(old_actor)
-		if not await sequence.until(func(): return _command != Command.NONE or movie_actors.all(_is_done)):
+		if not await sequence.until(func(): return _command != Command.NONE or movie_actors.all(func(movie_actor): return movie_actor.is_finished())):
 			return false
 		if _command != Command.NONE:
 			return true
 	return await sequence.until(func(): return _command != Command.NONE or not _is_sounding(_effect))
 
-func _sheet_actor(sheet_key: String, layer: int) -> TlcActor:
-	var sheet_actor = TlcActor.new()
-	sheet_actor.load_sheet(Rr3SheetPoses.layered(stage.pack.sheet(sheet_key)))
+func _sheet_actor(sheet_key: String, layer: int) -> Rr3SequenceActor:
+	var sheet_actor = Rr3SequenceActor.create(stage.pack.sheet(sheet_key))
 	add_actor(sheet_actor, layer)
 	sheet_actor.screen_callback.connect(_on_sheet_sound)
-	sheet_actor.play(Rr3Assets.SheetTrack.FIRST)
+	sheet_actor.start()
 	return sheet_actor
-
-func _is_done(sheet_actor: TlcActor) -> bool:
-	return sheet_actor.state == TlcActor.ActorState.STOPPED and not sheet_actor.is_active()
 
 func _is_sounding(key: String) -> bool:
 	return key != "" and sound_channel().is_playing_key(key)

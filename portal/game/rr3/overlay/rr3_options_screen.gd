@@ -48,6 +48,12 @@ func build() -> void:
 		add_button(buttons[ii], label(buttons[ii]), column_rect(top + (ii / COLUMN_COUNT) * (ROW_HEIGHT + SPACING), ii % COLUMN_COUNT))
 	add_button(DONE_SPOT, DONE_LABEL, row_rect(top + button_rows * (ROW_HEIGHT + SPACING)))
 
+func can_toggle_options() -> bool:
+	return not closing
+
+func toggle_options() -> void:
+	close()
+
 func on_hotspot(spot_name: String) -> void:
 	if spot_name == DONE_SPOT:
 		close()

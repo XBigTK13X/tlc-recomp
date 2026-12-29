@@ -36,7 +36,7 @@ func enter() -> void:
 		hotspots.add_rect(BUTTON_SPOTS[button], Rr3SignInView.button_hit_rect(button))
 	hotspots.add_rect(EXIT_SPOT, Rr3Assets.SIGN_IN_EXIT_RECT)
 	hotspots.add_rect(SOUND_SPOT, Rr3Assets.SIGN_IN_SOUND_TOGGLE_RECT)
-	add_options_button(Rr3Assets.SIGN_IN_PALETTE)
+	add_options_button()
 	if roster.is_empty():
 		roster.begin_new()
 		_open_keyboard()
@@ -95,6 +95,12 @@ func on_key_event(event: InputEventKey) -> bool:
 	elif event.unicode >= Rr3Session.FIRST_PRINTABLE_CODE:
 		_type(String.chr(event.unicode))
 	return true
+
+func options_button_rect() -> Rect2i:
+	return Rr3Assets.SIGN_IN_OPTIONS_BUTTON_RECT
+
+func can_toggle_options() -> bool:
+	return super() and not _is_busy()
 
 func on_hotspot(spot_name: String) -> void:
 	if _is_busy():

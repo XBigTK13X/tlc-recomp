@@ -48,6 +48,9 @@ func finish(overlay_name: String = "") -> void:
 func handle_back() -> void:
 	finish(QUIT_OVERLAY)
 
+func can_toggle_options() -> bool:
+	return not done and not closes
+
 func on_key_event(event: InputEventKey) -> bool:
 	if module.cursors != null:
 		module.cursors.hide_cursor()

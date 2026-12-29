@@ -33,19 +33,16 @@ func run(phrase: Rr3ScoopPhrase) -> bool:
 	var opening = _play(Rr3Assets.SCOOP_DIALOG_OPEN, Rr3Assets.SCOOP_DIALOG_SOUND_BASE)
 	if not await screen.sequence.until_finished(opening):
 		return false
-	board.rest(opening)
 	_show_box(phrase, feedback)
 	var talking = _play(Rr3Assets.SCOOP_DIALOG_TALK, Rr3Assets.SCOOP_DIALOG_SOUND_BASE)
-	if not await screen.sequence.wait_ticks(1):
-		return false
-	board.clear_poses()
+	screen.release_actor(opening)
 	voice_keys = _voice_keys(phrase, feedback)
 	var entries: Array = []
 	for key in voice_keys:
 		entries.append_array([0, key])
-	if not await screen.voices.run(talking, entries):
+	if not await screen.voices.talk(talking, entries):
 		return false
-	board.rest(talking)
+	board.rest(talking, Rr3ScoopBoard.DIALOG_POSE)
 	var revealed = feedback == Rr3ScoopRules.Feedback.NAMES_PART
 	screen.frame.show_prompt(Rr3Assets.ACTIVITY_PROMPT_GO_ON if revealed else Rr3Assets.ACTIVITY_PROMPT_TRY_AGAIN)
 	screen.phase = Rr3ScoopScreen.Phase.DIALOG
@@ -53,11 +50,11 @@ func run(phrase: Rr3ScoopPhrase) -> bool:
 		return false
 	_hide_box()
 	screen.show_standing_prompt()
-	board.clear_poses()
 	var first = feedback == Rr3ScoopRules.Feedback.NOT_IN_PART
 	var closing = _play(
 		Rr3Assets.SCOOP_DIALOG_CLOSE_FIRST if first else Rr3Assets.SCOOP_DIALOG_CLOSE_LATER,
 		Rr3Assets.SCOOP_DIALOG_SOUND_BASE if first else LATER_CLOSE_SOUND_BASE)
+	board.clear_pose(Rr3ScoopBoard.DIALOG_POSE)
 	if not await screen.sequence.until_finished(closing):
 		return false
 	screen.release_actor(closing)
@@ -67,8 +64,8 @@ func close() -> void:
 	close_requested = true
 	screen.phase = Rr3ScoopScreen.Phase.BUSY
 
-func _play(sheet_key: String, sound_base: int) -> TlcActor:
-	return screen.board.play_sheet(sheet_key, Rr3ScoopBoard.BEHIND_EDGE_LAYER, sound_base)
+func _play(sheet_key: String, sound_base: int) -> Rr3SequenceActor:
+	return screen.board.play_sheet(sheet_key, Rr3ScoopBoard.SEQUENCE_LAYER, sound_base)
 
 func _show_box(phrase: Rr3ScoopPhrase, feedback: Rr3ScoopRules.Feedback) -> void:
 	box = screen.board.show_still(Rr3Assets.SCOOP_DIALOG_BOX, Rr3ScoopBoard.BOX_LAYER, Rr3Assets.SCOOP_DIALOG_BOX_POSITION)

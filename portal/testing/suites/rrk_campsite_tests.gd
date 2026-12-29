@@ -348,9 +348,8 @@ func _test_draw_order(runner: Node) -> void:
 		for column in range(charlie.position.x, charlie.end.x, 4):
 			hidden += int(screen.hotspots.spot_at(Vector2(column, row)).begins_with("item_1"))
 	runner.assert_true(hidden == 0, "a full camp behind Charlie does not take his clicks")
-	screen.show_bubble()
-	var above = 0
-	for player in screen._players:
-		above += int(player != screen.bubble and player.z_index >= screen.bubble.z_index)
-	runner.assert_true(above == 0, "the speech bubble is drawn in front of the whole camp")
+	var little_pop = Vector2(screen.hotspots.spot_rect(RrkCampsiteScreen.LITTLE_POP_SPOT).get_center())
+	harness.click(little_pop)
+	harness.step(CHANGE_TICKS)
+	runner.assert_true(harness.module.flow.top_screen() is RrkPopScreen, "a click on POP opens the options")
 	_close(harness)

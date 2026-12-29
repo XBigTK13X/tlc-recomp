@@ -4,23 +4,24 @@ extends RefCounted
 const BACKGROUND_SIZE = Vector2i(512, 384)
 const BYTES_PER_PIXEL = 2
 const OPAQUE = 255
-const IDLE_LAYER = 1
-const PLATE_LAYER = 2
-const BOX_LAYER = 3
-const BEHIND_EDGE_LAYER = 4
-const EDGE_LAYER = 5
-const FRONT_LAYER = 10
+const POSE_LAYER = 0
+const SEQUENCE_LAYER = 1
+const IDLE_LAYER = 2
+const PLATE_LAYER = 3
+const BOX_LAYER = 4
 const FOREGROUND_LAYER = 20
+const AWARD_LAYER = 30
+const RABBIT_POSE = "rabbit"
+const DIALOG_POSE = "dialog"
 const EFFECT_PRIORITY = 4
 
 var screen: Rr3ScoopScreen = null
 var level = 0
 var highlighted_desk = 0
 var image: Image = null
-var idles: Array[TlcActor] = []
-var poses: Array[TlcActor] = []
+var idles: Array[Rr3SequenceActor] = []
+var poses: Dictionary = {}
 var foreground: Array[TlcActor] = []
-var desk_edge: TlcActor = null
 var plate: TlcActor = null
 var phrase_block: TlcTextBlock = null
 var overlay: Node2D = null
@@ -67,36 +68,35 @@ func highlight(desk: int) -> void:
 
 func restart_idles() -> void:
 	for idle in idles:
-		if idle.state == TlcActor.ActorState.STOPPED:
-			idle.play(Rr3Assets.SheetTrack.FIRST)
+		if idle.is_finished():
+			idle.start()
 
-func stop_idle_when_drawn(desk: int, replacement: TlcActor) -> void:
-	replacement.cel_drawing.connect(func(_event_index):
-		idles[desk].stop()
-		idles[desk].apply_pending_erase(), CONNECT_ONE_SHOT)
+func replace_idle(desk: int) -> void:
+	idles[desk].stop()
+	idles[desk].apply_pending_erase()
 
-func play_sheet(sheet_key: String, layer: int, sound_base: int) -> TlcActor:
-	var actor = TlcActor.new()
-	actor.load_sheet(Rr3SheetPoses.layered(screen.stage.pack.sheet(sheet_key)))
+func play_sheet(sheet_key: String, layer: int, sound_base: int) -> Rr3SequenceActor:
+	var actor = Rr3SequenceActor.create(screen.stage.pack.sheet(sheet_key))
 	screen.add_actor(actor, layer)
 	actor.screen_callback.connect(_on_sheet_sound.bind(sound_base))
-	actor.play(Rr3Assets.SheetTrack.FIRST)
+	actor.start()
 	return actor
 
-func rest(actor: TlcActor) -> void:
-	var still = Rr3SheetPoses.final_frame(actor.sheet)
-	if still != null:
-		var pose = TlcActor.new()
-		pose.load_sheet(still)
-		screen.add_actor(pose, actor.layer - screen.layer_base)
-		pose.show_still(Rr3Assets.SheetTrack.FIRST)
-		poses.append(pose)
-	screen.release_actor(actor)
+func rest(actor: Rr3SequenceActor, pose_name: String) -> void:
+	clear_pose(pose_name)
+	actor.layer = screen.layer_base + POSE_LAYER
+	poses[pose_name] = actor
+
+func clear_pose(pose_name: String) -> void:
+	screen.release_actor(poses.get(pose_name))
+	poses.erase(pose_name)
 
 func clear_poses() -> void:
-	for pose in poses:
-		screen.release_actor(pose)
-	poses.clear()
+	for pose_name in poses.keys():
+		clear_pose(pose_name)
+
+static func reporter_pose(desk: int) -> String:
+	return "reporter" + str(desk)
 
 func show_phrase(text: String) -> void:
 	_phrase_text = text
@@ -127,11 +127,13 @@ func show_still(sheet_key: String, layer: int, point: Vector2i) -> TlcActor:
 func _still(sheet_key: String, actor_name: String, layer: int, point: Vector2i) -> TlcActor:
 	var actor = screen.create_still_actor(sheet_key, layer, point)
 	actor.name = actor_name.replace(":", "_")
+	actor.step()
 	return actor
 
 func _add_pieces() -> void:
 	for ii in Rr3Assets.SCOOP_DESK_IDLES.size():
-		var idle = screen.create_actor(Rr3Assets.SCOOP_DESK_IDLES[ii], IDLE_LAYER)
+		var idle = Rr3SequenceActor.create(screen.stage.pack.sheet(Rr3Assets.SCOOP_DESK_IDLES[ii]))
+		screen.add_actor(idle, IDLE_LAYER)
 		idle.screen_callback.connect(_on_sheet_sound.bind(Rr3Assets.SCOOP_IDLE_SOUND_BASE))
 		idles.append(idle)
 	var source = screen.stage.pack.sheet(Rr3Assets.SCOOP_FOREGROUND_PIECES)
@@ -146,7 +148,6 @@ func _add_pieces() -> void:
 		screen.add_actor(actor, FOREGROUND_LAYER)
 		actor.show_still(Rr3Assets.SheetTrack.FIRST)
 		foreground.append(actor)
-	desk_edge = show_still(Rr3Assets.SCOOP_DESK_EDGE, EDGE_LAYER, Rr3Assets.SCOOP_DESK_EDGE_POSITION)
 
 func _write_phrase(ink: int) -> void:
 	_free_phrase_block()

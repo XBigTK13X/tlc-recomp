@@ -118,6 +118,12 @@ func begin_destination(destination: String) -> void:
 	if pending_handle == TlcSoundPool.NO_HANDLE:
 		_run_pending()
 
+func can_toggle_options() -> bool:
+	return not closing and pending == ""
+
+func toggle_options() -> void:
+	request_close()
+
 func request_close() -> void:
 	if closing or pending != "":
 		return

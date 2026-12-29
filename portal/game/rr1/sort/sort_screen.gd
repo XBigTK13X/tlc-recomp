@@ -172,6 +172,9 @@ func _tick_crate() -> void:
 		timer_armed = false
 		pending_decision = Decision.TRASH
 
+func options_spot() -> String:
+	return MAT_SPOT
+
 func on_hotspot(spot_name: String) -> void:
 	if phase == Phase.INTRO:
 		clicked_during_intro = true

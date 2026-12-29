@@ -30,7 +30,7 @@ func run(tile_index: int) -> bool:
 		step_index += 1
 	if not await screen.sequence.until_sound_idle():
 		return false
-	screen.board.hide_praise()
+	screen.board.hide_creature()
 	return true
 
 func _begin() -> Array:

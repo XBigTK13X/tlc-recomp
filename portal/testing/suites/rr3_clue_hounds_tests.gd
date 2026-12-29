@@ -173,10 +173,15 @@ func _test_host_line(runner: Node) -> void:
 	var part = screen.rules.sentence.group_parts[screen.rules.target_group]
 	var clip = Rr3Assets.clue_find_voice(part)
 	runner.assert_true(harness.host.sound.is_playing_key(clip) and harness.sign_text() == harness.wording("clue_find_part", [screen.words.clue_part_label(part)]), "the left host asks for the target part")
+	var talking = range(20).all(func(_tick):
+		harness.step()
+		var talk = harness.live_actor(Rr3Assets.CLUE_HOUNDS_LEFT_TALK)
+		return talk != null and not talk.drawn_cels.is_empty())
+	runner.assert_true(talking, "the left host stays on screen while the clip plays")
 	harness.press(KEY_SPACE)
 	harness.finishes_sounds = true
 	harness.waiting()
-	runner.assert_true(harness.played.has(clip) and screen.board.sign_sprite != null and not screen.hosts.left.visible, "the line skips, the host leaves, and the sign stays")
+	runner.assert_true(harness.played.has(clip) and screen.board.sign_sprite != null and screen.hosts.left.position == Vector2(Rr3Assets.CLUE_HOUNDS_LEFT_HIDDEN_POSITION), "the line skips, the host leaves, and the sign stays")
 	harness.played.clear()
 	harness.click_rect(Rr3Assets.CLUE_HOUNDS_SIGN_REGION)
 	harness.waiting()
@@ -243,7 +248,7 @@ func _test_wrong(runner: Node) -> void:
 	runner.assert_true(screen.rules.try_index == 1 and harness.feedback_text() == harness.wording("clue_no_phrase") and harness.played.has(Rr3Assets.clue_feedback_voice(8265)) and harness.prompt() == Rr3Assets.ACTIVITY_PROMPT_TRY_AGAIN, "an empty answer uses a try")
 	harness.click(Vector2(250, 150))
 	harness.waiting()
-	runner.assert_true(screen.board.feedback_sprite == null and not screen.hosts.right.visible and harness.prompt() == Rr3Assets.CLUE_HOUNDS_PROMPT_FIND_PHRASE, "a click closes the bubble")
+	runner.assert_true(screen.board.feedback_sprite == null and screen.hosts.right.position == Vector2(Rr3Assets.CLUE_HOUNDS_RIGHT_HIDDEN_POSITION) and harness.prompt() == Rr3Assets.CLUE_HOUNDS_PROMPT_FIND_PHRASE, "a click closes the bubble")
 	harness.click_word(harness.wrong_word())
 	var part = screen.rules.sentence.group_parts[screen.rules.sentence.word_groups[harness.wrong_word()]]
 	harness.played.clear()

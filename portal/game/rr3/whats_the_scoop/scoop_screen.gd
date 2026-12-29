@@ -33,9 +33,9 @@ func enter() -> void:
 	frame = Rr3ActivityFrame.create(module, Rr3Assets.Activity.SCOOP)
 	add_widget(frame)
 	award = Rr3ActivityAward.create(self, frame, Rr3Assets.SCOOP_BOARD_BANK,
-		func(sheet_key, sound_base): return board.play_sheet(sheet_key, Rr3ScoopBoard.FRONT_LAYER, sound_base))
+		func(sheet_key, sound_base): return board.play_sheet(sheet_key, Rr3ScoopBoard.AWARD_LAYER, sound_base))
 	_load_level()
-	add_options_button(Rr3Assets.SCOOP_BOARD_PALETTES[rules.level])
+	add_options_button()
 	_add_hotspots()
 	start_script(_run)
 
@@ -65,6 +65,12 @@ func show_standing_prompt() -> void:
 		frame.show_prompt(Rr3Assets.ACTIVITY_PROMPT_CHOOSE)
 	else:
 		frame.show_meter(rules.meter_count())
+
+func on_tick() -> void:
+	voices.tick()
+
+func can_toggle_options() -> bool:
+	return super() and phase == Phase.WAITING
 
 func on_hotspot(spot_name: String) -> void:
 	if phase == Phase.LEAVING:
@@ -159,7 +165,7 @@ func _run() -> void:
 func _run_demo() -> bool:
 	phase = Phase.BUSY
 	start_typing_song()
-	demo = board.play_sheet(Rr3Assets.SCOOP_DEMO, Rr3ScoopBoard.FRONT_LAYER, Rr3Assets.SCOOP_DEMO_SOUND_BASE)
+	demo = board.play_sheet(Rr3Assets.SCOOP_DEMO, Rr3ScoopBoard.SEQUENCE_LAYER, Rr3Assets.SCOOP_DEMO_SOUND_BASE)
 	if not await sequence.until_finished(demo):
 		return false
 	release_actor(demo)
@@ -187,10 +193,10 @@ func _run_phrase() -> bool:
 	var phrase = rules.next_phrase()
 	if phrase == null:
 		return false
-	var arrival = board.play_sheet(Rr3Assets.SCOOP_PHRASE_ARRIVAL, Rr3ScoopBoard.FRONT_LAYER, Rr3Assets.SCOOP_ARRIVAL_SOUND_BASE)
+	var arrival = board.play_sheet(Rr3Assets.SCOOP_PHRASE_ARRIVAL, Rr3ScoopBoard.SEQUENCE_LAYER, Rr3Assets.SCOOP_ARRIVAL_SOUND_BASE)
 	if not await sequence.until_finished(arrival):
 		return false
-	release_actor(arrival)
+	board.rest(arrival, Rr3ScoopBoard.RABBIT_POSE)
 	board.show_phrase(phrase.text)
 	while true:
 		_choice = NO_CHOICE

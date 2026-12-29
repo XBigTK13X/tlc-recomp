@@ -4,14 +4,13 @@ extends RefCounted
 const ACTOR_LAYER = 0
 
 var screen: Rr3EdWordsScreen = null
-var actor: TlcActor = null
-var sheet: TlcAnimationSheet = null
+var actor: Rr3SequenceActor = null
+var talking = false
 var _effect_key = ""
 
 static func create(rabbit_screen: Rr3EdWordsScreen) -> Rr3EdWordsRabbit:
 	var rabbit = Rr3EdWordsRabbit.new()
 	rabbit.screen = rabbit_screen
-	rabbit.sheet = Rr3SheetPoses.layered(rabbit_screen.stage.pack.sheet(Rr3Assets.ED_WORDS_RABBIT))
 	return rabbit
 
 func feedback(text: String, entries: Array, prompt_index: int) -> bool:
@@ -61,30 +60,29 @@ func _dismiss(leave_track: int) -> bool:
 
 func _talk(track_index: int, entries: Array, talk_phase: Rr3EdWordsScreen.Phase = Rr3EdWordsScreen.Phase.LINE) -> bool:
 	_play(track_index)
-	if not await screen.play_lines(entries, talk_phase):
+	talking = not entries.is_empty()
+	var played = await screen.play_lines(entries, talk_phase)
+	talking = false
+	if not played:
 		return false
-	if not await screen.sequence.until(func(): return screen.was_cut() or actor.state == TlcActor.ActorState.STOPPED):
+	if not entries.is_empty():
+		actor.rest()
+		return true
+	if not await screen.sequence.until(func(): return screen.was_cut() or actor.is_finished()):
 		return false
-	if screen.was_cut():
-		var still = Rr3SheetPoses.final_frame(sheet, track_index)
-		screen.release_actor(actor)
-		actor = null
-		if still != null:
-			_load(still)
-			actor.show_still(Rr3Assets.SheetTrack.FIRST)
+	actor.rest()
 	return true
 
-func _play(track_index: int) -> void:
-	if actor != null:
-		screen.release_actor(actor)
-	_load(sheet)
-	actor.screen_callback.connect(_on_sheet_sound)
-	actor.play(track_index)
+func tick() -> void:
+	if talking and actor.is_finished():
+		actor.start(actor.track_index)
 
-func _load(actor_sheet: TlcAnimationSheet) -> void:
-	actor = TlcActor.new()
-	actor.load_sheet(actor_sheet)
-	screen.add_actor(actor, ACTOR_LAYER)
+func _play(track_index: int) -> void:
+	if actor == null:
+		actor = Rr3SequenceActor.create(screen.stage.pack.sheet(Rr3Assets.ED_WORDS_RABBIT))
+		screen.add_actor(actor, ACTOR_LAYER)
+		actor.screen_callback.connect(_on_sheet_sound)
+	actor.start(track_index)
 
 func _on_sheet_sound(code: int, event: TlcAnimationEvent) -> void:
 	var channel = screen.sound_channel()

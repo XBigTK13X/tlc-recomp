@@ -9,6 +9,15 @@ const FULL_SCREEN = Rect2i(Vector2i.ZERO, TlcStage.NATIVE_SIZE)
 func full_screen() -> Rect2i:
 	return Rect2i(Vector2i.ZERO, stage.native_size)
 
+func options_spot() -> String:
+	return ""
+
+func can_toggle_options() -> bool:
+	return options_spot() != "" and not hotspots.input_locked and hotspots.is_enabled(options_spot())
+
+func toggle_options() -> void:
+	on_hotspot(options_spot())
+
 func show_scene(palette_key: String, background_key: String) -> void:
 	stage.set_palette(palette_key)
 	stage.set_background(background_key)

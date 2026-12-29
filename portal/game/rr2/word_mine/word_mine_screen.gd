@@ -165,6 +165,12 @@ func on_tick() -> void:
 	board.tick()
 	module.host.set_text_entry(_accepts_typing())
 
+func options_spot() -> String:
+	return MAT_SPOT
+
+func can_toggle_options() -> bool:
+	return super() and phase == Phase.IDLE
+
 func on_hotspot(spot_name: String) -> void:
 	if spot_name == SKIP_SPOT:
 		_skip()

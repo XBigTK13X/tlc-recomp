@@ -113,7 +113,7 @@ func _test_keys(runner: Node) -> void:
 	var sheets = pack.keys(TlcPack.KIND_SHEETS)
 	var sounds = pack.keys(TlcPack.KIND_SOUNDS)
 	var wanted_sheets = [Rr3Assets.SCOOP_LABELS, Rr3Assets.SCOOP_PHRASE_PLATE, Rr3Assets.SCOOP_PHRASE_ARRIVAL, Rr3Assets.SCOOP_PHRASE_DEPARTURE,
-		Rr3Assets.SCOOP_REVEAL, Rr3Assets.SCOOP_FOREGROUND_PIECES, Rr3Assets.SCOOP_DESK_EDGE, Rr3Assets.SCOOP_DIALOG_OPEN, Rr3Assets.SCOOP_DIALOG_TALK,
+		Rr3Assets.SCOOP_REVEAL, Rr3Assets.SCOOP_FOREGROUND_PIECES, Rr3Assets.SCOOP_DIALOG_OPEN, Rr3Assets.SCOOP_DIALOG_TALK,
 		Rr3Assets.SCOOP_DIALOG_CLOSE_FIRST, Rr3Assets.SCOOP_DIALOG_CLOSE_LATER, Rr3Assets.SCOOP_DIALOG_BOX]
 	wanted_sheets.append_array(Rr3Assets.SCOOP_BOARD_PICTURES + Rr3Assets.SCOOP_DESK_IDLES + Rr3Assets.SCOOP_RIGHT_REACTIONS + Rr3Assets.SCOOP_WRONG_REACTIONS)
 	var missing = wanted_sheets.filter(func(key): return not sheets.has(key))

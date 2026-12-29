@@ -21,7 +21,7 @@ const WADE_IN = "WadeIn"
 const WADE_TALK = "WadeTalk"
 const FAR_SHORE = "FarShore"
 const BASKET_SEQUENCE = "Position"
-const CROSSING_PARTS = 3
+const CROSSING_PARTS = 2
 
 var path = 3
 var rules: RrkNumberLumberRules = null
@@ -260,10 +260,9 @@ func _on_ride_placement(_sequence_name: String, _index: int) -> void:
 func _on_ride_finished(sequence_name: String) -> void:
 	if sequence_name != _exit_sequence():
 		river.riding_jetski.visible = false
-		_finish_crossing_part()
+		talking_babs.perform([RrkNumberLumberTalker.step(FAR_SHORE)], _finish_crossing_part)
 		return
 	river.riding_jetski.play_sequence("EnterLeft" if river.is_long() else "EnterRight")
-	talking_babs.perform([RrkNumberLumberTalker.step(FAR_SHORE)], _finish_crossing_part)
 	river.sink(_finish_crossing_part)
 
 func _finish_crossing_part() -> void:

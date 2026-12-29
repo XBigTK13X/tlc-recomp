@@ -39,7 +39,7 @@ func enter() -> void:
 	frame.set_level(rules.level)
 	frame.show_tokens(module.session.round_count(module.session.active_profile, options_screen_name()))
 	frame.show_meter(0)
-	add_options_button(Rr3Assets.SNEAK_PEEK_PALETTE)
+	add_options_button()
 	hotspots.add_rect(BACK_SPOT, Rr3Assets.ACTIVITY_BACK_RECT)
 	start_script(_run)
 
@@ -94,6 +94,9 @@ func on_tick() -> void:
 	hosts.tick()
 	if phase == Phase.MENU:
 		cartoon.sync_speaker()
+
+func can_toggle_options() -> bool:
+	return super() and (phase == Phase.WAITING or phase == Phase.MENU)
 
 func on_hotspot(spot_name: String) -> void:
 	if phase == Phase.LEAVING:

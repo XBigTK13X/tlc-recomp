@@ -41,7 +41,7 @@ func enter() -> void:
 	rules.build_page(_paper_stories, _byline(), module.ui_text(Rr3Assets.UI_PRESS_COPYRIGHT), _date_line())
 	_clear_finished_flags()
 	_build_board(font, pictures)
-	add_options_button(Rr3Assets.PRESS_PALETTE)
+	add_options_button()
 	hotspots.add_rect(PRINT_SPOT, Rr3Assets.PRESS_PRINT_RECT)
 	hotspots.add_rect(EXIT_SPOT, Rr3Assets.PRESS_EXIT_RECT)
 
@@ -120,6 +120,9 @@ func on_pointer(event: InputEventMouse) -> bool:
 		_click_preview(event)
 		return true
 	return scroll_bar.handle_input(event)
+
+func can_toggle_options() -> bool:
+	return super() and not is_previewing()
 
 func on_hotspot(spot_name: String) -> void:
 	if spot_name == OPTIONS_SPOT:

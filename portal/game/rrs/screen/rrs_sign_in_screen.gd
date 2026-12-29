@@ -177,7 +177,7 @@ func accept() -> void:
 		welcome_key = str(table[RrsAssets.SIGN_IN_FIELD_NEW_PLAYER][RrsAssets.SIGN_IN_FIELD_SOUND])
 	else:
 		curtain = TlcInkRect.create(full_screen(), RrsAssets.SIGN_IN_BLACK_INK, true)
-		stage.add_overlay_node(curtain)
+		stage.add_overlay_node(curtain, layer_base)
 		var choices: Array = table[RrsAssets.SIGN_IN_FIELD_WELCOME_BACK][RrsAssets.SIGN_IN_FIELD_SOUNDS]
 		welcome_key = str(choices[session().random.randi_range(0, choices.size() - 1)])
 	welcome_handle = play_sound(welcome_key, TlcSoundChannel.Category.SPEECH)

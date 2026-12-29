@@ -18,7 +18,7 @@ func _init() -> void:
 func enter() -> void:
 	style = Rr3QuestionDialog.style_for(stage.pack, stage.palette_key)
 	canvas = Node2D.new()
-	stage.add_overlay_node(canvas)
+	stage.add_overlay_node(canvas, layer_base)
 	rebuild()
 
 func exit() -> void:

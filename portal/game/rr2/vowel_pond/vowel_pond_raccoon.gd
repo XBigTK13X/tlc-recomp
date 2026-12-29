@@ -20,7 +20,7 @@ static func create(owner_screen: Rr2VowelPondScreen) -> Rr2VowelPondRaccoon:
 	raccoon.screen = owner_screen
 	raccoon.actor = owner_screen.create_placed_actor(Rr2Assets.VOWEL_POND_RACCOON, Rr2Assets.VOWEL_POND_RACCOON_LAYER, Rr2Assets.VOWEL_POND_RACCOON_POSITION)
 	raccoon.actor.screen_callback.connect(raccoon._on_callback)
-	raccoon.word_label = owner_screen.create_text_label(Rr2Assets.VOWEL_POND_FONT, "", Rr2Assets.VOWEL_POND_INK, Vector2i.ZERO, TlcTextLabel.Alignment.CENTER)
+	raccoon.word_label = owner_screen.create_text_label(Rr2Assets.VOWEL_POND_FONT, "", Rr2Assets.VOWEL_POND_INK, Vector2i.ZERO)
 	raccoon.word_label.visible = false
 	return raccoon
 
@@ -89,8 +89,9 @@ func tick() -> void:
 	var cel = actor.drawn_cels[0]
 	if actor.sheet.cel_size(cel.cel).x <= Rr2Assets.VOWEL_POND_SIGN_WORD_MIN_WIDTH:
 		return
-	word_label.set_text(screen.rules.target_word())
-	word_label.place(cel.position + Rr2Assets.VOWEL_POND_SIGN_WORD_OFFSET)
+	var word = screen.rules.target_word()
+	word_label.set_text(word)
+	word_label.place(cel.position + Rr2Assets.VOWEL_POND_SIGN_WORD_OFFSET - Vector2i(word_label.measure(word) / 2, 0))
 	word_label.visible = true
 
 func _cancel() -> void:

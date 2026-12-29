@@ -140,12 +140,23 @@ func _test_games_button(runner: Node) -> void:
 			var screen_rect = Rect2(Vector2.ZERO, host.size)
 			runner.assert_true(host.games_button.is_visible_in_tree() and screen_rect.encloses(button_rect) and not button_rect.intersects(host.game_rect), "the Games button is on screen and off the game picture" + label)
 			runner.assert_true(screen_rect.grow(1.0).encloses(host.game_rect) and (window_size.x != 1024 or host.game_rect.size.x > host.size.x * 0.94), "the whole game picture fits and barely shrinks" + label)
+			await _test_options_button(runner, host, label)
 			await _test_leave_question(runner, host, label)
 	Portal.Settings.set_scaling_mode(Portal.Settings.SCALING_MODE_FIT)
 
 func _click_control(runner: Node, control: Control) -> void:
 	await TestSupport.wait_frames(runner, 2)
 	TestSupport.click_window(runner, control.get_global_transform_with_canvas() * (control.size * 0.5) * runner.get_window().get_final_transform().get_scale())
+
+func _test_options_button(runner: Node, host: Node, label: String) -> void:
+	var button_rect = host.options_button.get_global_rect()
+	runner.assert_true(Rect2(Vector2.ZERO, host.size).encloses(button_rect) and not button_rect.intersects(host.game_rect) and not button_rect.intersects(host.games_button.get_global_rect()), "the Options button is under the Games button and off the game picture %s%s" % [button_rect, label])
+	await _click_control(runner, host.options_button)
+	runner.assert_eq(host.module.options_toggles, 1, "the Options button asks the game for its options" + label)
+	host.module.offers_options = false
+	await _click_control(runner, host.options_button)
+	runner.assert_true(host.options_button.disabled and host.module.options_toggles == 1, "the Options button is off where the game has no options" + label)
+	host.module.offers_options = true
 
 func _test_leave_question(runner: Node, host: Node, label: String) -> void:
 	host.module.received_events.clear()

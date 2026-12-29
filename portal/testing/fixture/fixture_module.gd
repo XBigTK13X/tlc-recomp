@@ -8,6 +8,8 @@ var tick_count = 0
 var received_events: Array = []
 var shutdown_count = 0
 var exits_on_back = false
+var offers_options = true
+var options_toggles = 0
 
 static func launcher_art(pack: TlcPack) -> Texture2D:
 	var image = pack.background_in_palette_colors(BACKGROUND_KEY, PALETTE_KEY)
@@ -17,6 +19,12 @@ static func launcher_art(pack: TlcPack) -> Texture2D:
 
 func back_exits_game() -> bool:
 	return exits_on_back
+
+func can_toggle_options() -> bool:
+	return offers_options
+
+func toggle_options() -> void:
+	options_toggles += 1
 
 func start(game_host: TlcGameHost) -> void:
 	host = game_host

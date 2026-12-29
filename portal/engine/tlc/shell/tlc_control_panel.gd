@@ -69,6 +69,12 @@ func on_hotspot(spot_name: String) -> void:
 func is_idle() -> bool:
 	return not _busy and not _closing
 
+func can_toggle_options() -> bool:
+	return is_idle()
+
+func toggle_options() -> void:
+	close_panel()
+
 func current_page():
 	return pages.back() if not pages.is_empty() else null
 

@@ -133,7 +133,7 @@ func _build_hub() -> void:
 	_add_rect(DONE_SPOT, done_button, 0)
 	var point = Vector2i(RrkAssets.PROGRESS_NAME_CENTER_HUB, RrkAssets.PROGRESS_NAME_TOP + RrkAssets.PROGRESS_NAME_HEIGHT / 2)
 	name_label = RrkTextLabel.make(face, module_session.active_profile, RrkAssets.PROGRESS_NAME_INK_HUB, point, TlcTextLabel.Alignment.CENTER)
-	name_label.z_index = layer_base + RrkAssets.PROGRESS_TEXT_LAYER
+	name_label.z_index = RrkAssets.PROGRESS_TEXT_LAYER
 	add_widget(name_label)
 
 func _add_rect(spot_name: String, player: RrkAnimationPlayer, cel: int) -> void:

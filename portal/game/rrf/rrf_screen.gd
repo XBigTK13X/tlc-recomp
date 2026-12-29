@@ -4,6 +4,7 @@ extends TlcShellScreen
 const TICK_MILLISECONDS = 100
 const IDLE_MILLISECONDS = 50000
 const AMBIENT_MILLISECONDS = 30000
+const SCREENS_WITHOUT_OPTIONS = ["opening", "sign_in", "travel", "finale"]
 
 var module: RrfModule = null
 var pointer_position: Vector2i:
@@ -69,6 +70,12 @@ func on_key_event(event: InputEventKey) -> bool:
 		module.show_screen("options")
 		return true
 	return false
+
+func can_toggle_options() -> bool:
+	return flow.base_screen() == self and not SCREENS_WITHOUT_OPTIONS.has(module.current_screen)
+
+func toggle_options() -> void:
+	module.press_options_chord()
 
 func accepts_options() -> bool:
 	return false

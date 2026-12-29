@@ -56,6 +56,7 @@ func push_overlay(overlay: TlcScreen) -> void:
 	release_held_controls()
 	_overlays.append(overlay)
 	overlay.layer_base = _overlays.size() * OVERLAY_LAYER_STRIDE
+	stage.open_overlay_layer(overlay.layer_base)
 	_open(overlay)
 	_apply_freezing()
 	_finish_transition()
@@ -187,6 +188,8 @@ func _close(screen: TlcScreen) -> void:
 	screen.exit()
 	screen.hotspots.clear()
 	screen.release_owned_nodes()
+	if screen.layer_base > 0:
+		stage.close_overlay_layer(screen.layer_base)
 	remove_child(screen)
 	screen.free()
 

@@ -99,14 +99,12 @@ func _play(movie_script: Dictionary, voiced: bool) -> bool:
 	else:
 		_cues = movie_script.cues.duplicate()
 	show_scene(movie_script.palette, movie_script.background)
-	actor = TlcActor.new()
-	actor.load_sheet(Rr3SheetPoses.layered(stage.pack.sheet(movie_script.sheet)))
-	add_actor(actor, 0)
+	actor = create_actor(movie_script.sheet, 0)
 	actor.play(Rr3Assets.SheetTrack.FIRST)
 	return await sequence.until(func(): return _command != Command.NONE or _is_done())
 
 func _is_done() -> bool:
-	if actor.state != TlcActor.ActorState.STOPPED or actor.is_active() or not _cues.is_empty():
+	if not actor.is_finished() or not _cues.is_empty():
 		return false
 	return _voices.is_empty() and not _is_sounding(_voice) and not _is_sounding(_effect)
 
@@ -117,6 +115,7 @@ func _clear_movie() -> void:
 	if actor != null:
 		release_actor(actor)
 		actor = null
+		stage.clear_stamped_cels()
 
 func _play_cue(value: int) -> void:
 	var key = module.bank_sound(Rr3Assets.CLUE_HOUNDS_MOVIE_BANK, value & ~Rr3Assets.CLUE_HOUNDS_CUE_STOP)

@@ -83,12 +83,11 @@ func clear_cartoon() -> void:
 	for child in _cartoon_holder.get_children():
 		_free_node(child)
 
-func play_sheet(sheet_key: String, sound_base: int) -> TlcActor:
-	var actor = TlcActor.new()
-	actor.load_sheet(Rr3SheetPoses.layered(screen.stage.pack.sheet(sheet_key)))
+func play_sheet(sheet_key: String, sound_base: int) -> Rr3SequenceActor:
+	var actor = Rr3SequenceActor.create(screen.stage.pack.sheet(sheet_key))
 	screen.add_actor(actor, 0)
 	actor.screen_callback.connect(_on_sheet_sound.bind(sound_base))
-	actor.play(Rr3Assets.SheetTrack.FIRST)
+	actor.start()
 	return actor
 
 func clear_story() -> void:

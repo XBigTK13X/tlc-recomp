@@ -74,6 +74,9 @@ func _test_intro(runner: Node) -> void:
 		var movie: Dictionary = Rr3Assets.CLUE_HOUNDS_INTRO_MOVIES[level]
 		var harness = _enter_movie(runner, level, true)
 		runner.assert_true(harness.movies().script_data == movie and harness.movies().stage.palette_key == movie.palette, "level %d shows its intro movie" % level)
+		var stamped = harness.movies().stage.stamped_cels().size()
+		harness.step(5)
+		runner.assert_true(harness.movies().stage.stamped_cels().size() > stamped + 2, "level %d intro builds on the frames before it" % level)
 		runner.assert_true(_on_board(harness), "level %d intro ends on the board" % level)
 		var clips: Array = movie.voices.map(func(sound_id): return Rr3Assets.clue_host_voice(sound_id))
 		var cue_keys: Array = movie.cues.map(func(cue): return harness.module.bank_sound(Rr3Assets.CLUE_HOUNDS_MOVIE_BANK, cue[1] & ~Rr3Assets.CLUE_HOUNDS_CUE_STOP))

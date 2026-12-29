@@ -81,6 +81,9 @@ func on_pointer(event: InputEventMouse) -> bool:
 		_click(hotspots.spot_at(Vector2(pointer_position)), pointer_position)
 	return true
 
+func can_toggle_options() -> bool:
+	return super() and not is_locked and state != State.LEAVING
+
 func on_key_event(event: InputEventKey) -> bool:
 	restart_idle()
 	if event.echo:

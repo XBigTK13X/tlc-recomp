@@ -3,7 +3,7 @@ extends Rr3Screen
 
 const EFFECT_PRIORITY = 4
 
-var movie: Array[TlcActor] = []
+var movie: Array[Rr3SequenceActor] = []
 var _skipped = false
 
 func enter() -> void:
@@ -37,14 +37,13 @@ func on_key(keycode: Key) -> void:
 func _run() -> void:
 	show_scene(Rr3Assets.PRESS_MOVIE_PALETTE, Rr3Assets.PRESS_MOVIE_BACKGROUND)
 	for sheet_key in Rr3Assets.PRESS_MOVIE_SHEETS:
-		var actor = TlcActor.new()
-		actor.load_sheet(Rr3SheetPoses.layered(stage.pack.sheet(sheet_key)))
+		var actor = Rr3SequenceActor.create(stage.pack.sheet(sheet_key))
 		add_actor(actor, 0)
 		movie.append(actor)
 	_start_sound()
 	for actor in movie:
-		actor.play(Rr3Assets.SheetTrack.FIRST)
-	if not await sequence.until(func(): return _skipped or movie.any(_is_done)):
+		actor.start()
+	if not await sequence.until(func(): return _skipped or movie.any(func(actor): return actor.is_finished())):
 		return
 	stop_sound()
 	module.show_press_board()
@@ -53,6 +52,3 @@ func _start_sound() -> void:
 	var key = module.bank_sound(Rr3Assets.PRESS_MOVIE_BANK, Rr3Assets.PRESS_MOVIE_BANK_ENTRY)
 	if key != "":
 		sound_channel().play(key, EFFECT_PRIORITY, TlcSoundChannel.Category.EFFECT)
-
-func _is_done(actor: TlcActor) -> bool:
-	return actor.state == TlcActor.ActorState.STOPPED and not actor.is_active()

@@ -7,7 +7,7 @@ static func layered(source: TlcAnimationSheet) -> TlcAnimationSheet:
 		tracks.append(_layered_track(source, source_track))
 	return _copy(source, tracks)
 
-static func final_frame(source: TlcAnimationSheet, track_index: int = 0) -> TlcAnimationSheet:
+static func last_group(source: TlcAnimationSheet, track_index: int) -> Array:
 	var track: Array = source.track(track_index)
 	var group: Array = []
 	var index = 0
@@ -22,12 +22,7 @@ static func final_frame(source: TlcAnimationSheet, track_index: int = 0) -> TlcA
 			index += count
 		else:
 			index += 1
-	if group.is_empty():
-		return null
-	var still: Array[TlcAnimationEvent] = []
-	_add_group(still, group)
-	still.append(TlcAnimationEvent.create(0, 0, TlcActor.AnimationCode.END, 0))
-	return _copy(source, [still])
+	return group
 
 static func _layered_track(source: TlcAnimationSheet, source_track: Array) -> Array[TlcAnimationEvent]:
 	var track: Array[TlcAnimationEvent] = []

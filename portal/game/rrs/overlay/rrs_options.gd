@@ -116,6 +116,9 @@ func action_at(point: Vector2i) -> String:
 			return action
 	return ""
 
+func can_toggle_options() -> bool:
+	return not locked and not has_left
+
 func on_key_event(event: InputEventKey) -> bool:
 	if event.echo or locked or has_left:
 		return true

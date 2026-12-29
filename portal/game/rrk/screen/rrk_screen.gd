@@ -27,8 +27,17 @@ func session() -> RrkSession:
 func words() -> RrkWords:
 	return module.words()
 
+func can_open_pop() -> bool:
+	return allows_pop and RrkPopRules.can_open(module.session, "campsite")
+
+func can_toggle_options() -> bool:
+	return can_open_pop()
+
+func toggle_options() -> void:
+	open_pop()
+
 func open_pop() -> void:
-	if allows_pop and RrkPopRules.can_open(module.session, "campsite"):
+	if can_open_pop():
 		module.show_screen("pop")
 
 func on_key_event(event: InputEventKey) -> bool:

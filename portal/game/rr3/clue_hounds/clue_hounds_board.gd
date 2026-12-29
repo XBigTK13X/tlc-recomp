@@ -116,12 +116,11 @@ func hide_card() -> void:
 	_free_node(card)
 	card = null
 
-func play_sheet(sheet_key: String, track: int, sound_base: int) -> TlcActor:
-	var actor = TlcActor.new()
-	actor.load_sheet(Rr3SheetPoses.layered(screen.stage.pack.sheet(sheet_key)))
+func play_sheet(sheet_key: String, track: int, sound_base: int) -> Rr3SequenceActor:
+	var actor = Rr3SequenceActor.create(screen.stage.pack.sheet(sheet_key))
 	screen.add_actor(actor, ACTOR_LAYER)
 	actor.screen_callback.connect(_on_sheet_sound.bind(sound_base))
-	actor.play(track)
+	actor.start(track)
 	return actor
 
 func is_button_shown(button: int) -> bool:

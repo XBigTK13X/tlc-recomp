@@ -6,14 +6,12 @@ const SPEAKER_SPOT = "speaker"
 const LIST_SPOT = "list"
 const JUKEBOX_SPOT = "jukebox"
 const LITTLE_POP_SPOT = "little_pop"
-const BUBBLE_SPOT = "bubble"
 const MATTIE_SPOT = "mattie"
 const CHARLIE_SPOT = "charlie"
 const QUIT_SPOT = "quit"
 const TRAIL_SCREEN = "trail"
 const LIST_SCREEN = "supplies_list"
 const DANCE_HALL_SCREEN = "dance_hall"
-const POP_SCREEN = "pop"
 const QUIT_SCREEN = "quit_box"
 const SIGN_SEQUENCE = "Go"
 const OWL_SEQUENCE = "FromOwl"
@@ -42,7 +40,6 @@ var played_clips: Array = []
 var narrated: Array = []
 var last_reminder = -1
 var reminder_source: Callable = Callable()
-var bubble: RrkAnimationPlayer = null
 var owl: RrkAnimationPlayer = null
 var sign_players: Array = []
 var fixtures: Dictionary = {}
@@ -123,12 +120,6 @@ func on_tick() -> void:
 		_idle_ticks = 0
 		run_idle_reminder()
 
-func on_key_event(event: InputEventKey) -> bool:
-	if event.ctrl_pressed and event.keycode == KEY_P:
-		open_pop()
-		return true
-	return false
-
 func on_hotspot(spot_name: String) -> void:
 	if spot_name.begins_with(SIGN_PREFIX):
 		press_sign(int(spot_name.trim_prefix(SIGN_PREFIX)))
@@ -144,9 +135,7 @@ func on_hotspot(spot_name: String) -> void:
 			JUKEBOX_SPOT:
 				click_radio()
 			LITTLE_POP_SPOT:
-				show_bubble()
-			BUBBLE_SPOT:
-				hide_bubble()
+				open_pop()
 			MATTIE_SPOT:
 				click_mattie()
 			CHARLIE_SPOT:
@@ -228,32 +217,13 @@ func click_radio() -> void:
 func open_list() -> void:
 	module.show_screen(LIST_SCREEN)
 
-func open_pop() -> void:
-	if locked or leaving or not RrkPopRules.can_open(module.session, "campsite"):
-		return
-	module.show_screen(POP_SCREEN)
+func can_open_pop() -> bool:
+	return super() and not locked and not leaving
 
 func ask_to_quit() -> void:
 	if locked:
 		return
 	module.show_screen(QUIT_SCREEN)
-
-func show_bubble() -> void:
-	if bubble == null:
-		bubble = load_sheet(RrkAssets.CAMPSITE_BUBBLE, RrkAssets.CAMPSITE_BUBBLE_LAYER)
-	if bubble != null:
-		bubble.visible = true
-	if not hotspots.has_spot(BUBBLE_SPOT):
-		hotspots.add_rect(BUBBLE_SPOT, full_screen())
-		spot_cursors[BUBBLE_SPOT] = RrkAssets.CURSOR_ARROW
-
-func hide_bubble() -> void:
-	if bubble != null:
-		bubble.visible = false
-	hotspots.remove(BUBBLE_SPOT)
-
-func bubble_shown() -> bool:
-	return bubble != null and bubble.visible
 
 func run_idle_reminder() -> int:
 	if cast.lenny_talking():

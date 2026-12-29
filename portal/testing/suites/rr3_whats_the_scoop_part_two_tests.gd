@@ -13,6 +13,7 @@ func run(runner: Node) -> void:
 	_test_intro(runner)
 	_test_demo(runner)
 	_test_typing_song(runner)
+	_test_characters_stay(runner)
 	_test_award(runner)
 	_test_deadline(runner)
 	await runner.get_tree().process_frame
@@ -118,6 +119,34 @@ func _test_typing_song(runner: Node) -> void:
 	runner.assert_true(_song(harness) == Rr3Assets.SCOOP_TYPING_MUSIC, "the song restarts after the dialog")
 	_leaves(runner, harness, "the board")
 	runner.assert_true(_song(harness) != Rr3Assets.SCOOP_TYPING_MUSIC, "leaving stops the typing song")
+	harness.stop()
+
+func _test_characters_stay(runner: Node) -> void:
+	for sheet_key in Rr3Assets.SCOOP_RIGHT_REACTIONS:
+		var sheet = TlcPack.open_path(PACK_PATH).sheet(sheet_key)
+		var empty = sheet.track(0).filter(func(event): return event.is_cel() and sheet.cel_size(event.code) == Vector2i.ONE)
+		runner.assert_true(empty.is_empty(), sheet_key + " has a picture for every frame")
+	var harness = _start(runner)
+	harness.wait_phase(Rr3ScoopScreen.Phase.WAITING)
+	var screen = harness.screen()
+	var board = screen.board
+	var target: int = screen.rules.phrase.desk
+	for desk in [harness.wrong_desk(1), harness.wrong_desk(2), target]:
+		harness.click_rect(Rr3Assets.SCOOP_DESK_RECTS[desk])
+		var missing: Array = []
+		for ii in STEP_LIMIT:
+			harness.step()
+			if screen.phase == Rr3ScoopScreen.Phase.DIALOG:
+				harness.press(KEY_ENTER)
+			if screen.phase == Rr3ScoopScreen.Phase.WAITING:
+				break
+			for other in Rr3ScoopRules.DESK_COUNT:
+				var sheets = [Rr3Assets.SCOOP_DESK_IDLES[other], Rr3Assets.SCOOP_RIGHT_REACTIONS[other], Rr3Assets.SCOOP_WRONG_REACTIONS[other]]
+				if not screen.actors().any(func(actor): return sheets.has(actor.sheet.key) and not actor.drawn_cels.is_empty()):
+					missing.append([ii, other])
+			if board.plate != null and board.poses[Rr3ScoopBoard.RABBIT_POSE].drawn_cels.is_empty():
+				missing.append([ii, Rr3ScoopBoard.RABBIT_POSE])
+		runner.assert_true(missing.is_empty(), "every character stays on screen after picking desk " + str(desk) + " " + str(missing.slice(0, 5)))
 	harness.stop()
 
 func _test_award(runner: Node) -> void:

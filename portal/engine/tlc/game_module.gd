@@ -17,6 +17,12 @@ func handle_back() -> bool:
 func back_exits_game() -> bool:
 	return false
 
+func can_toggle_options() -> bool:
+	return false
+
+func toggle_options() -> void:
+	pass
+
 func start(_host: TlcGameHost) -> void:
 	pass
 

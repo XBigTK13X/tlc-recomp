@@ -177,12 +177,11 @@ func show_praise(word: int) -> void:
 	praise_word = Rr3CelSprite.create(sheet, word, box.position + (box.size - sheet.cel_size(word)) / 2)
 	_bubble_holder.add_child(praise_word)
 
-func play_sheet(sheet_key: String, sound_base: int) -> TlcActor:
-	var actor = TlcActor.new()
-	actor.load_sheet(Rr3SheetPoses.layered(screen.stage.pack.sheet(sheet_key)))
+func play_sheet(sheet_key: String, sound_base: int) -> Rr3SequenceActor:
+	var actor = Rr3SequenceActor.create(screen.stage.pack.sheet(sheet_key))
 	screen.add_actor(actor, 0)
 	actor.screen_callback.connect(_on_sheet_sound.bind(sound_base))
-	actor.play(Rr3Assets.SheetTrack.FIRST)
+	actor.start()
 	return actor
 
 func _on_sheet_sound(code: int, event: TlcAnimationEvent, sound_base: int) -> void:

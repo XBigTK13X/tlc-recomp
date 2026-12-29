@@ -203,8 +203,7 @@ func are_sparkles_hidden() -> bool:
 	return sparkles.all(func(sparkle): return not sparkle.is_active())
 
 func play_tile_burst(tile_index: int) -> void:
-	tile_burst.set_base_position(tile_position(tile_index) + Rr2Assets.WORD_MINE_BURST_OFFSET)
-	tile_burst.play(Rr2Assets.SheetTrack.FIRST)
+	_play_creature(tile_burst, Rr2Assets.SheetTrack.FIRST, tile_position(tile_index) + Rr2Assets.WORD_MINE_BURST_OFFSET)
 
 func show_praise(tile_index: int, value: int) -> TlcActor:
 	var actor = praise_critter
@@ -215,20 +214,26 @@ func show_praise(tile_index: int, value: int) -> TlcActor:
 	elif value == Rr2WordMineScripts.PRAISE_VARIANT:
 		actor = praise_variants[_roll(praise_variants.size())]
 		track = Rr2Assets.SheetTrack.FIRST
-	for other in [praise_critter, tile_burst] + praise_variants:
-		if other != actor:
-			other.hide_actor()
-	actor.set_base_position(tile_position(tile_index) + Rr2Assets.WORD_MINE_BURST_OFFSET)
-	actor.play(track)
+	_play_creature(actor, track, tile_position(tile_index) + Rr2Assets.WORD_MINE_BURST_OFFSET)
 	return actor
 
-func hide_praise() -> void:
-	for actor in [praise_critter, tile_burst] + praise_variants:
+func hide_creature() -> void:
+	for actor in _creatures():
 		actor.hide_actor()
 
+func _creatures() -> Array:
+	return [pick_puff, tile_burst, praise_critter] + praise_variants
+
+func _play_creature(actor: TlcActor, track: int, point: Vector2i) -> void:
+	for other in _creatures():
+		if other != actor:
+			other.hide_actor()
+	actor.set_base_position(point)
+	actor.play(track)
+
 func clear_effects() -> void:
-	hide_praise()
-	for actor in [level_cover, answer_cart, wrong_cart, gold_convert, pick_puff]:
+	hide_creature()
+	for actor in [level_cover, answer_cart, wrong_cart, gold_convert]:
 		actor.hide_actor()
 
 func add_gold(item_index: int) -> void:
@@ -289,7 +294,7 @@ func set_scene_visible(shown: bool) -> void:
 func hide_board() -> void:
 	set_selection(-1)
 	set_scene_visible(false)
-	for actor in [level_cover, answer_cart, wrong_cart, gold_convert, pick_puff, tile_burst, praise_critter] + praise_variants + tiles:
+	for actor in [level_cover, answer_cart, wrong_cart, gold_convert] + _creatures() + tiles:
 		actor.visible = false
 
 func _roll(count: int) -> int:
@@ -302,5 +307,4 @@ func _on_effect_callback(code: int, event: TlcAnimationEvent) -> void:
 func _on_tile_callback(code: int, event: TlcAnimationEvent, tile_index: int) -> void:
 	_on_effect_callback(code, event)
 	if code == Rr2Assets.WORD_MINE_EFFECT_CALLBACK and event.offset_x == Rr2Assets.WORD_MINE_PUFF_CALLBACK_ID:
-		pick_puff.set_base_position(tile_position(tile_index))
-		pick_puff.play(Rr2Assets.SheetTrack.FIRST)
+		_play_creature(pick_puff, Rr2Assets.SheetTrack.FIRST, tile_position(tile_index))

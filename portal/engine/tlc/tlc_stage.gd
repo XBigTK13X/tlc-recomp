@@ -2,7 +2,9 @@ class_name TlcStage
 extends Node2D
 
 const NATIVE_SIZE = Vector2i(512, 384)
-const OVERLAY_Z_INDEX = 2048
+const TEXT_Z_OFFSET = 700
+const OVERLAY_NODE_Z_OFFSET = 950
+const TOP_Z_INDEX = RenderingServer.CANVAS_ITEM_Z_MAX
 const PALETTE_SHADER = preload("res://engine/tlc/indexed_palette.gdshader")
 
 var pack: TlcPack
@@ -28,6 +30,7 @@ var _clock: TlcClock = null
 var _actors: Array[TlcActor] = []
 var _active_actors: Array[TlcActor] = []
 var _stamps: Dictionary = {}
+var _text_layers: Dictionary = {}
 
 static func create(stage_pack: TlcPack) -> TlcStage:
 	var stage = TlcStage.new()
@@ -47,10 +50,9 @@ func _init() -> void:
 	add_child(background)
 	stamp_layer = _add_layer("Stamps")
 	actor_layer = _add_layer("Actors")
-	text_layer = _add_layer("Text")
-	text_layer.z_index = OVERLAY_Z_INDEX
+	text_layer = _add_text_layer(0)
 	hotspot_layer = _add_layer("Hotspots")
-	hotspot_layer.z_index = OVERLAY_Z_INDEX
+	hotspot_layer.z_index = TOP_Z_INDEX
 
 func _exit_tree() -> void:
 	detach_clock()
@@ -123,20 +125,32 @@ func add_actor(actor: TlcActor, layer: int) -> TlcActor:
 	actor_layer.add_child(actor)
 	return actor
 
-func create_text_label(font_key: String, text: String, ink: int, point: Vector2i, alignment: TlcTextLabel.Alignment = TlcTextLabel.Alignment.LEFT) -> TlcTextLabel:
+func create_text_label(font_key: String, text: String, ink: int, point: Vector2i, alignment: TlcTextLabel.Alignment = TlcTextLabel.Alignment.LEFT, layer_base: int = 0) -> TlcTextLabel:
 	var font = pack.font(font_key) if pack != null else null
 	if font == null:
 		push_error("TlcStage: font " + font_key + " is not in the pack")
 		return null
-	return add_text_label(TlcTextLabel.create(font, text, ink, point, alignment))
+	return add_text_label(TlcTextLabel.create(font, text, ink, point, alignment), layer_base)
 
-func add_text_label(label: TlcTextLabel) -> TlcTextLabel:
-	text_layer.add_child(label)
+func add_text_label(label: TlcTextLabel, layer_base: int = 0) -> TlcTextLabel:
+	text_layer_at(layer_base).add_child(label)
 	return label
 
-func add_overlay_node(node: Node2D) -> void:
+func text_layer_at(layer_base: int) -> Node2D:
+	return _text_layers[layer_base]
+
+func open_overlay_layer(layer_base: int) -> void:
+	_add_text_layer(layer_base)
+	_apply_draw_order()
+
+func close_overlay_layer(layer_base: int) -> void:
+	_text_layers[layer_base].free()
+	_text_layers.erase(layer_base)
+	_apply_draw_order()
+
+func add_overlay_node(node: Node2D, layer_base: int = 0) -> void:
 	node.use_parent_material = true
-	node.z_index = OVERLAY_Z_INDEX + 1
+	node.z_index = layer_base + OVERLAY_NODE_Z_OFFSET
 	add_child(node)
 
 func add_background_label(label: TlcTextLabel) -> TlcTextLabel:
@@ -146,7 +160,7 @@ func add_background_label(label: TlcTextLabel) -> TlcTextLabel:
 
 func remove_text_label(label: TlcTextLabel) -> void:
 	var parent = label.get_parent()
-	if parent == text_layer or parent == background:
+	if parent == background or _text_layers.values().has(parent):
 		parent.remove_child(label)
 
 func remove_actor(actor: TlcActor) -> void:
@@ -239,7 +253,20 @@ func _goes_under_equal(actor: TlcActor, other: TlcActor) -> bool:
 
 func _apply_draw_order() -> void:
 	for ii in _active_actors.size():
-		_active_actors[ii].z_index = ii
+		_active_actors[ii].z_index = _open_layer_base(_active_actors[ii].layer) + ii
+
+func _open_layer_base(layer: int) -> int:
+	var result = 0
+	for layer_base in _text_layers:
+		if layer_base <= layer:
+			result = maxi(result, layer_base)
+	return result
+
+func _add_text_layer(layer_base: int) -> Node2D:
+	var layer = _add_layer("Text" + str(layer_base))
+	layer.z_index = layer_base + TEXT_Z_OFFSET
+	_text_layers[layer_base] = layer
+	return layer
 
 func _add_layer(layer_name: String) -> Node2D:
 	var layer = Node2D.new()

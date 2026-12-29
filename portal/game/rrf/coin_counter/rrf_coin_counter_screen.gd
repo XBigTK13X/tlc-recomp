@@ -127,6 +127,9 @@ func on_pointer(event: InputEventMouse) -> bool:
 		hand.remember_touch(pointer_position)
 	return true
 
+func can_toggle_options() -> bool:
+	return super() and (accepts_options() or _is_reward_cuttable() or state in [State.TALKING_CHOOSING, State.TALKING_PAYING] or (state == State.GREETING and not intro.is_first_visit))
+
 func on_key_event(event: InputEventKey) -> bool:
 	restart_idle()
 	if event.echo or state == State.LEAVING:

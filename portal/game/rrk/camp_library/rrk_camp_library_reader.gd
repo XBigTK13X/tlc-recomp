@@ -126,7 +126,7 @@ func _open_end_page() -> void:
 func _text_block(text: String, point: Vector2i) -> RrkTextBlock:
 	var runs: Array[TlcTextBlock.Run] = [TlcTextBlock.text_run(text, RrkAssets.LIBRARY_INK_BLACK)]
 	var block = RrkTextBlock.make(screen.face, runs, RrkAssets.LIBRARY_TEXT_RECT.size.x, point)
-	block.z_index = screen.layer_base + RrkAssets.LIBRARY_LAYER_TEXT
+	block.z_index = RrkAssets.LIBRARY_LAYER_TEXT
 	screen.add_widget(block)
 	return block
 

@@ -10,7 +10,7 @@ const BUTTON_LAYER_COUNT = 3
 var screen: Rr3SneakPeekScreen = null
 var buttons: Array[Rr3CelSprite] = []
 var focus = 0
-var actor: TlcActor = null
+var actor: Rr3SequenceActor = null
 var sheet_key = ""
 var bank_key = ""
 var effects: TlcSoundPool = null
@@ -155,12 +155,11 @@ func _watch() -> bool:
 func _play(cartoon_key: String, background_key: String, offset: Vector2i) -> bool:
 	screen.board.show_cartoon(background_key)
 	sheet_key = cartoon_key
-	actor = TlcActor.new()
-	actor.load_sheet(Rr3SheetPoses.layered(screen.stage.pack.sheet(cartoon_key)))
+	actor = Rr3SequenceActor.create(screen.stage.pack.sheet(cartoon_key))
 	screen.add_actor(actor, 0)
 	actor.position = Vector2(offset)
 	actor.screen_callback.connect(_on_sheet_sound)
-	actor.play(Rr3Assets.SheetTrack.FIRST)
+	actor.start()
 	if not await screen.sequence.until_finished(actor):
 		return false
 	if not await screen.sequence.until(effects.is_idle):

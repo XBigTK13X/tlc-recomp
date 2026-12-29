@@ -26,6 +26,7 @@ func start(game_host: TlcGameHost) -> void:
 	session = Rr3Session.load_from(game_host.save_directory)
 	start_shell(game_host)
 	host.sound.short_clip_frames = 0
+	stage.draws_cels_past_edges = true
 	apply_sound_settings()
 	dissolve = Rr3Dissolve.create(stage, host.clock)
 	_enter_screen(_opening.bind(Rr3Assets.OpeningSegment.LOGO))

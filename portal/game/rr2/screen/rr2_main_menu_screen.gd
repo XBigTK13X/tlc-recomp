@@ -64,6 +64,12 @@ func on_tick() -> void:
 		Mode.IDLE:
 			_play_ambience()
 
+func options_spot() -> String:
+	return MOUSE_SPOT
+
+func can_toggle_options() -> bool:
+	return super() and mode != Mode.CHOSEN
+
 func on_hotspot(spot_name: String) -> void:
 	if mode == Mode.CHOSEN:
 		return

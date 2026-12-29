@@ -218,7 +218,21 @@ func _test_overlay_layers(runner: Node) -> void:
 	overlay_actor.load_sheet(EngineTestSupport.synthetic_sheet(HOLDING_TRACKS))
 	overlay.add_actor(overlay_actor, 5)
 	runner.assert_true(base.layer_base == 0 and overlay.layer_base == TlcScreenFlow.OVERLAY_LAYER_STRIDE and base_actor.layer == 50 and overlay_actor.layer == TlcScreenFlow.OVERLAY_LAYER_STRIDE + 5, "overlay actors are layered above every actor of the screens below")
+	base_actor.play(0)
 	overlay_actor.play(0)
+	var base_label = base.add_text_label(TlcTextLabel.create(EngineTextTests.synthetic_font(), "AB", 3, Vector2i(10, 10)))
+	var overlay_label = overlay.add_text_label(TlcTextLabel.create(EngineTextTests.synthetic_font(), "AB", 3, Vector2i(10, 10)))
+	var dialog = RecordingScreen.new("dialog", [])
+	flow.push_overlay(dialog)
+	var dialog_actor = TlcActor.new()
+	dialog_actor.load_sheet(EngineTestSupport.synthetic_sheet(HOLDING_TRACKS))
+	dialog.add_actor(dialog_actor, 5)
+	dialog_actor.play(0)
+	var depths = [base_actor, base_label, overlay_actor, overlay_label, dialog_actor].map(_depth)
+	var sorted_depths = depths.duplicate()
+	sorted_depths.sort()
+	runner.assert_true(depths == sorted_depths and depths[1] < depths[2] and depths[3] < depths[4], "an overlay covers the text of every screen below it " + str(depths))
+	flow.pop_overlay()
 	stage.step_actors()
 	overlay_actor.select_track(1)
 	stage.step_actors()
@@ -226,6 +240,10 @@ func _test_overlay_layers(runner: Node) -> void:
 	overlay.release_actor(overlay_actor)
 	runner.assert_true(not is_instance_valid(overlay_actor) and overlay.actors().is_empty() and stage.actors().has(base_actor), "release_actor frees one actor and keeps the others")
 	await _free_flow(runner, parts)
+
+func _depth(node: Node2D) -> int:
+	var parent = node.get_parent() as Node2D
+	return node.z_index + (_depth(parent) if parent != null else 0)
 
 class ScriptedScreen:
 	extends TlcScreen

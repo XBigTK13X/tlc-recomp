@@ -172,3 +172,23 @@ def test_donor_cels_follow_the_sheets_own_cels(monkeypatch):
     joined = sheets.from_sequence_blob(b"own", b"donor")
     assert joined["meta"] == [1]
     assert joined["cel_count"] == 2
+
+
+def fake_sequence(monkeypatch, *ops):
+    cels = [sequences.Cel(2, 1, 0, 0, True, b"\x02\x03", b"\x01\x00", 2, 0) for _ in range(2)]
+    records = [sequences.Record(0, 0, 0, "script", None, script([*ops, SCRIPT_END]))]
+    records += [sequences.Record(0, 0, 0, "cel", None, cel) for cel in cels]
+    monkeypatch.setattr(sequences, "is_bare_script", lambda blob: False)
+    monkeypatch.setattr(sequences, "parse_sequence", lambda blob: sequences.Sequence(0, [], records))
+
+
+def test_delta_movies_count_cels_from_one_and_keep_them(monkeypatch):
+    fake_sequence(monkeypatch, place(1), FRAME_END, place(2), FRAME_END)
+    sheet = sheets.from_sequence_blob(b"movie", is_delta_movie=True)
+    assert [(item["code"], item["flags"]) for item in sheet["tracks"][0] if item["code"] >= 0] == [(0, 4), (1, 4)]
+
+
+def test_a_sheet_that_names_foreign_cels_needs_a_donor(monkeypatch):
+    fake_sequence(monkeypatch, place(0), place(2), FRAME_END)
+    with pytest.raises(sheets.ConversionError, match="has no donor"):
+        sheets.require_paired_cels("sheet", sheets.from_sequence_blob(b"sheet"))

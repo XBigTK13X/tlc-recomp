@@ -77,7 +77,7 @@ func until_held(actor: TlcActor) -> bool:
 	return await _wait_until(func(): return not is_instance_valid(actor) or actor.state == TlcActor.ActorState.HELD)
 
 func until_finished(actor: TlcActor) -> bool:
-	return await _wait_until(func(): return not is_instance_valid(actor) or (actor.state == TlcActor.ActorState.STOPPED and not actor.is_active()))
+	return await _wait_until(func(): return not is_instance_valid(actor) or actor.is_finished())
 
 func until_sound_idle() -> bool:
 	return await _wait_until(func(): return sound_channel == null or not sound_channel.is_playing())

@@ -36,7 +36,7 @@ func enter() -> void:
 		buttons.append(button)
 	face = RrkTextFace.create(module.host.pack.font_file(RrkAssets.SIGN_IN_FONT), TEXT_SIZE)
 	title = RrkTextBlock.make_words(face, module.host.pack.text(RrkAssets.SPIKE_SPEED_TEXT), TEXT_INK, RrkAssets.COUNTING_LAKE_SPEED_TITLE_WIDTH, RrkAssets.COUNTING_LAKE_SPEED_TITLE_POSITION)
-	title.z_index = layer_base + RrkAssets.COUNTING_LAKE_DEPTH_BASE - layers.title
+	title.z_index = RrkAssets.COUNTING_LAKE_DEPTH_BASE - layers.title
 	add_widget(title)
 	hotspots.add_rect(CATCH_SPOT, full_screen())
 	spot_cursors[CATCH_SPOT] = RrkAssets.CURSOR_ARROW

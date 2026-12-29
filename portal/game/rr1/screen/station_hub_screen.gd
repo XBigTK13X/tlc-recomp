@@ -61,6 +61,12 @@ func on_tick() -> void:
 				rabbit.play(Rr1Assets.SheetTrack.FIRST)
 				hub_state = HubState.IDLE
 
+func options_spot() -> String:
+	return MAT_SPOT
+
+func can_toggle_options() -> bool:
+	return super() and hub_state == HubState.IDLE
+
 func on_hotspot(spot_name: String) -> void:
 	if hub_state != HubState.IDLE:
 		return

@@ -37,7 +37,7 @@ func enter() -> void:
 	frame.set_level(rules.level)
 	frame.show_tokens(module.session.round_count(module.session.active_profile, options_screen_name()))
 	frame.show_meter(0)
-	add_options_button(Rr3Assets.ED_WORDS_PALETTE)
+	add_options_button()
 	hotspots.add_rect(BACK_SPOT, Rr3Assets.ACTIVITY_BACK_RECT)
 	start_script(_run)
 
@@ -85,10 +85,14 @@ func await_request(waiting_phase: Phase) -> bool:
 	return await sequence.until(func(): return _request != Request.NONE)
 
 func on_tick() -> void:
+	rabbit.tick()
 	if board.field != null:
 		board.field.tick()
 	if phase == Phase.PAGE:
 		board.scroll_bar.tick()
+
+func can_toggle_options() -> bool:
+	return super() and [Phase.PART, Phase.PHRASE, Phase.PAGE].has(phase)
 
 func on_hotspot(spot_name: String) -> void:
 	if phase == Phase.LEAVING:

@@ -17,18 +17,15 @@ func ask_to_leave() -> void:
 func options_screen_name() -> String:
 	return ""
 
+func options_spot() -> String:
+	return OPTIONS_SPOT
+
 func options_button_rect() -> Rect2i:
 	return Rr3Assets.OPTIONS_BUTTON_RECT
 
-func add_options_button(palette_key: String) -> void:
-	var light = extreme_ink(stage.pack, palette_key, true)
-	var dark = extreme_ink(stage.pack, palette_key, false)
+func add_options_button() -> void:
 	var box = options_button_rect()
-	add_widget(TlcInkRect.create(box, light, true))
-	add_widget(TlcInkRect.create(box, dark, false))
-	var font = stage.pack.font(Rr3Assets.FONT)
-	var point = Vector2i(box.get_center().x, box.position.y + (box.size.y - font.line_height()) / 2 + font.ascent())
-	add_widget(TlcTextLabel.create(font, OPTIONS_LABEL, dark, point, TlcTextLabel.Alignment.CENTER))
+	add_widget(Rr3ButtonFace.create(stage.pack.font(Rr3Assets.FONT), box, OPTIONS_LABEL))
 	hotspots.add_rect(OPTIONS_SPOT, box)
 
 static func extreme_ink(pack: TlcPack, palette_key: String, brightest: bool) -> int:

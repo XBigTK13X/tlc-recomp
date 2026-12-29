@@ -116,6 +116,9 @@ func row_at(point: Vector2i) -> int:
 			return row_index
 	return -1
 
+func can_toggle_options() -> bool:
+	return state == State.OPEN
+
 func on_key_event(event: InputEventKey) -> bool:
 	if event.echo or state != State.OPEN:
 		return true

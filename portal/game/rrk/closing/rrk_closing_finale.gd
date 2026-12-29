@@ -159,7 +159,7 @@ func _name_left(text: String) -> int:
 func _show_name(profile_name: String) -> void:
 	var point = Vector2i(_name_left(profile_name), NAME_ROW + face.ascent())
 	name_label = RrkTextLabel.make(face, profile_name, TEXT_INK, point)
-	name_label.z_index = screen.layer_base + LAYER_BUTTON
+	name_label.z_index = LAYER_BUTTON
 	screen.add_widget(name_label)
 
 func _stamp_name(page: Image, profile_name: String) -> void:

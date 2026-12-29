@@ -33,6 +33,7 @@ func run(runner: Node) -> void:
 	_test_stage_two(runner)
 	_test_skip(runner)
 	_test_clicks(runner)
+	_test_draw_order(runner)
 	_test_hand_offs(runner)
 	_test_natural_run(runner)
 
@@ -103,6 +104,23 @@ func _test_clicks(runner: Node) -> void:
 	harness.click(Vector2(320, 240))
 	harness.step(CHANGE_TICKS)
 	runner.assert_true(harness.intro().current_stage == 7 and harness.host.sound_pool.is_idle(), "a click at stage 7 stops the speech and keeps the stage")
+	_close(harness)
+	harness = _open(runner)
+	harness.click(Vector2(320, 240))
+	harness.step(CHANGE_TICKS)
+	runner.assert_true(harness.intro().current_stage == RrkIntroStages.MOVIE_STAGE and harness.host.sound_pool.is_idle(), "a click on the company logo ends its picture and its sound together")
+	_close(harness)
+
+func _test_draw_order(runner: Node) -> void:
+	var harness = _open(runner)
+	var behind: Array = []
+	for stage_number in [3, 4, 5, 6, 7, 9, 10, 11, 12]:
+		harness.intro().begin_stage(stage_number)
+		var players = harness.intro().players
+		for ii in players.size():
+			if players[ii].z_index <= 0 or (stage_number != RrkIntroStages.LIST_STAGE and ii > 0 and players[ii].z_index >= players[ii - 1].z_index):
+				behind.append([stage_number, players[ii].get_meta("sheet")])
+	runner.assert_true(behind.is_empty(), "every character of the intro stands in front of the backdrop, the first one listed in front %s" % [behind])
 	_close(harness)
 
 func _test_hand_offs(runner: Node) -> void:

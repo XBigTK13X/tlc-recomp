@@ -87,6 +87,9 @@ func on_pointer(event: InputEventMouse) -> bool:
 		_press(hotspots.spot_at(Vector2(pointer_position)))
 	return true
 
+func can_toggle_options() -> bool:
+	return super() and (state in [State.WAITING, State.TALKING, State.ANSWERING] or (state == State.GREETING and not is_first_greeting))
+
 func on_key_event(event: InputEventKey) -> bool:
 	restart_idle()
 	if event.echo:

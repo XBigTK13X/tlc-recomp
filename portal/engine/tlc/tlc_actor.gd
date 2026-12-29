@@ -215,6 +215,9 @@ func attach_sound(key: String) -> void:
 func is_active() -> bool:
 	return stage != null and stage.is_actor_active(self)
 
+func is_finished() -> bool:
+	return state == ActorState.STOPPED and (keeps_last_frame or not is_active())
+
 func current_track() -> Array:
 	return sheet.track(track_index)
 

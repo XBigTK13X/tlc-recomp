@@ -110,6 +110,12 @@ func on_tick() -> void:
 			if is_top_screen():
 				_close_mouse()
 
+func options_spot() -> String:
+	return Rr2MatchBoard.MOUSE_SPOT
+
+func can_toggle_options() -> bool:
+	return super() and phase == Phase.PLAY
+
 func on_hotspot(spot_name: String) -> void:
 	if spot_name == SKIP_SPOT:
 		_skip()

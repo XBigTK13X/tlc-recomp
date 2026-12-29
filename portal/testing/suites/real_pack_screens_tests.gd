@@ -21,6 +21,25 @@ const KNOWN_GAPS = {
 	"rrf": [],
 	"rrs": [],
 }
+const TICK_MILLISECONDS = 100
+const OPTIONS_WAIT_TICKS = 300
+const OPTIONS_CLOSE_TICKS = 60
+const OPTIONS_MARKS = {
+	"rr1": "/control_panel.gd",
+	"rr2": "/rr2_control_panel.gd",
+	"rr3": "/rr3_options_screen.gd",
+	"rrk": "/rrk_pop_screen.gd",
+	"rrf": "/rrf_options_board.gd",
+	"rrs": "/rrs_options.gd",
+}
+const OPTIONS_VISITS = {
+	"rr1": ["station_hub", "sort_play", "train_play", "match_play", "label_play"],
+	"rr2": ["main_menu", "match_play", "dance_play", "word_mine"],
+	"rr3": ["sign_in", "main_menu", "printing_press", "clue_hounds", "ed_words", "sneak_peek", "whats_the_scoop"],
+	"rrk": ["campsite", "gateway_1", "skill_site_1", "skill_site_2", "skill_site_3", "skill_site_4", "skill_site_5"],
+	"rrf": ["hub", "progress_clock", "treehouse", "week_days", "missing_words", "word_blends", "word_problems", "coin_counter", "animal_riddles", "board_measure", "missing_notes", "picture_painting"],
+	"rrs": ["world", "activity_room", "mirror", "science", "journal", "email", "skillway", "song"],
+}
 
 class Harness:
 	extends ShellTestSupport.ShellHarness
@@ -59,8 +78,33 @@ func _test_game(runner: Node, game_id: String, pack_path: String) -> void:
 		runner.assert_true(is_placeholder == gaps.has(screen_name), "%s %s opens %s" % [game_id, screen_name, "its known placeholder" if gaps.has(screen_name) else "a real screen"])
 		runner.assert_true(counter.error_count == 0, "%s %s plays without errors %s" % [game_id, screen_name, counter.messages.slice(0, 2)])
 		harness.stop()
+	for screen_name in OPTIONS_VISITS[game_id]:
+		var harness = _open(runner, game_id, pack_path)
+		if game_id == "rrf":
+			harness.module.session.clear_first_visit(screen_name)
+		visits[screen_name].call(harness.module)
+		harness.step(SETTLE_TICKS)
+		runner.assert_true(_toggles_options(harness, OPTIONS_MARKS[game_id]), "%s %s opens and closes its options from the Options button" % [game_id, screen_name])
+		harness.stop()
 	for gap in gaps:
 		runner.assert_true(visits.has(gap), "%s known gap %s is a visited screen" % [game_id, gap])
+
+func _toggles_options(harness: Harness, options_mark: String) -> bool:
+	var shows_options = func(): return harness.top_script().ends_with(options_mark)
+	var opened = harness.step_until(func():
+		harness.finish_voices()
+		if harness.top_script().ends_with("rr3_instruction_dialog.gd"):
+			harness.press(KEY_ENTER)
+		if not shows_options.call():
+			harness.module.toggle_options()
+		return shows_options.call(), OPTIONS_WAIT_TICKS) >= 0
+	return opened and harness.step_until(func():
+		var top = harness.module.flow.top_screen()
+		if shows_options.call():
+			harness.module.toggle_options()
+		if top.has_method("advance_animation"):
+			top.advance_animation(TICK_MILLISECONDS)
+		return not shows_options.call(), OPTIONS_CLOSE_TICKS) >= 0
 
 func _click_around(harness: Harness) -> void:
 	var random = RandomNumberGenerator.new()

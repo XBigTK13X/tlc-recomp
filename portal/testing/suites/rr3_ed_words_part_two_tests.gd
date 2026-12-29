@@ -136,6 +136,8 @@ func _test_earned_story(runner: Node) -> void:
 	runner.assert_true(screen.phase == Rr3EdWordsScreen.Phase.PRAISE and screen.sound_channel().is_playing_key(clip), "praise talk cannot be skipped")
 	harness.finishes_sounds = true
 	harness.wait_phase(Rr3EdWordsScreen.Phase.FEEDBACK)
+	harness.step(5)
+	runner.assert_true(not screen.rabbit.actor.drawn_cels.is_empty(), "the praise pose stays until it is closed")
 	harness.press(KEY_ENTER)
 	runner.assert_true(harness.wait_phase(Rr3EdWordsScreen.Phase.PART), "the next story starts after the praise")
 	runner.assert_true(screen.board.praise_word == null and screen.rabbit.actor == null and screen.rules.points == 0, "the praise is cleared")

@@ -51,7 +51,7 @@ func button_spot(button_name: String) -> String:
 func enter() -> void:
 	canvas = Node2D.new()
 	canvas.name = "Dialog"
-	stage.add_overlay_node(canvas)
+	stage.add_overlay_node(canvas, layer_base)
 	hotspots.add_rect(BACKDROP_SPOT, full_screen())
 	_build()
 

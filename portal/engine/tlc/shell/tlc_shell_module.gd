@@ -42,6 +42,24 @@ func leave_game() -> void:
 	_request(_emit_exit)
 	_leaving = true
 
+func can_toggle_options() -> bool:
+	if flow == null or _shut_down or _leaving or has_pending_change():
+		return false
+	var top = flow.top_screen() as TlcShellScreen
+	return top != null and top.can_toggle_options()
+
+func toggle_options() -> void:
+	if can_toggle_options():
+		(flow.top_screen() as TlcShellScreen).toggle_options()
+
+func press_options_chord() -> void:
+	for pressed in [true, false]:
+		var event = InputEventKey.new()
+		event.keycode = KEY_P
+		event.ctrl_pressed = true
+		event.pressed = pressed
+		flow.handle_input(event)
+
 func has_pending_change() -> bool:
 	return _pending_change.is_valid()
 

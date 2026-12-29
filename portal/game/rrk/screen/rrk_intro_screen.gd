@@ -64,6 +64,8 @@ func _on_click() -> void:
 	var pool = module.host.sound_pool
 	if pool != null:
 		pool.stop_all()
+	if current_stage == RrkIntroStages.FIRST_STAGE:
+		begin_stage(current_stage + 1)
 
 func _end_list_stage() -> void:
 	for player in timed_players:
@@ -94,12 +96,13 @@ func begin_stage(stage_number: int) -> void:
 
 func _build_actors(stage_number: int) -> void:
 	var pool = module.host.use_sound_pool()
-	for entry in RrkIntroStages.actors(stage_number):
+	var entries = RrkIntroStages.actors(stage_number)
+	for entry in entries:
 		var player = RrkSheetLoader.player(module.host.pack, entry.sheet, pool)
 		if player == null:
 			continue
 		stage.actor_layer.add_child(player)
-		player.z_index = entry.layer - players.size()
+		player.z_index = entry.layer + entries.size() - players.size()
 		player.set_placed_position(entry.position)
 		var sequence_name = entry.sequence
 		if sequence_name.is_empty() or not player.has_sequence(sequence_name):

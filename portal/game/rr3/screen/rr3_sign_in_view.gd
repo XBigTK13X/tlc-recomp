@@ -64,7 +64,7 @@ func _build() -> void:
 		add_child(fill)
 		button_fills.append(fill)
 		var edges: Array[TlcInkRect] = []
-		for edge in _rounded_edges(box):
+		for edge in Rr3ButtonFace.rounded_edges(box):
 			var line = TlcInkRect.create(edge, Rr3Assets.SIGN_IN_BUTTON_INK, true)
 			add_child(line)
 			edges.append(line)
@@ -73,20 +73,6 @@ func _build() -> void:
 		add_child(label)
 		button_labels.append(label)
 	_refresh_buttons()
-
-func _rounded_edges(box: Rect2i) -> Array:
-	var width = box.size.x - 4
-	var height = box.size.y - 4
-	return [
-		Rect2i(box.position.x + 2, box.position.y, width, 1),
-		Rect2i(box.position.x + 2, box.end.y - 1, width, 1),
-		Rect2i(box.position.x, box.position.y + 2, 1, height),
-		Rect2i(box.end.x - 1, box.position.y + 2, 1, height),
-		Rect2i(box.position + Vector2i(1, 1), Vector2i.ONE),
-		Rect2i(box.end.x - 2, box.position.y + 1, 1, 1),
-		Rect2i(box.position.x + 1, box.end.y - 2, 1, 1),
-		Rect2i(box.end - Vector2i(2, 2), Vector2i.ONE),
-	]
 
 func _refresh_buttons() -> void:
 	for button in button_fills.size():

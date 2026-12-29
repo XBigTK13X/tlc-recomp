@@ -127,6 +127,9 @@ func on_pointer(event: InputEventMouse) -> bool:
 		_lift(pointer_position)
 	return true
 
+func can_toggle_options() -> bool:
+	return super() and (state == State.WAITING or _can_cut())
+
 func on_key_event(event: InputEventKey) -> bool:
 	restart_idle()
 	if event.echo or state == State.LEAVING:

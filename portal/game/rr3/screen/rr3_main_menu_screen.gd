@@ -26,7 +26,7 @@ func enter() -> void:
 	finished = Rr3MainMenuRules.finished_stories(module.session)
 	_add_cels()
 	_add_hotspots()
-	add_options_button(Rr3Assets.MAIN_MENU_PALETTE)
+	add_options_button()
 	_previous_step_milliseconds = stage.actor_step_milliseconds
 	if Rr3MainMenuRules.press_ready(finished):
 		_add_press_animation()
@@ -80,6 +80,9 @@ func on_pointer(event: InputEventMouse) -> bool:
 	if event is InputEventMouseButton and event.pressed:
 		_end_prompt()
 	return false
+
+func can_toggle_options() -> bool:
+	return super() and not _is_busy()
 
 func on_hotspot(spot_name: String) -> void:
 	if _is_busy():

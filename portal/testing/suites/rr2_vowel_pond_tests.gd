@@ -3,6 +3,7 @@ extends "res://testing/suites/rr2_vowel_pond_test_support.gd"
 const ErrorCounter = preload("res://testing/suites/error_counter.gd")
 const MAIN_MENU_SCREEN = "res://game/rr2/screen/rr2_main_menu_screen.gd"
 const PANEL_SCRIPT = "res://game/rr2/overlay/rr2_control_panel.gd"
+const SIGN_TEXT_BOTTOM = 55
 
 func run(runner: Node) -> void:
 	if not FileAccess.file_exists(PACK_PATH):
@@ -110,7 +111,7 @@ func _test_sign_word(runner: Node) -> void:
 	harness.step(10)
 	var label = screen.raccoon.word_label
 	var cel = screen.raccoon.actor.drawn_cels[0]
-	runner.assert_true(label.visible and label.text == screen.rules.target_word() and label.anchor_point == cel.position + Vector2i(42, 49), "the sign shows the target word")
+	runner.assert_true(label.visible and label.text == screen.rules.target_word() and label.anchor_point == cel.position + Vector2i(42 - label.measure(label.text) / 2, 49) and label.position.y + label.rendered.size().y <= cel.position.y + SIGN_TEXT_BOTTOM, "the target word stays inside the sign")
 	_catch(harness, true)
 	_ready(harness)
 	var away = _wait(harness, func(): return not screen.raccoon.sign_up)

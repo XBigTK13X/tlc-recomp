@@ -16,7 +16,7 @@ static func create(dissolve_stage: TlcStage, clock: TlcClock) -> Rr3Dissolve:
 	dissolve.stage = dissolve_stage
 	dissolve_stage.add_overlay_node(dissolve)
 	dissolve.use_parent_material = false
-	dissolve.z_index = TlcStage.OVERLAY_Z_INDEX + 2
+	dissolve.z_index = TlcStage.TOP_Z_INDEX
 	clock.ticked.connect(dissolve._on_ticked)
 	return dissolve
 

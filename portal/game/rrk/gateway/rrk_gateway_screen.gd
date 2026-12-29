@@ -87,9 +87,8 @@ func set_frozen(frozen: bool) -> void:
 func handle_back() -> void:
 	_leave("back")
 
-func open_pop() -> void:
-	if not leaving:
-		super()
+func can_open_pop() -> bool:
+	return super() and not leaving
 
 func on_pointer(_event: InputEventMouse) -> bool:
 	idle_count = 0

@@ -27,11 +27,11 @@ func open(owner: RrkCampScreen, face: RrkTextFace, site: int) -> void:
 	go_back.set_placed_position(RrkAssets.PROGRESS_GO_BACK_POSITION)
 	go_back.show_cel(0)
 	name_label = RrkTextLabel.make(face, profile_name, RrkAssets.PROGRESS_NAME_INK_PAGE, Vector2i(RrkAssets.PROGRESS_NAME_CENTER_PAGE, RrkAssets.PROGRESS_NAME_TOP + RrkAssets.PROGRESS_NAME_HEIGHT / 2), TlcTextLabel.Alignment.CENTER)
-	name_label.z_index = screen.layer_base + RrkAssets.PROGRESS_TEXT_LAYER
+	name_label.z_index = RrkAssets.PROGRESS_TEXT_LAYER
 	screen.add_widget(name_label)
 	var runs: Array[TlcTextBlock.Run] = [TlcTextBlock.text_run(text, RrkAssets.PROGRESS_BODY_INK)]
 	body = RrkTextBlock.make(face, runs, RrkAssets.PROGRESS_BODY_RECT.size.x, RrkAssets.PROGRESS_BODY_RECT.position)
-	body.z_index = screen.layer_base + RrkAssets.PROGRESS_TEXT_LAYER
+	body.z_index = RrkAssets.PROGRESS_TEXT_LAYER
 	screen.add_widget(body)
 	screen.hotspots.add_rect(GO_BACK_SPOT, Rect2i(go_back.placed_position(), go_back.cel_regions[0].size))
 	screen.add_button_face(GO_BACK_SPOT, go_back, 0)

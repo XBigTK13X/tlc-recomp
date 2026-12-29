@@ -44,7 +44,7 @@ func enter() -> void:
 	rules = Rr3ClueHoundsRules.create(module.level(options_screen_name()), words, stage.random, module.clue_history)
 	frame.set_level(rules.level)
 	frame.show_tokens(module.session.round_count(module.session.active_profile, options_screen_name()))
-	add_options_button(Rr3Assets.CLUE_HOUNDS_PALETTE)
+	add_options_button()
 	hotspots.add_rect(BACK_SPOT, Rr3Assets.ACTIVITY_BACK_RECT)
 	start_script(_run)
 
@@ -86,9 +86,13 @@ func clear_sentence_spots() -> void:
 	hotspots.remove(SPEAKER_SPOT)
 
 func on_tick() -> void:
+	voices.tick()
 	board.tick()
 	_continue_reading()
 	_sync_speaker()
+
+func can_toggle_options() -> bool:
+	return super() and phase == Phase.WAITING
 
 func on_hotspot(spot_name: String) -> void:
 	if phase == Phase.LEAVING:

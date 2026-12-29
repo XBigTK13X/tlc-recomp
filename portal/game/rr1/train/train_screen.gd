@@ -125,6 +125,9 @@ func on_tick() -> void:
 	pending_choice = ""
 	_dispatch(choice)
 
+func options_spot() -> String:
+	return MAT_SPOT
+
 func on_hotspot(spot_name: String) -> void:
 	if tutorial_running:
 		if spot_name == PLAY_GAME_SPOT:

@@ -10,6 +10,8 @@ const GAMES_BUTTON_MAXIMUM = Vector2(120, 72)
 const GAMES_BUTTON_INSET = 8.0
 const GAMES_FONT_SIZE = 28
 const GAMES_NARROW_FONT_SIZE = 16
+const OPTIONS_NARROW_FONT_SIZE = 13
+const OPTIONS_BUTTON_GAP = 12.0
 const HINT_MARGIN_MINIMUM = 48.0
 const HINT_BUTTON_MAXIMUM = 72.0
 const HINT_BUTTON_INSET = 8.0
@@ -24,6 +26,7 @@ var viewport_container: SubViewportContainer
 var stage: SubViewport
 var hint_button: Button
 var games_button: Button
+var options_button: Button
 var leave_question: LeaveQuestion
 var fast_forward: FastForward = null
 var touch_hint_enabled = false
@@ -98,6 +101,15 @@ func ask_to_leave() -> void:
 	leave_question.open()
 	_update_pointer()
 
+func toggle_options() -> void:
+	if module == null or _exiting or is_asking_to_leave():
+		return
+	module.toggle_options()
+
+func _process(_delta: float) -> void:
+	if options_button != null and not _torn_down:
+		options_button.disabled = not module.can_toggle_options()
+
 func _on_leave_answered(leaving: bool) -> void:
 	if _exiting or not is_asking_to_leave():
 		return
@@ -148,6 +160,7 @@ func _start_game() -> bool:
 	add_child(game_host)
 	game_host.text_entry_requested.connect(_on_text_entry_requested)
 	_build_hint_button()
+	_build_options_button()
 	_build_games_button()
 	_build_fast_forward()
 	resized.connect(_update_layout)
@@ -202,6 +215,15 @@ func _build_hint_button() -> void:
 	hint_button.pressed.connect(func(): send_key_to_game(KEY_F1))
 	add_child(hint_button)
 
+func _build_options_button() -> void:
+	options_button = Button.new()
+	options_button.name = "OptionsButton"
+	options_button.text = "Options"
+	options_button.focus_mode = Control.FOCUS_NONE
+	options_button.disabled = true
+	options_button.pressed.connect(toggle_options)
+	add_child(options_button)
+
 func _build_games_button() -> void:
 	games_button = Button.new()
 	games_button.name = "GamesButton"
@@ -254,6 +276,9 @@ func _place_games_button() -> void:
 	games_button.add_theme_font_size_override("font_size", GAMES_NARROW_FONT_SIZE if is_narrow else GAMES_FONT_SIZE)
 	games_button.size = Vector2(button_width, GAMES_BUTTON_MAXIMUM.y)
 	games_button.position = Vector2((bar_width - button_width) * 0.5, GAMES_BUTTON_INSET)
+	options_button.add_theme_font_size_override("font_size", OPTIONS_NARROW_FONT_SIZE if is_narrow else GAMES_FONT_SIZE)
+	options_button.size = games_button.size
+	options_button.position = games_button.position + Vector2(0.0, GAMES_BUTTON_MAXIMUM.y + OPTIONS_BUTTON_GAP)
 
 func _place_hint_button() -> void:
 	var side_margin = size.x - game_rect.end.x

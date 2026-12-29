@@ -15,6 +15,7 @@ func run(runner: Node) -> void:
 	_test_sign_text(runner)
 	_test_wrong_pick(runner)
 	_test_correct_pick(runner)
+	_test_creature_leaves(runner)
 	_test_selection_and_lock(runner)
 	_test_typing(runner)
 	_test_gold_item(runner)
@@ -53,6 +54,17 @@ func _test_keys(runner: Node) -> void:
 	missing.append_array(records.filter(func(key): return not sounds.has(key)))
 	runner.assert_true(missing.is_empty(), "every Word Mine helper key resolves in the pack " + str(missing.slice(0, 8)))
 	pack.close()
+
+func _test_creature_leaves(runner: Node) -> void:
+	var harness = _start(runner, 0)
+	var board = harness.screen().board
+	_answer(harness)
+	var climbed_out = _wait(harness, func(): return board.pick_puff.is_active())
+	var swapped = _wait(harness, func(): return board.tile_burst.is_active()) and not board.pick_puff.is_active()
+	_idle(harness)
+	harness.step(10)
+	runner.assert_true(climbed_out and swapped and _shown([board.pick_puff, board.tile_burst]) == 0, "the creature climbs back down and leaves the new word uncovered")
+	harness.stop()
 
 func _at(label: TlcTextLabel, point_x: int, text: String) -> bool:
 	return label.text == text and label.anchor_point == Vector2i(point_x, 174)

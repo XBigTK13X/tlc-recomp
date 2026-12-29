@@ -55,26 +55,10 @@ func _wait_for_top() -> bool:
 
 func _enter_logo() -> void:
 	show_scene(Rr3Assets.OPENING_LOGO_PALETTE, Rr3Assets.OPENING_LOGO_BACKGROUND)
-	actor = add_actor(_persistent_actor(Rr3Assets.OPENING_LOGO), Rr3Assets.OPENING_ACTOR_LAYER)
+	actor = create_actor(Rr3Assets.OPENING_LOGO, Rr3Assets.OPENING_ACTOR_LAYER)
 	actor.play(Rr3Assets.SheetTrack.FIRST)
 	module.host.use_music_player().play(Rr3Assets.OPENING_LOGO_MUSIC)
 	start_script(_run_logo)
-
-func _persistent_actor(sheet_key: String) -> TlcActor:
-	var source = stage.pack.sheet(sheet_key)
-	var flag = source.persistent_cel_flags
-	var tracks: Array = []
-	for source_track in source.tracks:
-		var track: Array[TlcAnimationEvent] = []
-		for event in source_track:
-			track.append(TlcAnimationEvent.create(event.offset_x, event.offset_y, event.code, event.flags | flag) if event.is_cel() else event)
-		tracks.append(track)
-	var sheet = TlcAnimationSheet.create(sheet_key, tracks, source.cel_regions, source.atlas_texture)
-	sheet.persistent_cel_flags = flag
-	sheet.uses_absolute_coordinates = source.uses_absolute_coordinates
-	var created = TlcActor.new()
-	created.load_sheet(sheet)
-	return created
 
 func _run_logo() -> void:
 	if not await sequence.until_finished(actor):
@@ -101,9 +85,10 @@ func _run_second() -> void:
 
 func _enter_continue() -> void:
 	show_scene(Rr3Assets.OPENING_CONTINUE_PALETTE, Rr3Assets.OPENING_CONTINUE_BACKGROUND)
-	actor = create_actor(Rr3Assets.OPENING_CONTINUE_ANIMATION, Rr3Assets.OPENING_ACTOR_LAYER)
+	var continue_actor = Rr3SequenceActor.create(stage.pack.sheet(Rr3Assets.OPENING_CONTINUE_ANIMATION))
+	actor = add_actor(continue_actor, Rr3Assets.OPENING_ACTOR_LAYER)
 	actor.screen_callback.connect(_on_animation_sound)
-	actor.play(Rr3Assets.SheetTrack.FIRST)
+	continue_actor.start()
 	start_script(_run_continue)
 
 func _on_animation_sound(code: int, event: TlcAnimationEvent) -> void:
