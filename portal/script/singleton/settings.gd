@@ -4,11 +4,16 @@ const DEFAULT_SETTINGS_PATH = "user://portal/settings.cfg"
 const SCALING_MODE_FIT = "fit"
 const SCALING_MODE_INTEGER = "integer"
 const SCALING_MODES = [SCALING_MODE_FIT, SCALING_MODE_INTEGER]
+const PICTURE_SMOOTHING_OFF = "off"
+const PICTURE_SMOOTHING_SOFT_PIXELS = "soft_pixels"
+const PICTURE_SMOOTHING_SMOOTH_EDGES = "smooth_edges"
+const PICTURE_SMOOTHING_MODES = [PICTURE_SMOOTHING_OFF, PICTURE_SMOOTHING_SOFT_PIXELS, PICTURE_SMOOTHING_SMOOTH_EDGES]
 
 const DEFAULTS = {
 	"display": {
 		"fullscreen": false,
 		"scaling_mode": SCALING_MODE_FIT,
+		"picture_smoothing": PICTURE_SMOOTHING_OFF,
 	},
 	"audio": {
 		"master_volume_percent": 100,
@@ -60,6 +65,12 @@ func scaling_mode() -> String:
 		return SCALING_MODE_FIT
 	return mode
 
+func picture_smoothing() -> String:
+	var mode = str(_config.get_value("display", "picture_smoothing", DEFAULTS.display.picture_smoothing))
+	if not PICTURE_SMOOTHING_MODES.has(mode):
+		return PICTURE_SMOOTHING_OFF
+	return mode
+
 func master_volume_percent() -> int:
 	return clampi(int(_config.get_value("audio", "master_volume_percent", DEFAULTS.audio.master_volume_percent)), 0, 100)
 
@@ -74,6 +85,12 @@ func set_scaling_mode(mode: String) -> void:
 		Portal.Log.warn("Ignoring unknown scaling mode " + mode)
 		return
 	_change("display", "scaling_mode", mode)
+
+func set_picture_smoothing(mode: String) -> void:
+	if not PICTURE_SMOOTHING_MODES.has(mode):
+		Portal.Log.warn("Ignoring unknown picture smoothing " + mode)
+		return
+	_change("display", "picture_smoothing", mode)
 
 func set_master_volume_percent(percent: int) -> void:
 	_change("audio", "master_volume_percent", clampi(percent, 0, 100))

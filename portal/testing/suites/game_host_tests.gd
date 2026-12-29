@@ -23,6 +23,7 @@ func run(runner: Node) -> void:
 	_test_pause_resume(runner, host)
 	_test_fast_forward(runner, host)
 	await _test_back_button(runner, host)
+	await _test_picture_smoothing(runner)
 	await _test_games_button(runner)
 	await _test_hint_button(runner)
 	await _test_virtual_keyboard(runner)
@@ -125,6 +126,16 @@ func _test_back_button(runner: Node, host: Node) -> void:
 	Portal.handle_back()
 	runner.assert_true(_runs_at(1.0), "leaving the game while holding F10 returns to normal speed")
 	runner.assert_true(await TestSupport.wait_for_scene(runner, TestSupport.GAME_PICKER_SCRIPT) != null, "back at a top level that allows it returns to the launcher")
+
+func _test_picture_smoothing(runner: Node) -> void:
+	var shaders = []
+	for mode in Portal.Settings.PICTURE_SMOOTHING_MODES:
+		Portal.Settings.set_picture_smoothing(mode)
+		var host = await TestSupport.enter_game(runner, {"game_id": TestSupport.FIXTURE_GAME_ID})
+		var shader_material = host.viewport_container.material if host != null else null
+		shaders.append(shader_material.shader.resource_path.get_file() if shader_material != null else "")
+	Portal.Settings.set_picture_smoothing(Portal.Settings.PICTURE_SMOOTHING_OFF)
+	runner.assert_eq(shaders, ["", "soft_pixels.gdshader", "smooth_edges.gdshader"], "each picture smoothing choice reaches the game picture")
 
 func _test_games_button(runner: Node) -> void:
 	for window_size in [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1024, 768)]:

@@ -198,7 +198,7 @@ func _build_viewport(native_size: Vector2i) -> void:
 	viewport_container = GameViewportContainer.new()
 	viewport_container.name = "GameViewportContainer"
 	viewport_container.stretch = false
-	viewport_container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	viewport_container.set_picture_smoothing(Portal.Settings.picture_smoothing())
 	viewport_container.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(viewport_container)
 	stage = SubViewport.new()

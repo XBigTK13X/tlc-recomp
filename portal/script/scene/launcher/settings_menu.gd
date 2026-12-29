@@ -8,6 +8,7 @@ static func init_container() -> Control:
 
 var fullscreen_button: CheckButton
 var scaling_button: OptionButton
+var smoothing_button: OptionButton
 var volume_slider: HSlider
 
 func _ready() -> void:
@@ -32,6 +33,13 @@ func _ready() -> void:
 	scaling_button.selected = Portal.Settings.SCALING_MODES.find(Portal.Settings.scaling_mode())
 	scaling_button.item_selected.connect(func(index): Portal.Settings.set_scaling_mode(Portal.Settings.SCALING_MODES[index]))
 	_add_row(form, "Scaling", scaling_button)
+	smoothing_button = OptionButton.new()
+	smoothing_button.add_item("Off")
+	smoothing_button.add_item("Soft pixels")
+	smoothing_button.add_item("Smooth edges")
+	smoothing_button.selected = Portal.Settings.PICTURE_SMOOTHING_MODES.find(Portal.Settings.picture_smoothing())
+	smoothing_button.item_selected.connect(func(index): Portal.Settings.set_picture_smoothing(Portal.Settings.PICTURE_SMOOTHING_MODES[index]))
+	_add_row(form, "Picture smoothing", smoothing_button)
 	volume_slider = HSlider.new()
 	volume_slider.min_value = 0
 	volume_slider.max_value = 100
