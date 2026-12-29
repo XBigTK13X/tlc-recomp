@@ -26,6 +26,9 @@ func can_toggle_options() -> bool:
 func toggle_options() -> void:
 	options_toggles += 1
 
+func zone_at(point: Vector2i) -> String:
+	return "corner" if Rect2i(40, 40, 80, 40).has_point(point) else TlcScreen.ANYWHERE_ZONE
+
 func start(game_host: TlcGameHost) -> void:
 	host = game_host
 	var background = Sprite2D.new()

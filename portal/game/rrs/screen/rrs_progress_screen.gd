@@ -68,6 +68,9 @@ func on_advance(milliseconds: int) -> void:
 		Phase.SPEAKING:
 			_speak()
 
+func zone_at(_point: Vector2i) -> String:
+	return ANYWHERE_ZONE
+
 func on_pointer(event: InputEventMouse) -> bool:
 	var button = event as InputEventMouseButton
 	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:

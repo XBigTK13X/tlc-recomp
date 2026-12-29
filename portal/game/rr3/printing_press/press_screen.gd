@@ -115,6 +115,13 @@ func newspaper_directory() -> String:
 func on_tick() -> void:
 	scroll_bar.tick()
 
+func zone_at(point: Vector2i) -> String:
+	if is_previewing():
+		if Rr3Assets.PRESS_PREVIEW_SAVE_RECT.has_point(point):
+			return "save"
+		return "cancel" if Rr3Assets.PRESS_PREVIEW_CANCEL_RECT.has_point(point) else ""
+	return "scroll_bar" if scroll_bar.covers(point) else super(point)
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if is_previewing():
 		_click_preview(event)

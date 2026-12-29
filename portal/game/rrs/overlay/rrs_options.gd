@@ -84,6 +84,16 @@ func on_advance(milliseconds: int) -> void:
 	_advance_music(milliseconds)
 	_advance_press(milliseconds)
 
+func zone_at(point: Vector2i) -> String:
+	if picture_show.is_open():
+		return ANYWHERE_ZONE
+	var action = action_at(point)
+	if action != "":
+		return action
+	if animation_actor().is_opaque_at(point):
+		return "" if pages.is_open else "animation"
+	return "" if board_actor().is_opaque_at(point) else ANYWHERE_ZONE
+
 func on_pointer(event: InputEventMouse) -> bool:
 	var button = event as InputEventMouseButton
 	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:

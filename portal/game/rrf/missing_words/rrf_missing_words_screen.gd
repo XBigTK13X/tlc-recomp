@@ -108,6 +108,9 @@ func refresh_cursor() -> void:
 	else:
 		module.cursors.hide_cursor()
 
+func is_waiting() -> bool:
+	return state == State.WAITING
+
 func on_pointer(event: InputEventMouse) -> bool:
 	super(event)
 	if state == State.LEAVING:

@@ -80,6 +80,9 @@ func cursor_at(point: Vector2i) -> int:
 		return game.cursor_for(spot, point)
 	return region.get("cursor", RrfAssets.CursorNumber.ARROW)
 
+func is_waiting() -> bool:
+	return state == State.WAITING
+
 func on_pointer(event: InputEventMouse) -> bool:
 	super(event)
 	var button = event as InputEventMouseButton

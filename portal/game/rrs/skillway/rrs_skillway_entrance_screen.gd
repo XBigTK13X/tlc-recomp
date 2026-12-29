@@ -41,6 +41,11 @@ func _is_cue_busy() -> bool:
 func _mouth_of(speaker: String) -> TlcActor:
 	return sam_head if speaker == RrsLineQueue.CUE_SAM else host_heads[front_host]
 
+func figure_zone_at(point: Vector2i) -> String:
+	if host_heads[front_host].is_opaque_at(point) or host_bodies[front_host].is_opaque_at(point):
+		return "host"
+	return "sam" if [sam_gesture, sam_head, sam_tail].any(func(actor): return actor.is_opaque_at(point)) else ""
+
 func _click_figures(point: Vector2i) -> void:
 	if host_heads[front_host].is_opaque_at(point):
 		call_host(HOST_CUES[front_host])

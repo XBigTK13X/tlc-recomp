@@ -1,7 +1,7 @@
 extends Node
 
 const HOLD_KEY = KEY_F10
-const SPEED_SETTING = "portal/debug/fast_forward_speed"
+const SPEED_SETTING = "portal/fast_forward/speed"
 const NORMAL_SPEED = 1.0
 const FASTEST_SPEED = 16.0
 const MASTER_BUS = 0
@@ -20,7 +20,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if not key_event.pressed:
 		stop()
-	elif not game_host.clock.is_paused():
+	else:
 		start()
 
 func _process(_delta: float) -> void:
@@ -32,6 +32,8 @@ func _notification(what: int) -> void:
 		stop()
 
 func start() -> void:
+	if game_host.clock.is_paused():
+		return
 	is_active = true
 	_apply_speed(configured_speed())
 

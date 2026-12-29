@@ -80,6 +80,15 @@ func allows_options() -> bool:
 func allows_quit_question() -> bool:
 	return not has_left
 
+func zone_at(point: Vector2i) -> String:
+	var row_index = _sequence_row_at(point)
+	if row_index >= 0:
+		return "row_%d" % row_index
+	if sam.bounds().has_point(point):
+		return "sam"
+	var number = _region_at(point)
+	return "region_%d" % number if number > 0 else super(point)
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if shell_pointer(event):
 		_interrupt()

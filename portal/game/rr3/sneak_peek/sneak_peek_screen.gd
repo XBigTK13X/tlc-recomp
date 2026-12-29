@@ -114,6 +114,11 @@ func on_hotspot(spot_name: String) -> void:
 	elif spot_name.begins_with(CHOICE_SPOT_PREFIX):
 		_choose(spot_name.trim_prefix(CHOICE_SPOT_PREFIX).to_int())
 
+func zone_at(point: Vector2i) -> String:
+	if phase == Phase.FEEDBACK and Rr3Assets.SNEAK_PEEK_FEEDBACK_CLOSE_RECTS.any(func(box): return box.has_point(point)):
+		return "close"
+	return super(point)
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if not [Phase.LINE, Phase.READING, Phase.FEEDBACK].has(phase):
 		return false

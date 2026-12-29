@@ -39,6 +39,15 @@ func on_key_event(event: InputEventKey) -> bool:
 		_drop_line()
 	return true
 
+func zone_at(point: Vector2i) -> String:
+	if region_has(_way_in_region, point):
+		return "way_in"
+	var figure = figure_zone_at(point)
+	return figure if figure != "" else super(point)
+
+func figure_zone_at(_point: Vector2i) -> String:
+	return ""
+
 func click(point: Vector2i) -> void:
 	if is_locked:
 		return

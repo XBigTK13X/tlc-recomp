@@ -57,6 +57,13 @@ func allows_options() -> bool:
 func allows_quit_question() -> bool:
 	return not has_left
 
+func zone_at(point: Vector2i) -> String:
+	if _is_on_visitor(point):
+		return "visitor"
+	if sam.bounds().has_point(point):
+		return "sam"
+	return "door" if _is_on_door(point) else super(point)
+
 func on_pointer(event: InputEventMouse) -> bool:
 	var button = event as InputEventMouseButton
 	if has_left or button == null or not button.pressed or button.button_index != MOUSE_BUTTON_LEFT:

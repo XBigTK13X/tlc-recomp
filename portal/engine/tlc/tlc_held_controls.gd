@@ -33,6 +33,12 @@ func clear() -> void:
 func is_held(control_name: String) -> bool:
 	return _held.has(control_name)
 
+func control_at(point: Vector2) -> String:
+	for control_name in _controls:
+		if Rect2(_controls[control_name].rect).has_point(point):
+			return control_name
+	return ""
+
 func press_key(keycode: Key) -> void:
 	_keys_down[keycode] = true
 	_update()
@@ -94,10 +100,7 @@ func _handle_mouse(event: InputEventMouse) -> bool:
 	return captured
 
 func _is_on_control(point: Vector2) -> bool:
-	for control in _controls.values():
-		if Rect2(control.rect).has_point(point):
-			return true
-	return false
+	return control_at(point) != ""
 
 func _is_down(control: Dictionary) -> bool:
 	for keycode in control.keys:

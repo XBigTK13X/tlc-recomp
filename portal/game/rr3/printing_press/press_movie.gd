@@ -22,6 +22,9 @@ func ask_to_leave() -> void:
 	stop_sound()
 	module.show_main_menu()
 
+func zone_at(point: Vector2i) -> String:
+	return ANYWHERE_ZONE
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_skipped = true

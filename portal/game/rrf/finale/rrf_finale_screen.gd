@@ -79,6 +79,10 @@ func cursor_at(point: Vector2i) -> int:
 		return RrfAssets.CursorNumber.ARROW
 	return RrfAssets.CursorNumber.POINTING
 
+func zone_at(point: Vector2i) -> String:
+	var region = RrfFinaleRules.region_at(point)
+	return "" if region == Region.BACKGROUND else "region_%d" % region
+
 func on_pointer(event: InputEventMouse) -> bool:
 	pointer_position = Vector2i(event.position)
 	if state == State.WAITING:

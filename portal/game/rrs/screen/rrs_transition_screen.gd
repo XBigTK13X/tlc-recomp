@@ -83,6 +83,9 @@ func handle_back() -> void:
 func on_key_event(_event: InputEventKey) -> bool:
 	return true
 
+func zone_at(_point: Vector2i) -> String:
+	return ANYWHERE_ZONE
+
 func on_pointer(event: InputEventMouse) -> bool:
 	var button = event as InputEventMouseButton
 	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:

@@ -72,6 +72,11 @@ func on_tick() -> void:
 		return
 	finale.advance(TICK_MILLISECONDS)
 
+func zone_at(point: Vector2i) -> String:
+	if [RrkClosingRules.Phase.OPENING, RrkClosingRules.Phase.STORY].has(rules.phase):
+		return ANYWHERE_ZONE
+	return super(point)
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if leaving or not event is InputEventMouseButton or not event.pressed:
 		return false

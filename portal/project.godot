@@ -40,7 +40,7 @@ window/handheld/orientation=4
 
 [portal]
 
-debug/fast_forward_speed=8.0
+fast_forward/speed=8.0
 
 [rendering]
 

@@ -124,6 +124,11 @@ func on_hotspot(spot_name: String) -> void:
 		_toggle(word)
 		_show_focus()
 
+func zone_at(point: Vector2i) -> String:
+	if phase == Phase.FEEDBACK and Rr3Assets.CLUE_HOUNDS_FEEDBACK_CLOSE_RECTS.any(func(box): return box.has_point(point)):
+		return "close"
+	return super(point)
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if phase != Phase.FEEDBACK:
 		return false

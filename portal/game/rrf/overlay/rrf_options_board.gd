@@ -59,6 +59,9 @@ func on_tick() -> void:
 	super()
 	_step_corner()
 
+func inert_spots() -> Array:
+	return [RrfOptionsPages.PAPER_SPOT]
+
 func on_pointer(event: InputEventMouse) -> bool:
 	pointer_position = Vector2i(event.position)
 	refresh_cursor()

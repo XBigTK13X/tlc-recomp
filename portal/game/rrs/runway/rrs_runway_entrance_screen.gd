@@ -63,6 +63,14 @@ func _drop_line() -> void:
 func _mouth_of(speaker: String) -> TlcActor:
 	return sam if speaker == RrsLineQueue.CUE_SAM else host_mouth
 
+func figure_zone_at(point: Vector2i) -> String:
+	if sam.is_opaque_at(point):
+		return "sam"
+	if host_body.is_opaque_at(point):
+		return "host"
+	var shape_index = shapes.find_custom(func(shape): return shape.is_opaque_at(point))
+	return "shape_%d" % shape_index if shape_index >= 0 else ""
+
 func _click_figures(point: Vector2i) -> void:
 	if sam.is_opaque_at(point):
 		_play_prop()

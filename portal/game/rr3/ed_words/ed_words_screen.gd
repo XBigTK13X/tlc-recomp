@@ -117,6 +117,15 @@ func on_hotspot(spot_name: String) -> void:
 		board.show_row_focus(row)
 		_choose(Request.ROW, row)
 
+func zone_at(point: Vector2i) -> String:
+	if phase == Phase.PAGE and board.scroll_bar.covers(point):
+		return "scroll_bar"
+	if phase == Phase.FEEDBACK and Rr3Assets.ED_WORDS_CLOSE_RECTS.any(func(box): return box.has_point(point)):
+		return "close"
+	if phase == Phase.TYPING and Rr3Assets.ED_WORDS_ENTRY_CONFIRM_RECT.has_point(point):
+		return "confirm"
+	return super(point)
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if phase == Phase.PAGE:
 		return board.scroll_bar.handle_input(event)

@@ -86,6 +86,10 @@ func row_at(point: Vector2i) -> int:
 			return row
 	return NO_ROW
 
+func zone_at(point: Vector2i) -> String:
+	var row = row_at(point)
+	return "row_%d" % row if row != NO_ROW else super(point)
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if event is InputEventMouseMotion:
 		if module.cursors != null:

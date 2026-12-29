@@ -29,6 +29,9 @@ func exit() -> void:
 	stop_sound()
 	module.host.use_music_player().stop()
 
+func zone_at(point: Vector2i) -> String:
+	return ANYWHERE_ZONE
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_command = Command.SKIP

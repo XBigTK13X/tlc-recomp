@@ -82,6 +82,13 @@ func on_advance(milliseconds: int) -> void:
 		state = State.DONE
 		module.replace_overlay(then_screen)
 
+func zone_at(point: Vector2i) -> String:
+	var row_index = row_at(point)
+	if row_index < 0:
+		return super(point) if module.bezel_button.covers(point) else ANYWHERE_ZONE
+	var acts = row_index in [RrsAssets.BEZEL_QUIT_ROW, RrsAssets.BEZEL_OPTIONS_ROW, RrsAssets.BEZEL_TOTAL_POINTS_ROW]
+	return "row_%d" % row_index if acts or group_rows(GROUP_ACTIVITIES).has(row_index) or group_rows(GROUP_STAGES).has(row_index) else ""
+
 func on_pointer(event: InputEventMouse) -> bool:
 	var button = event as InputEventMouseButton
 	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:

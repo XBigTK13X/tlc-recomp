@@ -86,6 +86,11 @@ func on_hotspot(spot_name: String) -> void:
 	else:
 		_answer(spot_name.right(1).to_int())
 
+func zone_at(point: Vector2i) -> String:
+	if phase != Phase.DIALOG:
+		return super(point)
+	return BACK_SPOT if Rr3Assets.ACTIVITY_BACK_RECT.has_point(point) else ANYWHERE_ZONE
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if phase != Phase.DIALOG:
 		return false

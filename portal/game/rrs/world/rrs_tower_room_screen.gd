@@ -23,6 +23,15 @@ func enter() -> void:
 			actor.play(FIRST_TRACK)
 	startled_sam.hide_actor()
 
+func zone_at(point: Vector2i) -> String:
+	if not figures.any(func(actor): return actor.is_opaque_at(point)):
+		for region in SONG_REGIONS:
+			if region_has(region, point):
+				return "song_%d" % region
+		if region_has(RrsAssets.ROOM_OPEN_DOOR, point):
+			return "door"
+	return super(point)
+
 func click(point: Vector2i) -> void:
 	if is_locked or figures.any(func(actor): return actor.is_opaque_at(point)):
 		return

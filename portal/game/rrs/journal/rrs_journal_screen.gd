@@ -72,6 +72,13 @@ func on_key_event(event: InputEventKey) -> bool:
 			board.story.handle_key_event(event)
 	return true
 
+func zone_at(point: Vector2i) -> String:
+	var button = board.button_at(point)
+	if button != "":
+		return button
+	var region = board.region_at(point)
+	return "region_%d" % region if region != RrsJournalBoard.NO_REGION else super(point)
+
 func on_pointer(event: InputEventMouse) -> bool:
 	var button = event as InputEventMouseButton
 	var is_press = button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT

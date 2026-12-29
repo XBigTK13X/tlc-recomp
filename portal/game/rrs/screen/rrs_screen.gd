@@ -93,5 +93,8 @@ func handle_back() -> void:
 func on_key_event(event: InputEventKey) -> bool:
 	return shell_key(event)
 
+func zone_at(point: Vector2i) -> String:
+	return BEZEL_ROUTE if module.bezel_button.covers(point) else super(point)
+
 func on_pointer(event: InputEventMouse) -> bool:
 	return shell_pointer(event)

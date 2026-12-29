@@ -57,6 +57,9 @@ func on_tick() -> void:
 		_pressed_button = null
 		_run_action(button)
 
+func inert_spots() -> Array:
+	return [BLOCK_SPOT]
+
 func on_hotspot(spot_name: String) -> void:
 	if not is_idle():
 		return

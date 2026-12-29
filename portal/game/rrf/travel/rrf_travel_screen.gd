@@ -33,6 +33,9 @@ func on_key_event(event: InputEventKey) -> bool:
 		skip()
 	return true
 
+func zone_at(_point: Vector2i) -> String:
+	return ANYWHERE_ZONE
+
 func on_pointer(event: InputEventMouse) -> bool:
 	pointer_position = Vector2i(event.position)
 	if RrfMovieInput.skips_with_pointer(event):

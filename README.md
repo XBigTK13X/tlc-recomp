@@ -94,7 +94,7 @@ The `rr3` extractor reads `soundfont_path` and the `rrk` extractor reads `font_p
 
 For development, `./debug.sh` runs the extraction if `portal/retail/registry.json` is missing, then opens the portal in Godot.
 
-In debug builds, hold F10 inside a game to fast-forward with the sound muted; movies end at once. It speeds up gameplay too. Set the speed (1 to 16) with `debug/fast_forward_speed` under `[portal]` in `portal/project.godot`.
+The bar left of a game has four buttons. Games returns to the launcher, Options opens or closes the game's own options, and Show briefly flashes everything you can click. Hold Fast (or F10) to fast-forward with the sound muted; movies end at once. It speeds up gameplay too. Set the speed (1 to 16) with `fast_forward/speed` under `[portal]` in `portal/project.godot`.
 
 ### 4. Release build
 Prerequisites:

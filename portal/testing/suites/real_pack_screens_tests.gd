@@ -40,6 +40,16 @@ const OPTIONS_VISITS = {
 	"rrf": ["hub", "progress_clock", "treehouse", "week_days", "missing_words", "word_blends", "word_problems", "coin_counter", "animal_riddles", "board_measure", "missing_notes", "picture_painting"],
 	"rrs": ["world", "activity_room", "mirror", "science", "journal", "email", "skillway", "song"],
 }
+const ZoneFlash = preload("res://script/scene/host/zone_flash.gd")
+const ZONE_VISITS = {
+	"rr1": {"station_hub": ["match", "mat"], "label_panel": ["button_0", "ears"], "walk_up": ["anywhere"]},
+	"rr2": {"main_menu": ["dance", "mouse"], "control_panel": ["button_0", "ears"]},
+	"rr3": {"main_menu": ["activity0", "options"], "scoop_board": ["desk0", "back"]},
+	"rrk": {"campsite": ["sign_1", "little_pop"], "pop": ["music", "stop"], "gateway_1": ["key_0", "crow"]},
+	"rrf": {"hub": ["treehouse", "options"], "missing_notes": ["keys", "exit"], "options": ["quit", "corner"]},
+	"rrs": {"world": ["sam", "bezel"], "activity_room": ["visitor", "door"], "email": ["button_send"], "options": ["quit", "close"], "runway_entrance": ["way_in", "sam"], "skillway_entrance": ["way_in", "host"]},
+}
+const INERT_ZONES = ["block", "pad", "paper"]
 
 class Harness:
 	extends ShellTestSupport.ShellHarness
@@ -85,6 +95,16 @@ func _test_game(runner: Node, game_id: String, pack_path: String) -> void:
 		visits[screen_name].call(harness.module)
 		harness.step(SETTLE_TICKS)
 		runner.assert_true(_toggles_options(harness, OPTIONS_MARKS[game_id]), "%s %s opens and closes its options from the Options button" % [game_id, screen_name])
+		harness.stop()
+	for screen_name in ZONE_VISITS[game_id]:
+		var harness = _open(runner, game_id, pack_path)
+		visits[screen_name].call(harness.module)
+		harness.step(SETTLE_TICKS)
+		var flash = ZoneFlash.new()
+		flash._cells(harness.module, harness.module.native_size() / ZoneFlash.CELL_SIZE)
+		var zones = flash.zone_names
+		flash.free()
+		runner.assert_true(ZONE_VISITS[game_id][screen_name].all(func(zone): return zones.has(zone)) and not INERT_ZONES.any(func(zone): return zones.has(zone)), "%s %s shows its clickable zones %s" % [game_id, screen_name, zones])
 		harness.stop()
 	for gap in gaps:
 		runner.assert_true(visits.has(gap), "%s known gap %s is a visited screen" % [game_id, gap])

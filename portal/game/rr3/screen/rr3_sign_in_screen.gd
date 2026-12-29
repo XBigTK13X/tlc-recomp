@@ -118,6 +118,12 @@ func on_hotspot(spot_name: String) -> void:
 	else:
 		_press(BUTTON_SPOTS.find(spot_name))
 
+func zone_at(point: Vector2i) -> String:
+	if scroll_bar.covers(point):
+		return "scroll_bar"
+	var row = _row_at(point)
+	return "row_%d" % row if row >= 0 and roster.top + row < roster.names.size() else super(point)
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if _is_busy():
 		return true

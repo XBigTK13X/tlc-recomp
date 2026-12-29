@@ -74,6 +74,9 @@ func tick() -> void:
 	if held and not dragging and rect.has_point(_pointer):
 		_act()
 
+func covers(point: Vector2i) -> bool:
+	return maximum > 0 and rect.has_point(point)
+
 func cancel() -> void:
 	_release()
 

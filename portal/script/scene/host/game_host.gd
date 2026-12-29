@@ -4,6 +4,7 @@ signal virtual_keyboard_requested(shown: bool)
 
 const GameViewportContainer = preload("res://script/scene/host/game_viewport_container.gd")
 const LeaveQuestion = preload("res://script/scene/host/leave_question.gd")
+const ZoneFlash = preload("res://script/scene/host/zone_flash.gd")
 const FastForward = preload("res://script/scene/host/fast_forward.gd")
 const GAMES_BAR_MINIMUM = 72.0
 const GAMES_BUTTON_MAXIMUM = Vector2(120, 72)
@@ -11,7 +12,7 @@ const GAMES_BUTTON_INSET = 8.0
 const GAMES_FONT_SIZE = 28
 const GAMES_NARROW_FONT_SIZE = 16
 const OPTIONS_NARROW_FONT_SIZE = 13
-const OPTIONS_BUTTON_GAP = 12.0
+const BAR_BUTTON_GAP = 12.0
 const HINT_MARGIN_MINIMUM = 48.0
 const HINT_BUTTON_MAXIMUM = 72.0
 const HINT_BUTTON_INSET = 8.0
@@ -27,6 +28,9 @@ var stage: SubViewport
 var hint_button: Button
 var games_button: Button
 var options_button: Button
+var zones_button: Button
+var fast_button: Button
+var zone_flash: ZoneFlash
 var leave_question: LeaveQuestion
 var fast_forward: FastForward = null
 var touch_hint_enabled = false
@@ -91,8 +95,8 @@ func is_asking_to_leave() -> bool:
 func ask_to_leave() -> void:
 	if module == null or _exiting or is_asking_to_leave():
 		return
-	if fast_forward != null:
-		fast_forward.stop()
+	fast_forward.stop()
+	zone_flash.stop()
 	game_host.pause()
 	stage.process_mode = Node.PROCESS_MODE_DISABLED
 	viewport_container.keys_blocked = true
@@ -100,6 +104,11 @@ func ask_to_leave() -> void:
 		_on_text_entry_requested(false)
 	leave_question.open()
 	_update_pointer()
+
+func show_zones() -> void:
+	if module == null or _exiting or is_asking_to_leave():
+		return
+	zone_flash.flash(module)
 
 func toggle_options() -> void:
 	if module == null or _exiting or is_asking_to_leave():
@@ -160,9 +169,8 @@ func _start_game() -> bool:
 	add_child(game_host)
 	game_host.text_entry_requested.connect(_on_text_entry_requested)
 	_build_hint_button()
-	_build_options_button()
-	_build_games_button()
 	_build_fast_forward()
+	_build_bar_buttons()
 	resized.connect(_update_layout)
 	_update_layout()
 	stage.add_child(module)
@@ -215,29 +223,31 @@ func _build_hint_button() -> void:
 	hint_button.pressed.connect(func(): send_key_to_game(KEY_F1))
 	add_child(hint_button)
 
-func _build_options_button() -> void:
-	options_button = Button.new()
-	options_button.name = "OptionsButton"
-	options_button.text = "Options"
-	options_button.focus_mode = Control.FOCUS_NONE
+func _build_bar_buttons() -> void:
+	zone_flash = ZoneFlash.new()
+	add_child(zone_flash)
+	games_button = _add_bar_button("Games", ask_to_leave)
+	options_button = _add_bar_button("Options", toggle_options)
 	options_button.disabled = true
-	options_button.pressed.connect(toggle_options)
-	add_child(options_button)
-
-func _build_games_button() -> void:
-	games_button = Button.new()
-	games_button.name = "GamesButton"
-	games_button.text = "Games"
-	games_button.focus_mode = Control.FOCUS_NONE
-	games_button.pressed.connect(ask_to_leave)
-	add_child(games_button)
+	zones_button = _add_bar_button("Help", show_zones)
+	fast_button = _add_bar_button("Fast", Callable())
+	fast_button.button_down.connect(fast_forward.start)
+	fast_button.button_up.connect(fast_forward.stop)
 	leave_question = LeaveQuestion.new()
 	leave_question.answered.connect(_on_leave_answered)
 	add_child(leave_question)
 
+func _add_bar_button(label: String, action: Callable) -> Button:
+	var button = Button.new()
+	button.name = label + "Button"
+	button.text = label
+	button.focus_mode = Control.FOCUS_NONE
+	if action.is_valid():
+		button.pressed.connect(action)
+	add_child(button)
+	return button
+
 func _build_fast_forward() -> void:
-	if not OS.is_debug_build():
-		return
 	fast_forward = FastForward.new()
 	fast_forward.name = "FastForward"
 	fast_forward.game_host = game_host
@@ -266,19 +276,22 @@ func _update_layout() -> void:
 	game_rect = Rect2(offset, scaled_size)
 	if game_host != null:
 		game_host.set_window_scale(scale_factor * window_pixels_per_unit)
-	_place_games_button()
+	_place_bar_buttons()
 	_place_hint_button()
 
-func _place_games_button() -> void:
+func _place_bar_buttons() -> void:
 	var bar_width = game_rect.position.x
 	var button_width = minf(bar_width - GAMES_BUTTON_INSET * 2.0, GAMES_BUTTON_MAXIMUM.x)
 	var is_narrow = button_width < GAMES_BUTTON_MAXIMUM.x
-	games_button.add_theme_font_size_override("font_size", GAMES_NARROW_FONT_SIZE if is_narrow else GAMES_FONT_SIZE)
-	games_button.size = Vector2(button_width, GAMES_BUTTON_MAXIMUM.y)
-	games_button.position = Vector2((bar_width - button_width) * 0.5, GAMES_BUTTON_INSET)
-	options_button.add_theme_font_size_override("font_size", OPTIONS_NARROW_FONT_SIZE if is_narrow else GAMES_FONT_SIZE)
-	options_button.size = games_button.size
-	options_button.position = games_button.position + Vector2(0.0, GAMES_BUTTON_MAXIMUM.y + OPTIONS_BUTTON_GAP)
+	var button_top = GAMES_BUTTON_INSET
+	for button in [games_button, options_button, zones_button, fast_button]:
+		var narrow_font_size = OPTIONS_NARROW_FONT_SIZE if button == options_button else GAMES_NARROW_FONT_SIZE
+		button.add_theme_font_size_override("font_size", narrow_font_size if is_narrow else GAMES_FONT_SIZE)
+		button.size = Vector2(button_width, GAMES_BUTTON_MAXIMUM.y)
+		button.position = Vector2((bar_width - button_width) * 0.5, button_top)
+		button_top += GAMES_BUTTON_MAXIMUM.y + BAR_BUTTON_GAP
+	zone_flash.position = game_rect.position
+	zone_flash.size = game_rect.size
 
 func _place_hint_button() -> void:
 	var side_margin = size.x - game_rect.end.x

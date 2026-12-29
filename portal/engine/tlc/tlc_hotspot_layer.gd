@@ -35,6 +35,9 @@ func spot_rect(spot_name: String) -> Rect2i:
 			return spot.rect
 	return Rect2i()
 
+func covers(spot_name: String, area: Rect2i) -> bool:
+	return _spots.any(func(spot): return spot.name == spot_name and not spot.has("test") and spot.rect.encloses(area))
+
 func add_predicate(spot_name: String, rect: Rect2i, test: Callable) -> void:
 	_spots.append({"name": spot_name, "rect": rect, "actor": null, "enabled": true, "test": test})
 

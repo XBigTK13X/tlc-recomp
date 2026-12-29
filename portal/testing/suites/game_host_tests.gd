@@ -141,6 +141,8 @@ func _test_games_button(runner: Node) -> void:
 			runner.assert_true(host.games_button.is_visible_in_tree() and screen_rect.encloses(button_rect) and not button_rect.intersects(host.game_rect), "the Games button is on screen and off the game picture" + label)
 			runner.assert_true(screen_rect.grow(1.0).encloses(host.game_rect) and (window_size.x != 1024 or host.game_rect.size.x > host.size.x * 0.94), "the whole game picture fits and barely shrinks" + label)
 			await _test_options_button(runner, host, label)
+			await _test_show_button(runner, host, label)
+			await _test_fast_button(runner, host, label)
 			await _test_leave_question(runner, host, label)
 	Portal.Settings.set_scaling_mode(Portal.Settings.SCALING_MODE_FIT)
 
@@ -157,6 +159,22 @@ func _test_options_button(runner: Node, host: Node, label: String) -> void:
 	await _click_control(runner, host.options_button)
 	runner.assert_true(host.options_button.disabled and host.module.options_toggles == 1, "the Options button is off where the game has no options" + label)
 	host.module.offers_options = true
+
+func _test_show_button(runner: Node, host: Node, label: String) -> void:
+	await _click_control(runner, host.zones_button)
+	var picture = host.zone_flash.texture.get_image() if host.zone_flash.visible else null
+	runner.assert_true(picture != null and host.zone_flash.get_global_rect().is_equal_approx(host.game_rect) and host.zone_flash.zone_names == ["corner"], "the Show button flashes the clickable zones over the game picture" + label)
+	runner.assert_true(picture != null and picture.get_pixel(12, 12).a > 0.0 and picture.get_pixel(40, 40).a == 0.0, "only the zone itself lights up" + label)
+	host.zone_flash._tween.custom_step(10.0)
+	runner.assert_true(not host.zone_flash.visible, "the flash ends by itself" + label)
+
+func _test_fast_button(runner: Node, host: Node, label: String) -> void:
+	var button_rect = host.fast_button.get_global_rect()
+	runner.assert_true(Rect2(Vector2.ZERO, host.size).encloses(button_rect) and not button_rect.intersects(host.game_rect), "the Fast button is on screen and off the game picture" + label)
+	host.fast_button.button_down.emit()
+	runner.assert_true(_runs_at(host.FastForward.configured_speed()), "holding the Fast button speeds the game up" + label)
+	host.fast_button.button_up.emit()
+	runner.assert_true(_runs_at(1.0), "letting go of the Fast button returns to normal speed" + label)
 
 func _test_leave_question(runner: Node, host: Node, label: String) -> void:
 	host.module.received_events.clear()

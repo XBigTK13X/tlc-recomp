@@ -1,6 +1,8 @@
 class_name TlcScreen
 extends Node
 
+const ANYWHERE_ZONE = "anywhere"
+
 var flow: TlcScreenFlow = null
 var stage: TlcStage = null
 var sequence: TlcSequence = null
@@ -41,6 +43,18 @@ func on_key_event(_event: InputEventKey) -> bool:
 
 func on_pointer(_event: InputEventMouse) -> bool:
 	return false
+
+func inert_spots() -> Array:
+	return []
+
+func zone_at(point: Vector2i) -> String:
+	var control = held_controls.control_at(Vector2(point))
+	if control != "":
+		return control
+	var spot = hotspots.spot_at(Vector2(point))
+	if spot == "" or inert_spots().has(spot):
+		return ""
+	return ANYWHERE_ZONE if hotspots.covers(spot, Rect2i(Vector2i.ZERO, stage.native_size)) else spot
 
 func start_script(script: Callable) -> void:
 	if await sequence.wait_ticks(1):

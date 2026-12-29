@@ -25,6 +25,11 @@ func enter() -> void:
 func exit() -> void:
 	stop_sound()
 
+func zone_at(point: Vector2i) -> String:
+	if Rr3Assets.ACTIVITY_BACK_RECT.has_point(point):
+		return "back"
+	return ANYWHERE_ZONE
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if Rr3Assets.ACTIVITY_BACK_RECT.has_point(Vector2i(event.position)):

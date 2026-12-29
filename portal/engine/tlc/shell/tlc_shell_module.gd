@@ -52,6 +52,10 @@ func toggle_options() -> void:
 	if can_toggle_options():
 		(flow.top_screen() as TlcShellScreen).toggle_options()
 
+func zone_at(point: Vector2i) -> String:
+	var top = flow.top_screen() if flow != null else null
+	return top.zone_at(point) if top != null else ""
+
 func press_options_chord() -> void:
 	for pressed in [true, false]:
 		var event = InputEventKey.new()

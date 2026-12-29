@@ -68,6 +68,9 @@ func on_tick() -> void:
 	if not closing and not eyes.playing:
 		eyes.play_sequence(RrkAssets.SEQUENCE_EYES_BLINK)
 
+func inert_spots() -> Array:
+	return [PAD_SPOT]
+
 func on_hotspot(spot_name: String) -> void:
 	_idle_ticks = 0
 	if pages.on_hotspot(spot_name):

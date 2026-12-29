@@ -114,6 +114,10 @@ func on_key_event(event: InputEventKey) -> bool:
 		talker.skip_wait()
 	return true
 
+func zone_at(point: Vector2i) -> String:
+	var zone = super(point)
+	return "sam" if zone == "" and movement.figure.bounds().has_point(point) else zone
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if has_left:
 		return true

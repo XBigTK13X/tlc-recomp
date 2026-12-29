@@ -89,6 +89,14 @@ func on_key_event(event: InputEventKey) -> bool:
 		_press(event.keycode == KEY_LEFT)
 	return true
 
+func zone_at(point: Vector2i) -> String:
+	var answer = board.button_at(point)
+	if answer != "":
+		return answer
+	if board.helper_rect.has_point(point):
+		return "helper"
+	return "" if board.rest_rect.has_point(point) else ANYWHERE_ZONE
+
 func on_pointer(event: InputEventMouse) -> bool:
 	var button = event as InputEventMouseButton
 	if button == null or not button.pressed or button.button_index != MOUSE_BUTTON_LEFT or state != State.WAITING:

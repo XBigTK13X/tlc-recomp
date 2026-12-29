@@ -51,11 +51,21 @@ func on_tick() -> void:
 func cursor_at(_point: Vector2i) -> int:
 	return RrfAssets.CursorNumber.ARROW
 
+func is_waiting() -> bool:
+	return false
+
 func set_cursor(cursor_number: int) -> void:
 	module.cursors.set_cursor(str(cursor_number))
 
 func refresh_cursor() -> void:
 	set_cursor(cursor_at(pointer_position))
+
+func zone_at(point: Vector2i) -> String:
+	var cursor_number = cursor_at(point)
+	var zone = super(point)
+	if cursor_number != RrfAssets.CursorNumber.ARROW:
+		return zone if zone != "" else "cursor_%d" % cursor_number
+	return "" if is_waiting() else zone
 
 func on_pointer(event: InputEventMouse) -> bool:
 	pointer_position = Vector2i(event.position)

@@ -23,6 +23,9 @@ func can_toggle_options() -> bool:
 func toggle_options() -> void:
 	pass
 
+func zone_at(_point: Vector2i) -> String:
+	return ""
+
 func start(_host: TlcGameHost) -> void:
 	pass
 

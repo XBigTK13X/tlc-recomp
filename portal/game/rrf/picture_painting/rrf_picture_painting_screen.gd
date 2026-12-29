@@ -107,6 +107,9 @@ func cursor_at(point: Vector2i) -> int:
 		return RrfAssets.CursorNumber.ARROW
 	return board.cursor_of(hotspots.spot_at(Vector2(point)))
 
+func is_waiting() -> bool:
+	return state == State.WAITING
+
 func on_pointer(event: InputEventMouse) -> bool:
 	super(event)
 	if state == State.LEAVING:

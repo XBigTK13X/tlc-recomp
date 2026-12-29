@@ -80,6 +80,14 @@ func on_key_event(event: InputEventKey) -> bool:
 			keys.handle(event.keycode)
 	return true
 
+func zone_at(point: Vector2i) -> String:
+	var target = board.target_at(point)
+	if target.kind == RrsEmailBoard.TARGET_NONE:
+		return super(point)
+	if target.kind == RrsEmailBoard.TARGET_BLANK and letter.blanks[target.value] == RrsEmailLetter.EMPTY and not piece.is_held():
+		return ""
+	return "%s_%s" % [target.kind, target.value]
+
 func on_pointer(event: InputEventMouse) -> bool:
 	if event is InputEventMouseMotion:
 		if state == State.WORKING:

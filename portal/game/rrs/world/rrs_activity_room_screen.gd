@@ -40,6 +40,19 @@ func exit() -> void:
 	talker.stop()
 	super()
 
+func zone_at(point: Vector2i) -> String:
+	if _is_on_visitor(point):
+		return "visitor" if finished or RrsRoomRules.visitor_opens_activity(kind, finished) else super(point)
+	if reward.holder.is_opaque_at(point):
+		return super(point) if finished else "holder"
+	if sam.bounds().has_point(point):
+		return "sam"
+	if region_has(RrsAssets.ROOM_CLOSED_DOOR, point) or region_has(RrsAssets.ROOM_OPEN_DOOR, point):
+		return "door"
+	if RrsRoomRules.WAYS_IN.has(kind) and region_has(RrsRoomRules.WAYS_IN[kind].region, point):
+		return "way_in"
+	return super(point)
+
 func click(point: Vector2i) -> void:
 	if is_locked:
 		return
