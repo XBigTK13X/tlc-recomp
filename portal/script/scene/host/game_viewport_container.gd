@@ -1,6 +1,6 @@
 extends SubViewportContainer
 
-const PORTAL_KEYS = [KEY_F11]
+const PORTAL_KEYS = [KEY_F10, KEY_F11]
 
 var keys_blocked = false
 

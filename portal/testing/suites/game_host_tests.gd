@@ -21,6 +21,7 @@ func run(runner: Node) -> void:
 	await _resize_window(runner, WINDOW_SIZES[0])
 	_test_keys(runner, host)
 	_test_pause_resume(runner, host)
+	_test_fast_forward(runner, host)
 	await _test_back_button(runner, host)
 	await _test_games_button(runner)
 	await _test_hint_button(runner)
@@ -94,6 +95,25 @@ func _test_pause_resume(runner: Node, host: Node) -> void:
 	clock.advance(10.0)
 	runner.assert_true(host.module.tick_count == ticks_before + 2 + TlcClock.MAX_CATCH_UP_TICKS, "a hitch emits at most the catch-up cap")
 
+func _runs_at(speed: float) -> bool:
+	return is_equal_approx(Engine.time_scale, speed) and is_equal_approx(AudioServer.playback_speed_scale, speed) and AudioServer.is_bus_mute(0) == (speed > 1.0)
+
+func _test_fast_forward(runner: Node, host: Node) -> void:
+	var speed = host.FastForward.configured_speed()
+	host.module.received_events.clear()
+	runner.get_viewport().push_input(TestSupport.key_event(KEY_F10, true))
+	runner.assert_true(speed > 1.0 and _runs_at(speed), "holding F10 speeds up animation and sound, and mutes")
+	runner.get_viewport().push_input(TestSupport.key_event(KEY_F10, false))
+	runner.assert_true(_runs_at(1.0), "letting go of F10 returns to normal speed and unmutes")
+	runner.assert_true(host.module.received_events.is_empty(), "F10 does not reach the game")
+	runner.get_viewport().push_input(TestSupport.key_event(KEY_F10, true))
+	host.ask_to_leave()
+	runner.assert_true(_runs_at(1.0), "the leave question returns to normal speed")
+	host._on_leave_answered(false)
+	runner.get_viewport().push_input(TestSupport.key_event(KEY_F10, true))
+	host.fast_forward.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	runner.assert_true(_runs_at(1.0), "losing the window returns to normal speed")
+
 func _test_back_button(runner: Node, host: Node) -> void:
 	host.module.received_events.clear()
 	Portal.handle_back()
@@ -101,7 +121,9 @@ func _test_back_button(runner: Node, host: Node) -> void:
 	runner.assert_true(key_events.size() == 2 and key_events[0].keycode == KEY_ESCAPE and key_events[0].pressed, "Android back reaches the game as Escape")
 	runner.assert_true(TestSupport.current_scene_script() == TestSupport.GAME_HOST_SCRIPT, "back stays in the game when the module does not allow exiting")
 	host.module.exits_on_back = true
+	runner.get_viewport().push_input(TestSupport.key_event(KEY_F10, true))
 	Portal.handle_back()
+	runner.assert_true(_runs_at(1.0), "leaving the game while holding F10 returns to normal speed")
 	runner.assert_true(await TestSupport.wait_for_scene(runner, TestSupport.GAME_PICKER_SCRIPT) != null, "back at a top level that allows it returns to the launcher")
 
 func _test_games_button(runner: Node) -> void:

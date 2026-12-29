@@ -38,6 +38,10 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
 
+[portal]
+
+debug/fast_forward_speed=8.0
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

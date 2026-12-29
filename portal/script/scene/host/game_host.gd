@@ -4,6 +4,7 @@ signal virtual_keyboard_requested(shown: bool)
 
 const GameViewportContainer = preload("res://script/scene/host/game_viewport_container.gd")
 const LeaveQuestion = preload("res://script/scene/host/leave_question.gd")
+const FastForward = preload("res://script/scene/host/fast_forward.gd")
 const GAMES_BAR_MINIMUM = 72.0
 const GAMES_BUTTON_MAXIMUM = Vector2(120, 72)
 const GAMES_BUTTON_INSET = 8.0
@@ -24,6 +25,7 @@ var stage: SubViewport
 var hint_button: Button
 var games_button: Button
 var leave_question: LeaveQuestion
+var fast_forward: FastForward = null
 var touch_hint_enabled = false
 var virtual_keyboard_shown = false
 var game_rect = Rect2()
@@ -86,6 +88,8 @@ func is_asking_to_leave() -> bool:
 func ask_to_leave() -> void:
 	if module == null or _exiting or is_asking_to_leave():
 		return
+	if fast_forward != null:
+		fast_forward.stop()
 	game_host.pause()
 	stage.process_mode = Node.PROCESS_MODE_DISABLED
 	viewport_container.keys_blocked = true
@@ -145,6 +149,7 @@ func _start_game() -> bool:
 	game_host.text_entry_requested.connect(_on_text_entry_requested)
 	_build_hint_button()
 	_build_games_button()
+	_build_fast_forward()
 	resized.connect(_update_layout)
 	_update_layout()
 	stage.add_child(module)
@@ -208,6 +213,14 @@ func _build_games_button() -> void:
 	leave_question.answered.connect(_on_leave_answered)
 	add_child(leave_question)
 
+func _build_fast_forward() -> void:
+	if not OS.is_debug_build():
+		return
+	fast_forward = FastForward.new()
+	fast_forward.name = "FastForward"
+	fast_forward.game_host = game_host
+	add_child(fast_forward)
+
 func _update_layout() -> void:
 	if viewport_container == null:
 		return
@@ -266,6 +279,8 @@ func _teardown() -> void:
 	if _torn_down:
 		return
 	_torn_down = true
+	if fast_forward != null:
+		fast_forward.stop()
 	if module != null:
 		module.shutdown()
 	if game_host != null:
