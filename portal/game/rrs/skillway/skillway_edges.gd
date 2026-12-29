@@ -46,6 +46,8 @@ func edge_test() -> void:
 	if moving.inside and (off_left or off_right):
 		_leave_screen(body, left)
 		return
+	if moving.mode == RrsSkillwayMovement.Mode.BARS or moving.mode == RrsSkillwayMovement.Mode.RIDE:
+		return
 	var sheet = moving.figure.sheet
 	var running = sheet == RrsAssets.SAM_SKILLWAY_WALK or sheet == RrsAssets.SAM_SKILLWAY_LEAP_PIT or sheet == RrsAssets.SAM_SKILLWAY_LEAP
 	if running and limit_inside(body):

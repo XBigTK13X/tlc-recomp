@@ -42,13 +42,13 @@ func enter() -> void:
 	board = RrsRunwayBoard.create(self, str(part_row.road), table.pictures)
 	figure = RrsRunwayFigure.create(self)
 	score_plate = RrsScorePlate.create(self, RrsScorePlate.Kind.ACTIVITY, 0, RrsAssets.RUNWAY_PLATE_LAYER)
-	build_pad(DisplayServer.is_touchscreen_available())
+	build_pad()
 	held_controls.pressed.connect(_on_control_pressed)
 	step_timer = TlcStepTimer.create(RrsRunwayRules.step_milliseconds(run_row))
 	_start_music()
 
-func build_pad(shown: bool) -> void:
-	RrsRunwayPad.rebuild(self, shown)
+func build_pad() -> void:
+	RrsRunwayPad.rebuild(self)
 
 func exit() -> void:
 	has_left = true

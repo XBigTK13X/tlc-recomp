@@ -67,6 +67,8 @@ func front_to(edge: int) -> void:
 	ended_sheet = old_sheet
 
 func stand_from_move(height: Variant = null) -> void:
+	if sheet == 0 and height == null:
+		return
 	var stand_x = shown.position.x
 	if not faces_left and stand_x < started_from.x:
 		stand_x = shown.end.x - STAND_SIZE.x
@@ -174,7 +176,7 @@ func _continue_at(target: int) -> void:
 	var anchor = shown.position
 	var delta = anchor - rect_of(target).position
 	corner += delta
-	if target == came_from:
+	if target + 1 == came_from:
 		ready = true
 	_show(target)
 	if _is_cel(target + 1):
@@ -195,6 +197,9 @@ func _hand_off(next_sheet: int) -> void:
 		ended_sheet = old_sheet
 		return
 	start(target, next_corner)
+
+func next_rest_rectangle() -> Rect2i:
+	return _first_cel_after(event)
 
 func _first_cel_after(index: int) -> Rect2i:
 	var events: Array = tracks[sheet].events

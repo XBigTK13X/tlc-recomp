@@ -41,13 +41,13 @@ func enter() -> void:
 	walker.refresh(movement)
 	talker = RrsSkillwayTalker.create(self, table, rule.lines, str(place_row.music), movement, walker.sam)
 	bonus = RrsSkillwayBonus.create(self, place, table.bonus_sheets)
-	build_pad(DisplayServer.is_touchscreen_available())
+	build_pad()
 	held_controls.pressed.connect(_on_control_pressed)
 	held_controls.released.connect(_on_control_released)
 	step_timer = TlcStepTimer.create(STEP_MILLISECONDS)
 
-func build_pad(shown: bool) -> void:
-	RrsSkillwayPad.rebuild(self, REACH, shown)
+func build_pad() -> void:
+	RrsSkillwayPad.rebuild(self, REACH)
 
 func exit() -> void:
 	has_left = true
@@ -116,7 +116,9 @@ func on_key_event(event: InputEventKey) -> bool:
 
 func zone_at(point: Vector2i) -> String:
 	var zone = super(point)
-	return "sam" if zone == "" and movement.figure.bounds().has_point(point) else zone
+	if zone == "" and movement.figure.bounds().has_point(point):
+		return "sam"
+	return "stick" if zone == "" and RrsSkillwayPad.stick_covers(point) else zone
 
 func on_pointer(event: InputEventMouse) -> bool:
 	if has_left:

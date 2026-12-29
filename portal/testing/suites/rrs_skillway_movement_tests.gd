@@ -82,7 +82,7 @@ func _test_figure_events(runner: Node) -> void:
 	var before = walker.shown.position.x
 	walker.step()
 	runner.assert_eq([walker.event, walker.shown.position.x - before], [4, 10], "figure -507 goes on at x + 1 without a jump")
-	var hold = _figure([Support.cel(0), Support.cel(0), Support.code(-507, 3)], false, Names.SAM_SKILLWAY_HOLD_POLE)
+	var hold = _figure([Support.cel(0), Support.cel(0), Support.code(-507, 2)], false, Names.SAM_SKILLWAY_HOLD_POLE)
 	var readiness = []
 	for index in 3:
 		hold.step()

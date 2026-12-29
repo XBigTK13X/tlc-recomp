@@ -110,7 +110,7 @@ func enter_from_above(pole: bool) -> bool:
 		moving.figure.start(RrsAssets.SAM_SKILLWAY_ENTER_ROPE_ABOVE, Vector2i(rope_x(rectangle), moving.ground))
 	return true
 
-func climb_region() -> Dictionary:
+func climb_region(body: Rect2i) -> Dictionary:
 	var moving = movement
 	var order = [RrsAssets.SKILLWAY_REGION_ROPE_EXIT, RrsAssets.SKILLWAY_REGION_ROPE, RrsAssets.SKILLWAY_REGION_ROPE_WIDE]
 	if moving.kind == RrsSkillwayMovement.Kind.POLE:
@@ -119,11 +119,11 @@ func climb_region() -> Dictionary:
 			number = RrsAssets.SKILLWAY_REGION_POLE_STANDING
 		order = [number]
 	for number in order:
-		if moving.touching(number):
-			return moving.regions.find(number, moving.sam(), moving.figure.faces_left)
+		if moving.regions.touching(number, body):
+			return moving.regions.find(number, body, moving.figure.faces_left)
 	for number in order:
 		if moving.regions.has(number):
-			return moving.regions.find(number, moving.sam(), moving.figure.faces_left)
+			return moving.regions.find(number, body, moving.figure.faces_left)
 	return {}
 
 func decide(space: bool) -> void:
@@ -169,6 +169,17 @@ func top_test() -> void:
 		moving.figure.turn(not moving.figure.faces_left)
 	_place_beside_hatch()
 
+func bottom_test() -> void:
+	var moving = movement
+	var figure = moving.figure
+	if moving.mode != RrsSkillwayMovement.Mode.CLIMB or figure.sheet != sheets_for(moving.kind).down:
+		return
+	if figure.last_event != RrsSkillwayFigure.FIRST_EVENT or moving.sam().position.y <= BOTTOM_LIMIT:
+		return
+	if moving.pictures.has(moving.picture - 4) and moving.change_picture(moving.picture - 4):
+		moving.pause_steps = RrsSkillwayMovement.PAUSE_LONG
+		figure.shift(Vector2i(0, -FLOOR_SHIFT))
+
 func handoff(current: int, next: int) -> int:
 	var moving = movement
 	if moving.mode != RrsSkillwayMovement.Mode.CLIMB or moving.kind == RrsSkillwayMovement.Kind.WIDE_ROPE:
@@ -176,11 +187,11 @@ func handoff(current: int, next: int) -> int:
 	var sheets = sheets_for(moving.kind)
 	if next != sheets.hold or moving.held_left or moving.held_right:
 		return next
-	if moving.held_up and can_climb_up():
+	if moving.held_up and can_climb_up(moving.figure.next_rest_rectangle()):
 		moving.figure.skip_fresh_once = true
 		return sheets.up
 	if moving.held_down:
-		var choice = down_choice()
+		var choice = down_choice(moving.figure.next_rest_rectangle())
 		if choice == "down":
 			moving.figure.skip_fresh_once = true
 			return sheets.down
@@ -190,20 +201,20 @@ func handoff(current: int, next: int) -> int:
 			return sheets.off
 	return next
 
-func can_climb_up() -> bool:
-	var found = climb_region()
+func can_climb_up(body: Rect2i) -> bool:
+	var found = climb_region(body)
 	if found.is_empty() or not found.overlaps:
 		return false
-	return found.rectangle.position.y < movement.sam().position.y
+	return found.rectangle.position.y < body.position.y
 
-func down_choice() -> String:
+func down_choice(body: Rect2i) -> String:
 	var moving = movement
-	var found = climb_region()
+	var found = climb_region(body)
 	var overlapping = not found.is_empty() and found.overlaps
 	var bottom = 0 if found.is_empty() else found.rectangle.end.y
 	if moving.kind == RrsSkillwayMovement.Kind.POLE and bottom > POLE_BOTTOM_CHECK:
 		bottom += POLE_BOTTOM_EXTRA
-	if not overlapping or moving.sam().end.y <= bottom:
+	if not overlapping or body.end.y <= bottom:
 		return "down"
 	if moving.kind == RrsSkillwayMovement.Kind.POLE and moving.regions.has(RrsAssets.SKILLWAY_REGION_NO_LEAP) and bottom < POLE_STAY_BOTTOM:
 		return "stay"
@@ -235,7 +246,7 @@ func _reach() -> void:
 	moving.figure.start(sheet)
 
 func _climb_up() -> void:
-	if not can_climb_up():
+	if not can_climb_up(movement.sam()):
 		return
 	var moving = movement
 	if moving.kind == RrsSkillwayMovement.Kind.WIDE_ROPE:
@@ -245,20 +256,16 @@ func _climb_up() -> void:
 func _climb_down() -> void:
 	var moving = movement
 	var sheets = sheets_for(moving.kind)
-	var choice = down_choice()
+	var choice = down_choice(moving.sam())
 	if choice == "stay":
 		return
 	if choice == "off":
 		_leave_rope()
 		moving.figure.start(sheets.off)
 		return
-	var high = moving.sam().position.y > BOTTOM_LIMIT
 	if moving.kind == RrsSkillwayMovement.Kind.WIDE_ROPE:
 		moving.play(RrsAssets.SKILLWAY_CLIMB_WIDE_SOUND)
 	moving.figure.start(sheets.down)
-	if high and moving.change_picture(moving.picture - 4):
-		moving.pause_steps = RrsSkillwayMovement.PAUSE_LONG
-		moving.figure.shift(Vector2i(0, -FLOOR_SHIFT))
 
 func _cross(left: bool) -> void:
 	var moving = movement

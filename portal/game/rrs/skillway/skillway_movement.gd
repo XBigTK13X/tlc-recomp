@@ -26,6 +26,7 @@ const HANG_OFFSET_RIGHT = 54
 const JUMP_LAND_AHEAD = 20
 const JUMP_MISS_AHEAD = 30
 const MISS_SKIP = 4
+const HEIGHT_TOLERANCE = 12
 
 var tracks: Dictionary
 var pictures: Dictionary
@@ -177,7 +178,9 @@ func step(tile_callable: Callable) -> void:
 		climbing.top_test()
 	if not figure.fresh:
 		props.step()
+	climbing.bottom_test()
 	figure.step()
+	climbing.bottom_test()
 	_settle()
 	_after_step_off()
 	var body = sam()
@@ -186,6 +189,7 @@ func step(tile_callable: Callable) -> void:
 	if not is_locked:
 		if way_out == 0:
 			edges.edge_test()
+			_stand_on_level()
 		if figure.ready:
 			reaching = false
 			reach_counts = false
@@ -262,7 +266,7 @@ func _decide() -> void:
 	if space and _start_reach():
 		return
 	if held_up:
-		if _up_list():
+		if mode != Mode.BARS and _up_list():
 			return
 	elif held_down:
 		if mode == Mode.BARS:
@@ -361,6 +365,7 @@ func _hang_on() -> bool:
 		_start_ride(RrsAssets.SAM_SKILLWAY_RIDE_TROLLEY, place, RrsAssets.SKILLWAY_TROLLEY_SOUND)
 	else:
 		mode = Mode.BARS
+		walking = false
 		hand = 0
 		figure.start(RrsAssets.SAM_SKILLWAY_HANG_ON, place)
 	return true
@@ -401,6 +406,12 @@ func _settle() -> void:
 	if drop_ground:
 		ground = figure.corner.y
 		drop_ground = false
+	_stand_on_level()
+
+func _stand_on_level() -> void:
+	var height = ground - LEVEL_HEIGHT * level
+	if mode == Mode.GROUND and figure.is_standing() and absi(figure.corner.y - height) > HEIGHT_TOLERANCE:
+		figure.stand_at(Vector2i(figure.corner.x, height), figure.faces_left)
 
 func _after_step_off() -> void:
 	var ended = figure.ended_sheet

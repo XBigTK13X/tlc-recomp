@@ -93,7 +93,7 @@ func _test_finish(runner: Node, harness: Harness) -> void:
 func _test_skip(runner: Node, harness: Harness) -> void:
 	harness.enter_at_stop()
 	var touched = harness.screen()
-	touched.build_pad(true)
+	touched.build_pad()
 	harness.finish()
 	harness.stand()
 	harness.run_steps(3)
@@ -204,10 +204,7 @@ func _test_taps(runner: Node, harness: Harness) -> void:
 func _test_touch(runner: Node, harness: Harness) -> void:
 	harness.enter_at_stop()
 	var screen = harness.screen()
-	screen.build_pad(false)
-	runner.assert_true(screen.pad_buttons.is_empty(), "no buttons without a touchscreen")
-	screen.build_pad(true)
-	runner.assert_eq(screen.pad_buttons.size(), 3, "three touch buttons")
+	runner.assert_eq(screen.pad_buttons.size(), 3, "three buttons, also without a touchscreen")
 	harness.run_steps(2)
 	var right = Vector2(RrsWorldPad.RECTS[RrsWorldPad.RIGHT].get_center())
 	var up = Vector2(RrsWorldPad.RECTS[RrsWorldPad.UP].get_center())

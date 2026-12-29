@@ -53,6 +53,25 @@ class Harness:
 		event.pressed = pressed
 		module.flow.handle_input(event)
 
+	func drag(index: int, point: Vector2) -> void:
+		var event = InputEventScreenDrag.new()
+		event.index = index
+		event.position = point
+		module.flow.handle_input(event)
+
+	func mouse_button(point: Vector2, pressed: bool) -> void:
+		var event = InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = point
+		event.pressed = pressed
+		module.flow.handle_input(event)
+
+	func mouse_move(point: Vector2) -> void:
+		var event = InputEventMouseMotion.new()
+		event.position = point
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT
+		module.flow.handle_input(event)
+
 	func finish_lines_until(condition: Callable) -> bool:
 		for ii in STEP_LIMIT:
 			if condition.call():
@@ -104,6 +123,7 @@ func run(runner: Node) -> void:
 	_test_end(runner, harness)
 	_test_leaving(runner, harness)
 	_test_touch(runner, harness)
+	_test_hanging(runner, harness)
 	_test_overlay(runner, harness)
 	harness.stop()
 	ShellTestSupport.clear_directory(SAVE_DIRECTORY)
@@ -326,33 +346,69 @@ func _test_leaving(runner: Node, harness: Harness) -> void:
 func _test_touch(runner: Node, harness: Harness) -> void:
 	harness.enter_place(0, 0)
 	var screen = harness.screen()
-	screen.build_pad(true)
-	runner.assert_eq(screen.pad_buttons.size(), 5, "five touch buttons")
+	runner.assert_eq(screen.pad_buttons.size(), 2, "a stick and a reach button, also without a touchscreen")
 	var reaches = []
 	screen.movement.reach_started.connect(func(): reaches.append(true))
-	var left: Rect2i = RrsWorldPad.RECTS[RrsWorldPad.LEFT]
+	var controls = screen.held_controls
+	var held = func(): return RrsWorldPad.KEYS.keys().filter(controls.is_held)
+	var start = Vector2(RrsAssets.SKILLWAY_STICK_CENTER)
 	harness.run_steps(1)
 	var line_ran = screen.talker.queue.is_running()
-	harness.touch(0, Vector2(left.get_center()), true)
-	runner.assert_eq([line_ran, screen.talker.queue.is_running(), screen.talker.idle_left > 0], [true, false, true], "a touch button stops the line as a key does")
+	harness.touch(0, start, true)
+	runner.assert_eq(held.call(), [], "a finger resting on the stick holds nothing")
+	harness.drag(0, start + Vector2(-40, 4))
+	runner.assert_eq([held.call(), line_ran, screen.talker.queue.is_running()], [[RrsWorldPad.LEFT], true, false], "dragging left walks left and stops the line")
 	harness.touch(1, Vector2(RrsAssets.SKILLWAY_REACH_BUTTON.get_center()), true)
-	runner.assert_true(screen.held_controls.is_held(RrsWorldPad.LEFT) and screen.held_controls.is_held(RrsSkillwayScreen.REACH), "two buttons at once")
+	runner.assert_true(controls.is_held(RrsWorldPad.LEFT) and controls.is_held(RrsSkillwayScreen.REACH), "stick and button at once")
 	harness.run_steps(4)
-	runner.assert_true(not reaches.is_empty(), "the Space button reaches")
-	harness.touch(0, Vector2(left.get_center()), false)
-	harness.touch(1, Vector2(RrsAssets.SKILLWAY_REACH_BUTTON.get_center()), false)
-	runner.assert_true(not screen.held_controls.is_held(RrsWorldPad.LEFT), "the buttons let go")
-	harness.touch(0, Vector2(left.get_center()), true)
+	runner.assert_true(not reaches.is_empty(), "the button reaches")
+	harness.drag(0, start + Vector2(4, -40))
+	runner.assert_eq(held.call(), [RrsWorldPad.UP], "dragging up holds only Up")
+	harness.drag(0, start + Vector2(30, -30))
+	runner.assert_eq(held.call(), [RrsWorldPad.RIGHT, RrsWorldPad.UP], "dragging to a corner holds both")
 	screen.movement.pause_steps = 24
-	harness.touch(0, Vector2(left.get_center()), false)
-	runner.assert_eq(screen.movement.pause_steps, 0, "letting a touch button go ends Sam's pause")
+	harness.touch(0, start, false)
+	harness.touch(1, Vector2(RrsAssets.SKILLWAY_REACH_BUTTON.get_center()), false)
+	runner.assert_eq([held.call(), screen.movement.pause_steps], [[], 0], "letting go holds nothing and ends Sam's pause")
+	harness.mouse_button(start, true)
+	harness.mouse_move(start + Vector2(40, 0))
+	runner.assert_eq(held.call(), [RrsWorldPad.RIGHT], "the mouse drags the stick")
+	harness.mouse_button(start, false)
+	runner.assert_eq(held.call(), [], "letting the mouse go holds nothing")
+	harness.mouse_button(Vector2(RrsAssets.SKILLWAY_REACH_BUTTON.get_center()), true)
+	runner.assert_true(controls.is_held(RrsSkillwayScreen.REACH), "the mouse presses the reach button")
+	harness.mouse_button(Vector2(RrsAssets.SKILLWAY_REACH_BUTTON.get_center()), false)
+	var elsewhere = Vector2(260, 240)
+	harness.touch(0, elsewhere, true)
+	harness.drag(0, elsewhere + Vector2(0, 40))
+	runner.assert_eq([held.call(), screen.pad_buttons[0].ring.position], [[RrsWorldPad.DOWN], elsewhere], "the stick comes to the finger")
+	harness.touch(0, elsewhere, false)
+	runner.assert_eq(screen.pad_buttons[0].ring.position, start, "the stick goes back when let go")
 	var bezel_covers = Rect2i(RrsAssets.BEZEL_BUTTON_POSITION, RrsAssets.BEZEL_BUTTON_SIZE)
-	runner.assert_true(not bezel_covers.intersects(RrsAssets.SKILLWAY_REACH_BUTTON), "the Space button is clear of the bezel button")
+	runner.assert_true(not bezel_covers.intersects(RrsAssets.SKILLWAY_REACH_BUTTON) and not bezel_covers.intersects(RrsAssets.SKILLWAY_STICK_AREA), "the controls are clear of the bezel button")
+
+func _test_hanging(runner: Node, harness: Harness) -> void:
+	harness.enter_place(0, 0)
+	var movement = harness.screen().movement
+	var rope: Rect2i = movement.regions.matching_rows(RrsAssets.SKILLWAY_REGION_ROPE)[0].rectangle
+	movement.figure.stand_at(Vector2i(rope.get_center().x - 60, movement.ground), false)
+	harness.hold(KEY_UP)
+	runner.assert_true(harness.run_until(func(): return movement.mode == RrsSkillwayMovement.Mode.CLIMB), "Sam takes the rope")
+	harness.let_go(KEY_UP)
+	runner.assert_true(harness.run_until(func(): return movement.figure.ready), "Sam takes orders again while he hangs still")
+	harness.hold(KEY_SPACE)
+	harness.let_go(KEY_SPACE)
+	harness.run_steps(1)
+	runner.assert_eq(movement.figure.sheet, RrsAssets.SAM_SKILLWAY_REACH_ROPE_OTHER, "Sam reaches from the rope")
+	harness.run_until(func(): return movement.figure.ready)
+	harness.hold(KEY_DOWN)
+	runner.assert_true(harness.run_until(func(): return movement.mode == RrsSkillwayMovement.Mode.GROUND and movement.figure.is_standing()), "Sam climbs down again")
+	runner.assert_eq(movement.figure.corner.y, movement.ground, "Sam stands on the floor")
+	harness.let_go(KEY_DOWN)
 
 func _test_overlay(runner: Node, harness: Harness) -> void:
 	harness.enter_place(0, 0)
 	var screen = harness.screen()
-	screen.build_pad(true)
 	harness.run_steps(1)
 	var talker = screen.talker
 	runner.assert_true(talker.queue.is_running(), "a line runs before the bezel")

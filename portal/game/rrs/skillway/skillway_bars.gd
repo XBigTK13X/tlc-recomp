@@ -43,7 +43,8 @@ func swing(left: bool, with_reach: bool) -> void:
 		var obstacle = moving.rectangle_of(RrsAssets.SKILLWAY_REGION_OBSTACLE)
 		var body = moving.sam()
 		var beyond = obstacle.position.x < body.position.x if left else obstacle.end.x > body.end.x
-		if beyond and drop():
+		if beyond:
+			drop()
 			return
 	var sheet = swing_sheets[moving.hand]
 	moving.hand = 1 - moving.hand
